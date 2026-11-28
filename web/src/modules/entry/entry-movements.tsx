@@ -34,6 +34,13 @@ export type EntryMovementView = {
  * fifth of the page and the sheet is the phone's; neither knows what the page is about, because the
  * pinned ref arrives already inside `value`.
  */
+/** The dimensions a detail page already answers: the page is the filter, so the rail is smaller. */
+const asksOwn: Record<MovementsMode, readonly (keyof EntrySearch)[]> = {
+  account: ['account'],
+  category: ['account', 'category'],
+  payee: ['payee'],
+}
+
 export function EntryMovements({
   view,
   mode,
@@ -58,6 +65,7 @@ export function EntryMovements({
             onApply={view.onApply}
             accounts={accounts}
             payees={payees}
+            hidden={asksOwn[mode]}
             total={view.rows.length}
           />
         </aside>
@@ -72,6 +80,7 @@ export function EntryMovements({
               onClear={view.onClear}
               accounts={accounts}
               payees={payees}
+              hidden={asksOwn[mode]}
             />
             <Text as="p" tone="caption" className="text-text-faint">
               {view.rows.length === 0 ? 'nothing matched' : `${String(view.rows.length)} movements`}
@@ -83,6 +92,7 @@ export function EntryMovements({
           value={view.value}
           accounts={accounts}
           payees={payees}
+          hidden={asksOwn[mode]}
           onDismiss={(key) => {
             view.onApply({ ...view.value, [key]: undefined })
           }}

@@ -10,41 +10,56 @@ import { accountName, isCategoryKind, isMoneyKind } from '@/modules/account'
 
 import { entryDraft, filterCount, type EntrySearch } from './filters'
 
+/** One shared empty list: a fresh `[]` on every render would break equality. */
+const none: readonly (keyof EntrySearch)[] = []
+
 type FilterProps = {
   value: EntrySearch
   onApply: (next: EntrySearch) => void
   onClear: () => void
   accounts: readonly Account[]
   payees: readonly Payee[]
+  /** the dimensions this page already answers, so asking again would be a second question */
+  hidden?: readonly (keyof EntrySearch)[] | undefined
 }
 
-/** The three controls, as a form: the same provider a record form uses, over a query. */
-function FilterFields({ accounts, payees }: Pick<FilterProps, 'accounts' | 'payees'>) {
+/** The controls, as a form: the same provider a record form uses, over a query. */
+function FilterFields({
+  accounts,
+  payees,
+  hidden = none,
+}: Pick<FilterProps, 'accounts' | 'payees' | 'hidden'>) {
   return (
     <div className="grid gap-4">
       <DateRangePickerField<EntrySearch> from="from" to="to" label="When" />
-      <MultiSelectField<EntrySearch>
-        name="account"
-        label="Account"
-        placeholder="add an account"
-        options={accounts
-          .filter((account) => isMoneyKind(account.kind))
-          .map((account) => ({ label: accountName(account), value: account.ref }))}
-      />
-      <MultiSelectField<EntrySearch>
-        name="category"
-        label="Category"
-        placeholder="add a category"
-        options={accounts
-          .filter((account) => isCategoryKind(account.kind))
-          .map((account) => ({ label: accountName(account), value: account.ref }))}
-      />
-      <MultiSelectField<EntrySearch>
-        name="payee"
-        label="Payee"
-        placeholder="add a payee"
-        options={payees.map((payee) => ({ label: payee.name, value: payee.ref }))}
-      />
+      {hidden.includes('account') ? null : (
+        <MultiSelectField<EntrySearch>
+          name="account"
+          label="Account"
+          placeholder="add an account"
+          options={accounts
+            .filter((account) => isMoneyKind(account.kind))
+            .map((account) => ({ label: accountName(account), value: account.ref }))}
+        />
+      )}
+      {hidden.includes('category') ? null : (
+        <MultiSelectField<EntrySearch>
+          name="category"
+          label="Category"
+          placeholder="add a category"
+          options={accounts
+            .filter((account) => isCategoryKind(account.kind))
+            .map((account) => ({ label: accountName(account), value: account.ref }))}
+        />
+      )}
+      {hidden.includes('payee') ? null : (
+        <MultiSelectField<EntrySearch>
+          name="payee"
+          label="Payee"
+          placeholder="add a payee"
+          options={payees.map((payee) => ({ label: payee.name, value: payee.ref }))}
+        />
+      )}
       <TextField<EntrySearch> name="q" label="Text" placeholder="coffee, rent, taxi" />
     </div>
   )
@@ -56,9 +71,10 @@ export function EntryFilterRail({
   onApply,
   accounts,
   payees,
+  hidden,
   total,
 }: Omit<FilterProps, 'onClear'> & { total: number }) {
-  const active = filterCount(value)
+  const active = filterCount(value, hidden)
 
   return (
     <Panel className="space-y-4 p-4 lg:sticky lg:top-[4.5rem]">
@@ -67,7 +83,7 @@ export function EntryFilterRail({
           Filter
         </Text>
         <Text as="p" tone="caption" className="text-text-faint">
-          {total === 0 ? 'none' : String(total)}
+          {total === 0 ? 'none' : `${String(total)} rows`}
           {active === 0 ? '' : `, ${String(active)} on`}
         </Text>
       </div>
@@ -79,7 +95,7 @@ export function EntryFilterRail({
         normalize={entryDraft}
         live
       >
-        <FilterFields accounts={accounts} payees={payees} />
+        <FilterFields accounts={accounts} payees={payees} hidden={hidden} />
       </QueryForm>
     </Panel>
   )
@@ -89,8 +105,15 @@ export function EntryFilterRail({
  * The phone's filter: a button carrying the active count, and a sheet that keeps a draft until
  * Apply, so a half-typed date costs no request.
  */
-export function EntryFilterSheet({ value, onApply, onClear, accounts, payees }: FilterProps) {
-  const active = filterCount(value)
+export function EntryFilterSheet({
+  value,
+  onApply,
+  onClear,
+  accounts,
+  payees,
+  hidden,
+}: FilterProps) {
+  const active = filterCount(value, hidden)
 
   return (
     <Drawer
@@ -123,7 +146,7 @@ export function EntryFilterSheet({ value, onApply, onClear, accounts, payees }: 
           }}
           normalize={entryDraft}
         >
-          <FilterFields accounts={accounts} payees={payees} />
+          <FilterFields accounts={accounts} payees={payees} hidden={hidden} />
         </QueryForm>
       )}
     </Drawer>

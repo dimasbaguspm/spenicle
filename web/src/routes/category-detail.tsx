@@ -51,9 +51,9 @@ export function CategoryDetailPage() {
             <Text as="p" tone="figure" className="text-2xl">
               {account === undefined
                 ? absent
-                : formatMoney(account.base_amount_minor, money.scale.units).toDisplay(
-                    money.scale.currency,
-                  )}
+                : formatMoney(account.base_amount_minor, money.scale.units)
+                    .absolute()
+                    .toDisplay(money.scale.currency)}
             </Text>
             <Link
               to="/manage/categories/$ref/edit"

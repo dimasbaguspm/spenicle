@@ -67,16 +67,22 @@ export function entryQuery(search: EntrySearch, limit: number): EntryFilters {
   return query
 }
 
-export function filterCount(search: EntrySearch): number {
-  return [
-    search.from,
-    search.to,
-    search.account,
-    search.category,
-    search.payee,
-    search.q,
-    search.reversed,
-  ].filter((value) => value !== undefined).length
+const filterKeys = [
+  'from',
+  'to',
+  'account',
+  'category',
+  'payee',
+  'q',
+  'reversed',
+] as const satisfies readonly (keyof EntrySearch)[]
+
+/** How many things the person narrowed — a dimension the page already pins does not count. */
+export function filterCount(
+  search: EntrySearch,
+  hidden: readonly (keyof EntrySearch)[] = [],
+): number {
+  return filterKeys.filter((key) => !hidden.includes(key) && search[key] !== undefined).length
 }
 
 /**

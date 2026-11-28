@@ -18,6 +18,8 @@ type SelectInputProps = {
   id?: string | undefined
   'aria-describedby'?: string | undefined
   'aria-invalid'?: boolean | undefined
+  /** a control whose meaning is obvious on screen still needs a name for a screen reader */
+  'aria-label'?: string | undefined
 }
 
 /**
@@ -37,6 +39,7 @@ export function SelectInput({
   id,
   'aria-describedby': describedBy,
   'aria-invalid': invalid,
+  'aria-label': label,
 }: SelectInputProps) {
   const collection = useMemo(() => createListCollection({ items: options }), [options])
   const selected = useMemo(() => (value === '' ? [] : [value]), [value])
@@ -55,6 +58,7 @@ export function SelectInput({
           {...(id === undefined ? {} : { id })}
           {...(describedBy === undefined ? {} : { 'aria-describedby': describedBy })}
           {...(invalid === undefined ? {} : { 'aria-invalid': invalid })}
+          {...(label === undefined ? {} : { 'aria-label': label })}
           className={cn(
             'border-border text-text flex h-11 w-full items-center justify-between gap-2 rounded-md border bg-transparent px-3.5 text-left text-base transition-colors duration-150 sm:text-sm',
             'hover:border-border-strong',

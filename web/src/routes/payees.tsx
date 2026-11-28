@@ -43,7 +43,7 @@ export function PayeesPage() {
       />
 
       <DebounceForm<{ q: string }>
-        className="bg-surface sticky top-14 z-20 max-w-sm py-1 lg:top-[4.5rem]"
+        className="bg-surface-sunken border-border sticky top-14 z-20 max-w-sm border-b py-2 lg:top-[4.5rem]"
         defaultValues={{ q: '' }}
         onDebounce={(values) => {
           setQuery(values.q)

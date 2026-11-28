@@ -32,6 +32,13 @@ export function AccountBalances({
 }) {
   const groups = scope === 'category' ? categoryGroups : moneyGroups
 
+  // A category is a purpose, not a balance: "what money was for" reads as the magnitude that moved,
+  // so neither side wears a minus. A money account keeps its ledger sign — a card really is owed.
+  const figure = (minor: string) =>
+    scope === 'category'
+      ? formatMoney(minor, scale.units).absolute().toDisplay()
+      : formatMoney(minor, scale.units).toDisplay()
+
   return (
     <div className="space-y-6">
       {groups.map((group) => {
@@ -40,10 +47,7 @@ export function AccountBalances({
           return null
         }
 
-        const total = formatMoney(
-          sumMinor(held.map((account) => account.base_amount_minor)),
-          scale.units,
-        ).toDisplay()
+        const total = figure(sumMinor(held.map((account) => account.base_amount_minor)))
 
         return (
           <Panel key={group.kind}>
@@ -79,12 +83,12 @@ export function AccountBalances({
                       )}
                     </span>
                     <span className="hidden min-w-0 sm:block">
-                      <span className="text-text-muted border-border inline-block max-w-full truncate rounded-full border px-2 py-0.5 text-[0.6875rem]">
+                      <span className="text-text-muted border-border inline-block max-w-full truncate rounded-full border px-2 py-0.5 text-[0.625rem] tracking-[0.12em] uppercase">
                         {account.kind}
                       </span>
                     </span>
                     <Text as="span" tone="figure" className="text-right">
-                      {formatMoney(account.base_amount_minor, scale.units).toDisplay()}
+                      {figure(account.base_amount_minor)}
                     </Text>
                   </Link>
                 </li>

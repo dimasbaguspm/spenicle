@@ -1,16 +1,18 @@
-import { useNavigate, useParams } from '@tanstack/react-router'
 import { useMutation } from '@tanstack/react-query'
+import { useNavigate, useParams } from '@tanstack/react-router'
+import { useState } from 'react'
 
 import { downloadArtifact } from '@/api/captures'
 import type { Account, Payee } from '@/api/types'
 import { Button } from '@/components/primitives/button'
+import { Field } from '@/components/primitives/field'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel, PanelHead } from '@/components/primitives/panel'
+import { SegmentGroup } from '@/components/primitives/segment-group'
+import { SelectInput } from '@/components/primitives/select-input'
 import { Text } from '@/components/primitives/text'
 import { TextInput } from '@/components/primitives/text-input'
-import { Field } from '@/components/primitives/field'
-import { SwitchInput } from '@/components/primitives/switch-input'
-import { DateField, Form, SelectField, TextField } from '@/components/ui/form'
+import { DateField, Form, TextField } from '@/components/ui/form'
 import { useCaptures, useReviewCapture } from '@/hooks/queries/use-captures'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { useMoney } from '@/hooks/use-money'
@@ -25,20 +27,26 @@ import {
   isMoneyKind,
   type EntryFormValues,
 } from '@/modules'
-import { useState } from 'react'
+import { Controller } from 'react-hook-form'
+
+type Direction = 'expense' | 'income'
+
+const directions = [
+  { label: 'Money out', value: 'expense' },
+  { label: 'Money in', value: 'income' },
+] as const
 
 /**
  * The review screen: a capture is unconfirmed by definition, and approval is the only thing that
- * writes an entry. The defaults come from what the intake already knows (its note, its suggested
- * category, the first account), and every one of them is editable, because a suggestion is not a
- * decision.
+ * writes an entry. It is the new-entry form with one difference — the note and the category come
+ * from what the intake already guessed — so a person approves in the shape they type in, and
+ * rejecting sits beside approving instead of in a second panel below it.
  */
 export function CaptureReviewPage() {
   const { ref } = useParams({ from: '/manage/captures/$ref' })
   const navigate = useNavigate()
   const held = useCaptures({ refs: ref, limit: 1 })
   const meta = useMeta()
-  const money = useMoney()
 
   const capture = held.data?.captures[0]
   const accounts = meta.data?.accounts ?? []
@@ -62,66 +70,105 @@ export function CaptureReviewPage() {
         </Text>
       )}
 
-      <Panel>
-        <div className="space-y-1 p-5 sm:p-6">
-          <Text as="p" tone="section">
-            {capture?.kind ?? 'capture'}, {capture?.status ?? absent}
-          </Text>
-          <Text as="p" tone="body">
-            {capture?.raw_text === undefined || capture.raw_text === ''
-              ? 'No text came with this one.'
-              : capture.raw_text}
-          </Text>
-          <Text as="p" tone="caption" className="text-text-faint">
-            Arrived {formatDate(capture?.received_at, DateFormat.Timestamp)}
-            {capture?.extraction_rail === undefined
-              ? ', extracted by hand'
-              : `, extracted by ${capture.extraction_rail}`}
-            {capture?.extraction_model === undefined ? '' : ` (${capture.extraction_model})`}
-            {capture?.resolved_at === undefined
-              ? ''
-              : `, resolved ${formatDate(capture.resolved_at, DateFormat.Timestamp)}`}
-          </Text>
-          {capture?.resolution_note === undefined || capture.resolution_note === '' ? null : (
-            <Text as="p" tone="caption" className="text-text-muted">
-              {capture.resolution_note}
-            </Text>
-          )}
-        </div>
-      </Panel>
+      <CaptureFacts
+        kind={capture?.kind ?? absent}
+        status={capture?.status ?? absent}
+        receivedAt={capture?.received_at}
+        rail={capture?.extraction_rail}
+        model={capture?.extraction_model}
+        text={capture?.raw_text}
+        resolvedAt={capture?.resolved_at}
+        resolutionNote={capture?.resolution_note}
+      />
 
-      <SourcePanel captureRef={ref} />
+      {capture?.kind === undefined ? null : <SourcePanel captureRef={ref} />}
 
-      {pending ? (
-        <ApprovePanel
+      {capture?.status === undefined ? null : pending ? (
+        <ReviewPanel
           captureRef={ref}
           accounts={accounts}
           payees={payees}
-          note={capture?.raw_text ?? ''}
-          suggested={capture?.suggested_category_ref}
+          note={capture.raw_text ?? ''}
+          suggested={capture.suggested_category_ref}
           onDone={() => void navigate({ to: '/manage/captures' })}
         />
       ) : (
         <Panel>
-          <Text as="p" tone="muted" className="p-5 sm:p-6">
-            This capture has already been resolved.
-            {capture?.resolved_entry_ref === undefined ? null : (
-              <> It posted an entry; open it from the register.</>
-            )}
-          </Text>
+          <div className="space-y-2 p-5 sm:p-6">
+            <Text as="p" tone="section">
+              Settled
+            </Text>
+            <Text as="p" tone="muted">
+              This capture is {capture.status}.{' '}
+              {capture.resolved_entry_ref === undefined
+                ? 'It posted nothing; approving is the only thing that writes an entry.'
+                : 'It posted an entry, and that entry is in the register.'}
+            </Text>
+          </div>
         </Panel>
       )}
-
-      <div className="flex justify-end">
-        <Text as="p" tone="caption" className="text-text-faint">
-          Approving writes two postings in {money.scale.currency}.
-        </Text>
-      </div>
     </div>
   )
 }
 
-function ApprovePanel({
+/** What the intake knows before anything is decided: the file, its kind, when it arrived. */
+function CaptureFacts({
+  kind,
+  status,
+  receivedAt,
+  rail,
+  model,
+  text,
+  resolvedAt,
+  resolutionNote,
+}: {
+  kind: string
+  status: string
+  receivedAt: string | undefined
+  rail: string | undefined
+  model: string | undefined
+  text: string | undefined
+  resolvedAt: string | undefined
+  resolutionNote: string | undefined
+}) {
+  return (
+    <Panel className="space-y-3 p-5 sm:p-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <span className="flex items-center gap-2">
+          <span className="text-text-muted border-border rounded-full border px-2 py-0.5 text-[0.625rem] tracking-[0.12em] uppercase">
+            {kind}
+          </span>
+          <span className="text-text-muted border-border rounded-full border px-2 py-0.5 text-[0.625rem] tracking-[0.12em] uppercase">
+            {status}
+          </span>
+        </span>
+        <Text as="p" tone="caption" className="text-text-faint">
+          Arrived {formatDate(receivedAt, DateFormat.Timestamp)}
+          {rail === undefined ? '' : `, read by ${rail}`}
+          {model === undefined ? '' : ` (${model})`}
+        </Text>
+      </div>
+
+      <Text as="p" tone="body">
+        {text === undefined || text === '' ? 'No text came with this one.' : text}
+      </Text>
+
+      {resolvedAt === undefined ? null : (
+        <Text as="p" tone="caption" className="text-text-faint">
+          Resolved {formatDate(resolvedAt, DateFormat.Timestamp)}
+          {resolutionNote === undefined ? '' : `: ${resolutionNote}`}
+        </Text>
+      )}
+    </Panel>
+  )
+}
+
+/**
+ * The form that approves: the entry form's own order and words, so a capture is read the way an
+ * entry is typed. Rejecting is a second verb on the same footer — it asks for a reason only when
+ * someone reaches for it, and posts nothing either way.
+ */
+function ReviewPanel({
   captureRef,
   accounts,
   payees,
@@ -139,7 +186,7 @@ function ApprovePanel({
   const money = useMoney()
   const review = useReviewCapture()
   const [reason, setReason] = useState('')
-  const [learn, setLearn] = useState(false)
+  const [rejecting, setRejecting] = useState(false)
 
   const categoryOptions = accounts
     .filter((account) => isCategoryKind(account.kind))
@@ -147,132 +194,220 @@ function ApprovePanel({
 
   const accountOptions = accounts
     .filter((account) => isMoneyKind(account.kind))
-    .map((account) => ({ label: account.name, value: account.ref }))
-
-  const isIncome = (ref: string) => accounts.find((a) => a.ref === ref)?.kind === 'income'
+    .map((account) => ({ label: `${account.name} (${account.kind})`, value: account.ref }))
 
   const defaults = emptyEntryForm(undefined, {
     accountRef: accountOptions[0]?.value,
     categoryRef: suggested ?? categoryOptions[0]?.value,
   })
 
+  const reject = () => {
+    review.mutate(
+      {
+        ref: captureRef,
+        body: { action: 'reject', ...(reason.trim() === '' ? {} : { reason: reason.trim() }) },
+      },
+      { onSuccess: onDone },
+    )
+  }
+
   return (
-    <div className="space-y-6">
-      <Panel>
-        <div className="p-5 sm:p-6">
-          <Form<EntryFormValues>
-            defaultValues={{ ...defaults, note }}
-            resolver={entryResolver}
-            submitLabel="Approve and post"
-            onCancel={onDone}
-            onSubmit={(values) => {
-              const amount = parseMoney(values.amount, money.scale.units)
+    <Panel>
+      <div className="space-y-4 p-5 sm:p-6">
+        <PanelHead
+          eyebrow="Approve"
+          description="The postings are the entry: two sides, same money."
+        />
 
-              if (amount.sign() === 0) {
-                return
-              }
+        <Form<EntryFormValues>
+          defaultValues={{ ...defaults, note }}
+          resolver={entryResolver}
+          footer={
+            <div className="border-border flex flex-wrap items-center justify-end gap-2 border-t pt-4">
+              <Button tone="quiet" onClick={onDone}>
+                Cancel
+              </Button>
+              <Button
+                tone="danger"
+                loading={review.isPending && !rejecting}
+                onClick={() => setRejecting(true)}
+              >
+                Reject
+              </Button>
+              <Button type="submit" loading={review.isPending && !rejecting}>
+                Approve
+              </Button>
+            </div>
+          }
+          onSubmit={(values) => {
+            const amount = parseMoney(values.amount, money.scale.units)
 
-              const signed = isIncome(values.categoryRef) ? amount : amount.negate()
+            if (amount.sign() === 0) {
+              return
+            }
 
-              review.mutate(
-                {
-                  ref: captureRef,
-                  body: {
-                    action: 'approve',
-                    occurred_on: values.occurredOn,
-                    currency: money.scale.currency,
-                    note: values.note,
-                    ...(values.payeeRef === '' ? {} : { payee_ref: values.payeeRef }),
-                    ...(learn ? { learn: true } : {}),
-                    postings: [
-                      { account_ref: values.accountRef, amount_minor: signed.toMinor() },
-                      { account_ref: values.categoryRef, amount_minor: signed.negate().toMinor() },
-                    ],
-                  },
+            const income = accounts.find((row) => row.ref === values.categoryRef)?.kind === 'income'
+            const signed = income ? amount : amount.negate()
+
+            review.mutate(
+              {
+                ref: captureRef,
+                body: {
+                  action: 'approve',
+                  occurred_on: values.occurredOn,
+                  currency: money.scale.currency,
+                  note: values.note,
+                  ...(values.payeeRef === '' ? {} : { payee_ref: values.payeeRef }),
+                  postings: [
+                    { account_ref: values.accountRef, amount_minor: signed.toMinor() },
+                    { account_ref: values.categoryRef, amount_minor: signed.negate().toMinor() },
+                  ],
                 },
-                { onSuccess: onDone },
-              )
-            }}
-          >
-            {() => (
+              },
+              { onSuccess: onDone },
+            )
+          }}
+        >
+          {(form) => {
+            const categoryRef = form.watch('categoryRef')
+            const direction: Direction =
+              accounts.find((row) => row.ref === categoryRef)?.kind === 'income'
+                ? 'income'
+                : 'expense'
+            const income = direction === 'income'
+
+            return (
               <>
-                <SwitchInput
-                  checked={learn}
-                  label="Remember this"
-                  onCheckedChange={(next) => {
-                    setLearn(next)
-                  }}
-                />
-                <SelectField<EntryFormValues>
-                  name="categoryRef"
-                  label="Category"
-                  options={categoryOptions}
-                  placeholder="pick a category"
-                />
-                <SelectField<EntryFormValues>
-                  name="accountRef"
-                  label="Account"
-                  options={accountOptions}
-                  placeholder="pick an account"
-                />
-                <SelectField<EntryFormValues>
-                  name="payeeRef"
-                  label="Paid to"
-                  options={[
-                    { label: 'No payee', value: '' },
-                    ...payees.map((payee) => ({ label: payee.name, value: payee.ref })),
-                  ]}
-                  placeholder="nobody in particular"
-                />
-                <TextField<EntryFormValues> name="amount" label="Amount" placeholder="0" />
-                <DateField<EntryFormValues> name="occurredOn" label="Day" />
-                <TextField<EntryFormValues> name="note" label="What was it" />
-              </>
-            )}
-          </Form>
-          {review.error === null ? null : (
-            <Text as="p" tone="caption" className="text-danger pt-3" role="alert">
-              {review.error.message}
-            </Text>
-          )}
-        </div>
-      </Panel>
+                <Field label="Kind">
+                  <SegmentGroup
+                    block
+                    value={direction}
+                    options={[...directions]}
+                    onValueChange={(next) => {
+                      form.setValue(
+                        'categoryRef',
+                        accounts.find(
+                          (row) => row.kind === (next === 'income' ? 'income' : 'expense'),
+                        )?.ref ?? '',
+                        { shouldDirty: true },
+                      )
+                    }}
+                  />
+                </Field>
 
-      <Panel>
-        <div className="space-y-4 p-5 sm:p-6">
-          <PanelHead
-            eyebrow="Or"
-            description="A rejection keeps the file and the reason, and posts nothing."
-          />
-          <Field label="Reason">
-            <TextInput
-              value={reason}
-              placeholder="not a receipt, already logged"
-              autoComplete="off"
-              onChange={(event) => {
-                setReason(event.target.value)
-              }}
-            />
-          </Field>
-          <Button
-            tone="quiet"
-            size="sm"
-            loading={review.isPending}
-            onClick={() => {
-              review.mutate(
-                {
-                  ref: captureRef,
-                  body: { action: 'reject', ...(reason === '' ? {} : { reason }) },
-                },
-                { onSuccess: onDone },
-              )
-            }}
-          >
-            Reject capture
-          </Button>
-        </div>
-      </Panel>
-    </div>
+                <Controller
+                  control={form.control}
+                  name="categoryRef"
+                  render={({ field, fieldState }) => (
+                    <Field label="Category" error={fieldState.error?.message}>
+                      <SelectInput
+                        value={field.value}
+                        options={categoryOptions}
+                        placeholder="pick a category"
+                        onChange={(next) => {
+                          field.onChange(next)
+                        }}
+                      />
+                    </Field>
+                  )}
+                />
+
+                <TextField<EntryFormValues>
+                  name="note"
+                  label="What was it"
+                  placeholder="coffee, taxi, salary"
+                />
+
+                <Controller
+                  control={form.control}
+                  name="payeeRef"
+                  render={({ field, fieldState }) => (
+                    <Field
+                      label={income ? 'Received from' : 'Paid to'}
+                      error={fieldState.error?.message}
+                    >
+                      <SelectInput
+                        value={field.value}
+                        options={[
+                          { label: 'No payee', value: '' },
+                          ...payees.map((payee) => ({ label: payee.name, value: payee.ref })),
+                        ]}
+                        placeholder="nobody in particular"
+                        onChange={(next) => {
+                          field.onChange(next)
+                        }}
+                      />
+                    </Field>
+                  )}
+                />
+
+                <Controller
+                  control={form.control}
+                  name="accountRef"
+                  render={({ field, fieldState }) => (
+                    <Field
+                      label={income ? 'Received in' : 'Paid from'}
+                      error={fieldState.error?.message}
+                    >
+                      <SelectInput
+                        value={field.value}
+                        options={accountOptions}
+                        placeholder="pick an account"
+                        onChange={(next) => {
+                          field.onChange(next)
+                        }}
+                      />
+                    </Field>
+                  )}
+                />
+
+                <TextField<EntryFormValues>
+                  name="amount"
+                  label="Amount"
+                  placeholder="0"
+                  inputMode="decimal"
+                />
+                <DateField<EntryFormValues> name="occurredOn" label="Day" />
+              </>
+            )
+          }}
+        </Form>
+
+        {rejecting ? (
+          <div className="border-border space-y-3 rounded-md border p-4">
+            <Field label="Reason">
+              <TextInput
+                value={reason}
+                placeholder="not a receipt, already logged"
+                autoComplete="off"
+                onChange={(event) => {
+                  setReason(event.target.value)
+                }}
+              />
+            </Field>
+            <div className="flex justify-end gap-2">
+              <Button
+                tone="quiet"
+                onClick={() => {
+                  setRejecting(false)
+                }}
+              >
+                Keep it
+              </Button>
+              <Button tone="danger" loading={review.isPending} onClick={reject}>
+                Reject capture
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
+        {review.error === null ? null : (
+          <Text as="p" tone="caption" className="text-danger" role="alert">
+            {review.error.message}
+          </Text>
+        )}
+      </div>
+    </Panel>
   )
 }
 

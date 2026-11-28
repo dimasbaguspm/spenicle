@@ -239,11 +239,18 @@ exports page the format and status — and says so when nothing matches.
 A category is an account of kind `expense` or `income`; there is no separate table and no
 separate endpoint. The screens are still split, because they answer different questions:
 `/accounts` is the balance sheet (asset, liability, equity) and `/categories` names what the
-money was for. `modules/account/kinds.ts` holds the split (`moneyGroups`, `categoryGroups`,
+money was for. The two screens read their figures differently on purpose: a money account keeps
+the ledger's sign, because a card really is money owed, while a category shows the magnitude that
+moved — a category is a purpose, not a balance, so neither side wears a minus and both an expense
+and an income total read as a positive amount. `modules/account/kinds.ts` holds the split (`moneyGroups`, `categoryGroups`,
 `accountScope`), `AccountBalances` takes the scope and draws whichever groups it names, and each
 screen keeps its own create, detail and edit route so a category URL never reads `/accounts/`.
 `/accounts/$ref` carries the register's filters; `/categories/$ref` is lighter, since a category
-has one useful question: what got filed here.
+has one useful question: what got filed here. On any detail page the dimension the page _is_ —
+the account, the category, the payee — is not offered as a filter: the rail hides that control and
+the chip row does not show it, because the page already answers it and a pinned ref is not something
+to dismiss. `entryFilterSpec` still carries the pin, so the query is the same one the register
+speaks.
 
 Payees are the third list: `/payees`, `/payees/new`, `/payees/$ref`, `/payees/$ref/edit`. A payee
 is a name plus two optional defaults (`default_account_ref`, `default_category_ref`); the form
@@ -324,9 +331,13 @@ with `entity_kind=entry`: created, edited, reversed, each line saying who and wh
 list carries the correction chain itself, `Replaces` and `Replaced by`, read from `reversal_of_ref`
 and `reversed_by_ref`.
 
-`/captures/{ref}` is the review screen: the capture's own text, then one form that becomes the
-entry (`PATCH /api/captures/{ref}` with `action: approve` and two postings) or a rejection with an
-optional reason. Nothing posts itself. `/exports` queues a JSON or CSV export, lists the jobs with
+`/captures` is the intake's record, not just its queue: **To review** / **Settled** / **All**, so an
+approved or rejected capture stays readable after the decision, with the kind and the status as
+uppercase chips. `/captures/{ref}` is the review screen and it is the _entry form_: Kind, Category,
+What was it, Paid to, Paid from, Amount, Day, prefilled with what the intake guessed, with
+**Approve** and **Reject** side by side on the footer (a rejection asks for an optional reason only
+once someone reaches for it). Nothing posts itself, and there is no "remember this" switch — a rule
+is taught on the rules screen, not inside a review. `/exports` queues a JSON or CSV export, lists the jobs with
 their status, and downloads a ready file: the bytes arrive through `fetch` with the bearer header
 and are saved from a blob, because the download route is not public.
 
@@ -416,7 +427,9 @@ the event log under it is `GET /api/imports/{ref}/events`: `uploaded`, the row v
 
 `/analytics` is one call: `GET /api/analytics/overview?from&to` answers the whole brief, so the page
 draws every block from one response. The window is picked from five — past 10 years, 12 months,
-6, 3, or 1 — and lives in the URL as `?range=10y|12m|6m|3m|1m`, so a window is a link. The bare
+6, 3, or 1 — and lives in the URL as `?range=10y|12m|6m|3m|1m`, so a window is a link. The picker
+carries no visible label: the value says "Past 12 months" and the action slot has no room for a word
+that repeats it, so the trigger keeps an `aria-label` instead. The bare
 route means twelve months; each window also names the screen ("A decade in view", "This month in
 view"), because a heading that says "A year" over ten years is a lie.
 

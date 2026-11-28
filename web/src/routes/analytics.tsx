@@ -1,7 +1,6 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
 
 import type { AnalyticsOverview } from '@/api/types'
-import { Field } from '@/components/primitives/field'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel } from '@/components/primitives/panel'
 import { SelectInput } from '@/components/primitives/select-input'
@@ -57,15 +56,16 @@ export function AnalyticsPage() {
         title={window.title}
         subtitle="What came in, what went out, and who moved it."
         action={
-          <Field label="Range">
+          <div className="w-48">
             <SelectInput
+              aria-label="Range"
               value={window.value}
               options={windows.map((option) => ({ label: option.label, value: option.value }))}
               onChange={(next) => {
                 void navigate({ to: '/analytics', search: { range: windowOf(next).value } })
               }}
             />
-          </Field>
+          </div>
         }
       />
 

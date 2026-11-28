@@ -4,7 +4,10 @@ import type { Account, Payee } from '@/api/types'
 import { Text } from '@/components/primitives/text'
 import { accountName } from '@/modules/account'
 
-import { filterCount, type EntrySearch } from './filters'
+import type { EntrySearch } from './filters'
+
+/** One shared empty list: a fresh `[]` on every render would break equality. */
+const none: readonly (keyof EntrySearch)[] = []
 
 type Chip = {
   key: keyof EntrySearch
@@ -67,18 +70,21 @@ export function EntryFilterChips({
   value,
   accounts,
   payees,
+  hidden = none,
   onDismiss,
   onClearAll,
 }: {
   value: EntrySearch
   accounts: readonly Account[]
   payees: readonly Payee[]
+  /** the dimensions this page pins: the page is the filter, so it is not a chip to dismiss */
+  hidden?: readonly (keyof EntrySearch)[] | undefined
   onDismiss: (key: keyof EntrySearch) => void
   onClearAll: () => void
 }) {
-  const chips = chipsOf(value, accounts, payees)
+  const chips = chipsOf(value, accounts, payees).filter((chip) => !hidden.includes(chip.key))
 
-  if (filterCount(value) === 0) {
+  if (chips.length === 0) {
     return null
   }
 
