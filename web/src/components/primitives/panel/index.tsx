@@ -42,13 +42,12 @@ type PanelHeadProps = {
   /** the brass word that names the panel; a panel with no eyebrow starts with `title` */
   eyebrow?: string | undefined
   title?: string | undefined
-  description?: string | undefined
   /** one control on the right, usually a button or a count */
   action?: ReactNode
 }
 
-/** The top third of a panel: a brass eyebrow, a serif title, one muted line, one action. */
-export function PanelHead({ eyebrow, title, description, action }: PanelHeadProps) {
+/** The top of a panel: a brass eyebrow, a serif title, one action. No sentence: a screen says what it is for once, at the top. */
+export function PanelHead({ eyebrow, title, action }: PanelHeadProps) {
   return (
     <div className="flex items-start justify-between gap-4">
       <div className="min-w-0 space-y-1.5">
@@ -60,11 +59,6 @@ export function PanelHead({ eyebrow, title, description, action }: PanelHeadProp
         {title === undefined ? null : (
           <Text as="h2" tone="title" className="truncate">
             {title}
-          </Text>
-        )}
-        {description === undefined ? null : (
-          <Text as="p" tone="muted" className="text-[0.8125rem] leading-relaxed">
-            {description}
           </Text>
         )}
       </div>

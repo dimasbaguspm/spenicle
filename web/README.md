@@ -258,9 +258,9 @@ sends a ref only when one was picked, which is also how a patch leaves the other
 `modules/payee/row.ts` resolves both refs to words once per page instead of once per row.
 
 The three lists share the register's row: an uppercase column strip, the same grid, the same hover,
-so a page of accounts, categories or payees reads like a page of entries. Their search field pins
-itself under the header (`sticky top-14 lg:top-[4.5rem]`) with an opaque plate behind it, so a list
-scrolled halfway does not slide its own filter under the chrome. Every list pages the same
+so a page of accounts, categories or payees reads like a page of entries. Their search field sits
+above the rows and scrolls with them: it is the list's own control, not a second bar under the
+chrome, so only the captures queue keeps a pinned filter. Every list pages the same
 way — a cursor at a time, `Load more` under the last row, still there while the API hands one out.
 The cursor rides in the envelope's `meta` (`meta.next_cursor`), which is the one field a full page
 omits; `Paged<…>` in `api/types.ts` is where that shape is spelled once. Each has a search box in
@@ -541,8 +541,9 @@ module's own fact too: `monthsBack(12)` belongs to `month/`, not to a date helpe
   making a float.
 - **`date.ts`** — one job: `formatDate(value, DateFormat.Day)` renders a wire day, a form field, a
   `Date` or a dayjs through one set of named templates (`Iso`, `Day`, `Month`, `MonthLong`,
-  `Timestamp`, `Time`). dayjs underneath; nothing else parses a date, and nothing here decides which
-  window to ask the API for.
+  `Timestamp`, `Time`). `Day` is `02 Nov 26`: a register holds several years at once, so a cell
+  without one is a guess. dayjs underneath; nothing else parses a date, and nothing here decides
+  which window to ask the API for.
 - **`text.ts`** (`absent`) and **`cn.ts`** (the cva merge).
 
 ## `providers/` — what the app needs before a screen renders
@@ -604,6 +605,12 @@ structure.
 
 - **One plate per region.** `Panel` owns the border, the lit top edge and the brass hairline.
   A screen never writes its own card.
+- **A panel head names, it does not explain.** `PanelHead` takes an eyebrow, a title and at most
+  one action. A screen says what it is for once, in `PageHeader`'s one sentence; a paragraph
+  repeated over every plate is noise a reader learns to skip.
+- **Casing is a decoration, not a tone.** `Text` takes `decoration="uppercase"` when a word is
+  shouted (an eyebrow, a status) whatever its size and colour, so the casing is a named thing
+  instead of a class repeated beside every `tone`.
 - **One control surface.** `control()` owns every input's height, border, inset shadow and
   focus ring; a new widget reuses it instead of looking like itself.
 - **A state is never colour alone.** The selected select row carries brass text _and_ a check;

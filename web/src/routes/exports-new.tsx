@@ -63,10 +63,7 @@ export function NewExportPage() {
 
       <Panel>
         <div className="p-5 sm:p-6">
-          <PanelHead
-            eyebrow="Job"
-            description="The worker renders it and keeps the file for a month. Nothing is written to the ledger."
-          />
+          <PanelHead eyebrow="Job" />
           <Form<ExportFormValues>
             className="mt-4"
             defaultValues={{ format: 'json', from: '', to: '' }}

@@ -81,7 +81,7 @@ function ScopeCreate({
 
       <Panel>
         <div className="p-5 sm:p-6">
-          <PanelHead eyebrow={listLabel} description={desc} />
+          <PanelHead eyebrow={listLabel} />
           <Form<AccountFormValues>
             className="mt-4"
             defaultValues={{ name: '', kind: defaultKind(scope) }}

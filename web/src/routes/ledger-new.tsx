@@ -130,7 +130,12 @@ export function NewEntryPage() {
 
         <BreakpointDesktop>
           <div className="space-y-2">
-            <Text as="p" tone="caption" className="text-text-faint uppercase tracking-[0.14em]">
+            <Text
+              as="p"
+              tone="caption"
+              decoration="uppercase"
+              className="text-text-faint tracking-[0.14em]"
+            >
               Hand it over
             </Text>
             <IntakeChooser active={active} onPick={pick} />

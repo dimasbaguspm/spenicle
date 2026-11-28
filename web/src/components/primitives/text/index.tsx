@@ -22,6 +22,8 @@ type TextProps = HTMLAttributes<HTMLElement> & {
   /** the element to render; the look comes from `tone`, never from the tag alone */
   as?: TextAs
   tone?: 'display' | 'title' | 'section' | 'body' | 'muted' | 'caption' | 'code' | 'figure'
+  /** a casing the word carries, whatever the tone: `02 NOV 26`, `PAID` */
+  decoration?: 'uppercase'
   children: ReactNode
 }
 
@@ -40,16 +42,35 @@ const tones: Record<NonNullable<TextProps['tone']>, string> = {
   figure: 'text-text font-mono text-sm tabular-nums tracking-tight',
 }
 
+const decorations: Record<NonNullable<TextProps['decoration']>, string> = {
+  uppercase: 'uppercase',
+}
+
 /**
- * The one text primitive: a tag decides the semantics, `tone` decides the look. A
- * screen can write `as="label"` and let Ark's field clone `htmlFor` onto it, and the
- * type scale stays in this file instead of in twenty `className` strings.
+ * The one text primitive: a tag decides the semantics, `tone` decides the look and
+ * `decoration` adds the one casing a word carries on top of it. A screen can write
+ * `as="label"` and let Ark's field clone `htmlFor` onto it, and the type scale stays in
+ * this file instead of in twenty `className` strings.
  */
-export function Text({ as = 'p', tone = 'body', className, children, ...rest }: TextProps) {
+export function Text({
+  as = 'p',
+  tone = 'body',
+  decoration,
+  className,
+  children,
+  ...rest
+}: TextProps) {
   const Tag = as as ElementType
 
   return (
-    <Tag className={cn(tones[tone], className)} {...rest}>
+    <Tag
+      className={cn(
+        tones[tone],
+        decoration === undefined ? undefined : decorations[decoration],
+        className,
+      )}
+      {...rest}
+    >
       {children}
     </Tag>
   )

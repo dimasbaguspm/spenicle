@@ -35,10 +35,7 @@ export function EditRulePage() {
 
       <Panel>
         <div className="p-5 sm:p-6">
-          <PanelHead
-            eyebrow="Pattern"
-            description="Rename the pattern, repoint the category, or settle a tie with a higher priority."
-          />
+          <PanelHead eyebrow="Pattern" />
 
           {rule === undefined ? (
             <Text as="p" tone="muted" className="mt-3">

@@ -101,7 +101,12 @@ function Brief({ overview }: { overview: AnalyticsOverview }) {
     <>
       <Panel className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:items-end">
         <div className="space-y-1.5">
-          <Text as="p" tone="caption" className="text-text-faint uppercase tracking-[0.14em]">
+          <Text
+            as="p"
+            tone="caption"
+            decoration="uppercase"
+            className="text-text-faint tracking-[0.14em]"
+          >
             {figures.short ? 'Short by' : 'Kept'}
           </Text>
           <Text

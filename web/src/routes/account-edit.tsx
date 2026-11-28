@@ -73,7 +73,7 @@ function RenameAccount({ accountRef, listLabel, listTo, detailTo }: RenameProps)
       {values === undefined ? null : (
         <Panel>
           <div className="p-5 sm:p-6">
-            <PanelHead eyebrow={account?.kind ?? 'Account'} description="The name only." />
+            <PanelHead eyebrow={account?.kind ?? 'Account'} />
             <Form<AccountEditValues>
               className="mt-4"
               defaultValues={values}

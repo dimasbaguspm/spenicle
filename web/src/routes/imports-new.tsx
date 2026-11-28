@@ -50,10 +50,7 @@ export function NewImportPage() {
 
       <Panel>
         <div className="p-5 sm:p-6">
-          <PanelHead
-            eyebrow="Statement"
-            description="A CSV line per row. Nothing posts here: the commit on the review page does."
-          />
+          <PanelHead eyebrow="Statement" />
 
           <form
             className="mt-4 space-y-5"

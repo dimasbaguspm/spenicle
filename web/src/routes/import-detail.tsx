@@ -66,14 +66,7 @@ export function ImportReviewPage() {
 
       <Panel>
         <div className="p-5 sm:p-6">
-          <PanelHead
-            eyebrow={detail?.status === 'draft' ? 'Draft' : 'Statement'}
-            description={
-              detail?.status === 'draft'
-                ? 'Accept what belongs in the ledger, skip the rest, then commit. Nothing posts until you do.'
-                : 'Closed. The rows, the file and the events are kept, and nothing here posts again.'
-            }
-          />
+          <PanelHead eyebrow={detail?.status === 'draft' ? 'Draft' : 'Statement'} />
 
           <dl className="text-text-muted mt-4 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
             <Fact label="Status" value={detail?.status ?? absent} />

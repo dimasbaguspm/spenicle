@@ -47,10 +47,7 @@ export function NewRecurringPage() {
 
       <Panel>
         <div className="p-5 sm:p-6">
-          <PanelHead
-            eyebrow="Schedule"
-            description="A due rule becomes a capture, never an entry. You approve what it was."
-          />
+          <PanelHead eyebrow="Schedule" />
 
           {meta.isSuccess ? (
             <Form<RecurringFormValues>

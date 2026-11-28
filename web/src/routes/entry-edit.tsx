@@ -50,10 +50,7 @@ export function EntryEditPage() {
       {values === undefined ? null : (
         <Panel>
           <div className="p-5 sm:p-6">
-            <PanelHead
-              eyebrow="Entry"
-              description="The note and the day. Everything else is reversed and reposted."
-            />
+            <PanelHead eyebrow="Entry" />
             <Form<EntryEditValues>
               className="mt-4"
               defaultValues={values}

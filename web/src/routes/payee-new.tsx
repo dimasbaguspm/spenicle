@@ -33,10 +33,7 @@ export function NewPayeePage() {
 
       <Panel>
         <div className="p-5 sm:p-6">
-          <PanelHead
-            eyebrow="Payee"
-            description="The defaults are optional, and they are the whole point: the name remembers what you would otherwise pick twice."
-          />
+          <PanelHead eyebrow="Payee" />
           <Form<PayeeFormValues>
             className="mt-4"
             defaultValues={emptyPayeeForm}

@@ -9,8 +9,8 @@ import { absent } from '@/lib/text'
 export const DateFormat = {
   /** the wire: a local day, `YYYY-MM-DD` */
   Iso: 'YYYY-MM-DD',
-  /** a register cell: `02 Nov` */
-  Day: 'DD MMM',
+  /** a register cell: `02 Nov 26`, year kept because one register spans several */
+  Day: 'DD MMM YY',
   /** a chart axis or a month tile: `Nov 26` */
   Month: 'MMM YY',
   /** a sentence or a tooltip: `November 2026` */

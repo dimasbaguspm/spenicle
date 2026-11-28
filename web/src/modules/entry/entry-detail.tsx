@@ -153,10 +153,7 @@ export function EntryDetail({
 
       <Panel>
         <div className="p-5 pb-3 sm:p-6 sm:pb-3">
-          <PanelHead
-            eyebrow="Postings"
-            description={`Both sides of the entry, in ${scale.currency}.`}
-          />
+          <PanelHead eyebrow="Postings" />
         </div>
         <div className="text-text-faint border-border flex items-center gap-3 border-t px-5 py-2 text-[0.5625rem] tracking-[0.16em] uppercase sm:px-6">
           <span className="min-w-0 flex-1">Account</span>

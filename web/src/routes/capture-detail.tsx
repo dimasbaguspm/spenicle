@@ -214,10 +214,7 @@ function ReviewPanel({
   return (
     <Panel>
       <div className="space-y-4 p-5 sm:p-6">
-        <PanelHead
-          eyebrow="Approve"
-          description="The postings are the entry: two sides, same money."
-        />
+        <PanelHead eyebrow="Approve" />
 
         <Form<EntryFormValues>
           defaultValues={{ ...defaults, note }}

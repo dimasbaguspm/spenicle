@@ -100,7 +100,7 @@ function ScopePage({
       />
 
       <DebounceForm<{ q: string }>
-        className="bg-surface-sunken border-border sticky top-14 z-20 max-w-sm border-b py-2 lg:top-[4.5rem]"
+        className="max-w-sm"
         defaultValues={{ q: '' }}
         onDebounce={(values) => {
           setQuery(values.q)

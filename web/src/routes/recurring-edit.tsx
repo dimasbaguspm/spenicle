@@ -45,10 +45,7 @@ export function EditRecurringPage() {
 
       <Panel>
         <div className="p-5 sm:p-6">
-          <PanelHead
-            eyebrow="Schedule"
-            description="Amount, cadence and the next due date. A different payee or account is a new rule."
-          />
+          <PanelHead eyebrow="Schedule" />
 
           {rule === undefined ? (
             <Text as="p" tone="muted" className="mt-3">

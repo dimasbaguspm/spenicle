@@ -56,10 +56,7 @@ function RatesLookup() {
   return (
     <Panel>
       <div className="p-5 sm:p-6">
-        <PanelHead
-          eyebrow="Look up"
-          description="The ECB publishes EUR rates, so a lookup starts there; a day with no sheet falls back to the nearest earlier one."
-        />
+        <PanelHead eyebrow="Look up" />
 
         <Form<RateFormValues>
           className="mt-4"

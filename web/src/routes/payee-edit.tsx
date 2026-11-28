@@ -45,10 +45,7 @@ export function PayeeEditPage() {
       {values === undefined ? null : (
         <Panel>
           <div className="p-5 sm:p-6">
-            <PanelHead
-              eyebrow="Payee"
-              description="Sending a default leaves the other one alone; the API has no way to clear one once set."
-            />
+            <PanelHead eyebrow="Payee" />
             <Form<PayeeFormValues>
               className="mt-4"
               defaultValues={values}

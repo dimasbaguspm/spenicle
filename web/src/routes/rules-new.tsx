@@ -34,10 +34,7 @@ export function NewRulePage() {
 
       <Panel>
         <div className="p-5 sm:p-6">
-          <PanelHead
-            eyebrow="Pattern"
-            description="A rule suggests a category. It never posts: approving a capture still decides."
-          />
+          <PanelHead eyebrow="Pattern" />
 
           {meta.isSuccess ? (
             <Form<RuleFormValues>

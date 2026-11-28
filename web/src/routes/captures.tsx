@@ -123,10 +123,7 @@ export function CapturesPage() {
           </div>
         ) : (
           <>
-            <PanelHead
-              eyebrow="Captures"
-              description="Approving a capture is the next screen; the queue itself is read-only here."
-            />
+            <PanelHead eyebrow="Captures" />
             <div className="pt-4">
               <CaptureList rows={rows} />
             </div>

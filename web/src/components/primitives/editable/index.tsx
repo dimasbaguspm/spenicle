@@ -22,7 +22,7 @@ export function Editable({ value, onValueChange, label }: EditableProps) {
     >
       {label === undefined ? null : (
         <ArkEditable.Label asChild>
-          <Text as="label" tone="caption" className="tracking-[0.12em] uppercase">
+          <Text as="label" tone="caption" decoration="uppercase" className="tracking-[0.12em]">
             {label}
           </Text>
         </ArkEditable.Label>

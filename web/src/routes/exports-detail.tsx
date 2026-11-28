@@ -42,7 +42,7 @@ export function ExportDetailPage() {
 
       <Panel>
         <div className="space-y-3 p-5 sm:p-6">
-          <PanelHead eyebrow="Job" description="Rendered by the worker, kept for a month." />
+          <PanelHead eyebrow="Job" />
 
           <dl className="border-border grid gap-y-2 border-t pt-3 text-sm">
             <Fact label="Status" value={data?.status ?? absent} />
