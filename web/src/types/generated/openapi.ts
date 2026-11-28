@@ -848,6 +848,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/rates/sheet': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Every pair one stored sheet carries
+     * @description Answers the sheet of the day asked for, or of the nearest earlier day that has one, with the days a sheet exists for. `on` defaults to today in `APP_TIMEZONE`; `on_date` is empty when nothing is stored yet.
+     */
+    get: operations['getApiRatesSheet']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/recurring': {
     parameters: {
       query?: never
@@ -1493,6 +1513,12 @@ export interface components {
       rate?: string
       ref?: string
       source?: string
+    }
+    rateSheetResponse: {
+      days?: string[]
+      /** Format: date */
+      on_date?: string
+      rates?: components['schemas']['rateResponse'][]
     }
     recurringCreateRequest: {
       account_ref: string
@@ -5021,6 +5047,65 @@ export interface operations {
       }
       /** @description no rate for that pair */
       404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  getApiRatesSheet: {
+    parameters: {
+      query?: {
+        /** @description the day to read, default today */
+        on?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['rateSheetResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
         headers: {
           [name: string]: unknown
         }

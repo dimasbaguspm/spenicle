@@ -271,6 +271,11 @@ front of it (`?query=` on `/api/accounts` and `/api/payees`); the term is local 
 URL parameter, so a filtered list cannot be linked yet. `/manage` is the index over Accounts,
 Categories, Payees, Captures and Exports, and the desk header carries one tab for it.
 
+`/manage/rates` lists what the instance knows about what money is worth: one row per pair of the
+stored ECB sheet, read a day at a time from `GET /api/rates/sheet`. The day starts on today, a day
+the sheet skipped answers with the nearest earlier one and the plate says which, and the 30 newest
+sheet days arrive with the response as chips, so the filter is jumped rather than typed.
+
 An entry row carries a small mark for where it came from — typed, shared, from a mail, from a
 statement, from a schedule, or written by a correction (`EntrySource`) — so the register says at a
 glance which entries the intake produced and which a person wrote.

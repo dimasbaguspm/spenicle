@@ -121,9 +121,60 @@ func (s *Store) ListRates(ctx context.Context) ([]entity.Rate, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.ListRates")
 	defer endSpan()
 
-	rows, err := s.db.QueryContext(ctx, `
+	return s.scanRates(ctx, `
 		SELECT ref, base, quote, on_date, rate, source, fetched_at
 		FROM fx_rates ORDER BY on_date, base, quote`)
+}
+
+func (s *Store) SheetOn(ctx context.Context, on time.Time) ([]entity.Rate, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.SheetOn")
+	defer endSpan()
+
+	return s.scanRates(ctx, `
+		SELECT ref, base, quote, on_date, rate, source, fetched_at
+		FROM fx_rates
+		WHERE on_date = (SELECT MAX(on_date) FROM fx_rates WHERE on_date <= ?)
+		ORDER BY base, quote`, on.Format(constant.DateLayout))
+}
+
+func (s *Store) RateDays(ctx context.Context, limit int) ([]time.Time, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.RateDays")
+	defer endSpan()
+
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT DISTINCT on_date FROM fx_rates ORDER BY on_date DESC LIMIT ?`, limit)
+	if err != nil {
+		return nil, fmt.Errorf("select rate days: %w", err)
+	}
+
+	defer func() { _ = rows.Close() }()
+
+	var days []time.Time
+
+	for rows.Next() {
+		var day string
+
+		if scanErr := rows.Scan(&day); scanErr != nil {
+			return nil, fmt.Errorf("scan rate day: %w", scanErr)
+		}
+
+		parsed, parseErr := time.Parse(constant.DateLayout, day)
+		if parseErr != nil {
+			return nil, fmt.Errorf("rate day %q: %w", day, parseErr)
+		}
+
+		days = append(days, parsed)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate rate days: %w", err)
+	}
+
+	return days, nil
+}
+
+func (s *Store) scanRates(ctx context.Context, query string, args ...any) ([]entity.Rate, error) {
+	rows, err := s.db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("select rates: %w", err)
 	}

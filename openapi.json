@@ -1591,6 +1591,29 @@
         },
         "type": "object"
       },
+      "rateSheetResponse": {
+        "properties": {
+          "days": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": false
+          },
+          "on_date": {
+            "format": "date",
+            "type": "string"
+          },
+          "rates": {
+            "items": {
+              "$ref": "#/components/schemas/rateResponse"
+            },
+            "type": "array",
+            "uniqueItems": false
+          }
+        },
+        "type": "object"
+      },
       "recurringCreateRequest": {
         "properties": {
           "account_ref": {
@@ -7055,6 +7078,85 @@
           }
         ],
         "summary": "The cached ECB reference rate for one day",
+        "tags": [
+          "rates"
+        ],
+        "x-spenicle-group": "scoped",
+        "x-spenicle-scope": "rates:read"
+      }
+    },
+    "/api/rates/sheet": {
+      "get": {
+        "description": "Answers the sheet of the day asked for, or of the nearest earlier day that has one, with the days a sheet exists for. `on` defaults to today in `APP_TIMEZONE`; `on_date` is empty when nothing is stored yet.",
+        "operationId": "getApiRatesSheet",
+        "parameters": [
+          {
+            "description": "the day to read, default today",
+            "in": "query",
+            "name": "on",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/rateSheetResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Every pair one stored sheet carries",
         "tags": [
           "rates"
         ],

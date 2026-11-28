@@ -1,141 +1,159 @@
-import { Schema } from 'effect'
-import { type Resolver } from 'react-hook-form'
+import { useState } from 'react'
 
+import { buttonStyles } from '@/components/primitives/button'
+import { DatePicker } from '@/components/primitives/date-picker'
+import { Field } from '@/components/primitives/field'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel, PanelHead } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
-import { DateField, Form, SelectField } from '@/components/ui/form'
 import { useMeta } from '@/hooks/queries/use-meta'
-import { useRate } from '@/hooks/queries/use-rates'
+import { useRateSheet } from '@/hooks/queries/use-rates'
+import { cn } from '@/lib/cn'
 import { DateFormat, formatDate } from '@/lib/date'
+import type { Currency, Rate, RateSheet } from '@/api/types'
 
-const RateForm = Schema.Struct({
-  base: Schema.NonEmptyString,
-  quote: Schema.NonEmptyString,
-  on: Schema.String,
-})
-
-type RateFormValues = typeof RateForm.Type
-
-const resolver: Resolver<RateFormValues> = (values) => {
-  try {
-    return { values: Schema.decodeUnknownSync(RateForm)(values), error: {}, errors: {} }
-  } catch (cause) {
-    const message = cause instanceof Error ? cause.message : 'the form is not valid'
-
-    return { values: {}, errors: { root: { type: 'validate', message } } }
-  }
-}
+/** Stable crumbs: a new array on every render would re-render the trail for nothing. */
+const rateCrumbs = [{ label: 'Manage', to: '/manage' }, { label: 'Rates' }] as const
 
 /**
- * What one currency is worth in another on a given day. The ledger never converts by magic: an
- * entry carries its own rate, and this screen is how you find the number to type into it.
+ * Everything the instance knows about what money is worth: one row per pair the ECB sheet carries,
+ * read a day at a time. The day starts at today, and a day the sheet skipped answers with the
+ * nearest earlier one, which the plate says outright.
  */
 export function RatesPage() {
+  const [day, setDay] = useState(() => formatDate(new Date(), DateFormat.Iso))
+  const sheet = useRateSheet(day)
+  const meta = useMeta()
+
+  const rates = sheet.data?.rates ?? []
+  const days = sheet.data?.days ?? []
+  const sheetDay = sheet.data?.on_date ?? ''
+  const currencies = meta.data?.currencies ?? []
+  const base = rates[0]?.base ?? 'EUR'
+
   return (
     <div className="space-y-6">
       <PageHeader
-        items={[{ label: 'Manage', to: '/manage' }, { label: 'Rates' }]}
+        items={rateCrumbs}
         title="What a currency is worth"
-        subtitle="The ECB sheet, crossed from EUR."
+        subtitle="The stored ECB sheet, one row per pair, for the day you pick."
       />
-      <RatesLookup />
+
+      <Panel>
+        <div className="space-y-4 p-5 sm:p-6">
+          <PanelHead
+            eyebrow="Sheet"
+            action={
+              <Text as="p" tone="caption" className="text-text-faint">
+                {sheet.isPending
+                  ? 'Reading'
+                  : rates.length === 0
+                    ? 'none'
+                    : `${rates.length} pairs`}
+              </Text>
+            }
+          />
+
+          <div className="max-w-xs">
+            <Field label="Day">
+              <DatePicker value={day} onValueChange={setDay} placeholder="today" />
+            </Field>
+          </div>
+
+          {sheetDay === '' || sheetDay === day ? null : (
+            <Text as="p" tone="caption" className="text-text-faint">
+              No sheet for {formatDate(day, DateFormat.Day)}. This is the one from{' '}
+              {formatDate(sheetDay, DateFormat.Day)}.
+            </Text>
+          )}
+
+          {days.length === 0 ? null : (
+            <div className="flex flex-wrap items-center gap-2">
+              <Text as="p" tone="section" className="mr-1">
+                Sheets
+              </Text>
+              {days.map((stored) => (
+                <button
+                  key={stored}
+                  type="button"
+                  onClick={() => {
+                    setDay(stored)
+                  }}
+                  className={cn(
+                    buttonStyles({ tone: 'quiet', size: 'sm' }),
+                    stored === sheetDay ? 'border-accent text-accent' : 'text-text-muted',
+                  )}
+                >
+                  {formatDate(stored, DateFormat.Day)}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {sheet.error === null ? null : (
+          <Text as="p" tone="caption" className="text-danger px-5 pb-5 sm:px-6" role="alert">
+            {sheet.error.message}
+          </Text>
+        )}
+
+        {rates.length === 0 ? (
+          <Text as="p" tone="muted" className="border-border border-t p-5 sm:p-6">
+            {sheet.isPending
+              ? 'Reading the sheet'
+              : 'Nothing stored yet. The worker reads the ECB sheet at boot, so a fresh instance has none until it runs.'}
+          </Text>
+        ) : (
+          <SheetTable rates={rates} base={base} currencies={currencies} />
+        )}
+      </Panel>
     </div>
   )
 }
 
-function RatesLookup() {
-  const meta = useMeta()
-
-  const currencies = meta.data?.currencies ?? []
-  const options = currencies.map((currency) => ({
-    label: `${currency.code} (${currency.symbol})`,
-    value: currency.code,
-  }))
+function SheetTable({
+  rates,
+  base,
+  currencies,
+}: {
+  rates: RateSheet['rates']
+  base: string
+  currencies: readonly Currency[]
+}) {
+  const symbols = new Map(currencies.map((currency) => [currency.code, currency.symbol]))
 
   return (
-    <Panel>
-      <div className="p-5 sm:p-6">
-        <PanelHead eyebrow="Look up" />
-
-        <Form<RateFormValues>
-          className="mt-4"
-          defaultValues={{
-            base: 'EUR',
-            quote: 'USD',
-            on: '',
-          }}
-          resolver={resolver}
-          onSubmit={() => {
-            // the lookup is live: the result reads the watched values, so Enter changes nothing
-          }}
-          footer={false}
-        >
-          {(form) => (
-            <>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <SelectField<RateFormValues>
-                  name="base"
-                  label="From"
-                  options={options}
-                  placeholder="pick a currency"
-                />
-                <SelectField<RateFormValues>
-                  name="quote"
-                  label="To"
-                  options={options}
-                  placeholder="pick a currency"
-                />
-              </div>
-              <DateField<RateFormValues> name="on" label="Day" />
-              <Result base={form.watch('base')} quote={form.watch('quote')} on={form.watch('on')} />
-            </>
-          )}
-        </Form>
+    <>
+      <div className="text-text-faint border-border hidden items-center gap-3 border-t px-6 py-2.5 text-[0.5625rem] tracking-[0.16em] uppercase sm:flex">
+        <span className="min-w-0 flex-1">Currency</span>
+        <span className="w-40 shrink-0 text-right">1 {base} buys</span>
       </div>
-    </Panel>
+      <ul>
+        {rates.map((rate) => (
+          <li key={rate.ref} className="border-border/70 border-t first:border-t-0">
+            <RateRow rate={rate} symbol={symbols.get(rate.quote) ?? ''} />
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }
 
-function Result({ base, quote, on }: { base: string; quote: string; on: string }) {
-  const rate = useRate(base, quote, on)
-
-  if (rate.error !== null) {
-    return (
-      <Text as="p" tone="caption" className="text-danger" role="alert">
-        {rate.error.message}
-      </Text>
-    )
-  }
-
-  if (rate.data === undefined) {
-    return (
-      <Text as="p" tone="caption" className="text-text-faint">
-        {rate.isFetching ? 'Pricing' : 'Pick two currencies.'}
-      </Text>
-    )
-  }
-
-  const data = rate.data
-
+function RateRow({ rate, symbol }: { rate: Rate; symbol: string }) {
   return (
-    <div className="border-border space-y-3 border-t pt-4">
-      <div className="flex items-baseline justify-between gap-4">
-        <Text as="p" tone="section">
-          {data.base} to {data.quote}
+    <div className="flex items-center gap-3 px-4 py-3 text-sm sm:px-6">
+      <span className="flex min-w-0 flex-1 items-baseline gap-2">
+        <Text as="span" tone="body" className="text-text font-medium">
+          {rate.quote}
         </Text>
-        <Text as="p" tone="figure" className="text-xl">
-          {data.rate}
-        </Text>
-      </div>
-      <div className="text-text-faint flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-xs">
-        <span>
-          Sheet of {formatDate(data.on_date, DateFormat.Iso)}, from {data.source}
-        </span>
-        <span>Fetched {formatDate(data.fetched_at, DateFormat.Timestamp)}</span>
-      </div>
-      <Text as="p" tone="caption" className="text-text-faint">
-        One {data.base} buys {data.rate} {data.quote}.
+        {symbol === '' ? null : (
+          <Text as="span" tone="caption" className="text-text-faint">
+            {symbol}
+          </Text>
+        )}
+      </span>
+      <Text as="span" tone="figure" className="w-40 shrink-0 text-right">
+        {rate.rate}
       </Text>
     </div>
   )

@@ -13,6 +13,8 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/repository"
 )
 
+const sheetDays = 30
+
 type Report struct {
 	OnDate time.Time
 	Source string
@@ -22,6 +24,7 @@ type Report struct {
 type Contract interface {
 	Refresh(ctx context.Context) (Report, error)
 	Rate(ctx context.Context, base, quote string, on time.Time) (entity.Rate, bool, error)
+	Sheet(ctx context.Context, on time.Time) (entity.RateSheet, error)
 }
 
 type TimeSource interface{ Now() time.Time }
@@ -101,6 +104,32 @@ func (s *Service) Rate(
 	s.remember([]entity.Rate{rate})
 
 	return rate, true, nil
+}
+
+func (s *Service) Sheet(ctx context.Context, on time.Time) (entity.RateSheet, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Rates.Sheet")
+	defer endSpan()
+
+	if on.IsZero() {
+		on = s.clock.Now()
+	}
+
+	rates, err := s.store.SheetOn(ctx, on)
+	if err != nil {
+		return entity.RateSheet{}, err
+	}
+
+	days, err := s.store.RateDays(ctx, sheetDays)
+	if err != nil {
+		return entity.RateSheet{}, err
+	}
+
+	sheet := entity.RateSheet{Rates: rates, Days: days}
+	if len(rates) > 0 {
+		sheet.OnDate = rates[0].OnDate
+	}
+
+	return sheet, nil
 }
 
 func (s *Service) Clear() {

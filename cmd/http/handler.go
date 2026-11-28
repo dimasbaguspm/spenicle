@@ -235,6 +235,7 @@ func (s *server) routes() routeGroups {
 	groups.scoped.route(constant.ScopeExportsRead, "GET /api/exports/{ref}/download", s.api.DownloadExport)
 
 	groups.scoped.route(constant.ScopeRatesRead, "GET /api/rates", s.api.GetRate)
+	groups.scoped.route(constant.ScopeRatesRead, "GET /api/rates/sheet", s.api.GetRateSheet)
 	groups.scoped.route(constant.ScopeAuditRead, "GET /api/audit", s.api.ListAudit)
 
 	return groups

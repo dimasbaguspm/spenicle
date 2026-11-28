@@ -493,6 +493,7 @@ because the provider redirects a browser there; the signed `state` is its capabi
 | GET | `/api/exports/{ref}/events` | `exports:read` | job event log |
 | GET | `/api/exports/{ref}/download` | `exports:read` + `entries:read` | stream the rendered document |
 | GET | `/api/rates` | `rates:read` | one reference rate |
+| GET | `/api/rates/sheet` | `rates:read` | every pair of one stored sheet |
 | GET | `/api/audit` | `audit:read` | the append-only journal |
 
 ## Removed, superseded and planned

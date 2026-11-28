@@ -43,6 +43,9 @@ export type AuditRow = Omitted<Fixed<Schemas['auditResponse']>, 'actor_ref'>
 /** One pair on one day, as the rate rail priced it. */
 export type Rate = Fixed<Schemas['rateResponse']>
 
+/** One day's stored sheet: every pair it carries, and the days a sheet exists for. */
+export type RateSheet = Fixed<Schemas['rateSheetResponse']>
+
 /** The page envelope's own `meta`, with the one field a full page omits made optional again. */
 type PagedMeta<Envelope> = Omit<
   Fixed<Envelope extends { meta: infer EnvelopeMeta } ? EnvelopeMeta : never>,

@@ -1,19 +1,19 @@
 import { api } from './client'
 import { apiError } from './error'
-import type { Paths, Rate } from './types'
-
-export type RateQuery = NonNullable<Paths['/api/rates']['get']['parameters']['query']>
+import type { RateSheet } from './types'
 
 /**
- * One pair, one day. The API answers from its cache, then the stored sheet for that day, then the
- * nearest earlier day, then a cross rate through EUR, so a rate always comes back with the date it
- * actually priced and the rail that priced it.
+ * One day's stored sheet: every pair the ECB published that day, or the nearest earlier day that
+ * has one. The days a sheet exists for arrive with it, so the filter offers them instead of
+ * asking a reader to guess one.
  */
-export async function getRate(query: RateQuery): Promise<Rate> {
-  const { data, error, response } = await api.GET('/api/rates', { params: { query } })
+export async function getRateSheet(on: string): Promise<RateSheet> {
+  const { data, error, response } = await api.GET('/api/rates/sheet', {
+    params: { query: on === '' ? {} : { on } },
+  })
   if (error !== undefined) {
     throw apiError(response.status, error)
   }
 
-  return data as Rate
+  return data as RateSheet
 }

@@ -214,6 +214,8 @@ type RateStore interface {
 	RateOn(ctx context.Context, base, quote string, on time.Time) (entity.Rate, bool, error)
 	RateOnOrBefore(ctx context.Context, base, quote string, on time.Time) (entity.Rate, bool, error)
 	ListRates(ctx context.Context) ([]entity.Rate, error)
+	SheetOn(ctx context.Context, on time.Time) ([]entity.Rate, error)
+	RateDays(ctx context.Context, limit int) ([]time.Time, error)
 }
 
 type Exports interface {

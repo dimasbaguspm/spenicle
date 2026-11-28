@@ -8,6 +8,7 @@ import (
 	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
 	"github.com/dimasbaguspm/spenicle/internal/common/validating"
 	"github.com/dimasbaguspm/spenicle/internal/constant"
+	"github.com/dimasbaguspm/spenicle/internal/entity"
 )
 
 type rateQuery struct {
@@ -24,6 +25,16 @@ type rateResponse struct {
 	Rate      string `json:"rate"        pattern:"^[0-9]+(\\.[0-9]+)?$"`
 	Source    string `json:"source"`
 	FetchedAt string `format:"date-time" json:"fetched_at"`
+}
+
+type rateSheetQuery struct {
+	On string `query:"on" validate:"omitempty,datestr"`
+}
+
+type rateSheetResponse struct {
+	OnDate string         `format:"date" json:"on_date"`
+	Rates  []rateResponse `json:"rates"`
+	Days   []string       `json:"days"`
 }
 
 // @Summary     The cached ECB reference rate for one day
@@ -77,7 +88,73 @@ func (s *Server) GetRate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	httpx.WriteJSON(w, http.StatusOK, rateResponse{
+	httpx.WriteJSON(w, http.StatusOK, rateJSON(rate))
+}
+
+// @Summary     Every pair one stored sheet carries
+// @Description Answers the sheet of the day asked for, or of the nearest earlier day that has one, with the days a sheet exists for. `on` defaults to today in `APP_TIMEZONE`; `on_date` is empty when nothing is stored yet.
+// @Tags        rates
+// @Produce     json
+// @Param       on query string false "the day to read, default today"
+// @Success     200 {object} rateSheetResponse
+// @Failure     401 {object} httpx.ErrorBody
+// @Failure     403 {object} httpx.ErrorBody
+// @Failure     422 {object} httpx.ErrorBody
+// @Failure     500 {object} httpx.ErrorBody
+// @Router      /api/rates/sheet [get]
+func (s *Server) GetRateSheet(w http.ResponseWriter, r *http.Request) {
+	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.Rates.Sheet")
+	defer endSpan()
+
+	var query rateSheetQuery
+	if err := bindQuery(r, &query); err != nil {
+		writeInvalid(w, err)
+
+		return
+	}
+
+	var on time.Time
+
+	if query.On != "" {
+		parsed, err := validating.Day(query.On, "on")
+		if err != nil {
+			writeInvalid(w, err)
+
+			return
+		}
+
+		on = parsed
+	}
+
+	sheet, err := s.deps.Rates.Sheet(ctx, on)
+	if err != nil {
+		s.writeClassified(ctx, w, err)
+
+		return
+	}
+
+	body := rateSheetResponse{
+		Rates: make([]rateResponse, 0, len(sheet.Rates)),
+		Days:  make([]string, 0, len(sheet.Days)),
+	}
+
+	if !sheet.OnDate.IsZero() {
+		body.OnDate = sheet.OnDate.Format(constant.DateLayout)
+	}
+
+	for _, rate := range sheet.Rates {
+		body.Rates = append(body.Rates, rateJSON(rate))
+	}
+
+	for _, day := range sheet.Days {
+		body.Days = append(body.Days, day.Format(constant.DateLayout))
+	}
+
+	httpx.WriteJSON(w, http.StatusOK, body)
+}
+
+func rateJSON(rate entity.Rate) rateResponse {
+	return rateResponse{
 		Ref:       rate.Ref,
 		Base:      rate.Base,
 		Quote:     rate.Quote,
@@ -85,7 +162,7 @@ func (s *Server) GetRate(w http.ResponseWriter, r *http.Request) {
 		Rate:      rate.Rate,
 		Source:    rate.Source,
 		FetchedAt: rate.FetchedAt.Format(constant.TimestampLayout),
-	})
+	}
 }
 
 func rateNotFound(query rateQuery, on time.Time) string {
