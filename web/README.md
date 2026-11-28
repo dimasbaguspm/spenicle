@@ -350,7 +350,9 @@ opens the rule form carrying the payee, the account, the category and the amount
 actually used (`recurringPrefill`), because a schedule written from a real payment needs no typing.
 `/exports` queues a JSON or CSV export, lists the jobs with their status, and downloads a ready
 file: the bytes arrive through `fetch` with the bearer header and are saved from a blob, because
-the download route is not public.
+the download route is not public. The job's window is **one dropdown** (`All time`, `Last 30 days`,
+`Last 90 days`, `Last 12 months`, `This year`, `Last year`) and `exportBounds` turns it into the two
+days the API takes; `All time` sends neither bound, which is what the API reads as the whole ledger.
 
 Above the form sits the **source**: `GET /api/captures/{ref}/artifact` streams the uploaded bytes
 with the content type and `Content-Disposition` recorded at upload, so the button fetches it with the

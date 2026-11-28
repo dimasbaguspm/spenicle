@@ -6,13 +6,13 @@ import type { ExportCreate } from '@/api/exports'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel, PanelHead } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
-import { DateField, Form, SelectField } from '@/components/ui/form'
+import { Form, SelectField } from '@/components/ui/form'
 import { useCreateExport } from '@/hooks/queries/use-exports'
+import { exportBounds, exportWindows, type ExportWindow } from '@/modules'
 
 const ExportForm = Schema.Struct({
   format: Schema.NonEmptyString,
-  from: Schema.String,
-  to: Schema.String,
+  range: Schema.NonEmptyString,
 })
 
 type ExportFormValues = typeof ExportForm.Type
@@ -39,12 +39,11 @@ const crumbs = [
   { label: 'New export' },
 ] as const
 
-/** A window the form left empty is simply not sent: the job then covers the whole ledger. */
+/** `All time` sends no bounds at all: an absent bound is what tells the job to cover everything. */
 function exportBody(values: ExportFormValues): ExportCreate {
   return {
     format: values.format === 'csv' ? 'csv' : 'json',
-    ...(values.from === '' ? {} : { from: values.from }),
-    ...(values.to === '' ? {} : { to: values.to }),
+    ...exportBounds(values.range as ExportWindow),
   }
 }
 
@@ -66,7 +65,7 @@ export function NewExportPage() {
           <PanelHead eyebrow="Job" />
           <Form<ExportFormValues>
             className="mt-4"
-            defaultValues={{ format: 'json', from: '', to: '' }}
+            defaultValues={{ format: 'json', range: 'all' }}
             resolver={resolver}
             submitLabel="Queue export"
             onCancel={() => void navigate({ to: '/manage/exports' })}
@@ -85,10 +84,14 @@ export function NewExportPage() {
                   label="Format"
                   options={formatOptions}
                 />
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <DateField<ExportFormValues> name="from" label="From" />
-                  <DateField<ExportFormValues> name="to" label="To" />
-                </div>
+                <SelectField<ExportFormValues>
+                  name="range"
+                  label="Range"
+                  options={exportWindows.map((window) => ({
+                    label: window.label,
+                    value: window.value,
+                  }))}
+                />
               </>
             )}
           </Form>
