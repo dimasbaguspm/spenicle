@@ -376,7 +376,17 @@ nothing: the two ends decide what the worker queues when the day arrives.
 A monthly rule carries its day of the month as the day of the due date, so the form asks for one
 date and derives the rest, and `nextDueDays` reads the schedule back as the next four days under
 the form and six on the rule's own page — a cadence is checked by seeing the dates, and a 31st rule
-on a 30-day month clamps instead of rolling into the next one. The row says `Every month on day 28`; pause and resume send
+on a 30-day month clamps instead of rolling into the next one.
+
+**A statement paid in instalments is a plan, not a subscription.** `Total` and `Times` on the same
+form make one: the total is divided across the occurrences with integer arithmetic (`splitMinor`,
+half away from zero, the same function the API runs) and the **last occurrence carries the
+remainder**, so 100 000 in 3 is `2 × 33 333` and `1 × 33 334` and the plan adds up to the statement
+exactly. The form prints that split under the fields before anything is saved, the rule's page says
+`2 of 3`, and the worker ends the rule by itself once the last occurrence is queued — a plan with a
+count cannot outlive its count. An entry a schedule produced carries `recurring_rule_ref`, so its
+detail page links the rule that queued it instead of leaving the reader to guess where a row of
+money came from. The row says `Every month on day 28`; pause and resume send
 `PATCH /api/recurring/{ref}` with a `state` and nothing else, because payee, account and category
 are immutable after creation. A rule never posts an entry: when it comes due the worker queues a
 capture and `/manage/captures` is where it becomes one.

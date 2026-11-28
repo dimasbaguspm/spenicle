@@ -33,6 +33,8 @@ appends an `audit_log` `update` row.
 | `interval_n` | int | no | 1–52 |
 | `day_of_month` | int | no | 1–31 |
 | `ends_on` | string | no | `YYYY-MM-DD` |
+| `occurrences` | int | no | 2–120; a new count for the plan |
+| `total_minor` | string | no | re-splits the plan: the amount is derived from it and the count |
 | `state` | string | no | `suggested`, `active`, `paused`, `ended` |
 
 ## Response

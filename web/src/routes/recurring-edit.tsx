@@ -69,7 +69,9 @@ export function EditRecurringPage() {
                 )
               }}
             >
-              {() => <RecurringFields accounts={accounts} payees={payees} />}
+              {() => (
+                <RecurringFields accounts={accounts} payees={payees} units={money.scale.units} />
+              )}
             </Form>
           )}
 

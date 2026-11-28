@@ -2,6 +2,7 @@ export { recurringPrefill, type RecurringPrefill } from './from-entry'
 export { OccurrenceList } from './occurrence-list'
 export { nextDueDays } from './occurrences'
 export { RecurringList } from './recurring-list'
+export { lastMinor, splitMinor } from './split'
 export {
   cadenceOptions,
   recurringBody,

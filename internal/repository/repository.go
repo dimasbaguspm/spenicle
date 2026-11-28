@@ -144,6 +144,7 @@ type Recurring interface {
 		ref string,
 		from, to, postedAt time.Time,
 	) (bool, error)
+	EndRecurring(ctx context.Context, ref string) error
 }
 
 //nolint:interfacebloat // one SQLite adapter owns the import tables; splitting it renames the same dep

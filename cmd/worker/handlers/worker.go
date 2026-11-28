@@ -27,6 +27,7 @@ import (
 type Store interface {
 	DueRecurring(ctx context.Context, asOf time.Time, limit int) ([]entity.Recurring, error)
 	AdvanceRecurring(ctx context.Context, ref string, from, to, postedAt time.Time) (bool, error)
+	EndRecurring(ctx context.Context, ref string) error
 	FindAccount(ctx context.Context, name, kind string) (entity.Account, bool, error)
 	SetSetting(ctx context.Context, key, value string) error
 	OptimizeStats(ctx context.Context) error

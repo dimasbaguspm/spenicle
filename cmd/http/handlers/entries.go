@@ -65,6 +65,7 @@ type entryResponse struct {
 	Payee               *payeeSummary     `json:"payee,omitempty"`
 	ReversedAt          string            `format:"date-time"                                        json:"reversed_at,omitempty"`
 	ReversalOfRef       string            `json:"reversal_of_ref,omitempty"                          pattern:"^[0-9a-f]{32}$"`
+	RecurringRuleRef    string            `json:"recurring_rule_ref,omitempty"                       pattern:"^[0-9a-f]{32}$"`
 	ReversedByRef       string            `json:"reversed_by_ref,omitempty"                          pattern:"^[0-9a-f]{32}$"`
 	Postings            []postingResponse `json:"postings"`
 	RunningBalanceMinor string            `json:"running_balance_minor,omitempty"                    pattern:"^[+-]?[0-9]+$"`
@@ -419,6 +420,7 @@ func toEntryResponse(entry entity.Entry, names displayNames) entryResponse {
 	}
 
 	out.ReversalOfRef = entry.ReversalOfRef
+	out.RecurringRuleRef = entry.RecurringRuleRef
 	out.ReversedByRef = entry.ReversedByRef
 
 	if entry.PayeeRef != "" {

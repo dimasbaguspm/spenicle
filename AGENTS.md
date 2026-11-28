@@ -62,7 +62,10 @@ the document wins until you change the document too.
    This includes the recurring rules: the worker queues a `captures` row
    (`kind='recurring'`, `dedupe_key = sha256(rule|due)`) and never posts an entry while
    doing so; its process still receives ledger and export dependencies for intake and
-   export rendering.
+   export rendering. A rule with `occurrences` queues exactly that many captures and ends
+   itself on the last one, and a rule with `split_total_minor` pays that total across them
+   exactly: each occurrence costs `amount_minor` and the last carries the remainder, which
+   is integer arithmetic (`entity.SplitMinor`, half away from zero), never a float.
 7. **One container, two supervised processes, one SQLite file.** `spenicle http` is
    the only listener; `spenicle worker` stages recurring captures, runs retention and
    import GC, renders exports and polls the mailbox, and opens no port. runit in the

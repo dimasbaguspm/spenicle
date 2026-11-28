@@ -61,6 +61,8 @@ export function NewRecurringPage() {
                 categoryRef: carried.category ?? '',
                 accountRef: carried.account ?? '',
                 amount: carried.amount ?? '',
+                total: '',
+                times: '',
                 cadence: 'monthly',
                 nextDueOn: today,
               }}
@@ -81,7 +83,9 @@ export function NewRecurringPage() {
                 })
               }}
             >
-              {() => <RecurringFields accounts={accounts} payees={payees} />}
+              {() => (
+                <RecurringFields accounts={accounts} payees={payees} units={money.scale.units} />
+              )}
             </Form>
           ) : (
             <Text as="p" tone="muted" className="mt-3">

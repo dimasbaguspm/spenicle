@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
 	"time"
@@ -13,17 +14,19 @@ import (
 )
 
 type recurringCreateRequest struct {
-	PayeeRef         string `json:"payee_ref"                    pattern:"^[0-9a-f]{32}$"          validate:"required,ref"`
-	AccountRef       string `json:"account_ref"                  pattern:"^[0-9a-f]{32}$"          validate:"required,ref"`
-	CategoryRef      string `json:"category_ref,omitempty"       pattern:"^[0-9a-f]{32}$"          validate:"omitempty,ref"`
-	AmountMinor      string `json:"amount_minor"                 pattern:"^[+-]?[0-9]+$"           validate:"required,money"`
-	Currency         string `json:"currency"                     maxLength:"3"                     minLength:"3"                validate:"required,currency"`
+	PayeeRef         string `json:"payee_ref"                    pattern:"^[0-9a-f]{32}$"           validate:"required,ref"`
+	AccountRef       string `json:"account_ref"                  pattern:"^[0-9a-f]{32}$"           validate:"required,ref"`
+	CategoryRef      string `json:"category_ref,omitempty"       pattern:"^[0-9a-f]{32}$"           validate:"omitempty,ref"`
+	AmountMinor      string `json:"amount_minor,omitempty"       pattern:"^[+-]?[0-9]+$"            validate:"omitempty,money"`
+	Currency         string `json:"currency"                     maxLength:"3"                      minLength:"3"                validate:"required,currency"`
 	Cadence          string `json:"cadence"                      validate:"required,cadence"`
 	IntervalN        int    `json:"interval_n,omitempty"         validate:"omitempty,gte=1,lte=52"`
 	DayOfMonth       int    `json:"day_of_month,omitempty"       validate:"omitempty,gte=1,lte=31"`
 	BusinessDayShift string `json:"business_day_shift,omitempty" validate:"omitempty,shift"`
-	NextDueOn        string `format:"date"                       json:"next_due_on"                validate:"required,datestr"`
-	EndsOn           string `format:"date"                       json:"ends_on,omitempty"          validate:"omitempty,datestr"`
+	NextDueOn        string `format:"date"                       json:"next_due_on"                 validate:"required,datestr"`
+	EndsOn           string `format:"date"                       json:"ends_on,omitempty"           validate:"omitempty,datestr"`
+	Occurrences      int    `json:"occurrences,omitempty"        validate:"omitempty,gte=2,lte=120"`
+	TotalMinor       string `json:"total_minor,omitempty"        pattern:"^[0-9]+$"                 validate:"omitempty,money"`
 }
 
 type recurringPatchRequest struct {
@@ -33,6 +36,8 @@ type recurringPatchRequest struct {
 	DayOfMonth  *int    `json:"day_of_month,omitempty" validate:"omitempty,gte=1,lte=31"`
 	NextDueOn   *string `format:"date"                 json:"next_due_on,omitempty"        validate:"omitempty,datestr"`
 	EndsOn      *string `format:"date"                 json:"ends_on,omitempty"            validate:"omitempty,datestr"`
+	Occurrences *int    `json:"occurrences,omitempty"  validate:"omitempty,gte=2,lte=120"`
+	TotalMinor  *string `json:"total_minor,omitempty"  pattern:"^[0-9]+$"                  validate:"omitempty,money"`
 	State       *string `json:"state,omitempty"        validate:"omitempty,recurringstate"`
 }
 
@@ -49,6 +54,9 @@ type recurringResponse struct {
 	BusinessDayShift string `json:"business_day_shift"`
 	NextDueOn        string `format:"date"                 json:"next_due_on"`
 	EndsOn           string `format:"date"                 json:"ends_on,omitempty"`
+	Occurrences      int    `json:"occurrences"`
+	OccurrencesDone  int    `json:"occurrences_done"`
+	TotalMinor       string `json:"total_minor,omitempty"`
 	Origin           string `json:"origin"`
 	State            string `json:"state"`
 	CreatedAt        string `format:"date-time"            json:"created_at"`
@@ -75,9 +83,9 @@ func (s *Server) CreateRecurring(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	amount, err := validating.Money(request.AmountMinor, "amount_minor")
-	if err != nil {
-		writeInvalid(w, err)
+	amount, split, splitErr := recurringAmount(request.AmountMinor, request.TotalMinor, request.Occurrences)
+	if splitErr != nil {
+		httpx.WriteError(w, http.StatusUnprocessableEntity, "invalid_split", splitErr.Error())
 
 		return
 	}
@@ -104,6 +112,8 @@ func (s *Server) CreateRecurring(w http.ResponseWriter, r *http.Request) {
 		DayOfMonth:       request.DayOfMonth,
 		BusinessDayShift: stringOr(request.BusinessDayShift, constant.ShiftNone),
 		NextDueOn:        nextDue,
+		Occurrences:      request.Occurrences,
+		SplitTotalMinor:  split,
 		State:            constant.RecurringStateActive,
 	}
 
@@ -200,6 +210,13 @@ func (s *Server) PatchRecurring(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if patchErr := applyRecurringPatch(&rule, request); patchErr != nil {
+		if errors.Is(patchErr, errInvalidSplit) {
+			httpx.WriteError(w, http.StatusUnprocessableEntity, "invalid_split",
+				"a total needs occurrences >= 2, and enough for each occurrence to be positive")
+
+			return
+		}
+
 		writeInvalid(w, patchErr)
 
 		return
@@ -228,6 +245,8 @@ func toRecurringResponse(rule entity.Recurring) recurringResponse {
 		DayOfMonth:       rule.DayOfMonth,
 		BusinessDayShift: rule.BusinessDayShift,
 		NextDueOn:        rule.NextDueOn.Format(constant.DateLayout),
+		Occurrences:      rule.Occurrences,
+		OccurrencesDone:  rule.OccurrencesDone,
 		Origin:           rule.Origin,
 		State:            rule.State,
 		CreatedAt:        rule.CreatedAt.Format(constant.TimestampLayout),
@@ -235,6 +254,10 @@ func toRecurringResponse(rule entity.Recurring) recurringResponse {
 
 	if rule.EndsOn != nil {
 		out.EndsOn = rule.EndsOn.Format(constant.DateLayout)
+	}
+
+	if rule.SplitTotalMinor > 0 {
+		out.TotalMinor = strconv.FormatInt(rule.SplitTotalMinor, 10)
 	}
 
 	return out
@@ -269,14 +292,41 @@ func orOne(value int) int {
 	return value
 }
 
-func applyRecurringPatch(rule *entity.Recurring, request recurringPatchRequest) error {
-	if request.AmountMinor != nil {
-		amount, err := validating.Money(*request.AmountMinor, "amount_minor")
+var errInvalidSplit = errors.New("invalid split")
+
+// recurringAmount answers what one occurrence costs: a total is split into a count, and a bare
+// amount stands on its own. A total without a count is refused, because nobody asked it to repeat.
+func recurringAmount(amountMinor, totalMinor string, occurrences int) (int64, int64, error) {
+	if totalMinor != "" {
+		total, err := strconv.ParseInt(totalMinor, 10, 64)
 		if err != nil {
-			return err
+			return 0, 0, errors.New("total_minor is not a whole amount")
 		}
 
-		rule.AmountMinor = amount
+		per, ok := entity.SplitMinor(total, occurrences)
+		if !ok || total-per*int64(occurrences-1) <= 0 {
+			return 0, 0, errors.New(
+				"a total needs occurrences >= 2, and enough for each occurrence to be positive")
+		}
+
+		return per, total, nil
+	}
+
+	if amountMinor == "" {
+		return 0, 0, errors.New("send amount_minor, or a total_minor with its occurrences")
+	}
+
+	amount, err := validating.Money(amountMinor, "amount_minor")
+	if err != nil {
+		return 0, 0, err
+	}
+
+	return amount, 0, nil
+}
+
+func applyRecurringPatch(rule *entity.Recurring, request recurringPatchRequest) error {
+	if err := applyRecurringShape(rule, request); err != nil {
+		return err
 	}
 
 	if request.Cadence != nil {
@@ -312,6 +362,46 @@ func applyRecurringPatch(rule *entity.Recurring, request recurringPatchRequest) 
 
 		rule.EndsOn = ends
 	}
+
+	return nil
+}
+
+// applyRecurringShape is the money half of a patch: what one occurrence costs, how many there are,
+// and the total it was split from.
+func applyRecurringShape(rule *entity.Recurring, request recurringPatchRequest) error {
+	if request.AmountMinor != nil {
+		amount, err := validating.Money(*request.AmountMinor, "amount_minor")
+		if err != nil {
+			return err
+		}
+
+		rule.AmountMinor = amount
+	}
+
+	if request.Occurrences != nil {
+		rule.Occurrences = *request.Occurrences
+	}
+
+	if request.TotalMinor != nil {
+		return applyRecurringTotal(rule, *request.TotalMinor)
+	}
+
+	return nil
+}
+
+func applyRecurringTotal(rule *entity.Recurring, raw string) error {
+	total, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil {
+		return errInvalidSplit
+	}
+
+	per, ok := entity.SplitMinor(total, rule.Occurrences)
+	if !ok || total-per*int64(rule.Occurrences-1) <= 0 {
+		return errInvalidSplit
+	}
+
+	rule.SplitTotalMinor = total
+	rule.AmountMinor = per
 
 	return nil
 }

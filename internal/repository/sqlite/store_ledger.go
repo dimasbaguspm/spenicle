@@ -15,7 +15,7 @@ import (
 )
 
 const entryColumns = `id, ref, occurred_on, payee_ref, note, currency, source, idempotency_key,
-	reversal_of_ref, reversed_at, created_at,
+	reversal_of_ref, reversed_at, created_at, recurring_rule_ref,
 	(SELECT r.ref FROM entries r WHERE r.reversal_of_ref = entries.ref) AS reversed_by_ref`
 
 const entryAccountSubquery = `SELECT p.entry_ref FROM postings p WHERE p.account_ref`
@@ -317,7 +317,7 @@ func (s *Store) EntryByRef(ctx context.Context, ref string) (entity.Entry, bool,
 
 	entry, err := s.scanEntry(ctx, s.db.QueryRowContext(ctx, `
 		SELECT id, ref, occurred_on, payee_ref, note, currency, source, idempotency_key,
-		       reversal_of_ref, reversed_at, created_at,
+		       reversal_of_ref, reversed_at, created_at, recurring_rule_ref,
 		       (SELECT r.ref FROM entries r WHERE r.reversal_of_ref = entries.ref) AS reversed_by_ref
 		FROM entries WHERE ref = ?`, ref))
 	if errors.Is(err, sql.ErrNoRows) {
@@ -881,7 +881,7 @@ func insertReversal(ctx context.Context, tx *sql.Tx, reversal entity.Entry) erro
 func (s *Store) reversalByReversalOfRef(ctx context.Context, originalRef string) (entity.Entry, error) {
 	entry, err := s.scanEntry(ctx, s.db.QueryRowContext(ctx, `
 		SELECT id, ref, occurred_on, payee_ref, note, currency, source, idempotency_key,
-		       reversal_of_ref, reversed_at, created_at,
+		       reversal_of_ref, reversed_at, created_at, recurring_rule_ref,
 		       (SELECT r.ref FROM entries r WHERE r.reversal_of_ref = entries.ref) AS reversed_by_ref
 		FROM entries WHERE reversal_of_ref = ?`, originalRef))
 	if err != nil {
@@ -909,13 +909,15 @@ func scanEntryRow(scanner interface{ Scan(dest ...any) error }) (entity.Entry, e
 		clientID      sql.NullString
 		reversalOfRef sql.NullString
 		reversedByRef sql.NullString
+		recurringRef  sql.NullString
 		reversedRaw   sql.NullString
 		occurredRaw   string
 		createdRaw    string
 	)
 
 	err := scanner.Scan(&entry.ID, &entry.Ref, &occurredRaw, &payeeRef, &note, &entry.Currency,
-		&entry.Source, &clientID, &reversalOfRef, &reversedRaw, &createdRaw, &reversedByRef)
+		&entry.Source, &clientID, &reversalOfRef, &reversedRaw, &createdRaw, &recurringRef,
+		&reversedByRef)
 	if err != nil {
 		return entity.Entry{}, err
 	}
@@ -931,6 +933,7 @@ func scanEntryRow(scanner interface{ Scan(dest ...any) error }) (entity.Entry, e
 	entry.PayeeRef = payeeRef.String
 	entry.ReversalOfRef = reversalOfRef.String
 	entry.ReversedByRef = reversedByRef.String
+	entry.RecurringRuleRef = recurringRef.String
 
 	if reversedRaw.Valid {
 		at, parseErr := time.Parse(constant.TimestampLayout, reversedRaw.String)

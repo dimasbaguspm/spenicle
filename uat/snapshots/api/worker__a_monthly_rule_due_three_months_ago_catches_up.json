@@ -14,6 +14,8 @@
       "day_of_month": 20,
       "interval_n": 1,
       "next_due_on": "2026-04-20",
+      "occurrences": 0,
+      "occurrences_done": 3,
       "origin": "user",
       "payee_ref": "<ref>",
       "ref": "<ref>",

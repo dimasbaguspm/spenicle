@@ -37,6 +37,7 @@
         "fx_source": "identity"
       }
     ],
+    "recurring_rule_ref": "<ref>",
     "ref": "<ref>",
     "source": "recurring"
   }

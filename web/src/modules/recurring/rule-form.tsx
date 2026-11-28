@@ -5,18 +5,22 @@ import type { RecurringCreate, RecurringPatch } from '@/api/recurring'
 import type { Account, Payee, RecurringRule } from '@/api/types'
 import { Field } from '@/components/primitives/field'
 import { SegmentGroup } from '@/components/primitives/segment-group'
+import { Text } from '@/components/primitives/text'
 import { DateField, SelectField, TextField } from '@/components/ui/form'
 import { useFormProvider } from '@/components/ui/form/use-form-provider'
 import { formatMoney, parseMoney } from '@/lib/money'
 import { directions, isCategoryKind, isMoneyKind } from '@/modules/account'
 
 import { OccurrenceList } from './occurrence-list'
+import { lastMinor, splitMinor } from './split'
 
 export const recurringForm = Schema.Struct({
   payeeRef: Schema.NonEmptyString,
   categoryRef: Schema.String,
   accountRef: Schema.NonEmptyString,
-  amount: Schema.NonEmptyString,
+  amount: Schema.String,
+  total: Schema.String,
+  times: Schema.String,
   cadence: Schema.NonEmptyString,
   nextDueOn: Schema.String.pipe(Schema.check(Schema.isPattern(/^\d{4}-\d{2}-\d{2}$/))),
 })
@@ -48,14 +52,19 @@ export const cadenceOptions = [
 export function RecurringFields({
   accounts,
   payees,
+  units,
 }: {
   accounts: readonly Account[]
   payees: readonly Payee[]
+  units: number
 }) {
   const form = useFormProvider<RecurringFormValues>()
   const categoryRef = form.watch('categoryRef')
   const cadence = form.watch('cadence')
   const nextDueOn = form.watch('nextDueOn')
+  const total = form.watch('total')
+  const times = Number(form.watch('times') === '' ? '0' : form.watch('times'))
+  const split = total.trim() === '' || times < 2 ? undefined : parseMoney(total, units)
 
   const categories = accounts.filter((account) => isCategoryKind(account.kind))
   const income = accounts.find((account) => account.ref === categoryRef)?.kind === 'income'
@@ -101,7 +110,28 @@ export function RecurringFields({
         options={accountOptions}
         placeholder="pick an account"
       />
-      <TextField<RecurringFormValues> name="amount" label="Amount" placeholder="0" />
+      <TextField<RecurringFormValues>
+        name="amount"
+        label={split === undefined ? 'Amount' : 'Each'}
+        placeholder="0"
+      />
+      <TextField<RecurringFormValues>
+        name="total"
+        label="Total"
+        placeholder="not split"
+        inputMode="decimal"
+      />
+      <TextField<RecurringFormValues>
+        name="times"
+        label="Times"
+        placeholder="forever"
+        inputMode="numeric"
+      />
+      {split === undefined ? null : (
+        <Text as="p" tone="caption" className="text-text-faint">
+          {`${times} times: ${String(times - 1)} at ${formatMoney(splitMinor(split.toMinor(), times), units).toDisplay()} and the last at ${formatMoney(lastMinor(split.toMinor(), times), units).toDisplay()}`}
+        </Text>
+      )}
       <SelectField<RecurringFormValues> name="cadence" label="Every" options={cadenceOptions} />
       <DateField<RecurringFormValues> name="nextDueOn" label="First due" />
       <OccurrenceList cadence={cadence} first={nextDueOn} />
@@ -109,26 +139,37 @@ export function RecurringFields({
   )
 }
 
-/** The form's values as the create body: minor units, and the day only when the cadence has one. */
+/**
+ * The form's values as the create body. A total and a count turn into the per-occurrence figure the
+ * rule stores; without them the typed amount stands alone. The day of the month only rides along
+ * when the cadence has one.
+ */
 export function recurringBody(
   values: RecurringFormValues,
   currency: string,
   units: number,
 ): RecurringCreate | undefined {
-  const amount = parseMoney(values.amount, units)
+  const times = Number(values.times.trim() === '' ? '0' : values.times)
+  const total = values.total.trim() === '' ? undefined : parseMoney(values.total, units)
+  const amount =
+    total === undefined
+      ? parseMoney(values.amount, units).toMinor()
+      : splitMinor(total.toMinor(), times)
 
-  if (amount.sign() <= 0) {
+  if (BigInt(amount) <= 0n) {
     return undefined
   }
 
   return {
     payee_ref: values.payeeRef,
     account_ref: values.accountRef,
-    amount_minor: amount.toMinor(),
+    amount_minor: amount,
     currency,
     cadence: values.cadence,
     next_due_on: values.nextDueOn,
     ...(values.categoryRef === '' ? {} : { category_ref: values.categoryRef }),
+    ...(times < 2 ? {} : { occurrences: times }),
+    ...(total === undefined ? {} : { total_minor: total.toMinor() }),
     ...(values.cadence === 'monthly'
       ? { day_of_month: Number(values.nextDueOn.slice(8, 10)) }
       : {}),
@@ -156,6 +197,8 @@ export function recurringValues(rule: RecurringRule, units: number): RecurringFo
     categoryRef: rule.category_ref ?? '',
     accountRef: rule.account_ref,
     amount: formatMoney(rule.amount_minor, units).toDecimal(),
+    total: rule.total_minor === undefined ? '' : formatMoney(rule.total_minor, units).toDecimal(),
+    times: rule.occurrences > 0 ? String(rule.occurrences) : '',
     cadence: rule.cadence,
     nextDueOn: rule.next_due_on,
   }

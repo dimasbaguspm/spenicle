@@ -87,13 +87,21 @@ func (r *Runner) runRule(
 	due := localTime(rule.NextDueOn, 0, 0, r.zone())
 	today := localTime(now, 0, 0, r.zone())
 
+	done := rule.OccurrencesDone
+
 	for count := 0; count < catchUpCap && !due.After(today) && !pastEnd(rule, due); count++ {
-		created, err := r.enqueue(ctx, rule, due)
+		if !moreToCome(rule, done) {
+			break
+		}
+
+		created, err := r.enqueue(ctx, rule, due, rule.OccurrenceAmount(done+1))
 		if err != nil {
 			summary.Failed++
 
 			return err
 		}
+
+		done++
 
 		if created {
 			summary.Queued++
@@ -119,14 +127,45 @@ func (r *Runner) runRule(
 		due = next
 	}
 
+	return r.finish(ctx, rule, done, summary)
+}
+
+// moreToCome answers whether the plan still owes an occurrence: a rule without a count always does.
+func moreToCome(rule entity.Recurring, done int) bool {
+	return rule.Occurrences <= 0 || done < rule.Occurrences
+}
+
+// finish ends a plan once every occurrence it was given has been queued, so it cannot outlive its
+// count. A rule without a count is left alone.
+func (r *Runner) finish(
+	ctx context.Context,
+	rule entity.Recurring,
+	done int,
+	summary *Summary,
+) error {
+	if moreToCome(rule, done) {
+		return nil
+	}
+
+	if err := r.store.EndRecurring(ctx, rule.Ref); err != nil {
+		summary.Failed++
+
+		return fmt.Errorf("end recurring rule %s: %w", rule.Ref, err)
+	}
+
 	return nil
 }
 
-func (r *Runner) enqueue(ctx context.Context, rule entity.Recurring, due time.Time) (bool, error) {
+func (r *Runner) enqueue(
+	ctx context.Context,
+	rule entity.Recurring,
+	due time.Time,
+	amount int64,
+) (bool, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Worker.Recurring.Enqueue")
 	defer endSpan()
 
-	draft, err := r.draft(ctx, rule, due)
+	draft, err := r.draft(ctx, rule, due, amount)
 	if err != nil {
 		return false, err
 	}
@@ -143,6 +182,7 @@ func (r *Runner) draft(
 	ctx context.Context,
 	rule entity.Recurring,
 	due time.Time,
+	amount int64,
 ) (captures.EnqueueInput, error) {
 	categoryRef, err := r.categoryRef(ctx, rule.CategoryRef)
 	if err != nil {
@@ -155,7 +195,7 @@ func (r *Runner) draft(
 		PayeeRef:    rule.PayeeRef,
 		AccountRef:  rule.AccountRef,
 		CategoryRef: categoryRef,
-		AmountMinor: rule.AmountMinor,
+		AmountMinor: amount,
 		Currency:    rule.Currency,
 	}, nil
 }

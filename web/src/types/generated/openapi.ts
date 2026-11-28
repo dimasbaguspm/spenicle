@@ -1266,6 +1266,7 @@ export interface components {
       occurred_on?: string
       payee?: components['schemas']['payeeSummary']
       postings?: components['schemas']['postingResponse'][]
+      recurring_rule_ref?: string
       ref?: string
       reversal_of_ref?: string
       /** Format: date-time */
@@ -1523,7 +1524,7 @@ export interface components {
     }
     recurringCreateRequest: {
       account_ref: string
-      amount_minor: string
+      amount_minor?: string
       business_day_shift?: string
       cadence: string
       category_ref?: string
@@ -1534,7 +1535,9 @@ export interface components {
       interval_n?: number
       /** Format: date */
       next_due_on: string
+      occurrences?: number
       payee_ref: string
+      total_minor?: string
     }
     recurringPatchRequest: {
       amount_minor?: string
@@ -1545,7 +1548,9 @@ export interface components {
       interval_n?: number
       /** Format: date */
       next_due_on?: string
+      occurrences?: number
       state?: string
+      total_minor?: string
     }
     recurringResponse: {
       account_ref?: string
@@ -1562,10 +1567,13 @@ export interface components {
       interval_n?: number
       /** Format: date */
       next_due_on?: string
+      occurrences?: number
+      occurrences_done?: number
       origin?: string
       payee_ref?: string
       ref?: string
       state?: string
+      total_minor?: string
     }
     ruleCreateRequest: {
       category_ref: string

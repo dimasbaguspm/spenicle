@@ -800,6 +800,10 @@
             "type": "array",
             "uniqueItems": false
           },
+          "recurring_rule_ref": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
           "ref": {
             "pattern": "^[0-9a-f]{32}$",
             "type": "string"
@@ -1664,14 +1668,22 @@
             "format": "date",
             "type": "string"
           },
+          "occurrences": {
+            "maximum": 120,
+            "minimum": 2,
+            "type": "integer"
+          },
           "payee_ref": {
             "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "total_minor": {
+            "pattern": "^[0-9]+$",
             "type": "string"
           }
         },
         "required": [
           "account_ref",
-          "amount_minor",
           "cadence",
           "currency",
           "next_due_on",
@@ -1706,7 +1718,16 @@
             "format": "date",
             "type": "string"
           },
+          "occurrences": {
+            "maximum": 120,
+            "minimum": 2,
+            "type": "integer"
+          },
           "state": {
+            "type": "string"
+          },
+          "total_minor": {
+            "pattern": "^[0-9]+$",
             "type": "string"
           }
         },
@@ -1755,6 +1776,12 @@
             "format": "date",
             "type": "string"
           },
+          "occurrences": {
+            "type": "integer"
+          },
+          "occurrences_done": {
+            "type": "integer"
+          },
           "origin": {
             "type": "string"
           },
@@ -1767,6 +1794,9 @@
             "type": "string"
           },
           "state": {
+            "type": "string"
+          },
+          "total_minor": {
             "type": "string"
           }
         },

@@ -270,7 +270,7 @@ every relation between two rows is a `ref`.
 | `payee_ref` | TEXT | the payee's `ref` |
 | `account_ref` | TEXT | the account's `ref` |
 | `category_ref` | TEXT NULL | the category account's `ref` |
-| `amount_minor` | INTEGER | signed |
+| `amount_minor` | INTEGER | unsigned; what one occurrence costs |
 | `currency` | TEXT | ISO code |
 | `cadence` | TEXT | `daily` \| `weekly` \| `monthly` \| `yearly` |
 | `interval_n` | INTEGER | default 1 |
@@ -278,6 +278,9 @@ every relation between two rows is a `ref`.
 | `business_day_shift` | TEXT | `none` \| `next` \| `prev` |
 | `next_due_on` | TEXT | drives generation |
 | `ends_on` | TEXT NULL | |
+| `occurrences` | INTEGER | how many times, `0` = forever |
+| `occurrences_done` | INTEGER | captures queued so far; the worker compares it with `occurrences` |
+| `split_total_minor` | INTEGER | the whole a split plan pays, `0` = not a split |
 | `origin` | TEXT | `user` \| `detected` |
 | `state` | TEXT | `suggested` \| `active` \| `paused` \| `ended` |
 | `last_posted_on` | TEXT NULL | |

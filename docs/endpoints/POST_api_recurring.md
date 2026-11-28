@@ -29,7 +29,7 @@ None.
 | `payee_ref` | string | yes | who gets paid |
 | `account_ref` | string | yes | where the money leaves from |
 | `category_ref` | string | no | the `expense`/`income` account it lands in |
-| `amount_minor` | string | yes | integer minor units, signed |
+| `amount_minor` | string | no | integer minor units, unsigned; required unless `total_minor` is sent |
 | `currency` | string | yes | ISO 4217 |
 | `cadence` | string | yes | `daily`, `weekly`, `monthly`, `yearly` |
 | `interval_n` | int | no | every N cadences, default 1 |
@@ -37,17 +37,29 @@ None.
 | `business_day_shift` | string | no | `none` (default), `next`, `prev` |
 | `next_due_on` | string | yes | `YYYY-MM-DD` |
 | `ends_on` | string | no | `YYYY-MM-DD` |
+| `occurrences` | int | no | 2–120; how many times it happens, 0 or absent means forever |
+| `total_minor` | string | no | the whole the plan pays, split across `occurrences` |
+
+A `total_minor` **derives** `amount_minor`: the total divided by `occurrences`, half away from
+zero, so every occurrence but the last costs that figure and the last carries the remainder. The
+occurrences then add up to the total exactly, which is what a statement reconciliation needs. Send
+`amount_minor` alone for a bill that repeats forever, and both only if you want the plan to be
+readable as a total.
 
 ## Response
 
 **201** the rule: `ref`, both refs, `amount_minor`, `cadence`, `interval_n`,
-`day_of_month`, `business_day_shift`, `next_due_on`, `ends_on`, `origin: user`,
-`state: active`, `created_at`.
+`day_of_month`, `business_day_shift`, `next_due_on`, `ends_on`, `occurrences`,
+`occurrences_done` (0 on a fresh rule), `total_minor` (absent when the rule is not a split),
+`origin: user`, `state: active`, `created_at`.
 
 ## Errors
 
-`422 invalid_request` for an unknown cadence, shift, a `day_of_month` outside 1–31 or a
-malformed date; `422 unknown_currency` for a `currency` this build does not know;
+`422 invalid_split` when a total cannot be divided: fewer than two occurrences, a total smaller
+than the occurrences it must pay, or a remainder that would make the last occurrence zero or
+negative; `422 invalid_request` for an unknown cadence, shift, a `day_of_month` outside 1–31 or a
+malformed date, and for a body with neither `amount_minor` nor `total_minor`; `422 unknown_currency`
+for a `currency` this build does not know;
 `404 not_found` when `payee_ref` or an account ref does not exist.
 
 ## Limitations

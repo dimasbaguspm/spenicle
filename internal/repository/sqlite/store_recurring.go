@@ -15,7 +15,8 @@ import (
 
 const recurringColumns = `r.id, r.ref, p.ref, a.ref, COALESCE(c.ref, ''), r.amount_minor,
 	r.currency, r.cadence, r.interval_n, COALESCE(r.day_of_month, 0), r.business_day_shift,
-	r.next_due_on, r.ends_on, r.origin, r.state, r.last_posted_on, r.created_at`
+	r.next_due_on, r.ends_on, r.occurrences, r.occurrences_done, r.split_total_minor,
+	r.origin, r.state, r.last_posted_on, r.created_at`
 
 const recurringJoins = `JOIN payees p ON p.ref = r.payee_ref
 	JOIN accounts a ON a.ref = r.account_ref
@@ -49,8 +50,8 @@ func (s *Store) CreateRecurring(ctx context.Context, rule entity.Recurring) (ent
 			INSERT INTO recurring_rules
 				(ref, payee_ref, account_ref, category_ref,
 				 amount_minor, currency, cadence, interval_n, day_of_month, business_day_shift,
-				 next_due_on, ends_on, origin, state, created_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				 next_due_on, ends_on, occurrences, split_total_minor, origin, state, created_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			rule.Ref,
 			rule.PayeeRef,
 			rule.AccountRef,
@@ -63,6 +64,8 @@ func (s *Store) CreateRecurring(ctx context.Context, rule entity.Recurring) (ent
 			rule.BusinessDayShift,
 			rule.NextDueOn.Format(constant.DateLayout),
 			nullDay(rule.EndsOn),
+			rule.Occurrences,
+			rule.SplitTotalMinor,
 			rule.Origin,
 			rule.State,
 			rule.CreatedAt.Format(constant.TimestampLayout),
@@ -177,7 +180,7 @@ func (s *Store) UpdateRecurring(ctx context.Context, rule entity.Recurring) (ent
 		if _, execErr := tx.ExecContext(ctx, `
 			UPDATE recurring_rules SET amount_minor = ?, cadence = ?, interval_n = ?,
 				day_of_month = ?, business_day_shift = ?, next_due_on = ?, ends_on = ?,
-				state = ?
+				occurrences = ?, split_total_minor = ?, state = ?
 			WHERE ref = ?`,
 			rule.AmountMinor,
 			rule.Cadence,
@@ -186,6 +189,8 @@ func (s *Store) UpdateRecurring(ctx context.Context, rule entity.Recurring) (ent
 			rule.BusinessDayShift,
 			rule.NextDueOn.Format(constant.DateLayout),
 			nullDay(rule.EndsOn),
+			rule.Occurrences,
+			rule.SplitTotalMinor,
 			rule.State,
 			rule.Ref,
 		); execErr != nil {
@@ -225,7 +230,8 @@ func (s *Store) AdvanceRecurring(
 
 	err := s.WithTx(ctx, func(ctx context.Context, tx *sql.Tx) error {
 		res, execErr := tx.ExecContext(ctx, `
-			UPDATE recurring_rules SET next_due_on = ?, last_posted_on = ?
+			UPDATE recurring_rules SET next_due_on = ?, last_posted_on = ?,
+				occurrences_done = occurrences_done + 1
 			WHERE ref = ? AND next_due_on = ?`,
 			to.Format(constant.DateLayout),
 			postedAt.Format(constant.DateLayout),
@@ -262,6 +268,37 @@ func (s *Store) AdvanceRecurring(
 	return advanced, nil
 }
 
+func (s *Store) EndRecurring(ctx context.Context, ref string) error {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.EndRecurring")
+	defer endSpan()
+
+	return s.WithTx(ctx, func(ctx context.Context, tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx,
+			`UPDATE recurring_rules SET state = ? WHERE ref = ? AND state = ?`,
+			constant.RecurringStateEnded, ref, constant.RecurringStateActive,
+		)
+		if err != nil {
+			return fmt.Errorf("end recurring %q: %w", ref, err)
+		}
+
+		affected, rowsErr := res.RowsAffected()
+		if rowsErr != nil {
+			return fmt.Errorf("recurring rows: %w", rowsErr)
+		}
+
+		if affected == 0 {
+			return nil
+		}
+
+		return appendAudit(ctx, tx, auditRecord{
+			Kind:   constant.AuditEntityRecurring,
+			Ref:    ref,
+			Action: constant.AuditActionUpdate,
+			To:     entity.RecurringChanged{State: constant.RecurringStateEnded},
+		})
+	})
+}
+
 func dayOfMonth(day int) *int64 {
 	if day == 0 {
 		return nil
@@ -283,7 +320,8 @@ func scanRecurringRow(scanner interface{ Scan(dest ...any) error }) (entity.Recu
 
 	if err := scanner.Scan(&rule.ID, &rule.Ref, &rule.PayeeRef, &rule.AccountRef,
 		&rule.CategoryRef, &rule.AmountMinor, &rule.Currency, &rule.Cadence, &rule.IntervalN,
-		&rule.DayOfMonth, &rule.BusinessDayShift, &nextRaw, &endsRaw, &rule.Origin,
+		&rule.DayOfMonth, &rule.BusinessDayShift, &nextRaw, &endsRaw, &rule.Occurrences,
+		&rule.OccurrencesDone, &rule.SplitTotalMinor, &rule.Origin,
 		&rule.State, &postedRaw, &createdRaw); err != nil {
 		return entity.Recurring{}, err
 	}

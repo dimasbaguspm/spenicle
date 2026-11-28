@@ -113,7 +113,16 @@ func (s *stubQueue) Enqueue(
 	return entity.Capture{}, true, nil
 }
 
-type stubStore struct{ advanced int }
+type stubStore struct {
+	advanced int
+	ended    int
+}
+
+func (s *stubStore) EndRecurring(context.Context, string) error {
+	s.ended++
+
+	return nil
+}
 
 func (s *stubStore) DueRecurring(context.Context, time.Time, int) ([]entity.Recurring, error) {
 	return nil, nil
@@ -324,6 +333,8 @@ func (s *recordingStore) AdvanceRecurring(
 	return true, nil
 }
 
+func (s *recordingStore) EndRecurring(context.Context, string) error { return nil }
+
 func (s *recordingStore) FindAccount(
 	context.Context, string, string,
 ) (entity.Account, bool, error) {
@@ -361,5 +372,80 @@ func TestRunRecordsTheHeartbeatAfterTheWork(t *testing.T) {
 	}
 	if want := at.Format(constant.TimestampLayout); store.heartbeat != want {
 		t.Fatalf("heartbeat = %q, want %q", store.heartbeat, want)
+	}
+}
+
+func TestRunRuleEndsAfterTheOccurrencesItWasGiven(t *testing.T) {
+	rule := entity.Recurring{
+		Ref:              "0123456789abcdef0123456789abcdef",
+		PayeeRef:         "0123456789abcdef0123456789abcdef",
+		AccountRef:       "0123456789abcdef0123456789abcdef",
+		CategoryRef:      "0123456789abcdef0123456789abcdef",
+		AmountMinor:      25_000,
+		Currency:         "IDR",
+		Cadence:          constant.RecurringCadenceDaily,
+		IntervalN:        1,
+		BusinessDayShift: constant.ShiftNone,
+		NextDueOn:        parseDay(t, "2026-04-01"),
+		Occurrences:      2,
+		State:            constant.RecurringStateActive,
+	}
+
+	queued := &stubQueue{}
+	store := &stubStore{}
+	rules := &Runner{store: store, queue: queued}
+
+	var summary Summary
+	if err := rules.runRule(t.Context(), rule, parseDay(t, "2026-04-05"), &summary); err != nil {
+		t.Fatalf("run rule: %v", err)
+	}
+
+	if len(queued.drafts) != 2 || store.ended != 1 {
+		t.Fatalf("queued %d, ended %d, want 2 and 1", len(queued.drafts), store.ended)
+	}
+}
+
+func TestRunRuleGivesTheRemainderToTheLastOccurrence(t *testing.T) {
+	rule := entity.Recurring{
+		Ref:              "0123456789abcdef0123456789abcdef",
+		PayeeRef:         "0123456789abcdef0123456789abcdef",
+		AccountRef:       "0123456789abcdef0123456789abcdef",
+		CategoryRef:      "0123456789abcdef0123456789abcdef",
+		AmountMinor:      33_333,
+		Currency:         "IDR",
+		Cadence:          constant.RecurringCadenceDaily,
+		IntervalN:        1,
+		BusinessDayShift: constant.ShiftNone,
+		NextDueOn:        parseDay(t, "2026-04-01"),
+		Occurrences:      3,
+		SplitTotalMinor:  100_000,
+		State:            constant.RecurringStateActive,
+	}
+
+	queued := &stubQueue{}
+	rules := &Runner{store: &stubStore{}, queue: queued}
+
+	var summary Summary
+	if err := rules.runRule(t.Context(), rule, parseDay(t, "2026-04-05"), &summary); err != nil {
+		t.Fatalf("run rule: %v", err)
+	}
+
+	want := []int64{33_333, 33_333, 33_334}
+
+	if len(queued.drafts) != len(want) {
+		t.Fatalf("queued %d, want %d", len(queued.drafts), len(want))
+	}
+
+	var total int64
+	for index, draft := range queued.drafts {
+		total += draft.AmountMinor
+
+		if draft.AmountMinor != want[index] {
+			t.Fatalf("occurrence %d = %d, want %d", index+1, draft.AmountMinor, want[index])
+		}
+	}
+
+	if total != 100_000 {
+		t.Fatalf("the occurrences add up to %d, want 100000", total)
 	}
 }

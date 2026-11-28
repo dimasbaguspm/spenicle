@@ -9,6 +9,7 @@ import { useMeta } from '@/hooks/queries/use-meta'
 import { usePatchRecurring, useRecurring } from '@/hooks/queries/use-recurring'
 import { useMoney } from '@/hooks/use-money'
 import { cn } from '@/lib/cn'
+import { formatMoney } from '@/lib/money'
 import { absent } from '@/lib/text'
 import { OccurrenceList, recurringRow } from '@/modules'
 
@@ -95,6 +96,22 @@ export function RecurringDetailPage() {
                 <Fact label={income ? 'Paid into' : 'Paid from'} value={account?.name ?? absent} />
                 <Fact label="Category" value={category?.name ?? 'uncategorised'} />
                 <Fact label="Next due" value={rule.next_due_on} />
+                <Fact
+                  label="Occurrences"
+                  value={
+                    rule.occurrences > 0
+                      ? `${String(rule.occurrences_done)} of ${String(rule.occurrences)}`
+                      : 'every time'
+                  }
+                />
+                {rule.total_minor === undefined ? null : (
+                  <Fact
+                    label="Total"
+                    value={formatMoney(rule.total_minor, money.scale.units).toDisplay(
+                      money.scale.currency,
+                    )}
+                  />
+                )}
                 <Fact label="Ends on" value={rule.ends_on ?? absent} />
                 <Fact label="Ref" value={rule.ref} mono />
               </dl>

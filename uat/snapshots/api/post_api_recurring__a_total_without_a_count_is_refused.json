@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "invalid_split",
+    "message": "a total needs occurrences >= 2, and enough for each occurrence to be positive"
+  }
+}

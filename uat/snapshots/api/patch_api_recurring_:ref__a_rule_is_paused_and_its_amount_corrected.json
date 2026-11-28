@@ -7,6 +7,8 @@
   "currency": "IDR",
   "interval_n": 1,
   "next_due_on": "2026-12-01",
+  "occurrences": 0,
+  "occurrences_done": 0,
   "origin": "user",
   "payee_ref": "<ref>",
   "ref": "<ref>",

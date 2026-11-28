@@ -144,6 +144,20 @@ export function EntryDetail({
           {typeof entry.reversed_by_ref === 'string' && entry.reversed_by_ref !== '' ? (
             <Chain label="Replaced by" target={entry.reversed_by_ref} />
           ) : null}
+          {typeof entry.recurring_rule_ref === 'string' && entry.recurring_rule_ref !== '' ? (
+            <div className="flex items-baseline justify-between gap-4">
+              <dt className="text-text-faint text-xs">Schedule</dt>
+              <dd className="text-text truncate text-xs">
+                <Link
+                  to="/manage/recurring/$ref"
+                  params={{ ref: entry.recurring_rule_ref }}
+                  className="hover:text-accent underline-offset-4 hover:underline"
+                >
+                  From a recurring rule
+                </Link>
+              </dd>
+            </div>
+          ) : null}
           <div className="flex items-baseline justify-between gap-4">
             <dt className="text-text-faint text-xs">Ref</dt>
             <dd className="text-text-muted font-mono text-[0.6875rem] break-all">{entry.ref}</dd>

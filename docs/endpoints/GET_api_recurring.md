@@ -33,9 +33,9 @@ None.
 
 ## Response
 
-`{"recurring":[{"ref":"<32 hex>","payee_ref":"<32 hex>","account_ref":"<32 hex>","category_ref":"<32 hex>","amount_minor":"25000","currency":"IDR","cadence":"monthly","interval_n":1,"day_of_month":20,"business_day_shift":"none","next_due_on":"2026-12-20","origin":"user","state":"active","created_at":"<iso 8601>"}],"meta":{"limit":50,"has_more":false,"next_cursor":"<32 hex>"}}`
+`{"recurring":[{"ref":"<32 hex>","payee_ref":"<32 hex>","account_ref":"<32 hex>","category_ref":"<32 hex>","amount_minor":"25000","currency":"IDR","cadence":"monthly","interval_n":1,"day_of_month":20,"business_day_shift":"none","next_due_on":"2026-12-20","occurrences":0,"occurrences_done":0,"origin":"user","state":"active","created_at":"<iso 8601>"}],"meta":{"limit":50,"has_more":false,"next_cursor":"<32 hex>"}}`
 
-`amount_minor` is a string of minor units; `category_ref` and `ends_on` are omitted when unset. `meta` is the block every list route answers: `limit` is the clamped page size, `has_more` is exact (the store fetches `limit + 1` rows and the handler trims the extra one) and `next_cursor` is the `ref` of the last returned rule, omitted whenever there is no next page (`has_more` false), including a short non-empty page. Send it back as `cursor` for the next page: the cursor is always a ref, never an integer id.
+`amount_minor` is a string of minor units; `occurrences` is the count the plan was given (`0` means forever, `occurrences_done` is how many it has already queued), `total_minor` is present only on a split plan; `category_ref` and `ends_on` are omitted when unset. `meta` is the block every list route answers: `limit` is the clamped page size, `has_more` is exact (the store fetches `limit + 1` rows and the handler trims the extra one) and `next_cursor` is the `ref` of the last returned rule, omitted whenever there is no next page (`has_more` false), including a short non-empty page. Send it back as `cursor` for the next page: the cursor is always a ref, never an integer id.
 
 ## Errors
 

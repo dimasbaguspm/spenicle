@@ -45,7 +45,8 @@ None.
 Every posting carries its account's `name` and `kind` next to the ref, and an entry with a
 payee carries its `name`, so one call renders the whole screen. `note` is omitted when
 empty, `payee` when the entry has none, and `reversed_at` (RFC3339) appears once the entry
-is reversed. `reversal_of_ref` (this entry replaced that one) and `reversed_by_ref` (that
+is reversed, and `recurring_rule_ref`, the rule whose due date queued it, is present only on an
+entry a schedule produced. `reversal_of_ref` (this entry replaced that one) and `reversed_by_ref` (that
 entry replaced this one) are each absent when the entry has no such neighbour, so a screen
 walks a correction chain one hop per call. Each posting also carries the rate it was posted
 with — `fx_rate`, `fx_rate_date` and `fx_source` — frozen in the row: re-publishing the ECB
