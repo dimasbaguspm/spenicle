@@ -38,7 +38,10 @@ export function EntryDetailPage() {
   const scan = useLedgerAudit()
 
   const accounts = accountIndex(meta.data?.accounts ?? [])
-  const reversed = entry.data?.reversed_at !== undefined
+  // A reversal cancels an entry; reversing it again would resurrect the pair, so the action is
+  // offered only on an entry that stands on its own and has not been taken back.
+  const reversible =
+    entry.data?.reversed_at === undefined && (entry.data?.reversal_of_ref ?? '') === ''
 
   return (
     <div className="space-y-6">
@@ -53,7 +56,7 @@ export function EntryDetailPage() {
             <Pencil className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
             Edit
           </Link>
-          {reversed ? null : <ReverseAction entryRef={ref} />}
+          {reversible ? <ReverseAction entryRef={ref} /> : null}
         </div>
       </header>
 
