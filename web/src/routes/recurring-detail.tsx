@@ -10,7 +10,7 @@ import { usePatchRecurring, useRecurring } from '@/hooks/queries/use-recurring'
 import { useMoney } from '@/hooks/use-money'
 import { cn } from '@/lib/cn'
 import { absent } from '@/lib/text'
-import { recurringRow } from '@/modules'
+import { OccurrenceList, recurringRow } from '@/modules'
 
 /**
  * One rule, whole: the schedule it repeats on, what it pays and from where, and the two things a
@@ -29,6 +29,7 @@ export function RecurringDetailPage() {
   const row = rule === undefined ? undefined : recurringRow(rule, payees, accounts, money.scale)
 
   const category = accounts.find((account) => account.ref === rule?.category_ref)
+  const income = category?.kind === 'income'
   const account = accounts.find((item) => item.ref === rule?.account_ref)
   const payee = payees.find((item) => item.ref === rule?.payee_ref)
 
@@ -90,13 +91,15 @@ export function RecurringDetailPage() {
 
               <dl className="border-border grid gap-y-2 border-t pt-3 text-sm">
                 <Fact label="State" value={rule.state} />
-                <Fact label="Paid to" value={payee?.name ?? absent} />
-                <Fact label="Paid from" value={account?.name ?? absent} />
+                <Fact label={income ? 'Received from' : 'Paid to'} value={payee?.name ?? absent} />
+                <Fact label={income ? 'Paid into' : 'Paid from'} value={account?.name ?? absent} />
                 <Fact label="Category" value={category?.name ?? 'uncategorised'} />
                 <Fact label="Next due" value={rule.next_due_on} />
                 <Fact label="Ends on" value={rule.ends_on ?? absent} />
                 <Fact label="Ref" value={rule.ref} mono />
               </dl>
+
+              <OccurrenceList cadence={rule.cadence} first={rule.next_due_on} count={6} />
 
               <div className="flex flex-wrap justify-end gap-2">
                 <Button

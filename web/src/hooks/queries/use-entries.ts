@@ -34,8 +34,13 @@ export function usePatchEntry() {
   })
 }
 
+/** One entry by ref; an empty ref is not a lookup, so a caller may always hold one. */
 export function useEntry(ref: string) {
-  return useQuery({ queryKey: ['entries', ref], queryFn: () => getEntry(ref) })
+  return useQuery({
+    queryKey: ['entries', ref],
+    queryFn: () => getEntry(ref),
+    enabled: ref !== '',
+  })
 }
 
 export function useCreateEntry() {

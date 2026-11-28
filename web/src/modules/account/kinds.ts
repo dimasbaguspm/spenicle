@@ -17,6 +17,12 @@ export const categoryGroups: readonly AccountGroup[] = [
   { kind: 'income', label: 'Income' },
 ]
 
+/** The two directions a payment runs, as a form asks for one: a category decides which. */
+export const directions = [
+  { label: 'Money out', value: 'expense' },
+  { label: 'Money in', value: 'income' },
+] as const
+
 /** Both screens together: what a picker or a roll-up still needs. */
 export const accountGroups: readonly AccountGroup[] = [...moneyGroups, ...categoryGroups]
 

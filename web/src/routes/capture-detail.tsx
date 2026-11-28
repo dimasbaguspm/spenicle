@@ -1,10 +1,11 @@
 import { useMutation } from '@tanstack/react-query'
-import { useNavigate, useParams } from '@tanstack/react-router'
+import { Link, useNavigate, useParams } from '@tanstack/react-router'
+import { Repeat } from 'lucide-react'
 import { useState } from 'react'
 
 import { downloadArtifact } from '@/api/captures'
 import type { Account, Payee } from '@/api/types'
-import { Button } from '@/components/primitives/button'
+import { Button, buttonStyles } from '@/components/primitives/button'
 import { Field } from '@/components/primitives/field'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel, PanelHead } from '@/components/primitives/panel'
@@ -14,27 +15,26 @@ import { Text } from '@/components/primitives/text'
 import { TextInput } from '@/components/primitives/text-input'
 import { DateField, Form, TextField } from '@/components/ui/form'
 import { useCaptures, useReviewCapture } from '@/hooks/queries/use-captures'
+import { useEntry } from '@/hooks/queries/use-entries'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { useMoney } from '@/hooks/use-money'
 import { DateFormat, formatDate } from '@/lib/date'
+import { cn } from '@/lib/cn'
 import { saveBlob } from '@/lib/download'
 import { parseMoney } from '@/lib/money'
 import { absent } from '@/lib/text'
 import {
+  directions,
   emptyEntryForm,
   entryResolver,
   isCategoryKind,
   isMoneyKind,
+  recurringPrefill,
   type EntryFormValues,
 } from '@/modules'
 import { Controller } from 'react-hook-form'
 
 type Direction = 'expense' | 'income'
-
-const directions = [
-  { label: 'Money out', value: 'expense' },
-  { label: 'Money in', value: 'income' },
-] as const
 
 /**
  * The review screen: a capture is unconfirmed by definition, and approval is the only thing that
@@ -47,11 +47,16 @@ export function CaptureReviewPage() {
   const navigate = useNavigate()
   const held = useCaptures({ refs: ref, limit: 1 })
   const meta = useMeta()
+  const money = useMoney()
 
   const capture = held.data?.captures[0]
   const accounts = meta.data?.accounts ?? []
   const payees = meta.data?.payees ?? []
   const pending = capture?.status === 'pending' || capture?.status === 'duplicate'
+
+  // an approved capture points at the entry it wrote: that entry is what a schedule starts from
+  const settled = useEntry(capture?.resolved_entry_ref ?? '')
+  const prefill = recurringPrefill(settled.data, accounts, money.scale)
 
   return (
     <div className="space-y-6">
@@ -62,6 +67,18 @@ export function CaptureReviewPage() {
         ]}
         title="What was this?"
         subtitle="Approving writes the entry; rejecting keeps the file and the reason."
+        action={
+          prefill === undefined ? undefined : (
+            <Link
+              to="/manage/recurring/new"
+              search={prefill}
+              className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
+            >
+              <Repeat className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
+              Make it recurring
+            </Link>
+          )
+        }
       />
 
       {held.error === null ? null : (

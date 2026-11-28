@@ -6,6 +6,7 @@ export {
   accountScope,
   categoryGroups,
   defaultKind,
+  directions,
   isCategoryKind,
   isMoneyKind,
   kindOptions,

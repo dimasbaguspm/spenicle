@@ -1,4 +1,4 @@
-import { useNavigate } from '@tanstack/react-router'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import { PageHeader } from '@/components/primitives/page-header'
@@ -29,6 +29,7 @@ const crumbs = [
  */
 export function NewRecurringPage() {
   const navigate = useNavigate()
+  const carried = useSearch({ from: '/manage/recurring/new' })
   const meta = useMeta()
   const money = useMoney()
   const create = useCreateRecurring()
@@ -53,10 +54,13 @@ export function NewRecurringPage() {
             <Form<RecurringFormValues>
               className="mt-4"
               defaultValues={{
-                payeeRef: payees[0]?.ref ?? '',
-                categoryRef: '',
-                accountRef: '',
-                amount: '',
+                payeeRef:
+                  carried.payee === undefined || carried.payee === ''
+                    ? (payees[0]?.ref ?? '')
+                    : carried.payee,
+                categoryRef: carried.category ?? '',
+                accountRef: carried.account ?? '',
+                amount: carried.amount ?? '',
                 cadence: 'monthly',
                 nextDueOn: today,
               }}

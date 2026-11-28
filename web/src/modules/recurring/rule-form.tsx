@@ -3,9 +3,14 @@ import type { Resolver } from 'react-hook-form'
 
 import type { RecurringCreate, RecurringPatch } from '@/api/recurring'
 import type { Account, Payee, RecurringRule } from '@/api/types'
+import { Field } from '@/components/primitives/field'
+import { SegmentGroup } from '@/components/primitives/segment-group'
 import { DateField, SelectField, TextField } from '@/components/ui/form'
-import { parseMoney } from '@/lib/money'
-import { isCategoryKind, isMoneyKind } from '@/modules/account'
+import { useFormProvider } from '@/components/ui/form/use-form-provider'
+import { formatMoney, parseMoney } from '@/lib/money'
+import { directions, isCategoryKind, isMoneyKind } from '@/modules/account'
+
+import { OccurrenceList } from './occurrence-list'
 
 export const recurringForm = Schema.Struct({
   payeeRef: Schema.NonEmptyString,
@@ -35,7 +40,11 @@ export const cadenceOptions = [
   { label: 'Every day', value: 'daily' },
 ]
 
-/** The six fields a rule needs, in the order a decision is made. */
+/**
+ * The seven fields a rule needs, in the order the entry form asks them: which way the money runs,
+ * what for, who and where, how much, and when it happens again. The last line is the schedule read
+ * back as four dates, because a cadence is only understood once it is seen.
+ */
 export function RecurringFields({
   accounts,
   payees,
@@ -43,11 +52,17 @@ export function RecurringFields({
   accounts: readonly Account[]
   payees: readonly Payee[]
 }) {
+  const form = useFormProvider<RecurringFormValues>()
+  const categoryRef = form.watch('categoryRef')
+  const cadence = form.watch('cadence')
+  const nextDueOn = form.watch('nextDueOn')
+
+  const categories = accounts.filter((account) => isCategoryKind(account.kind))
+  const income = accounts.find((account) => account.ref === categoryRef)?.kind === 'income'
+
   const categoryOptions = [
     { label: 'No category', value: '' },
-    ...accounts
-      .filter((account) => isCategoryKind(account.kind))
-      .map((account) => ({ label: account.name, value: account.ref })),
+    ...categories.map((account) => ({ label: account.name, value: account.ref })),
   ]
 
   const accountOptions = accounts
@@ -56,26 +71,40 @@ export function RecurringFields({
 
   return (
     <>
-      <SelectField<RecurringFormValues>
-        name="payeeRef"
-        label="Paid to"
-        options={payees.map((payee) => ({ label: payee.name, value: payee.ref }))}
-        placeholder="pick a payee"
-      />
+      <Field label="Kind">
+        <SegmentGroup
+          block
+          value={income ? 'income' : 'expense'}
+          options={[...directions]}
+          onValueChange={(next) => {
+            form.setValue('categoryRef', categories.find((row) => row.kind === next)?.ref ?? '', {
+              shouldDirty: true,
+            })
+          }}
+        />
+      </Field>
+
       <SelectField<RecurringFormValues>
         name="categoryRef"
         label="Category"
         options={categoryOptions}
       />
       <SelectField<RecurringFormValues>
+        name="payeeRef"
+        label={income ? 'Received from' : 'Paid to'}
+        options={payees.map((payee) => ({ label: payee.name, value: payee.ref }))}
+        placeholder="pick a payee"
+      />
+      <SelectField<RecurringFormValues>
         name="accountRef"
-        label="Paid from"
+        label={income ? 'Paid into' : 'Paid from'}
         options={accountOptions}
         placeholder="pick an account"
       />
       <TextField<RecurringFormValues> name="amount" label="Amount" placeholder="0" />
       <SelectField<RecurringFormValues> name="cadence" label="Every" options={cadenceOptions} />
-      <DateField<RecurringFormValues> name="nextDueOn" label="Next due" />
+      <DateField<RecurringFormValues> name="nextDueOn" label="First due" />
+      <OccurrenceList cadence={cadence} first={nextDueOn} />
     </>
   )
 }
@@ -126,7 +155,7 @@ export function recurringValues(rule: RecurringRule, units: number): RecurringFo
     payeeRef: rule.payee_ref,
     categoryRef: rule.category_ref ?? '',
     accountRef: rule.account_ref,
-    amount: String(Number(rule.amount_minor) / 10 ** units),
+    amount: formatMoney(rule.amount_minor, units).toDecimal(),
     cadence: rule.cadence,
     nextDueOn: rule.next_due_on,
   }

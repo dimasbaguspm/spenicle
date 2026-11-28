@@ -344,10 +344,13 @@ approved or rejected capture stays readable after the decision, with the kind an
 uppercase chips. `/captures/{ref}` is the review screen and it is the _entry form_: Kind, Category,
 What was it, Paid to, Paid from, Amount, Day, prefilled with what the intake guessed, with
 **Approve** and **Reject** side by side on the footer (a rejection asks for an optional reason only
-once someone reaches for it). Nothing posts itself, and there is no "remember this" switch — a rule
-is taught on the rules screen, not inside a review. `/exports` queues a JSON or CSV export, lists the jobs with
-their status, and downloads a ready file: the bytes arrive through `fetch` with the bearer header
-and are saved from a blob, because the download route is not public.
+once someone reaches for it). Nothing posts itself, and there is no "remember this" switch inside
+the review itself: an approved capture grows one **Make it recurring** action in its header, which
+opens the rule form carrying the payee, the account, the category and the amount that payment
+actually used (`recurringPrefill`), because a schedule written from a real payment needs no typing.
+`/exports` queues a JSON or CSV export, lists the jobs with their status, and downloads a ready
+file: the bytes arrive through `fetch` with the bearer header and are saved from a blob, because
+the download route is not public.
 
 Above the form sits the **source**: `GET /api/captures/{ref}/artifact` streams the uploaded bytes
 with the content type and `Content-Disposition` recorded at upload, so the button fetches it with the
@@ -357,13 +360,16 @@ so a missing one is said out loud rather than hidden.
 
 ## Recurring — a rule is a schedule, not an entry
 
-`/manage/recurring` lists what comes back around, soonest first, and one form creates a rule: the
-payee that names it, the category and account it lands in, the amount, the cadence and the next
-due date. There is no direction switch here either — the category decides whether the rule files
-money out or in, exactly as it does on the entry form.
+`/manage/recurring` lists what comes back around, soonest first, and one form creates a rule in the
+order the entry form asks its questions: **Kind** (Money out or Money in, which picks the category
+group and renames the two ends to Paid to / Received from and Paid from / Paid into), then the
+category, the payee, the account, the amount, the cadence and the first due day. A rule writes
+nothing: the two ends decide what the worker queues when the day arrives.
 
 A monthly rule carries its day of the month as the day of the due date, so the form asks for one
-date and derives the rest. The row says `Every month on day 28`; pause and resume send
+date and derives the rest, and `nextDueDays` reads the schedule back as the next four days under
+the form and six on the rule's own page — a cadence is checked by seeing the dates, and a 31st rule
+on a 30-day month clamps instead of rolling into the next one. The row says `Every month on day 28`; pause and resume send
 `PATCH /api/recurring/{ref}` with a `state` and nothing else, because payee, account and category
 are immutable after creation. A rule never posts an entry: when it comes due the worker queues a
 capture and `/manage/captures` is where it becomes one.

@@ -301,9 +301,32 @@ const importRoute = createRoute({
   component: ImportReviewPage,
 })
 
+/** The four answers a settled payment can hand over, so a rule starts filled instead of empty. */
+type RecurringPrefillSearch = {
+  payee?: string
+  account?: string
+  category?: string
+  amount?: string
+}
+
+const recurringPrefillSearch = (raw: Record<string, unknown>): RecurringPrefillSearch => {
+  const carried: RecurringPrefillSearch = {}
+
+  for (const key of ['payee', 'account', 'category', 'amount'] as const) {
+    const value = raw[key]
+
+    if (typeof value === 'string' && value !== '') {
+      carried[key] = value
+    }
+  }
+
+  return carried
+}
+
 const newRecurringRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/manage/recurring/new',
+  validateSearch: recurringPrefillSearch,
   component: NewRecurringPage,
 })
 
