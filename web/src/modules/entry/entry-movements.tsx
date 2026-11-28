@@ -1,5 +1,5 @@
 import type { Account, Entry, Payee } from '@/api/types'
-import { BreakpointDesktop, BreakpointTablet } from '@/components/primitives/breakpoint'
+import { BreakpointTablet } from '@/components/primitives/breakpoint'
 import { Button } from '@/components/primitives/button'
 import { Panel } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
@@ -58,18 +58,16 @@ export function EntryMovements({
 }) {
   return (
     <div className="grid gap-6 lg:grid-cols-[20%_minmax(0,1fr)]">
-      <BreakpointDesktop>
-        <aside>
-          <EntryFilterRail
-            value={view.value}
-            onApply={view.onApply}
-            accounts={accounts}
-            payees={payees}
-            hidden={asksOwn[mode]}
-            total={view.rows.length}
-          />
-        </aside>
-      </BreakpointDesktop>
+      <aside className="hidden lg:block">
+        <EntryFilterRail
+          value={view.value}
+          onApply={view.onApply}
+          accounts={accounts}
+          payees={payees}
+          hidden={asksOwn[mode]}
+          total={view.rows.length}
+        />
+      </aside>
 
       <div className="min-w-0 space-y-4">
         <BreakpointTablet>

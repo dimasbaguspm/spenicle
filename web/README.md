@@ -195,7 +195,10 @@ dropped rather than sent, and `/manage/accounts/$ref` pins `account_ref` to the 
 
 A window is one field, not two: `DateRangePickerField` puts the two native date inputs under a
 single `When` label, joined by the word between them, and writes the `from` and `to` names the query
-already carries. The rail sticks below the header (`lg:sticky lg:top-[4.5rem]`), never under it.
+already carries. The rail sticks below the header (`lg:sticky lg:top-[4.5rem]`), never under it,
+on the register and on every detail page alike: the rail is the grid's own first column there
+(`<aside className="hidden lg:block">`), because a breakpoint wrapper between the grid and the
+aside is a box only as tall as the filter, and a sticky box inside a short box never travels.
 
 An account and a category are both accounts on the wire, so the rail keeps them apart and the
 query joins them: `account_ref=a,b,c` means "touching any of these", never "all of them", because
