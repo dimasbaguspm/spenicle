@@ -50,7 +50,10 @@ next `Authorization: Bearer`, or exchanges it for a token at [`POST /api/tokens`
 ## Errors
 
 `422 weak_password` when the password is absent, under 12 characters or over 200;
-`422 empty_setup` when `base_currency` is absent; `422 invalid_request` for a currency
+`422 empty_setup` when `base_currency` is absent; `422 unsupported_currency` when the stored
+sheet carries no rate for that code, so the ledger could not price a foreign entry at all (the
+check passes when the sheet is empty, because a boot without network must not lock a household
+out of its own instance); `422 invalid_request` for a currency
 code this build does not know (binding rejects it before the module runs), for an invalid account, duplicate
 `name` + `kind`, zero balance or the reserved account name; `409 base_currency_locked`
 once setup has completed or a legacy database already has entries; `409 invalid_state`

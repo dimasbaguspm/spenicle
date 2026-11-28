@@ -2,6 +2,12 @@
   "ai_assistance": false,
   "base_currency": "IDR",
   "claimable": true,
+  "currencies": [
+    "EUR",
+    "IDR",
+    "JPY",
+    "USD"
+  ],
   "extraction_enabled": false,
   "schema_version": 1,
   "setup_completed": false,

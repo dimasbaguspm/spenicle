@@ -272,9 +272,14 @@ URL parameter, so a filtered list cannot be linked yet. `/manage` is the index o
 Categories, Payees, Captures and Exports, and the desk header carries one tab for it.
 
 `/manage/rates` lists what the instance knows about what money is worth: one row per pair of the
-stored ECB sheet, read a day at a time from `GET /api/rates/sheet`. The day starts on today, a day
-the sheet skipped answers with the nearest earlier one and the plate says which, and the 30 newest
-sheet days arrive with the response as chips, so the filter is jumped rather than typed.
+stored ECB sheet, **read in the ledger's own base currency** rather than the EUR the sheet publishes
+(`quote per EUR ÷ base per EUR`, twelve decimals, half away from zero), so a household that keeps
+IDR sees `1 IDR buys 0.000068685354 USD` and never has to divide by hand. The day starts on today, a
+day the sheet skipped answers with the nearest earlier one and the plate says which, and the 30
+newest sheet days arrive with the response as chips, so the filter is jumped rather than typed. The
+same set of codes gates the claim screen: `GET /api/bootstrap` carries `currencies`, the wizard
+offers exactly those, and `POST /api/setup` refuses a base the sheet cannot price
+(`422 unsupported_currency`) because every foreign entry is priced through that sheet.
 
 An entry row carries a small mark for where it came from — typed, shared, from a mail, from a
 statement, from a schedule, or written by a correction (`EntrySource`) — so the register says at a

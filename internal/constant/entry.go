@@ -14,4 +14,5 @@ const (
 	FXSourceCached   = "cached"
 	FXSourceManual   = "manual"
 	FXSourceIdentity = "identity"
+	FXSourceCrossed  = "crossed"
 )

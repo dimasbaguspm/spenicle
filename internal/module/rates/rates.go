@@ -4,6 +4,8 @@ package rates
 
 import (
 	"context"
+	"math/big"
+	"sort"
 	"sync"
 	"time"
 
@@ -13,7 +15,12 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/repository"
 )
 
-const sheetDays = 30
+const (
+	sheetDays = 30
+	// the sheet is published against one currency, so every other base is a division.
+	eurCode     = "EUR"
+	crossDigits = 12
+)
 
 type Report struct {
 	OnDate time.Time
@@ -24,7 +31,8 @@ type Report struct {
 type Contract interface {
 	Refresh(ctx context.Context) (Report, error)
 	Rate(ctx context.Context, base, quote string, on time.Time) (entity.Rate, bool, error)
-	Sheet(ctx context.Context, on time.Time) (entity.RateSheet, error)
+	Sheet(ctx context.Context, on time.Time, base string) (entity.RateSheet, error)
+	Supported(ctx context.Context) ([]string, error)
 }
 
 type TimeSource interface{ Now() time.Time }
@@ -106,7 +114,7 @@ func (s *Service) Rate(
 	return rate, true, nil
 }
 
-func (s *Service) Sheet(ctx context.Context, on time.Time) (entity.RateSheet, error) {
+func (s *Service) Sheet(ctx context.Context, on time.Time, base string) (entity.RateSheet, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Rates.Sheet")
 	defer endSpan()
 
@@ -124,12 +132,98 @@ func (s *Service) Sheet(ctx context.Context, on time.Time) (entity.RateSheet, er
 		return entity.RateSheet{}, err
 	}
 
-	sheet := entity.RateSheet{Rates: rates, Days: days}
-	if len(rates) > 0 {
-		sheet.OnDate = rates[0].OnDate
+	sheet := entity.RateSheet{Days: days}
+
+	if len(rates) == 0 {
+		return sheet, nil
 	}
 
+	sheet.OnDate = rates[0].OnDate
+
+	// the instance keeps one base: every row is that base against one quote, never the published
+	// EUR leg, and a base the sheet cannot price derives nothing rather than a wrong number
+	perBase, ok := eurLeg(rates, base)
+	if !ok {
+		return sheet, nil
+	}
+
+	crossed := make([]entity.Rate, 0, len(rates))
+
+	for _, rate := range rates {
+		if rate.Quote == base {
+			continue
+		}
+
+		value, crossErr := cross(perBase, rate.Rate)
+		if crossErr != nil {
+			return entity.RateSheet{}, crossErr
+		}
+
+		crossed = append(crossed, entity.Rate{
+			Ref:       rate.Ref,
+			Base:      base,
+			Quote:     rate.Quote,
+			OnDate:    rate.OnDate,
+			Rate:      value,
+			Source:    constant.FXSourceCrossed,
+			FetchedAt: rate.FetchedAt,
+		})
+	}
+
+	sheet.Rates = crossed
+
 	return sheet, nil
+}
+
+func (s *Service) Supported(ctx context.Context) ([]string, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Rates.Supported")
+	defer endSpan()
+
+	rates, err := s.store.SheetOn(ctx, s.clock.Now())
+	if err != nil {
+		return nil, err
+	}
+
+	codes := make([]string, 0, len(rates)+1)
+	codes = append(codes, eurCode)
+
+	for _, rate := range rates {
+		if rate.Quote != eurCode {
+			codes = append(codes, rate.Quote)
+		}
+	}
+
+	sort.Strings(codes)
+
+	return codes, nil
+}
+
+func eurLeg(rates []entity.Rate, code string) (string, bool) {
+	if code == eurCode {
+		return "1", true
+	}
+
+	for _, rate := range rates {
+		if rate.Quote == code {
+			return rate.Rate, true
+		}
+	}
+
+	return "", false
+}
+
+func cross(perBase, perQuote string) (string, error) {
+	base, err := entity.ParseRate(perBase)
+	if err != nil {
+		return "", err
+	}
+
+	quote, err := entity.ParseRate(perQuote)
+	if err != nil {
+		return "", err
+	}
+
+	return new(big.Rat).Quo(quote, base).FloatString(crossDigits), nil
 }
 
 func (s *Service) Clear() {

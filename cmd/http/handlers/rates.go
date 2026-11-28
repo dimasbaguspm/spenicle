@@ -92,7 +92,7 @@ func (s *Server) GetRate(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary     Every pair one stored sheet carries
-// @Description Answers the sheet of the day asked for, or of the nearest earlier day that has one, with the days a sheet exists for. `on` defaults to today in `APP_TIMEZONE`; `on_date` is empty when nothing is stored yet.
+// @Description Answers the sheet of the day asked for, or of the nearest earlier day that has one, with the days a sheet exists for. Every row is the instance base currency against one quote, crossed through the published EUR legs. `on` defaults to today in `APP_TIMEZONE`; `on_date` is empty when nothing is stored yet.
 // @Tags        rates
 // @Produce     json
 // @Param       on query string false "the day to read, default today"
@@ -126,7 +126,14 @@ func (s *Server) GetRateSheet(w http.ResponseWriter, r *http.Request) {
 		on = parsed
 	}
 
-	sheet, err := s.deps.Rates.Sheet(ctx, on)
+	settings, err := s.deps.Settings.Load(ctx)
+	if err != nil {
+		s.writeClassified(ctx, w, err)
+
+		return
+	}
+
+	sheet, err := s.deps.Rates.Sheet(ctx, on, settings.BaseCurrency)
 	if err != nil {
 		s.writeClassified(ctx, w, err)
 

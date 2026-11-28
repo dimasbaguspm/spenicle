@@ -2,6 +2,8 @@ package handlers
 
 import (
 	"net/http"
+	"slices"
+	"strings"
 
 	"github.com/dimasbaguspm/spenicle/internal/common/httpx"
 	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
@@ -30,7 +32,7 @@ type setupRequest struct {
 // @Success     200 {object} settingsResponse
 // @Failure     401 {object} httpx.ErrorBody
 // @Failure     403 {object} httpx.ErrorBody
-// @Failure     422 {object} httpx.ErrorBody "empty_setup, unknown_currency, weak_password"
+// @Failure     422 {object} httpx.ErrorBody "empty_setup, unknown_currency, unsupported_currency, weak_password"
 // @Failure     500 {object} httpx.ErrorBody
 // @Router      /api/setup [post]
 func (s *Server) Setup(w http.ResponseWriter, r *http.Request) {
@@ -45,6 +47,23 @@ func (s *Server) Setup(w http.ResponseWriter, r *http.Request) {
 	if request.BaseCurrency == "" {
 		httpx.WriteError(w, http.StatusUnprocessableEntity, "empty_setup",
 			"send base_currency to open the ledger")
+
+		return
+	}
+
+	supported, pricedErr := s.deps.Rates.Supported(ctx)
+	if pricedErr != nil {
+		s.writeClassified(ctx, w, pricedErr)
+
+		return
+	}
+
+	// the base is locked here, and every foreign entry is priced through the stored sheet: a
+	// currency that sheet does not carry would leave the ledger unable to convert anything
+	base := strings.ToUpper(request.BaseCurrency)
+	if len(supported) > 0 && !slices.Contains(supported, base) {
+		httpx.WriteError(w, http.StatusUnprocessableEntity, "unsupported_currency",
+			"no "+base+" rate on the stored sheet: pick a currency the sheet carries")
 
 		return
 	}

@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "unsupported_currency",
+    "message": "no GBP rate on the stored sheet: pick a currency the sheet carries"
+  }
+}

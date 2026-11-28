@@ -7,6 +7,7 @@ import { PageHeader } from '@/components/primitives/page-header'
 import { Panel, PanelHead } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { useMeta } from '@/hooks/queries/use-meta'
+import { useMoney } from '@/hooks/use-money'
 import { useRateSheet } from '@/hooks/queries/use-rates'
 import { cn } from '@/lib/cn'
 import { DateFormat, formatDate } from '@/lib/date'
@@ -24,12 +25,13 @@ export function RatesPage() {
   const [day, setDay] = useState(() => formatDate(new Date(), DateFormat.Iso))
   const sheet = useRateSheet(day)
   const meta = useMeta()
+  const money = useMoney()
 
   const rates = sheet.data?.rates ?? []
   const days = sheet.data?.days ?? []
   const sheetDay = sheet.data?.on_date ?? ''
   const currencies = meta.data?.currencies ?? []
-  const base = rates[0]?.base ?? 'EUR'
+  const base = rates[0]?.base ?? money.scale.currency
 
   return (
     <div className="space-y-6">

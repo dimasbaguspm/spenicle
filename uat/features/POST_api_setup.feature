@@ -155,3 +155,12 @@ Feature: POST /api/setup
       | accounts       | 2     |
       | entries | 0     |
     And the database matches the snapshot "post_api_setup__rolled_back_opening_balances"
+
+  Scenario: A base currency the sheet cannot price is refused
+    Given a running API
+    When I send a POST to "/api/setup" with:
+      """json
+      {"password":"chosen-password-123","base_currency":"GBP"}
+      """
+    Then the response status is 422
+    And the response JSON matches the snapshot "post_api_setup__a_base_currency_the_sheet_cannot_price_is_refused"

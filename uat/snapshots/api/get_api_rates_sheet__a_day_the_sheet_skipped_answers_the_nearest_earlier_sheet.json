@@ -5,31 +5,22 @@
   "on_date": "2026-11-20",
   "rates": [
     {
-      "base": "EUR",
-      "fetched_at": "<timestamp>",
-      "on_date": "2026-11-20",
-      "quote": "IDR",
-      "rate": "16000.50",
-      "ref": "<ref>",
-      "source": "ecb"
-    },
-    {
-      "base": "EUR",
+      "base": "IDR",
       "fetched_at": "<timestamp>",
       "on_date": "2026-11-20",
       "quote": "JPY",
-      "rate": "174.35",
+      "rate": "0.010896534483",
       "ref": "<ref>",
-      "source": "ecb"
+      "source": "crossed"
     },
     {
-      "base": "EUR",
+      "base": "IDR",
       "fetched_at": "<timestamp>",
       "on_date": "2026-11-20",
       "quote": "USD",
-      "rate": "1.0990",
+      "rate": "0.000068685354",
       "ref": "<ref>",
-      "source": "ecb"
+      "source": "crossed"
     }
   ]
 }

@@ -181,7 +181,7 @@ export interface paths {
     }
     /**
      * Public boot state: has this instance been claimed yet?
-     * @description The one read a client needs before it holds a credential. `setup_completed` reports the `POST /api/setup` marker itself: false means the setup never finished, true means it did. `claimable` answers the question a client actually acts on — can this instance still be claimed? — and it is false the moment a password is stored, because that is when the identity middleware stops treating every request as the root credential. It also carries the boot state `/healthz` used to publish: `version`, `started_at`, `schema_version` and the worker's `worker_last_run_at`. No account, no amount and no secret is read; the sealed secret's fingerprint is a credential-owned fact and lives in `GET /api/meta`.
+     * @description The one read a client needs before it holds a credential. `setup_completed` reports the `POST /api/setup` marker itself: false means the setup never finished, true means it did. `claimable` answers the question a client actually acts on — can this instance still be claimed? — and it is false the moment a password is stored, because that is when the identity middleware stops treating every request as the root credential. It also carries the boot state `/healthz` used to publish: `version`, `started_at`, `schema_version` and the worker's `worker_last_run_at`. `currencies` is what the stored sheet carries, so a client can offer the base currencies this build can actually price before it holds a credential. No account, no amount and no secret is read; the sealed secret's fingerprint is a credential-owned fact and lives in `GET /api/meta`.
      */
     get: operations['getApiBootstrap']
     put?: never
@@ -857,7 +857,7 @@ export interface paths {
     }
     /**
      * Every pair one stored sheet carries
-     * @description Answers the sheet of the day asked for, or of the nearest earlier day that has one, with the days a sheet exists for. `on` defaults to today in `APP_TIMEZONE`; `on_date` is empty when nothing is stored yet.
+     * @description Answers the sheet of the day asked for, or of the nearest earlier day that has one, with the days a sheet exists for. Every row is the instance base currency against one quote, crossed through the published EUR legs. `on` defaults to today in `APP_TIMEZONE`; `on_date` is empty when nothing is stored yet.
      */
     get: operations['getApiRatesSheet']
     put?: never
@@ -1112,6 +1112,7 @@ export interface components {
       ai_assistance?: boolean
       base_currency?: string
       claimable?: boolean
+      currencies?: string[]
       extraction_enabled?: boolean
       schema_version?: number
       setup_completed?: boolean
@@ -5481,7 +5482,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorBody']
         }
       }
-      /** @description empty_setup, unknown_currency, weak_password */
+      /** @description empty_setup, unknown_currency, unsupported_currency, weak_password */
       422: {
         headers: {
           [name: string]: unknown

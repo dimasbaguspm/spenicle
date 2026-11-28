@@ -493,7 +493,7 @@ because the provider redirects a browser there; the signed `state` is its capabi
 | GET | `/api/exports/{ref}/events` | `exports:read` | job event log |
 | GET | `/api/exports/{ref}/download` | `exports:read` + `entries:read` | stream the rendered document |
 | GET | `/api/rates` | `rates:read` | one reference rate |
-| GET | `/api/rates/sheet` | `rates:read` | every pair of one stored sheet |
+| GET | `/api/rates/sheet` | `rates:read` | one stored sheet in the instance base currency |
 | GET | `/api/audit` | `audit:read` | the append-only journal |
 
 ## Removed, superseded and planned
@@ -585,7 +585,10 @@ The settings block is shared with `GET /api/settings`. Whether the instance has 
 claimed at all is not a setting: `GET /api/bootstrap` carries `setup_completed` (the setup
 marker) and `claimable` (no password stored yet) before any credential exists. A client
 chooses the claim screen on `claimable`, so an instance claimed by an earlier build — a
-password, no marker — offers the sign-in screen rather than a form the API would refuse. Every account, payee and recurring
+password, no marker — offers the sign-in screen rather than a form the API would refuse. It also
+carries `currencies`: the codes the stored ECB sheet can price, which is exactly the set
+`POST /api/setup` accepts as `base_currency` (`422 unsupported_currency` otherwise), and an empty
+array when no sheet is stored yet. Every account, payee and recurring
 rule is returned by following repository cursors internally; the list routes' 200-row
 page cap does not truncate this payload. Empty collections are `[]`, and every entity
 identifier is a 32-character lowercase hex ref.

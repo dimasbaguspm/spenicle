@@ -74,11 +74,18 @@ export function SetupPage() {
     )
   }
 
+  // the sheet decides what this instance can price, so the claim offers exactly those codes; a
+  // boot with no sheet yet (no network) falls back to the short list this build knows
+  const known = new Map<string, string>(claimCurrencies.map((row) => [row.value, row.label]))
+  const offered =
+    bootstrap.currencies.length === 0
+      ? claimCurrencies
+      : bootstrap.currencies.map((code) => ({ label: known.get(code) ?? code, value: code }))
   const options = [
-    ...(claimCurrencies.some((row) => row.value === currency)
+    ...(offered.some((row) => row.value === currency)
       ? []
       : [{ label: currency, value: currency }]),
-    ...claimCurrencies,
+    ...offered,
   ]
   const ready = password.length >= 12 && currencyCode.test(currency)
 
