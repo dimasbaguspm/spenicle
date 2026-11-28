@@ -43,11 +43,17 @@ export type AuditRow = Omitted<Fixed<Schemas['auditResponse']>, 'actor_ref'>
 /** One pair on one day, as the rate rail priced it. */
 export type Rate = Fixed<Schemas['rateResponse']>
 
-/** A list envelope: `next_cursor` is the one pagination field a full page still omits. */
+/** The page envelope's own `meta`, with the one field a full page omits made optional again. */
+type PagedMeta<Envelope> = Omit<
+  Fixed<Envelope extends { meta: infer EnvelopeMeta } ? EnvelopeMeta : never>,
+  'next_cursor'
+> & { next_cursor?: string }
+
+/** A list envelope: one row list, and a `meta` whose cursor says whether another page exists. */
 export type Paged<Envelope, Key extends keyof Envelope, Row> = Omit<
   Fixed<Envelope>,
-  Key | 'next_cursor'
-> & { [Field in Key]: Row[] } & { next_cursor?: string }
+  Key | 'meta'
+> & { [Field in Key]: Row[] } & { meta: PagedMeta<Envelope> }
 
 export type Account = Omitted<Fixed<Schemas['accountResponse']>, 'icon' | 'parent_ref'>
 export type AccountDetail = Omitted<Fixed<Schemas['accountDetailResponse']>, 'icon' | 'parent_ref'>

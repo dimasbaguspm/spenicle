@@ -1,5 +1,5 @@
 export { AccountFlows } from './account-flows'
-export { MoneyRanks, type RankLabels } from './money-ranks'
+export { MoneyRanks, type RankLabels, type RankTarget } from './money-ranks'
 export {
   categoryRanks,
   flowFromMonths,

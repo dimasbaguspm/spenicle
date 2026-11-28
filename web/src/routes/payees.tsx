@@ -3,12 +3,12 @@ import { Plus } from 'lucide-react'
 import { useState } from 'react'
 
 import { PageHeader } from '@/components/primitives/page-header'
-import { buttonStyles } from '@/components/primitives/button'
+import { Button, buttonStyles } from '@/components/primitives/button'
 import { Panel } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { DebounceForm, TextField } from '@/components/ui/form'
 import { useMeta } from '@/hooks/queries/use-meta'
-import { usePayees } from '@/hooks/queries/use-payees'
+import { usePayeePages } from '@/hooks/queries/use-payees'
 import { cn } from '@/lib/cn'
 import { PayeeList, payeeRows } from '@/modules'
 
@@ -17,13 +17,16 @@ const payeeCrumbs = [{ label: 'Manage', to: '/manage' }, { label: 'Payees' }] as
 
 export function PayeesPage() {
   const [query, setQuery] = useState('')
-  const payees = usePayees({
-    limit: 200,
+  const payees = usePayeePages({
+    limit: 50,
     ...(query.trim() === '' ? {} : { query: query.trim() }),
   })
   const meta = useMeta()
 
-  const rows = payeeRows(payees.data?.payees ?? [], meta.data?.accounts ?? [])
+  const rows = payeeRows(
+    payees.data?.pages.flatMap((page) => page.payees) ?? [],
+    meta.data?.accounts ?? [],
+  )
 
   return (
     <div className="space-y-6">
@@ -40,7 +43,7 @@ export function PayeesPage() {
       />
 
       <DebounceForm<{ q: string }>
-        className="max-w-sm"
+        className="bg-surface sticky top-14 z-20 max-w-sm py-1 lg:top-[4.5rem]"
         defaultValues={{ q: '' }}
         onDebounce={(values) => {
           setQuery(values.q)
@@ -75,6 +78,21 @@ export function PayeesPage() {
       ) : (
         <Panel>
           <PayeeList rows={rows} />
+
+          {payees.hasNextPage ? (
+            <div className="border-border flex justify-center border-t p-4">
+              <Button
+                tone="quiet"
+                size="sm"
+                loading={payees.isFetchingNextPage}
+                onClick={() => {
+                  void payees.fetchNextPage()
+                }}
+              >
+                Load more
+              </Button>
+            </div>
+          ) : null}
         </Panel>
       )}
     </div>

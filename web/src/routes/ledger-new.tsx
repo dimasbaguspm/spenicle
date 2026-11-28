@@ -102,7 +102,7 @@ export function NewEntryPage() {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start">
         <div className="min-w-0 space-y-3">
-          {mode === 'choose' ? null : (
+          {mode === 'choose' || desktop ? null : (
             <Button
               tone="quiet"
               size="sm"
@@ -414,8 +414,10 @@ function ManualFields({
 }
 
 /**
- * The category, half at a time, with the rule engine answering underneath: the line says which
- * rule would decide this, and typing a note fills the category in until a person picks one.
+ * The category, half at a time, with the rule engine answering underneath. The rules only ever
+ * *offer*: the line says which category the note looks like and why, and adopting it is a click.
+ * Filling the field in on its own would be deciding for the person who just typed the note, and a
+ * suggestion that overwrites is indistinguishable from a mistake.
  */
 function CategoryField({
   form,
@@ -429,24 +431,16 @@ function CategoryField({
   options: { label: string; value: string }[]
 }) {
   const note = form.watch('note')
-  const [picked, setPicked] = useState(false)
+  const chosen = form.watch('categoryRef')
   const answer = useSuggestion(note.trim().length < 3 ? {} : { text: note.trim(), kind: direction })
 
-  useEffect(() => {
-    const suggestion = answer.data
-
-    if (suggestion === undefined || picked) {
-      return
-    }
-
-    const known = accounts.some(
-      (account) => account.ref === suggestion.account_ref && isCategoryKind(account.kind),
-    )
-
-    if (known) {
-      form.setValue('categoryRef', suggestion.account_ref, { shouldDirty: false })
-    }
-  }, [answer.data, accounts, form, picked])
+  const offered = answer.data
+  const suggested =
+    offered === undefined
+      ? undefined
+      : accounts.find(
+          (account) => account.ref === offered.account_ref && isCategoryKind(account.kind),
+        )
 
   return (
     <Controller
@@ -460,14 +454,25 @@ function CategoryField({
               options={options}
               placeholder="pick a category"
               onChange={(next) => {
-                setPicked(true)
                 field.onChange(next)
               }}
             />
-            {answer.data === undefined ? null : (
-              <Text as="p" tone="caption" className="text-text-muted">
-                {answer.data.why}
-              </Text>
+
+            {suggested === undefined || offered === undefined || suggested.ref === chosen ? null : (
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                <Text as="span" tone="caption" className="text-text-muted">
+                  {offered.why}
+                </Text>
+                <Button
+                  tone="ghost"
+                  size="sm"
+                  onClick={() => {
+                    field.onChange(suggested.ref)
+                  }}
+                >
+                  Use {suggested.name}
+                </Button>
+              </div>
             )}
           </div>
         </Field>

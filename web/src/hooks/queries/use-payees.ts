@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
 
 import { createPayee, listPayees, patchPayee, type PayeeFilters } from '@/api/payees'
 import { queryClient } from '@/api/query'
@@ -11,6 +11,17 @@ type PatchPayeeVars = {
 
 export function usePayees(filters: PayeeFilters = {}) {
   return useQuery({ queryKey: ['payees', filters], queryFn: () => listPayees(filters) })
+}
+
+/** The payee list pages the same way the register does: a cursor at a time. */
+export function usePayeePages(filters: Omit<PayeeFilters, 'cursor'> = {}) {
+  return useInfiniteQuery({
+    queryKey: ['payees', 'pages', filters],
+    queryFn: ({ pageParam }) =>
+      listPayees({ ...filters, ...(pageParam === undefined ? {} : { cursor: pageParam }) }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.meta.next_cursor,
+  })
 }
 
 export function useCreatePayee() {

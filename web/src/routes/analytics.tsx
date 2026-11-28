@@ -166,9 +166,10 @@ function Brief({ overview }: { overview: AnalyticsOverview }) {
             </Text>
           </div>
           <MoneyRanks
-            rows={categoryRanks(overview, money.scale)}
+            rows={categoryRanks(overview)}
             scale={money.scale}
             labels={{ spend: 'spent', receive: 'earned' }}
+            target="category"
           />
         </Panel>
 
@@ -182,9 +183,10 @@ function Brief({ overview }: { overview: AnalyticsOverview }) {
             </Text>
           </div>
           <MoneyRanks
-            rows={payeeRanks(overview, money.scale)}
+            rows={payeeRanks(overview)}
             scale={money.scale}
             labels={{ spend: 'paid out', receive: 'paid in' }}
+            target="payee"
           />
         </Panel>
       </div>

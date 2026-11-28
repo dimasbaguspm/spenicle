@@ -4,10 +4,10 @@ import { useState } from 'react'
 
 import { Panel } from '@/components/primitives/panel'
 import { PageHeader } from '@/components/primitives/page-header'
-import { buttonStyles } from '@/components/primitives/button'
+import { Button, buttonStyles } from '@/components/primitives/button'
 import { Text } from '@/components/primitives/text'
 import { DebounceForm, TextField } from '@/components/ui/form'
-import { useAccounts } from '@/hooks/queries/use-accounts'
+import { useAccountPages } from '@/hooks/queries/use-accounts'
 import { useMoney } from '@/hooks/use-money'
 import { cn } from '@/lib/cn'
 import { AccountBalances, accountScope, type AccountScope } from '@/modules'
@@ -75,13 +75,13 @@ function ScopePage({
   otherTo,
 }: ScopePageProps) {
   const [query, setQuery] = useState('')
-  const accounts = useAccounts({
-    limit: 200,
+  const accounts = useAccountPages({
+    limit: 50,
     ...(query.trim() === '' ? {} : { query: query.trim() }),
   })
   const money = useMoney()
 
-  const rows = (accounts.data?.accounts ?? []).filter(
+  const rows = (accounts.data?.pages.flatMap((page) => page.accounts) ?? []).filter(
     (account) => accountScope(account.kind) === scope,
   )
 
@@ -100,7 +100,7 @@ function ScopePage({
       />
 
       <DebounceForm<{ q: string }>
-        className="max-w-sm"
+        className="bg-surface sticky top-14 z-20 max-w-sm py-1 lg:top-[4.5rem]"
         defaultValues={{ q: '' }}
         onDebounce={(values) => {
           setQuery(values.q)
@@ -130,7 +130,24 @@ function ScopePage({
           </div>
         </Panel>
       ) : (
-        <AccountBalances accounts={rows} scale={money.scale} scope={scope} />
+        <div className="space-y-4">
+          <AccountBalances accounts={rows} scale={money.scale} scope={scope} />
+
+          {accounts.hasNextPage ? (
+            <div className="flex justify-center">
+              <Button
+                tone="quiet"
+                size="sm"
+                loading={accounts.isFetchingNextPage}
+                onClick={() => {
+                  void accounts.fetchNextPage()
+                }}
+              >
+                Load more
+              </Button>
+            </div>
+          ) : null}
+        </div>
       )}
 
       <Text as="p" tone="caption" className="text-text-faint">

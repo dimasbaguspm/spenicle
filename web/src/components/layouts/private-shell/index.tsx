@@ -71,7 +71,7 @@ function DeskHeader() {
   }
 
   return (
-    <header className="border-border bg-surface-sunken/90 sticky top-0 z-30 hidden border-b backdrop-blur-sm lg:block">
+    <header className="border-border bg-surface-sunken sticky top-0 z-30 hidden border-b lg:block">
       <div className={`${shellWidth} flex h-14 items-center gap-6`}>
         <Link to="/dashboard" className="shrink-0 rounded focus-visible:outline-offset-4">
           <Brand size="sm" />

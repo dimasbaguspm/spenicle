@@ -6,6 +6,7 @@ import type { MoneyScale } from '@/lib/money'
 import type { AccountIndex } from '@/modules/account'
 
 import { EntryAmount } from './entry-amount'
+import { EntrySource } from './entry-source'
 import { entryRow } from './row'
 
 /**
@@ -50,7 +51,10 @@ export function EntryRegister({
                 </time>
               </Text>
               <span className="order-1 min-w-0 sm:order-none">
-                <span className="text-text block truncate">{row.title}</span>
+                <span className="text-text flex items-center gap-1.5">
+                  <EntrySource source={row.source} />
+                  <span className="min-w-0 truncate">{row.title}</span>
+                </span>
                 <span className="text-text-faint block truncate text-[0.6875rem]">
                   {row.account}
                 </span>

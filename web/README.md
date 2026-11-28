@@ -251,10 +251,19 @@ sends a ref only when one was picked, which is also how a patch leaves the other
 `modules/payee/row.ts` resolves both refs to words once per page instead of once per row.
 
 The three lists share the register's row: an uppercase column strip, the same grid, the same hover,
-so a page of accounts, categories or payees reads like a page of entries. Each has a search box in
+so a page of accounts, categories or payees reads like a page of entries. Their search field pins
+itself under the header (`sticky top-14 lg:top-[4.5rem]`) with an opaque plate behind it, so a list
+scrolled halfway does not slide its own filter under the chrome. Every list pages the same
+way — a cursor at a time, `Load more` under the last row, still there while the API hands one out.
+The cursor rides in the envelope's `meta` (`meta.next_cursor`), which is the one field a full page
+omits; `Paged<…>` in `api/types.ts` is where that shape is spelled once. Each has a search box in
 front of it (`?query=` on `/api/accounts` and `/api/payees`); the term is local state today, not a
 URL parameter, so a filtered list cannot be linked yet. `/manage` is the index over Accounts,
 Categories, Payees, Captures and Exports, and the desk header carries one tab for it.
+
+An entry row carries a small mark for where it came from — typed, shared, from a mail, from a
+statement, from a schedule, or written by a correction (`EntrySource`) — so the register says at a
+glance which entries the intake produced and which a person wrote.
 
 Every row also has a history: `<EntityHistory kind ref />` (an `account`, a `payee`, a
 `ledger_entry`) renders `GET /api/audit?entity_kind=…&entity_ref=…` as a timeline. An entry merges
@@ -302,9 +311,10 @@ What is typed is kept in `sessionStorage` under `spenicle.entry-draft`, so a rel
 or a crash restores the half-typed entry; posting or cancelling throws it away.
 
 Typing the note asks the rule engine the same question the rules screen does: `GET
-/api/categorization/suggest` answers a category and the sentence that justifies it, the category is
-filled in until a person picks one themselves, and the reason stays under the field. The suggestion
-is advice — posting is still the button.
+/api/categorization/suggest` answers a category and the sentence that justifies it. The line under
+the field reads like "the note contains \"kopi\"" followed by **Use Food**, and the category changes
+only when that is clicked — a suggestion that overwrites the field is indistinguishable from a
+mistake. Posting is still the button.
 
 Nothing is deleted. `/ledger/$ref` offers Reverse, which asks for an optional reason and sends
 `PATCH /api/entries/{ref}` with `reverse: true`: the postings are mirrored, both rows stay in the
@@ -423,10 +433,12 @@ The page reads top to bottom as four answers:
   million. The tooltip carries in, out and kept for the month. It is the same component on both
   screens, fed by `flowFromMonths`, so a dashboard card and an analytics panel cannot drift.
 - **Where it went and came from**, and **who moved the money** (`money-ranks.tsx`). One ranking per
-  question, not one tile per side: expense rows bend left, income rows bend right, and a single
-  sorted list answers both directions without repeating itself upside down. Each side is scaled to
-  its own largest row — one shared scale would draw a year of salary three times longer than a year
-  of rent and collapse the expense rows into pixels — and the panel says so in its corner.
+  question, not one tile per side: expense rows grow left in brass, income rows grow right in jade,
+  and a single sorted list answers both directions without repeating itself upside down. It is a
+  list and not a chart because every row is also a way in — the name links to the category or the
+  payee — and a chart axis cannot hold a link a keyboard can reach. Each side is scaled to its own
+  largest row (one shared scale would draw a year of salary three times longer than a year of rent)
+  and the exact figure sits at the end of every row.
 - **Where the money sat** (`account-flows.tsx`). Per asset and liability account, ranked by
   movement, capped at six with "N more accounts, net …".
 
@@ -443,6 +455,22 @@ The per-window routes are still there for a client that wants one block — `/ap
 and `/api/analytics/categories` — and the SPA no longer calls them directly. The saved-view routes
 (`POST`/`PATCH`/`GET /api/analytics/custom…`) keep their pages in `docs/endpoints/`; the analytics
 screen no longer carries that shelf.
+
+## When the page is older than the server
+
+`UpdatePrompt` (`components/layouts/update-prompt`) is the one place a stale tab is named out loud,
+and it exists because a mounted SPA is invisible to both halves of a deploy:
+
+- **The service worker.** `vite.config.ts` registers it in `prompt` mode, so a downloaded build
+  waits instead of swapping under a page whose old chunks are already running;
+  `useRegisterSW` (`virtual:pwa-register/react`) turns that into "A new version is ready" and a
+  Reload that calls `updateServiceWorker(true)`.
+- **The server.** `GET /healthz` is public and answers `version`, so the prompt polls it once a
+  minute with `cache: 'no-store'` and remembers the build seen at boot; a different answer means the
+  container was redeployed while this tab was open, and the same Reload catches up.
+
+Both are `role=status` (an `<output>`), both can be dismissed, and neither fires on its own: a plain
+reload with nothing changed stays silent.
 
 ## `api/` and `hooks/queries/` — one shape, one door
 

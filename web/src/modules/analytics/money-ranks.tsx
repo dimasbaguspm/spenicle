@@ -1,39 +1,36 @@
-import {
-  Bar,
-  BarChart,
-  Cell,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts'
+import { Link } from '@tanstack/react-router'
 
 import { Text } from '@/components/primitives/text'
 import { formatMoney, type MoneyScale } from '@/lib/money'
 
-import type { RankRow } from './overview'
+import { rankSize as size, type RankRow } from './overview'
 
-/** The rows drawn, and the words the two directions get. */
+/** The two directions, and what they are called on this panel. */
 export type RankLabels = {
   spend: string
   receive: string
 }
 
+/** Where a row leads: the account behind it, or the payee. */
+export type RankTarget = 'category' | 'payee'
+
 /**
- * One ranking for both directions: expense rows bend left in brass, income rows bend right in jade,
- * a hairline down the middle. It replaces the pair of tiles that showed the same two lists twice,
- * once per side, and it answers "where did it go, and where did it come from" in one look.
+ * One ranking for both directions: expense rows grow left in brass, income rows grow right in jade,
+ * a hairline down the middle. It is a list rather than a chart because every row is also a way in —
+ * the name is a link to the account or the payee it names — and a chart axis cannot hold a link a
+ * keyboard can reach.
  */
 export function MoneyRanks({
   rows,
   scale,
   labels,
+  target,
   limit = 10,
 }: {
   rows: readonly RankRow[]
   scale: MoneyScale
   labels: RankLabels
+  target: RankTarget
   limit?: number | undefined
 }) {
   if (rows.length === 0) {
@@ -47,23 +44,18 @@ export function MoneyRanks({
   const shown = rows.slice(0, limit)
   const rest = rows.length - shown.length
 
-  // Each side is scaled to its own largest row. One shared scale would draw a single salary three
-  // times longer than the rent that dominates the other side, and the expense rows would collapse
-  // into a few pixels; the tooltip still carries the exact figure.
-  const peak = (sign: 1 | -1) =>
+  // each side against its own largest row: one shared scale would leave a year of rent as a stub
+  // beside a year of salary. The figure at the end of the row is the exact one.
+  const peak = (negative: boolean) =>
     Math.max(
       1,
       ...shown
-        .filter((row) => (sign === 1 ? row.value > 0 : row.value < 0))
-        .map((row) => Math.abs(row.value)),
+        .filter((row) => row.value.startsWith('-') === negative)
+        .map((row) => size(row.value)),
     )
 
-  const spentPeak = peak(-1)
-  const earnedPeak = peak(1)
-  const plotted = shown.map((row) => ({
-    ...row,
-    plot: row.value < 0 ? row.value / spentPeak : row.value / earnedPeak,
-  }))
+  const spentPeak = peak(true)
+  const earnedPeak = peak(false)
 
   return (
     <div className="space-y-3">
@@ -81,71 +73,67 @@ export function MoneyRanks({
         ))}
       </div>
 
-      <div className="w-full" style={{ height: shown.length * 30 + 8 }}>
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart
-            data={plotted}
-            layout="vertical"
-            margin={{ top: 0, right: 8, bottom: 0, left: 0 }}
-            barCategoryGap={6}
-          >
-            <XAxis type="number" hide domain={[-1, 1]} />
-            <YAxis
-              type="category"
-              dataKey="name"
-              width={124}
-              axisLine={false}
-              tickLine={false}
-              tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }}
-            />
-            <ReferenceLine x={0} stroke="var(--color-border-strong)" strokeWidth={1} />
-            <Tooltip
-              cursor={{ fill: 'var(--color-surface-sunken)' }}
-              content={<RankTooltip units={scale.units} />}
-            />
-            <Bar dataKey="plot" barSize={11} radius={2} isAnimationActive={false}>
-              {shown.map((row) => (
-                <Cell
-                  key={row.key}
-                  fill={row.value < 0 ? 'var(--color-accent)' : 'var(--color-success)'}
-                  fillOpacity={0.66}
-                />
-              ))}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
+      <ul className="space-y-2.5">
+        {shown.map((row) => {
+          const negative = row.value.startsWith('-')
+          const width = Math.max(
+            1,
+            Math.round((size(row.value) / (negative ? spentPeak : earnedPeak)) * 100),
+          )
+          const name = <span className="truncate">{row.name}</span>
+
+          return (
+            <li
+              key={row.key}
+              className="grid grid-cols-[minmax(5.5rem,8.5rem)_minmax(0,1fr)_auto] items-center gap-3"
+            >
+              <Text as="span" tone="caption" className="text-text-muted min-w-0">
+                {row.ref === undefined ? (
+                  name
+                ) : (
+                  <Link
+                    to={target === 'category' ? '/manage/categories/$ref' : '/manage/payees/$ref'}
+                    params={{ ref: row.ref }}
+                    className="hover:text-text block min-w-0 truncate transition-colors"
+                  >
+                    {row.name}
+                  </Link>
+                )}
+              </Text>
+
+              <span className="flex items-center" aria-hidden="true">
+                <span className="flex flex-1 justify-end">
+                  {negative ? (
+                    <span
+                      className="bg-accent/65 block h-2 rounded-l-sm"
+                      style={{ width: `${String(width)}%` }}
+                    />
+                  ) : null}
+                </span>
+                <span className="bg-border-strong h-3 w-px shrink-0" />
+                <span className="flex flex-1">
+                  {negative ? null : (
+                    <span
+                      className="bg-success/60 block h-2 rounded-r-sm"
+                      style={{ width: `${String(width)}%` }}
+                    />
+                  )}
+                </span>
+              </span>
+
+              <Text as="span" tone="figure" className="text-text-muted shrink-0 text-xs">
+                {formatMoney(row.value, scale.units).absolute().toDisplay()}
+              </Text>
+            </li>
+          )
+        })}
+      </ul>
 
       {rest <= 0 ? null : (
         <Text as="p" tone="caption" className="text-text-faint">
           {String(rest)} more
         </Text>
       )}
-    </div>
-  )
-}
-
-type RankTooltipProps = {
-  active?: boolean | undefined
-  payload?: readonly { payload?: RankRow }[] | undefined
-  units: number
-}
-
-function RankTooltip({ active, payload, units }: RankTooltipProps) {
-  const row = payload?.[0]?.payload
-
-  if (active !== true || row === undefined) {
-    return null
-  }
-
-  return (
-    <div className="border-border bg-surface flex items-baseline gap-3 rounded-md border px-3 py-2 shadow-sm">
-      <Text as="span" tone="caption" className="text-text-muted">
-        {row.name}
-      </Text>
-      <Text as="span" tone="figure" className="text-text text-xs">
-        {formatMoney(row.amount, units).toDisplay()}
-      </Text>
     </div>
   )
 }

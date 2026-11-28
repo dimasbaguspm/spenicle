@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
 
 import { createAccount, listAccounts, patchAccount, type AccountFilters } from '@/api/accounts'
 import { queryClient } from '@/api/query'
@@ -11,6 +11,17 @@ type PatchAccountVars = {
 
 export function useAccounts(filters: AccountFilters = {}) {
   return useQuery({ queryKey: ['accounts', filters], queryFn: () => listAccounts(filters) })
+}
+
+/** The list screen pages: a cursor at a time, appended, until the API stops handing one out. */
+export function useAccountPages(filters: Omit<AccountFilters, 'cursor'> = {}) {
+  return useInfiniteQuery({
+    queryKey: ['accounts', 'pages', filters],
+    queryFn: ({ pageParam }) =>
+      listAccounts({ ...filters, ...(pageParam === undefined ? {} : { cursor: pageParam }) }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.meta.next_cursor,
+  })
 }
 
 export function useCreateAccount() {

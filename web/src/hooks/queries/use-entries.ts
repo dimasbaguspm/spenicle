@@ -15,7 +15,7 @@ export function useEntryPages(filters: EntryFilters) {
     queryFn: ({ pageParam }) =>
       listEntries(pageParam === undefined ? filters : { ...filters, cursor: pageParam }),
     initialPageParam: undefined as string | undefined,
-    getNextPageParam: (last) => last.next_cursor,
+    getNextPageParam: (last) => last.meta.next_cursor,
   })
 }
 

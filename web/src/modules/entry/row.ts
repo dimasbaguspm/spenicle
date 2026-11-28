@@ -16,6 +16,8 @@ export type EntryRow = {
   amount: string
   outgoing: boolean
   isReversed: boolean
+  /** where it came from: manual, share, email, statement, recurring, adjustment */
+  source: string
 }
 
 /** the payee is what a reader recognises, the note is why: one line holds both when it has them. */
@@ -55,5 +57,6 @@ export function entryRow(entry: Entry, accounts: AccountIndex, scale: MoneyScale
     amount: figure.absolute().toDisplay(),
     outgoing: figure.isNegative(),
     isReversed: entry.reversed_at !== undefined,
+    source: entry.source,
   }
 }

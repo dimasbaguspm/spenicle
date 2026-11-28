@@ -1,6 +1,7 @@
 import { useRouterState } from '@tanstack/react-router'
 
 import { PrivateShell } from '@/components/layouts/private-shell'
+import { UpdatePrompt } from '@/components/layouts/update-prompt'
 import { PublicShell } from '@/components/layouts/public-shell'
 import { hasToken } from '@/api/token'
 
@@ -15,5 +16,10 @@ export function AppShell() {
   const path = useRouterState({ select: (state) => state.location.pathname })
   const signedIn = hasToken() && !openPaths.has(path)
 
-  return signedIn ? <PrivateShell /> : <PublicShell />
+  return (
+    <>
+      {signedIn ? <PrivateShell /> : <PublicShell />}
+      <UpdatePrompt />
+    </>
+  )
 }

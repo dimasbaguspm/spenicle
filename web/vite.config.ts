@@ -10,7 +10,8 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // 'prompt': the worker downloads the new build and waits, and the shell asks before reloading
+      registerType: 'prompt',
       manifest: {
         name: 'Spenicle',
         short_name: 'Spenicle',
@@ -43,6 +44,9 @@ export default defineConfig({
       output: {
         manualChunks: {
           react: ['react', 'react-dom'],
+          // the charts are the biggest thing in the app and the dashboard needs them too, so they
+          // get their own file instead of inflating the entry chunk on every deploy
+          charts: ['recharts'],
           router: ['@tanstack/react-router', '@tanstack/react-query'],
           ark: ['@ark-ui/react'],
           icons: ['lucide-react'],

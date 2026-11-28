@@ -59,6 +59,9 @@ importers:
       tailwind-merge:
         specifier: 3.7.1
         version: 3.7.1
+      workbox-window:
+        specifier: 7.4.1
+        version: 7.4.1
     devDependencies:
       '@tailwindcss/vite':
         specifier: ^4.0.0
