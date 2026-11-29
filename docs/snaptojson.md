@@ -17,6 +17,9 @@ One endpoint, `POST` multipart form-data, `Authorization: Bearer $SNAPTOJSON_API
 | submit | one `file` part — the artifact's filename and content type; a pasted confirmation arrives as `capture.txt` / `text/plain; charset=utf-8` | `200` or `202` with the report below |
 | poll | one `snap_id` field holding the `job_ref` of the first answer | the same report, told again |
 
+The vendor reads at most 10 MiB per file, and that ceiling holds whatever `APP_ARTIFACT_MAX_BYTES`
+says: our limit decides whether the bytes are stored, theirs decides whether they can be read.
+
 Anything other than `200`/`202` is read as an error: the body's `error`/`message` are kept on the
 capture, the artifact stays, and the worker tries the capture again on its next pass.
 

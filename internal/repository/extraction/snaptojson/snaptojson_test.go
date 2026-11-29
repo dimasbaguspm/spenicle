@@ -81,7 +81,7 @@ func TestSubmitSendsTheDocumentedShapeAndUnifies(t *testing.T) {
 		"error_message":""
 	}`)
 
-	rail, err := snaptojson.New(server.URL, "project-key", 5*time.Second)
+	rail, err := snaptojson.New(server.URL, "project-key", 5*time.Second, 0)
 	if err != nil {
 		t.Fatalf("new: %v", err)
 	}
@@ -123,7 +123,7 @@ func TestSubmitSendsTheDocumentedShapeAndUnifies(t *testing.T) {
 func TestSubmitReturnsARunningReport(t *testing.T) {
 	server, _ := newServer(t, http.StatusAccepted, `{"job_ref":"snap_456","status":"EXECUTING"}`)
 
-	rail, _ := snaptojson.New(server.URL, "k", 5*time.Second)
+	rail, _ := snaptojson.New(server.URL, "k", 5*time.Second, 0)
 
 	report, err := rail.Submit(t.Context(), extraction.Artifact{Bytes: []byte("x")})
 	if err != nil {
@@ -139,7 +139,7 @@ func TestPollPostsSnapIDAndKeepsViolations(t *testing.T) {
 	server, seen := newServer(t, http.StatusOK, `{"job_ref":"snap_789","status":"COMPLETED",
 		"result":{"data":{},"valid":false,"violations":[{"pointer":"/total","error":"required"}]}}`)
 
-	rail, _ := snaptojson.New(server.URL, "k", 5*time.Second)
+	rail, _ := snaptojson.New(server.URL, "k", 5*time.Second, 0)
 
 	report, err := rail.Poll(t.Context(), "snap_789")
 	if err != nil {
@@ -171,7 +171,7 @@ func TestErrorsCarryTheEnvelope(t *testing.T) {
 		t.Run(code, func(t *testing.T) {
 			server, _ := newServer(t, status, `{"error":{"code":"`+code+`","message":"nope"}}`)
 
-			rail, _ := snaptojson.New(server.URL, "k", 5*time.Second)
+			rail, _ := snaptojson.New(server.URL, "k", 5*time.Second, 0)
 
 			_, err := rail.Submit(t.Context(), extraction.Artifact{Bytes: []byte("x")})
 
@@ -188,7 +188,7 @@ func TestErrorsCarryTheEnvelope(t *testing.T) {
 }
 
 func TestNewRefusesAnEmptyKey(t *testing.T) {
-	if _, err := snaptojson.New("https://example.test", "", time.Second); err == nil {
+	if _, err := snaptojson.New("https://example.test", "", time.Second, 0); err == nil {
 		t.Fatal("an empty key must fail: the vendor has no anonymous mode")
 	}
 }
@@ -204,7 +204,7 @@ func TestPostingAndPollingUseDistinctSpans(t *testing.T) {
 	otel.SetTracerProvider(provider)
 	t.Cleanup(func() { otel.SetTracerProvider(previous) })
 
-	rail, _ := snaptojson.New(server.URL, "k", 5*time.Second)
+	rail, _ := snaptojson.New(server.URL, "k", 5*time.Second, 0)
 
 	if _, err := rail.Submit(t.Context(), extraction.Artifact{Bytes: []byte("x")}); err != nil {
 		t.Fatalf("submit: %v", err)

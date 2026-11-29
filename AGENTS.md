@@ -380,7 +380,8 @@ nothing else; removing one means deleting the constant, the read and the field.
 
 `GET /api/bootstrap` is the other public read, and the one a client uses before it holds a
 credential: `setup_completed` (the setup marker), `claimable` (no password stored yet, so the
-instance can still be claimed), `base_currency`, `timezone`, the capability flags and the boot
+instance can still be claimed), `base_currency`, `timezone`, `artifact_max_bytes` (the upload
+ceiling, so a client refuses an oversized photo before sending it), the capability flags and the boot
 state — `version` (`<tag>+<sha7>`), `started_at`, `schema_version` and `worker_last_run_at`
 (RFC3339, empty until the worker finishes a run). No account and no secret. That is how the
 SPA's `/setup` route decides between the claim wizard and the sign-in screen, and how a

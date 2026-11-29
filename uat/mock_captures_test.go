@@ -43,7 +43,7 @@ func newCaptures(t *testing.T, endpoint string) (*captures.Service, *sqlite.Stor
 		t.Fatalf("sealer: %v", err)
 	}
 
-	extractor, err := snaptojson.New(endpoint, mockKey, 10*time.Second)
+	extractor, err := snaptojson.New(endpoint, mockKey, 10*time.Second, 0)
 	if err != nil {
 		t.Fatalf("extractor: %v", err)
 	}

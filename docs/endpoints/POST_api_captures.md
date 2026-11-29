@@ -38,7 +38,7 @@ None.
 | `kind` | string | yes | `share`, `image`, `email`, `statement`, `recurring`, `manual` |
 | `raw_text` | string | no | ≤ 8000, sealed before storage |
 | `group_label` | string | no | groups a statement upload |
-| `file` | multipart part | no | one file, up to `APP_ARTIFACT_MAX_BYTES` (10 MiB by default) |
+| `file` | multipart part | no | one file, up to `APP_ARTIFACT_MAX_BYTES` (10 MiB by default, published as `artifact_max_bytes` on `/api/bootstrap`). Extraction reads at most 10 MiB whatever the setting is, because that is the vendor's own ceiling |
 
 ## Response
 

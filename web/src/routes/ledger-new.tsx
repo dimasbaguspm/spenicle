@@ -21,12 +21,14 @@ import { DateField, Form, TextField } from '@/components/ui/form'
 import { useCreateEntry } from '@/hooks/queries/use-entries'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { useSettings } from '@/hooks/queries/use-settings'
+import { useApp } from '@/providers'
 import { useSuggestion } from '@/hooks/queries/use-rules'
 import { useDesktop } from '@/hooks/use-desktop'
 import { useMoney } from '@/hooks/use-money'
 import { cn } from '@/lib/cn'
 import { clearDraft, readDraft, writeDraft } from '@/lib/draft'
 import { parseMoney } from '@/lib/money'
+import { formatBytes } from '@/lib/text'
 import {
   CameraShot,
   cameraSupported,
@@ -535,8 +537,10 @@ function PayeeField({
  * reaches the queue; a PDF picked from disk stays a `statement` capture, a photo an `image` one.
  */
 function PhotoPanel({ onQueued }: { onQueued: () => void }) {
+  const max = useApp().bootstrap.artifact_max_bytes ?? 0
   const [shot, setShot] = useState<File>()
   const [preview, setPreview] = useState('')
+  const oversized = shot !== undefined && max > 0 && shot.size > max
 
   useEffect(() => {
     return () => {
@@ -624,6 +628,13 @@ function PhotoPanel({ onQueued }: { onQueued: () => void }) {
               alt="The receipt you took"
               className="bg-surface-sunken max-h-[58dvh] w-full rounded-lg object-contain sm:max-h-96"
             />
+            {oversized ? (
+              <Text as="p" tone="caption" className="text-danger" role="alert">
+                {formatBytes(shot.size)} is over this instance's {formatBytes(max)} limit for one
+                file.
+              </Text>
+            ) : null}
+
             <Button tone="quiet" size="sm" onClick={discard}>
               Take another
             </Button>
@@ -635,7 +646,7 @@ function PhotoPanel({ onQueued }: { onQueued: () => void }) {
           size="lg"
           block
           loading={upload.isPending}
-          disabled={shot === undefined}
+          disabled={shot === undefined || oversized}
         >
           {upload.isPending ? 'Queueing' : 'Queue capture'}
         </Button>

@@ -23,7 +23,8 @@ func SelectRail(
 	logger *logging.Logger,
 ) (extraction.Extractor, error) {
 	if cfg.SnapToJSONAPIKey != "" {
-		rail, err := snaptojson.New(cfg.SnapToJSONEndpoint, cfg.SnapToJSONAPIKey, cfg.SnapToJSONTimeout)
+		rail, err := snaptojson.New(cfg.SnapToJSONEndpoint, cfg.SnapToJSONAPIKey, cfg.SnapToJSONTimeout,
+			cfg.ArtifactMaxBytes)
 		if err != nil {
 			return nil, fmt.Errorf("snaptojson rail: %w", err)
 		}

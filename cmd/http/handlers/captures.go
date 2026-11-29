@@ -431,6 +431,9 @@ func (s *Server) artifactFits(w http.ResponseWriter, request captureRequest) boo
 	return false
 }
 
+// room for the multipart envelope around one file: boundary, filename, and the fields beside it.
+const captureEnvelopeSlack = 1 << 20
+
 func contentOf(contentType string) string {
 	if strings.TrimSpace(contentType) == "" {
 		return "application/octet-stream"
@@ -480,10 +483,15 @@ func (c captureRequest) input() captures.CreateInput {
 }
 
 func readCaptureForm(w http.ResponseWriter, r *http.Request, limit int64) (captureRequest, error) {
-	r.Body = http.MaxBytesReader(w, r.Body, limit)
+	// the body carries a boundary, a filename and the small fields beside the file, so the cap is the
+	// artifact limit plus room for the envelope: capping at the limit alone fails the parse before the
+	// file can be measured, and answers "request body too large" instead of naming the real ceiling
+	bodyCap := limit + captureEnvelopeSlack
+
+	r.Body = http.MaxBytesReader(w, r.Body, bodyCap)
 
 	//nolint:gosec // G120: r.Body is capped by the MaxBytesReader above.
-	if err := r.ParseMultipartForm(limit); err != nil {
+	if err := r.ParseMultipartForm(bodyCap); err != nil {
 		return captureRequest{}, fmt.Errorf("multipart: %w", err)
 	}
 
@@ -494,7 +502,8 @@ func readCaptureForm(w http.ResponseWriter, r *http.Request, limit int64) (captu
 
 	defer func() { _ = file.Close() }()
 
-	body, err := io.ReadAll(io.LimitReader(file, limit))
+	// one byte past the limit, so an oversized file is measured instead of silently truncated
+	body, err := io.ReadAll(io.LimitReader(file, limit+1))
 	if err != nil {
 		return captureRequest{}, fmt.Errorf("read artifact: %w", err)
 	}

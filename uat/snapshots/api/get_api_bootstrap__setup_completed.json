@@ -1,5 +1,6 @@
 {
   "ai_assistance": false,
+  "artifact_max_bytes": 10485760,
   "base_currency": "USD",
   "claimable": false,
   "currencies": [

@@ -34,8 +34,12 @@ const RailName = "snaptojson"
 var ErrNotConfigured = errors.New("snaptojson rail is not configured")
 
 const (
-	maxArtifactBytes = 10 << 20
-	maxErrorBody     = 64 << 10
+	// what the vendor accepts, and therefore the ceiling a configured limit is held to: a bigger file
+	// would be stored and then refused, which is a slow upload for nothing.
+	vendorArtifactMaxBytes = 10 << 20
+	maxErrorBody           = 64 << 10
+	// a report is one JSON object; this is a guard against a runaway body, not a product limit.
+	maxReportBytes = 10 << 20
 )
 
 type APIError struct {
@@ -52,9 +56,10 @@ type Client struct {
 	endpoint string
 	apiKey   string
 	http     *http.Client
+	maxBytes int64
 }
 
-func New(endpoint, apiKey string, timeout time.Duration) (*Client, error) {
+func New(endpoint, apiKey string, timeout time.Duration, maxBytes int64) (*Client, error) {
 	if strings.TrimSpace(apiKey) == "" {
 		return nil, ErrNotConfigured
 	}
@@ -67,7 +72,17 @@ func New(endpoint, apiKey string, timeout time.Duration) (*Client, error) {
 		endpoint: endpoint,
 		apiKey:   apiKey,
 		http:     &http.Client{Timeout: timeout, Transport: otelhttp.NewTransport(http.DefaultTransport)},
+		maxBytes: artifactCeiling(maxBytes),
 	}, nil
+}
+
+/** the configured upload limit, held to what the vendor reads: the smaller of the two. */
+func artifactCeiling(configured int64) int64 {
+	if configured <= 0 || configured > vendorArtifactMaxBytes {
+		return vendorArtifactMaxBytes
+	}
+
+	return configured
 }
 
 func (c *Client) Rail() string { return RailName }
@@ -85,10 +100,10 @@ func (c *Client) Submit(
 		return extraction.Report{}, errors.New("snaptojson: empty artifact")
 	}
 
-	if len(artifact.Bytes) > maxArtifactBytes {
+	if int64(len(artifact.Bytes)) > c.maxBytes {
 		return extraction.Report{}, &APIError{
 			Status: http.StatusRequestEntityTooLarge, Code: "image_too_large",
-			Message: "artifact is over 10 MiB",
+			Message: fmt.Sprintf("artifact is larger than %d bytes", c.maxBytes),
 		}
 	}
 
@@ -227,7 +242,7 @@ func (c *Client) post(
 
 	defer func() { _ = response.Body.Close() }()
 
-	raw, err := io.ReadAll(io.LimitReader(response.Body, maxArtifactBytes))
+	raw, err := io.ReadAll(io.LimitReader(response.Body, maxReportBytes))
 	if err != nil {
 		return snapReport{}, fmt.Errorf("snaptojson: read body: %w", err)
 	}

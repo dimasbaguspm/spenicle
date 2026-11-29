@@ -80,7 +80,7 @@ self-hoster can raise a cap without a rebuild:
 | env | default | effect |
 | --- | --- | --- |
 | `APP_MAX_BODY_BYTES` | 1 MiB | the JSON body ceiling |
-| `APP_ARTIFACT_MAX_BYTES` | 10 MiB | one artifact upload, and the capture multipart body |
+| `APP_ARTIFACT_MAX_BYTES` | 10 MiB | one artifact upload, and the capture multipart body. A rail that reads the file caps at its own 10 MiB, so a value above that only stores what the rail will refuse |
 | `APP_IMPORT_MAX_BYTES` | 32 MiB | the statement upload, body and file |
 | `APP_ARTIFACT_RETENTION` | `720h` | how long a rejected capture keeps its document |
 | `APP_EXPORT_RETENTION` | `720h` | how long a ready export keeps its blob |

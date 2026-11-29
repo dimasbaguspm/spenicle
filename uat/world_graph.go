@@ -101,7 +101,7 @@ func (w *world) newExtractor() (extraction.Extractor, error) {
 			return nil, errors.New("the snaptojson rail needs the mock service: run with Docker")
 		}
 
-		return snaptojson.New(endpoint, stubKey, vendorTimeout)
+		return snaptojson.New(endpoint, stubKey, vendorTimeout, 0)
 	case openai.RailName:
 		base := pickEndpoint(w.extractionFault,
 			w.options.OpenAIEndpoint, w.options.OpenAIDownEndpoint, w.options.OpenAIBrokenEndpoint)

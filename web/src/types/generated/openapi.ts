@@ -221,7 +221,7 @@ export interface paths {
     }
     /**
      * Public boot state: has this instance been claimed yet?
-     * @description The one read a client needs before it holds a credential. `setup_completed` reports the `POST /api/setup` marker itself: false means the setup never finished, true means it did. `claimable` answers the question a client actually acts on — can this instance still be claimed? — and it is false the moment a password is stored, because that is when the identity middleware stops treating every request as the root credential. It also carries the boot state `/healthz` used to publish: `version`, `started_at`, `schema_version` and the worker's `worker_last_run_at`. `currencies` is what the stored sheet carries, so a client can offer the base currencies this build can actually price before it holds a credential. No account, no amount and no secret is read; the sealed secret's fingerprint is a credential-owned fact and lives in `GET /api/meta`.
+     * @description The one read a client needs before it holds a credential. `setup_completed` reports the `POST /api/setup` marker itself: false means the setup never finished, true means it did. `claimable` answers the question a client actually acts on — can this instance still be claimed? — and it is false the moment a password is stored, because that is when the identity middleware stops treating every request as the root credential. It also carries the boot state `/healthz` used to publish: `version`, `started_at`, `schema_version` and the worker's `worker_last_run_at`. `currencies` is what the stored sheet carries, so a client can offer the base currencies this build can actually price before it holds a credential. `artifact_max_bytes` is the upload ceiling this instance enforces for one capture file, so a client can refuse an oversized photo before sending it. No account, no amount and no secret is read; the sealed secret's fingerprint is a credential-owned fact and lives in `GET /api/meta`.
      */
     get: operations['getApiBootstrap']
     put?: never
@@ -1191,6 +1191,8 @@ export interface components {
     }
     bootstrapResponse: {
       ai_assistance?: boolean
+      /** @description the upload ceiling this instance enforces, so a client can refuse a file before sending it */
+      artifact_max_bytes?: number
       base_currency?: string
       claimable?: boolean
       currencies?: string[]

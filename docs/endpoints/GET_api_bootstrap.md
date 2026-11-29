@@ -31,7 +31,11 @@ None.
 
 ## Response
 
-`{"setup_completed":false,"claimable":true,"base_currency":"IDR","timezone":"UTC","currencies":["AUD","BRL","CAD","CHF","CNY","EUR","GBP","IDR","JPY","USD"],"extraction_enabled":false,"ai_assistance":false,"version":"v1.4.0+3f9a1c2","started_at":"2026-02-14T09:00:00Z","schema_version":1,"worker_last_run_at":"2026-02-14T09:01:07Z"}`
+`{"setup_completed":false,"claimable":true,"base_currency":"IDR","timezone":"UTC","currencies":["AUD","BRL","CAD","CHF","CNY","EUR","GBP","IDR","JPY","USD"],"extraction_enabled":false,"ai_assistance":false,"version":"v1.4.0+3f9a1c2","started_at":"2026-02-14T09:00:00Z","schema_version":1,"worker_last_run_at":"2026-02-14T09:01:07Z","artifact_max_bytes":10485760}`
+
+`artifact_max_bytes` is the ceiling this instance enforces on one capture file, straight from
+`APP_ARTIFACT_MAX_BYTES` (`10485760` by default). A client refuses an oversized photo with it instead
+of spending an upload to be told `422 invalid_request`.
 
 `currencies` is what the stored ECB sheet carries, sorted, `EUR` first among them: the codes this
 instance can price, which is exactly the set `POST /api/setup` accepts as `base_currency`. It is an
