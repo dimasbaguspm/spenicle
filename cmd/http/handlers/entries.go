@@ -172,7 +172,7 @@ func (s *Server) GetEntry(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary     Reverse an entry or correct it
-// @Description One body action per call: `reverse: true` writes the reversal (the original stays), `reconciled: true|false` ticks the entry off against the statement or takes the tick back (it moves no money and writes one journal row; a row of a reversal pair takes the tick back but is never ticked), `payee_ref` repoints, `occurred_on`, `note` and `postings` replace the entry in place.
+// @Description One body action per call: `reverse: true` writes the reversal (the original stays), `reconciled: true|false` ticks the entry off against the statement or takes the tick back (it moves no money and writes one journal row; a row of a reversal pair takes the tick back but is never ticked), and an **edit** carries any of `payee_ref`, `occurred_on`, `note` and `postings` together. An edit whose postings match the entry's own is written in place (`update`); one that moves money is a correction: the original is reversed, a replacement is posted, and a reconciled entry is `409` until its tick is taken back.
 // @Tags        entries
 // @Accept      json
 // @Param       body body entryPatchRequest true "the request body"
@@ -245,8 +245,6 @@ func (s *Server) applyEntryPatch(
 	switch action {
 	case entryPatchReverse:
 		entry, err = s.deps.Ledger.Reverse(ctx, ref, request.Reason)
-	case entryPatchPayee:
-		entry, err = s.deps.Ledger.UpdatePayee(ctx, ref, *request.PayeeRef)
 	case entryPatchReconcile:
 		entry, err = s.deps.Ledger.Reconcile(ctx, ref, *request.Reconciled)
 	case entryPatchAmend:
@@ -517,7 +515,7 @@ var errorMappings = []errorMapping{ //nolint:gochecknoglobals // read-only table
 // amendInput reads the two fields an in-place edit may carry. A day that does not parse is a 422
 // and nothing is written.
 func amendInput(w http.ResponseWriter, request entryPatchRequest) (ledger.AmendInput, bool) {
-	input := ledger.AmendInput{Note: request.Note}
+	input := ledger.AmendInput{Note: request.Note, PayeeRef: request.PayeeRef}
 
 	if request.OccurredOn != "" {
 		occurredOn, err := validating.Day(request.OccurredOn, "occurred_on")
@@ -534,7 +532,7 @@ func amendInput(w http.ResponseWriter, request entryPatchRequest) (ledger.AmendI
 }
 
 func correctionInput(w http.ResponseWriter, request entryPatchRequest) (ledger.CorrectInput, bool) {
-	input := ledger.CorrectInput{Note: request.Note, Reason: request.Reason}
+	input := ledger.CorrectInput{Note: request.Note, PayeeRef: request.PayeeRef, Reason: request.Reason}
 
 	if request.OccurredOn != "" {
 		occurredOn, err := validating.Day(request.OccurredOn, "occurred_on")
@@ -582,19 +580,18 @@ func postingInputs(request []postingRequest) ([]ledger.PostingInput, error) {
 const (
 	entryPatchReverse   = "reverse"
 	entryPatchReconcile = "reconcile"
-	entryPatchPayee     = "payee"
 	entryPatchCorrect   = "correct"
 	entryPatchAmend     = "amend"
 )
 
 // singleAction refuses a body that asks for nothing or for two things at once: a patch is one
-// decision, and a reversal that also carries a correction is how a ledger loses an entry.
-func singleAction(w http.ResponseWriter, request entryPatchRequest, corrects bool) bool {
+// decision, and a reversal that also carries a correction is how a ledger loses an entry. An edit is
+// one decision however many of its fields it carries, so the payee rides with the day, the note and
+// the postings.
+func singleAction(w http.ResponseWriter, request entryPatchRequest, edits bool) bool {
 	actions := 0
 
-	for _, present := range []bool{
-		request.Reverse != nil, request.Reconciled != nil, request.PayeeRef != nil, corrects,
-	} {
+	for _, present := range []bool{request.Reverse != nil, request.Reconciled != nil, edits} {
 		if present {
 			actions++
 		}
@@ -603,12 +600,12 @@ func singleAction(w http.ResponseWriter, request entryPatchRequest, corrects boo
 	switch {
 	case actions == 0:
 		httpx.WriteError(w, http.StatusUnprocessableEntity, codeInvalidInput,
-			`send {"reverse": true}, {"reconciled": true}, {"payee_ref": "..."} or the corrected occurred_on/note/postings`)
+			`send {"reverse": true}, {"reconciled": true} or the corrected payee_ref/occurred_on/note/postings`)
 
 		return false
 	case actions > 1:
 		httpx.WriteError(w, http.StatusUnprocessableEntity, codeInvalidInput,
-			"reverse, reconciled, payee_ref and a correction are separate actions")
+			"reverse, reconciled and an edit are separate actions")
 
 		return false
 	case request.Reverse != nil && !*request.Reverse:
@@ -622,9 +619,10 @@ func singleAction(w http.ResponseWriter, request entryPatchRequest, corrects boo
 }
 
 func entryPatchAction(w http.ResponseWriter, request entryPatchRequest) (string, bool) {
-	corrects := request.OccurredOn != "" || request.Note != nil || len(request.Postings) > 0
+	edits := request.OccurredOn != "" || request.Note != nil ||
+		request.PayeeRef != nil || len(request.Postings) > 0
 
-	if !singleAction(w, request, corrects) {
+	if !singleAction(w, request, edits) {
 		return "", false
 	}
 
@@ -633,14 +631,12 @@ func entryPatchAction(w http.ResponseWriter, request entryPatchRequest) (string,
 		return entryPatchReverse, true
 	case request.Reconciled != nil:
 		return entryPatchReconcile, true
-	case request.PayeeRef != nil:
-		return entryPatchPayee, true
-	case len(request.Postings) == 0:
-		// the day and the note are the entry's own text: editing them is an `update`, and the row
-		// it belongs to is the same row. Only moved postings need a reversal.
-		return entryPatchAmend, true
-	default:
+	case len(request.Postings) > 0:
 		return entryPatchCorrect, true
+	default:
+		// the day, the note and the payee are the entry's own text: editing them is an `update`, and
+		// the row it belongs to is the same row. Only moved postings need a reversal.
+		return entryPatchAmend, true
 	}
 }
 

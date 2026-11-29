@@ -340,6 +340,7 @@ func (s *Store) AmendEntry(
 	ref string,
 	occurredOn time.Time,
 	note string,
+	payeeRef *string,
 ) (entity.Entry, bool, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.AmendEntry")
 	defer endSpan()
@@ -354,10 +355,9 @@ func (s *Store) AmendEntry(
 	}
 
 	err = s.WithTx(ctx, func(ctx context.Context, tx *sql.Tx) error {
-		res, execErr := tx.ExecContext(ctx, `
-			UPDATE entries SET occurred_on = ?, note = ?
-			WHERE ref = ? AND reversed_at IS NULL`,
-			occurredOn.Format(constant.DateLayout), nullString(note), original.Ref)
+		day, statement, args := amendStatement(payeeRef, occurredOn, note, original.Ref)
+
+		res, execErr := tx.ExecContext(ctx, statement, args...)
 		if execErr != nil {
 			return fmt.Errorf("amend entry: %w", execErr)
 		}
@@ -387,10 +387,12 @@ func (s *Store) AmendEntry(
 			From: entity.EntryDetails{
 				OccurredOn: original.OccurredOn.Format(constant.DateLayout),
 				Note:       original.Note,
+				PayeeRef:   original.PayeeRef,
 			},
 			To: entity.EntryDetails{
-				OccurredOn: occurredOn.Format(constant.DateLayout),
+				OccurredOn: day,
 				Note:       note,
+				PayeeRef:   payeeOf(original.PayeeRef, payeeRef),
 			},
 		})
 	})
@@ -401,52 +403,6 @@ func (s *Store) AmendEntry(
 	updated, found, err := s.EntryByRef(ctx, ref)
 
 	return updated, found, err
-}
-
-func (s *Store) UpdateEntryPayee(
-	ctx context.Context,
-	ref string,
-	payeeRef string,
-) (entity.Entry, bool, error) {
-	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.UpdateEntryPayee")
-	defer endSpan()
-
-	original, found, err := s.EntryByRef(ctx, ref)
-	if err != nil {
-		return entity.Entry{}, false, err
-	}
-
-	if !found {
-		return entity.Entry{}, false, nil
-	}
-
-	err = s.WithTx(ctx, func(ctx context.Context, tx *sql.Tx) error {
-		if _, execErr := tx.ExecContext(ctx,
-			`UPDATE entries SET payee_ref = ? WHERE ref = ?`,
-			nullString(payeeRef), original.Ref,
-		); execErr != nil {
-			return fmt.Errorf("update payee: %w", execErr)
-		}
-
-		return appendAudit(ctx, tx, auditRecord{
-			Kind:   constant.AuditEntityEntry,
-			ID:     original.ID,
-			Ref:    original.Ref,
-			Action: constant.AuditActionUpdate,
-			From:   entity.EntryPayee{PayeeRef: original.PayeeRef},
-			To:     entity.EntryPayee{PayeeRef: payeeRef},
-		})
-	})
-	if err != nil {
-		return entity.Entry{}, false, err
-	}
-
-	updated, found, err := s.EntryByRef(ctx, ref)
-	if err != nil {
-		return entity.Entry{}, false, err
-	}
-
-	return updated, found, nil
 }
 
 func (s *Store) ListEntries(
@@ -1445,9 +1401,21 @@ func writeReplacement(
 		return revErr
 	}
 
+	if linkErr := moveRecurringLink(ctx, tx, original, replacement); linkErr != nil {
+		return linkErr
+	}
+
 	id, err := insertEntryRow(ctx, tx, replacement, replacement.Ref, at)
 	if err != nil {
 		return err
+	}
+
+	if untickErr := untickReplaced(ctx, tx, original); untickErr != nil {
+		return untickErr
+	}
+
+	if repointErr := repointCapture(ctx, tx, original.Ref, replacement.Ref); repointErr != nil {
+		return repointErr
 	}
 
 	return appendEntryCreated(ctx, tx, replacement, id, replacement.Ref)
@@ -1464,6 +1432,102 @@ func (s *Store) requiredEntry(ctx context.Context, ref string) (entity.Entry, er
 	}
 
 	return entry, nil
+}
+
+// moveRecurringLink hands the schedule to the replacement. The live row is the one an occurrence
+// list must count, and `entries(recurring_rule_ref, occurred_on)` is unique, so the original lets go
+// of the link before the replacement takes it — the pair still reads as one occurrence of it.
+func moveRecurringLink(
+	ctx context.Context,
+	tx *sql.Tx,
+	original, replacement entity.Entry,
+) error {
+	if original.RecurringRuleRef == "" || replacement.RecurringRuleRef == "" {
+		return nil
+	}
+
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE entries SET recurring_rule_ref = NULL WHERE ref = ?`, original.Ref); err != nil {
+		return fmt.Errorf("release the schedule on %q: %w", original.Ref, err)
+	}
+
+	return nil
+}
+
+func untickReplaced(ctx context.Context, tx *sql.Tx, original entity.Entry) error {
+	if original.ReconciledAt == nil {
+		return nil
+	}
+
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE entries SET reconciled_at = NULL WHERE ref = ?`, original.Ref); err != nil {
+		return fmt.Errorf("untick entry %q: %w", original.Ref, err)
+	}
+
+	return appendAudit(ctx, tx, auditRecord{
+		Kind:   constant.AuditEntityEntry,
+		ID:     original.ID,
+		Ref:    original.Ref,
+		Action: constant.AuditActionUnreconcile,
+		To:     entity.EntryReconciled{Reconciled: false},
+	})
+}
+
+func repointCapture(ctx context.Context, tx *sql.Tx, from, to string) error {
+	var (
+		id  int64
+		ref string
+	)
+
+	scanErr := tx.QueryRowContext(ctx,
+		`SELECT id, ref FROM captures WHERE resolved_entry_ref = ?`, from).Scan(&id, &ref)
+	if errors.Is(scanErr, sql.ErrNoRows) {
+		return nil
+	}
+
+	if scanErr != nil {
+		return fmt.Errorf("read resolved capture: %w", scanErr)
+	}
+
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE captures SET resolved_entry_ref = ? WHERE ref = ?`, to, ref); err != nil {
+		return fmt.Errorf("repoint capture %q: %w", ref, err)
+	}
+
+	return appendAudit(ctx, tx, auditRecord{
+		Kind:   constant.AuditEntityCapture,
+		ID:     id,
+		Ref:    ref,
+		Action: constant.AuditActionUpdate,
+		To:     entity.CaptureChanged{ResolvedEntryRef: to},
+	})
+}
+
+func amendStatement(
+	payeeRef *string,
+	occurredOn time.Time,
+	note, ref string,
+) (string, string, []any) {
+	day := occurredOn.Format(constant.DateLayout)
+
+	if payeeRef == nil {
+		return day,
+			`UPDATE entries SET occurred_on = ?, note = ? WHERE ref = ? AND reversed_at IS NULL`,
+			[]any{day, nullString(note), ref}
+	}
+
+	return day,
+		`UPDATE entries SET occurred_on = ?, note = ?, payee_ref = ?
+			WHERE ref = ? AND reversed_at IS NULL`,
+		[]any{day, nullString(note), nullString(*payeeRef), ref}
+}
+
+func payeeOf(current string, patch *string) string {
+	if patch == nil {
+		return current
+	}
+
+	return *patch
 }
 
 func pairReconciledError(ref string) error {

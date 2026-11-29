@@ -403,6 +403,16 @@ with `entity_kind=entry`: created, edited, reversed, each line saying who and wh
 list carries the correction chain itself, `Replaces` and `Replaced by`, read from `reversal_of_ref`
 and `reversed_by_ref`.
 
+`/ledger/$ref/edit` is one form for everything an entry may change: the day, the words, the merchant,
+the amount, the account it left and the category it landed in. A two-leg entry shows all six; an
+entry with more money legs keeps the postings read-only, because a form that guessed how to collapse
+them would rewrite money nobody asked it to touch. The page sends one `PATCH`, and because the API
+treats a posting set identical to the entry's own as an in-place edit, saving a form that always
+submits its postings never reverses a row by accident. When the save does move money it answers a
+replacement, and the page follows that `ref`, so a correction lands on the row it wrote. The money
+picker offers only accounts holding the entry's currency, so a form never invites a USD entry onto an
+IDR balance — a rule the API leaves open on purpose, because a currency belongs to a transaction.
+
 `/captures` is the intake's record, not just its queue: **To review** / **Settled** / **All**, so an
 approved or rejected capture stays readable after the decision, with the kind and the status as
 uppercase chips. `/captures/{ref}` is the review screen and it is the _entry form_: Kind, Category,

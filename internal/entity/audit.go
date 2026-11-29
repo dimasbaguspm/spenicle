@@ -41,16 +41,12 @@ type EntryCreated struct {
 	Postings   int    `json:"postings"    validate:"required,min=2"`
 }
 
-// EntryPayee records the payee an entry was pointed at.
-type EntryPayee struct {
-	PayeeRef string `json:"payee_ref,omitempty" validate:"omitempty,ref"`
-}
-
 // EntryDetails records an in-place edit: the day an entry counts for and the note beside it. The
 // postings are absent on purpose — moving money is a reversal, moving the text is not.
 type EntryDetails struct {
-	OccurredOn string `json:"occurred_on"    validate:"required,datestr"`
-	Note       string `json:"note,omitempty" validate:"max=2000"`
+	OccurredOn string `json:"occurred_on"         validate:"required,datestr"`
+	Note       string `json:"note,omitempty"      validate:"max=2000"`
+	PayeeRef   string `json:"payee_ref,omitempty" validate:"omitempty,ref"`
 }
 
 // EntryReconciled records a reconciliation: the entry was ticked off against the statement, or the

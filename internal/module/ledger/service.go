@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"strconv"
 	"time"
 
 	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
@@ -429,33 +430,12 @@ func (s *Service) ReconcileMany(
 	return s.entries.ReconcileEntries(ctx, refs, reconciled, s.clock.Now())
 }
 
-func (s *Service) UpdatePayee(ctx context.Context, ref, payeeRef string) (entity.Entry, error) {
-	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Ledger.UpdatePayee")
-	defer endSpan()
-
-	if payeeRef != "" {
-		if err := s.requirePayee(ctx, payeeRef); err != nil {
-			return entity.Entry{}, err
-		}
-	}
-
-	updated, found, err := s.entries.UpdateEntryPayee(ctx, ref, payeeRef)
-	if err != nil {
-		return entity.Entry{}, err
-	}
-
-	if !found {
-		return entity.Entry{}, fmt.Errorf("%w: entry %s", entity.ErrNotFound, ref)
-	}
-
-	return updated, nil
-}
-
 // AmendInput is an in-place edit: the day the entry counts for and the note beside it. Postings
 // are absent on purpose — moving money is a reversal, correcting the text is not.
 type AmendInput struct {
 	OccurredOn *time.Time
 	Note       *string
+	PayeeRef   *string
 }
 
 // Amend edits the entry itself. Nothing is reversed and no second row appears, because the money
@@ -483,7 +463,13 @@ func (s *Service) Amend(ctx context.Context, ref string, in AmendInput) (entity.
 		note = *in.Note
 	}
 
-	updated, found, err := s.entries.AmendEntry(ctx, ref, occurredOn, note)
+	if in.PayeeRef != nil && *in.PayeeRef != "" {
+		if payeeErr := s.requirePayee(ctx, *in.PayeeRef); payeeErr != nil {
+			return entity.Entry{}, payeeErr
+		}
+	}
+
+	updated, found, err := s.entries.AmendEntry(ctx, ref, occurredOn, note, in.PayeeRef)
 	if err != nil {
 		return entity.Entry{}, err
 	}
@@ -532,13 +518,25 @@ func (s *Service) Correct(ctx context.Context, ref string, in CorrectInput) (ent
 		return entity.Entry{}, err
 	}
 
+	payeeRef, err := s.correctedPayee(ctx, original, in.PayeeRef)
+	if err != nil {
+		return entity.Entry{}, err
+	}
+
+	if samePostings(original.Postings, in.Postings, built) {
+		return s.Amend(ctx, ref, AmendInput{
+			OccurredOn: &occurredOn, Note: &note, PayeeRef: in.PayeeRef,
+		})
+	}
+
 	replacement, err := entity.NewEntry(entity.Entry{
-		OccurredOn: occurredOn,
-		PayeeRef:   original.PayeeRef,
-		Note:       note,
-		Currency:   original.Currency,
-		Source:     constant.EntrySourceAdjustment,
-		Postings:   built,
+		OccurredOn:       occurredOn,
+		PayeeRef:         payeeRef,
+		RecurringRuleRef: original.RecurringRuleRef,
+		Note:             note,
+		Currency:         original.Currency,
+		Source:           constant.EntrySourceAdjustment,
+		Postings:         built,
 	})
 	if err != nil {
 		return entity.Entry{}, err
@@ -567,6 +565,69 @@ func (s *Service) currencyPair(
 	}
 
 	return nativeCurrency, baseCurrency, nil
+}
+
+func (s *Service) correctedPayee(
+	ctx context.Context,
+	original entity.Entry,
+	patch *string,
+) (string, error) {
+	if patch == nil {
+		return original.PayeeRef, nil
+	}
+
+	if *patch != "" {
+		if err := s.requirePayee(ctx, *patch); err != nil {
+			return "", err
+		}
+	}
+
+	return *patch, nil
+}
+
+// samePostings is the line between an edit and a correction: the same accounts, the same native
+// amounts, and no explicit rate the entry does not already carry. A client that sends a different
+// `fx_rate` is moving money, so it must take the reversal rather than be silently ignored.
+func samePostings(original []entity.Posting, sent []PostingInput, built []entity.Posting) bool {
+	if len(original) != len(built) {
+		return false
+	}
+
+	sentRates := make(map[string]string, len(sent))
+
+	for _, posting := range sent {
+		if posting.FXRate != "" {
+			sentRates[postingKey(posting.AccountRef, posting.AmountMinor)] = posting.FXRate
+		}
+	}
+
+	counts := make(map[string]int, len(original))
+
+	for _, posting := range original {
+		key := postingKey(posting.AccountRef, posting.AmountMinor)
+
+		if rate, ok := sentRates[key]; ok && rate != posting.FXRate {
+			return false
+		}
+
+		counts[key]++
+	}
+
+	for _, posting := range built {
+		key := postingKey(posting.AccountRef, posting.AmountMinor)
+
+		if counts[key] == 0 {
+			return false
+		}
+
+		counts[key]--
+	}
+
+	return true
+}
+
+func postingKey(accountRef string, amountMinor int64) string {
+	return accountRef + "|" + strconv.FormatInt(amountMinor, 10)
 }
 
 func correctionPostings(original entity.Entry, sent []PostingInput) []PostingInput {

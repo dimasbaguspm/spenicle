@@ -4,11 +4,13 @@
 
 ## Purpose
 
-Five corrections, one at a time: reverse the entry, **reconcile** it (tick it off against the
-statement, or take the tick back), set (or clear) its payee, **amend** it (the day and the note,
-edited in place) or **correct** it (the postings you send, which reverses the original and posts the
-replacement). Moving money is a reversal; moving the text is not. A tick moves neither: it is a
-state on the row, so it costs one `UPDATE` and one journal row. Nothing is ever deleted.
+Three decisions, one per request: **reverse** the entry, **reconcile** it (tick it off against the
+statement, or take the tick back), or **edit** it. An edit carries any of `payee_ref`, `occurred_on`,
+`note` and `postings` in one body, and the server decides which write it needs: postings that match
+the entry's own are an **amend** (one `UPDATE`, one journal row, the same row), while postings that
+move money are a **correction** (the original is reversed and a replacement is posted, so both rows
+stay). Moving money is a reversal; moving the text is not. A tick moves neither: it is a state on the
+row. Nothing is ever deleted.
 
 ## Upstream
 
@@ -59,47 +61,65 @@ is readable from either end.
 | field | type | required | notes |
 | --- | --- | --- | --- |
 | `reverse` | bool | one action | must be `true` |
-| `payee_ref` | ref | one action | `""` clears the payee; an unknown ref is `404 not_found` |
-| `occurred_on` | date | one action | the corrected date |
-| `note` | string | one action | ≤ 2000; `""` clears it |
-| `postings` | array | optional with a correction | ≥ 2, sums to zero; omitted keeps the original amounts |
+| `reconciled` | bool | one action | `true` ticks off, `false` takes the tick back |
+| `payee_ref` | ref | part of an edit | `""` clears the payee; an unknown ref is `404 not_found` |
+| `occurred_on` | date | part of an edit | the corrected date |
+| `note` | string | part of an edit | ≤ 2000; `""` clears it |
+| `postings` | array | part of an edit | ≥ 2, sums to zero; omit to leave the money where it is |
 | `reason` | string | no | the reversal's note |
+
+`reverse`, `reconciled` and an edit are mutually exclusive; the fields of one edit are not. An edit
+that sends the entry's own postings back (same accounts, same native amounts, and no `fx_rate` the
+entry does not already carry) is written in place, which is what makes a form that always submits its
+postings safe. An explicit rate that differs is money moving, so it takes the correction.
 
 Exactly one action per request. A body that sends none, or two, is refused:
 
 | body | status | code | message |
 | --- | --- | --- | --- |
 | `{"reverse":true,"reason":"duplicate"}` | `200` | — | the reversal entry |
-| `{"payee_ref":"<32 hex>"}` | `200` | — | the entry, now carrying `payee{ref,name}` |
-| `{"payee_ref":""}` | `200` | — | the entry, without `payee` |
-| `{"note":"coffee and a bun"}` | `200` | — | the replacement entry (a reversal pair is written) |
-| `{"occurred_on":"2026-02-15","postings":[…]}` | `200` | — | the replacement entry with the new date |
-| `{"reason":"nothing"}` | `422` | `invalid_request` | `send {"reverse": true}, {"payee_ref": "..."} or the corrected occurred_on/note/postings` |
-| `{"reverse":true,"note":"both"}` | `422` | `invalid_request` | `reverse, payee_ref and a correction are separate actions` |
+| `{"reconciled":true}` | `200` | — | the entry, now carrying `reconciled_at` |
+| `{"payee_ref":"<32 hex>"}` | `200` | — | the same entry, now carrying `payee{ref,name}` |
+| `{"payee_ref":"","note":"no merchant"}` | `200` | — | the same entry: an edit, in place |
+| `{"note":"coffee and a bun"}` | `200` | — | the same entry, amended in place |
+| `{"payee_ref":"<32 hex>","occurred_on":"2026-02-15","note":"moved","postings":[…]}` | `200` | — | a replacement entry with all four changes |
+| `{"postings":[<the entry's own>]}` | `200` | — | the same entry: no money moved, so nothing is reversed |
+| `{"reason":"nothing"}` | `422` | `invalid_request` | `send {"reverse": true}, {"reconciled": true} or the corrected payee_ref/occurred_on/note/postings` |
+| `{"reverse":true,"note":"both"}` | `422` | `invalid_request` | `reverse, reconciled and an edit are separate actions` |
 | `{"reverse":false}` | `422` | `unsupported_patch` | `only {"reverse": true} is supported today` |
 
 ## Response
 
 `200` with the full entry: `ref`, `occurred_on`, `currency`, `source`, `note`, the
 postings, `payee: {ref, name}` when the entry has one. `reverse` answers the reversal; a
-correction answers the replacement (`source: "adjustment"`).
+correction answers the replacement (`source: "adjustment"`, a new `ref`); an amend answers the
+entry it changed, same `ref`.
 
 ## Errors
 
 `404 not_found` (unknown entry or unknown `payee_ref`); `409 invalid_state` (already
 reversed, for both a second reverse and a correction; or `{"reconciled": true}` on a row of a
-reversal pair); `422 invalid_request` (no action, more
-than one action, a `{ref}` or `payee_ref` that is not 32 hex); `422 postings_not_balanced`
-when the posting set does not sum to zero, `422 invalid_postings`, `422 unknown_currency`,
-`422 invalid_rate` from the ledger; `422 unsupported_patch` for `{"reverse": false}`;
-`400 invalid_json`.
+reversal pair);
+`422 invalid_request` (no action, more than one action, a `{ref}` or `payee_ref` that is not 32 hex);
+`422 postings_not_balanced` when the posting set does not sum to zero, `422 invalid_postings`,
+`422 unknown_currency`, `422 invalid_rate` from the ledger; `422 unsupported_patch` for
+`{"reverse": false}`; `400 invalid_json`.
 
 ## Limitations
 
-A correction is never an in-place edit: it writes a reversal pair, so three rows exist
-after one correction and the store keeps the history. Sending `postings` re-derives the
-base amounts with the rates you send; omitting them reuses the original amounts and
-rates. A correction on a reversed entry is `409`, and re-posting is the way forward.
+A correction is never an in-place edit: it writes a reversal pair, so the store keeps the history
+and a date window holds both rows. Sending `postings` re-derives the base amounts with the rates you
+send, so a foreign entry corrected without an `fx_rate` takes that day's resolved rate; an edit whose
+postings match the entry's own keeps the stamped rates, because nothing is rebuilt. A correction on a
+reversed entry is `409`, and re-posting is the way forward. An in-place edit does not touch postings,
+so a foreign entry's base amount never moves with it.
+
+The pair moves the links with it, in the same transaction: the replacement inherits
+`recurring_rule_ref`, a capture whose `resolved_entry_ref` named the original is repointed at the
+replacement (with a `capture`/`update` journal row), and a tick the original carried is taken back
+with an `unreconcile` row, because a statement that matched the old figure cannot match a new one.
+The entry's `idempotency_key` stays on the original: it is what makes a replayed import commit a
+no-op, and moving it would post that row twice.
 
 ---
 
@@ -112,17 +132,21 @@ sequenceDiagram
     participant H as Entries handler
     participant L as Ledger module
     participant DB as SQLite
-    C->>H: PATCH /api/entries/{ref} {reverse|payee_ref|occurred_on,note,postings}
+    C->>H: PATCH /api/entries/{ref} {reverse|reconciled|payee_ref,occurred_on,note,postings}
     alt reverse
         H->>L: Reverse(ref, reason)
         L->>DB: BEGIN; UPDATE reversed_at WHERE NULL; INSERT reversal + audit; COMMIT
         H-->>C: 200 reversal
-    else payee
-        H->>L: UpdatePayee(ref, payee_ref)
-        L->>DB: BEGIN; UPDATE payee_ref; INSERT audit; COMMIT
+    else an edit whose postings match the entry's own
+        H->>L: Amend(ref, occurred_on?, note?, payee_ref?)
+        L->>DB: BEGIN; UPDATE entries SET occurred_on, note, payee_ref; INSERT audit; COMMIT
+        H-->>C: 200 the same entry
+    else reconciled
+        H->>L: Reconcile(ref, reconciled)
+        L->>DB: BEGIN; UPDATE reconciled_at; INSERT audit; COMMIT
         H-->>C: 200 entry
     else correction
-        H->>L: Correct(ref, occurred_on?, note?, postings?)
+        H->>L: Correct(ref, payee_ref?, occurred_on?, note?, postings?)
         L->>L: rebuild postings, CheckZeroSum
         L->>DB: BEGIN; UPDATE reversed_at; INSERT reversal; INSERT replacement + audit; COMMIT
         H-->>C: 200 replacement

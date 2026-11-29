@@ -202,3 +202,69 @@ Feature: PATCH /api/entries/{{ref}}
       """
     Then the response status is 200
     And the response JSON matches the snapshot "patch_api_entries_ref__the_tick_can_be_taken_back"
+
+  Scenario: One edit moves the payee, the day, the note and the money
+    Given a running API
+    And the account "Cash" exists as "asset"
+    And the account "Groceries" exists as "expense"
+    And the account "Unsorted" exists as "expense"
+    And I send a POST to "/api/payees" with:
+      """json
+      {"name":"Indomaret"}
+      """
+    And the last ref is remembered as "payee"
+    And I send a POST to "/api/entries" with:
+      """json
+      {"occurred_on":"2026-02-14","currency":"IDR","note":"groceries","postings":[{"account_ref":"{{account:Cash}}","amount_minor":"-15000"},{"account_ref":"{{account:Unsorted}}","amount_minor":"15000"}]}
+      """
+    And the last ref is remembered as "original"
+    When I send a PATCH to "/api/entries/{{ref:original}}" with:
+      """json
+      {"payee_ref":"{{ref:payee}}","occurred_on":"2026-02-15","note":"groceries, fixed","postings":[{"account_ref":"{{account:Cash}}","amount_minor":"-17500"},{"account_ref":"{{account:Groceries}}","amount_minor":"17500"}]}
+      """
+    Then the response status is 200
+    And the response JSON matches the snapshot "patch_api_entries_ref__one_edit_moves_every_field"
+    And the store holds:
+      | table   | count |
+      | entries | 3     |
+
+  Scenario: An edit that leaves the postings alone writes no reversal
+    Given a running API
+    And the account "Cash" exists as "asset"
+    And the account "Unsorted" exists as "expense"
+    And I send a POST to "/api/entries" with:
+      """json
+      {"occurred_on":"2026-02-14","currency":"IDR","note":"rent","postings":[{"account_ref":"{{account:Cash}}","amount_minor":"-15000"},{"account_ref":"{{account:Unsorted}}","amount_minor":"15000"}]}
+      """
+    And the last ref is remembered as "original"
+    When I send a PATCH to "/api/entries/{{ref:original}}" with:
+      """json
+      {"note":"rent, february","postings":[{"account_ref":"{{account:Cash}}","amount_minor":"-15000"},{"account_ref":"{{account:Unsorted}}","amount_minor":"15000"}]}
+      """
+    Then the response status is 200
+    And the response JSON matches the snapshot "patch_api_entries_ref__an_edit_that_moves_no_money_writes_no_reversal"
+    And the store holds:
+      | table   | count |
+      | entries | 1     |
+
+  Scenario: Moving the money of a reconciled entry takes the tick back
+    Given a running API
+    And the account "Cash" exists as "asset"
+    And the account "Unsorted" exists as "expense"
+    And I send a POST to "/api/entries" with:
+      """json
+      {"occurred_on":"2026-02-14","currency":"IDR","note":"rent","postings":[{"account_ref":"{{account:Cash}}","amount_minor":"-15000"},{"account_ref":"{{account:Unsorted}}","amount_minor":"15000"}]}
+      """
+    And I send a PATCH to "/api/entries/{{ref}}" with:
+      """json
+      {"reconciled":true}
+      """
+    When I send a PATCH to "/api/entries/{{ref}}" with:
+      """json
+      {"note":"rent, corrected","postings":[{"account_ref":"{{account:Cash}}","amount_minor":"-17500"},{"account_ref":"{{account:Unsorted}}","amount_minor":"17500"}]}
+      """
+    Then the response status is 200
+    And the response JSON matches the snapshot "patch_api_entries_ref__moving_the_money_takes_the_tick_back"
+    And the store holds:
+      | table   | count |
+      | entries | 3     |

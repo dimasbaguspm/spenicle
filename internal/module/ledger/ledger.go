@@ -16,7 +16,6 @@ type Contract interface {
 	List(ctx context.Context, filter entity.EntryFilter) ([]entity.Entry, error)
 	Get(ctx context.Context, ref string) (entity.Entry, error)
 	Reverse(ctx context.Context, ref, reason string) (entity.Entry, error)
-	UpdatePayee(ctx context.Context, ref, payeeRef string) (entity.Entry, error)
 	Correct(ctx context.Context, ref string, in CorrectInput) (entity.Entry, error)
 	Amend(ctx context.Context, ref string, in AmendInput) (entity.Entry, error)
 	Reconcile(ctx context.Context, ref string, reconciled bool) (entity.Entry, error)
@@ -78,6 +77,7 @@ var _ Contract = (*Service)(nil)
 type CorrectInput struct {
 	OccurredOn *time.Time
 	Note       *string
+	PayeeRef   *string
 	Postings   []PostingInput
 	Reason     string
 }

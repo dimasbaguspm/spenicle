@@ -21,8 +21,9 @@ type Ledger interface {
 	ReverseEntry(ctx context.Context, ref, reason string, at time.Time) (entity.Entry, error)
 	SetEntryReconciled(ctx context.Context, ref string, reconciled bool, at time.Time) (entity.Entry, error)
 	ReconcileEntries(ctx context.Context, refs []string, reconciled bool, at time.Time) (int, error)
-	UpdateEntryPayee(ctx context.Context, ref, payeeRef string) (entity.Entry, bool, error)
-	AmendEntry(ctx context.Context, ref string, occurredOn time.Time, note string) (entity.Entry, bool, error)
+	AmendEntry(
+		ctx context.Context, ref string, occurredOn time.Time, note string, payeeRef *string,
+	) (entity.Entry, bool, error)
 	EntryRefsByIdempotencyKeys(ctx context.Context, keys []string) (map[string]string, error)
 	ClashCandidates(
 		ctx context.Context,
