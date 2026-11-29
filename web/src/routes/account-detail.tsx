@@ -180,15 +180,6 @@ export function AccountDetailPage() {
                 >
                   Unreconcile
                 </Button>
-                <Button
-                  tone="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setSelected(new Set<string>())
-                  }}
-                >
-                  Clear
-                </Button>
               </div>
             ),
         }}

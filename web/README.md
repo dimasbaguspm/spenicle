@@ -316,9 +316,11 @@ the split of the number they already trust. The register's balance column toggle
 running total and the reconciled one, and the accounts list carries the reconciled part under each
 balance, so an auditor can see where a gap opened without any number moving when a row is ticked.
 The batch bar floats at the bottom of the viewport (a pill, `z-30`, clear of the phone's bottom bar),
-so ticking a row never pushes the list down. The tickbox is the whole cell on every screen, and the
-column strip carries one more that ticks every loaded row at once; the dialog it opens states the
-before and after of the reconciled balance beside the unchanged book balance.
+so ticking a row never pushes the list down, and it offers the two verbs and nothing else: a wrong
+tick is undone by the same box. The tickbox is the whole cell on every screen, and the column strip
+carries one more that ticks every loaded row at once, kept below `sm` too so a phone needs no header
+row; the dialog it opens states the before and after of the reconciled balance beside the unchanged
+book balance.
 
 Every list marks it (`ReconciledMark`) and narrows on it
 (_Any entry_, _Reconciled only_, _Hide reconciled_), and `/settings/activity` filters the same two
