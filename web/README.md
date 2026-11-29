@@ -403,6 +403,15 @@ with `entity_kind=entry`: created, edited, reversed, each line saying who and wh
 list carries the correction chain itself, `Replaces` and `Replaced by`, read from `reversal_of_ref`
 and `reversed_by_ref`.
 
+`/welcome` is the tour a fresh instance lands on after the claim wizard, and a Settings row brings it
+back. It names the four words the ledger is built from — account, category, payee, entry — and offers
+a starter catalogue written for Indonesia (BCA, Mandiri, GoPay, OVO, DANA, ShopeePay, Kredivo;
+Makan & Minum, Belanja Harian, Transport, Tempat Tinggal, Listrik & Air, Langganan; Indomaret,
+Alfamart, Gojek, Grab, Tokopedia, Shopee, Kopi Kenangan, Pertamina, PLN, Telkomsel). Nothing is
+created until it is ticked, the thirteen rows almost everyone needs are ticked already, each row is
+written on its own so a name that exists is skipped rather than failing the batch, and the summary
+says how many were added, how many were already there and how many failed.
+
 `/ledger/$ref/edit` is one form for everything an entry may change: the day, the words, the merchant,
 the amount, the account it left and the category it landed in. A two-leg entry shows all six; an
 entry with more money legs keeps the postings read-only, because a form that guessed how to collapse

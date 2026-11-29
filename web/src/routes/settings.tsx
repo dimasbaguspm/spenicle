@@ -23,6 +23,12 @@ export function SettingsPage() {
 
   const sections = [
     {
+      to: '/welcome',
+      label: 'Welcome',
+      caption: 'The four words the ledger is built from, and the starter catalogue.',
+      count: '',
+    },
+    {
       to: '/settings/activity',
       label: 'Activity',
       caption: 'One journal for the whole instance, each line a link to the row it changed.',

@@ -49,6 +49,7 @@ import { EditRulePage } from '@/routes/rules-edit'
 import { NewRulePage } from '@/routes/rules-new'
 import { SettingsPage } from '@/routes/settings'
 import { ActivityPage } from '@/routes/settings-activity'
+import { WelcomePage } from '@/routes/welcome'
 import { AppearancePage } from '@/routes/settings-appearance'
 import { MailboxPage } from '@/routes/settings-intake'
 import { PasswordPage } from '@/routes/settings-password'
@@ -282,6 +283,12 @@ const ratesRoute = createRoute({
   component: RatesPage,
 })
 
+const welcomeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/welcome',
+  component: WelcomePage,
+})
+
 const settingsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/settings',
@@ -431,6 +438,7 @@ export const routeTree = rootRoute.addChildren([
   loginRoute,
   setupRoute,
   dashboardRoute,
+  welcomeRoute,
   manageRoute,
   ledgerRoute,
   newEntryRoute,

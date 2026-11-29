@@ -54,7 +54,7 @@ export function SetupPage() {
       auth.signIn(data.token)
     },
     onSuccess: () => {
-      void navigate({ to: '/dashboard' })
+      void navigate({ to: '/welcome' })
     },
   })
 
