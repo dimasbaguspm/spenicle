@@ -15,8 +15,10 @@ import { entryRow } from './row'
 /** The category column earns its width on an account page; a category's own page would repeat it. */
 const withCategory = 'sm:grid-cols-[5.5rem_minmax(0,1fr)_8rem_7rem_8rem]'
 const withoutCategory = 'sm:grid-cols-[5.5rem_minmax(0,1fr)_7rem_8rem]'
-const tickedWithCategory = 'sm:grid-cols-[1.5rem_5.5rem_minmax(0,1fr)_8rem_7rem_8rem]'
-const tickedWithoutCategory = 'sm:grid-cols-[1.5rem_5.5rem_minmax(0,1fr)_7rem_8rem]'
+const tickedWithCategory =
+  'grid-cols-[1.5rem_minmax(0,1fr)_auto] sm:grid-cols-[1.5rem_5.5rem_minmax(0,1fr)_8rem_7rem_8rem]'
+const tickedWithoutCategory =
+  'grid-cols-[1.5rem_minmax(0,1fr)_auto] sm:grid-cols-[1.5rem_5.5rem_minmax(0,1fr)_7rem_8rem]'
 
 /**
  * One account's register: the entries that moved through it, with the balance it held after
@@ -30,6 +32,7 @@ export function AccountRegister({
   hideCategory = false,
   selected,
   onSelect,
+  onSelectAll,
 }: {
   entries: readonly Entry[]
   accounts: AccountIndex
@@ -38,8 +41,11 @@ export function AccountRegister({
   /** given only on an account page: a statement is reconciled against one account at a time */
   selected?: ReadonlySet<string> | undefined
   onSelect?: ((ref: string) => void) | undefined
+  onSelectAll?: (() => void) | undefined
 }) {
   const selecting = selected !== undefined && onSelect !== undefined
+  const allSelected =
+    selecting && entries.length > 0 && entries.every((entry) => selected.has(entry.ref))
   const [column, setColumn] = useState<'book' | 'reconciled'>('book')
   const grid = selecting
     ? hideCategory
@@ -52,7 +58,17 @@ export function AccountRegister({
   return (
     <>
       <div className="text-text-faint border-border hidden items-center gap-3 border-t px-6 py-2.5 text-[0.5625rem] tracking-[0.16em] uppercase sm:flex">
-        {selecting ? <span className="w-4 shrink-0" /> : null}
+        {selecting ? (
+          <span className="w-6 shrink-0">
+            <ReconcileBox
+              reconciled={allSelected}
+              label={allSelected ? 'Untick every loaded row' : 'Tick every loaded row'}
+              onToggle={() => {
+                onSelectAll?.()
+              }}
+            />
+          </span>
+        ) : null}
         <span className="w-[5.5rem] shrink-0">Day</span>
         <span className="min-w-0 flex-1">Entry</span>
         {hideCategory ? null : <span className="w-32 shrink-0">Category</span>}
@@ -87,14 +103,12 @@ export function AccountRegister({
                 )}
               >
                 {selecting ? (
-                  <span className="hidden sm:block">
-                    <ReconcileBox
-                      reconciled={selected.has(row.ref)}
-                      onToggle={() => {
-                        onSelect(row.ref)
-                      }}
-                    />
-                  </span>
+                  <ReconcileBox
+                    reconciled={selected.has(row.ref)}
+                    onToggle={() => {
+                      onSelect(row.ref)
+                    }}
+                  />
                 ) : null}
                 <Text
                   as="span"

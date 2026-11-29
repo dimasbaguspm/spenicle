@@ -87,14 +87,9 @@ export function AccountBalances({
                         {account.kind}
                       </span>
                     </span>
-                    <span className="text-right">
-                      <Text as="span" tone="figure" className="block">
-                        {figure(account.base_amount_minor)}
-                      </Text>
-                      <Text as="span" tone="caption" className="text-text-faint block">
-                        {`${figure(account.reconciled_minor)} reconciled`}
-                      </Text>
-                    </span>
+                    <Text as="span" tone="figure" className="text-right">
+                      {figure(account.base_amount_minor)}
+                    </Text>
                   </Link>
                 </li>
               ))}

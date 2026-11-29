@@ -1,30 +1,43 @@
 import { Check } from 'lucide-react'
 
+import { cn } from '@/lib/cn'
+
 /**
- * The tickbox a statement is audited with. It is a button, not a checkbox input, because it sits
- * inside the row's own link: a click on it must not open the entry.
+ * The tickbox a statement is audited with. The button is the cell, not the box: a 16px target is a
+ * miss on a phone, and a cell that swallows its own click never opens the row it sits in.
  */
 export function ReconcileBox({
   reconciled,
   onToggle,
+  label,
 }: {
   reconciled: boolean
   onToggle: () => void
+  label?: string | undefined
 }) {
   return (
     <button
       type="button"
       aria-pressed={reconciled}
-      aria-label={reconciled ? 'Take the tick back' : 'Mark as reconciled'}
-      title={reconciled ? 'Take the tick back' : 'Mark as reconciled'}
+      aria-label={label ?? (reconciled ? 'Untick this row' : 'Tick this row')}
+      title={label ?? (reconciled ? 'Untick this row' : 'Tick this row')}
       onClick={(event) => {
         event.preventDefault()
         event.stopPropagation()
         onToggle()
       }}
-      className="border-border text-success hover:border-accent focus-visible:ring-accent/50 grid size-4 shrink-0 place-items-center rounded border transition-colors focus-visible:ring-2 focus-visible:outline-none"
+      className="group flex h-full w-6 shrink-0 items-center justify-start"
     >
-      {reconciled ? <Check className="size-3" aria-hidden="true" strokeWidth={2.5} /> : null}
+      <span
+        className={cn(
+          'grid size-4 place-items-center rounded border transition-colors',
+          reconciled
+            ? 'border-success text-success'
+            : 'border-border group-hover:border-accent text-transparent',
+        )}
+      >
+        <Check className="size-3" aria-hidden="true" strokeWidth={2.5} />
+      </span>
     </button>
   )
 }

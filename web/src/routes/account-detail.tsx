@@ -47,6 +47,33 @@ export function AccountDetailPage() {
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set<string>())
   const [ask, setAsk] = useState<boolean>()
 
+  const rows = movements.rows
+  const allSelected = rows.length > 0 && rows.every((entry) => selected.has(entry.ref))
+
+  const toggleAll = () => {
+    setSelected(allSelected ? new Set<string>() : new Set(rows.map((entry) => entry.ref)))
+  }
+
+  // the reconciled balance moves by the postings of the rows whose state actually changes
+  const shift = (target: boolean): bigint => {
+    let total = 0n
+
+    for (const entry of rows) {
+      if (!selected.has(entry.ref) || (entry.reconciled_at !== undefined) === target) {
+        continue
+      }
+
+      const posting = (entry.postings ?? []).find((row) => row.account_ref === ref)
+      const amount = BigInt(posting?.base_amount_minor ?? '0')
+      total += target ? amount : -amount
+    }
+
+    return total
+  }
+
+  const reconciledBefore = BigInt(account?.reconciled_minor ?? '0')
+  const reconciledAfter = reconciledBefore + shift(ask === true)
+
   const toggle = (entryRef: string) => {
     setSelected((previous) => {
       const next = new Set(previous)
@@ -71,7 +98,7 @@ export function AccountDetailPage() {
         title={account?.name ?? absent}
         subtitle="Movements, and the balance the postings leave."
         action={
-          <div className="flex flex-col items-end gap-1.5">
+          <div className="flex w-full flex-col items-start gap-1.5 sm:w-auto sm:items-end">
             <Text as="p" tone="figure" className="text-2xl">
               {account === undefined
                 ? absent
@@ -89,7 +116,7 @@ export function AccountDetailPage() {
                     money.scale.units,
                   ).toDisplay()} still to audit`}
             </Text>
-            <div className="flex items-center gap-2 pt-0.5">
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
               <Link
                 to="/manage/accounts/$ref/analytics"
                 params={{ ref }}
@@ -121,6 +148,7 @@ export function AccountDetailPage() {
         selection={{
           selected,
           onSelect: toggle,
+          onSelectAll: toggleAll,
           toolbar:
             selected.size === 0 ? null : (
               <div className="border-border-strong bg-surface-raised flex flex-wrap items-center gap-2 rounded-full border px-3 py-1.5 shadow-xl">
@@ -169,13 +197,13 @@ export function AccountDetailPage() {
         trigger={<span className="hidden" />}
         title={
           ask === true
-            ? `Reconcile ${String(selected.size)} ${selected.size === 1 ? 'entry' : 'entries'}?`
-            : `Unreconcile ${String(selected.size)} ${selected.size === 1 ? 'entry' : 'entries'}?`
+            ? `Tick ${String(selected.size)} ${selected.size === 1 ? 'row' : 'rows'} off?`
+            : `Untick ${String(selected.size)} ${selected.size === 1 ? 'row' : 'rows'}?`
         }
         description={
           ask === true
-            ? 'Reconciling ties these rows to the statement they were paid from. The journal records one line per row and no posting is touched.'
-            : 'These rows go back to unaudited. Their postings and the balance stay exactly as they are.'
+            ? 'These rows have been matched against the statement. The money does not move: not one posting changes.'
+            : 'These rows go back into the audit queue. The money does not move: not one posting changes.'
         }
         footer={
           <Button
@@ -198,26 +226,31 @@ export function AccountDetailPage() {
               )
             }}
           >
-            {ask === true ? 'Reconcile' : 'Unreconcile'}
+            {ask === true ? `Tick ${String(selected.size)} off` : 'Untick'}
           </Button>
         }
       >
-        <div className="space-y-2">
-          <Text as="p" tone="caption" className="text-text-faint">
-            {`${account?.name ?? 'This account'} keeps its balance: ${
-              account === undefined
+        <dl className="border-border divide-border grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 divide-y">
+          <dt className="text-text-faint py-2 text-xs">Reconciled</dt>
+          <dd className="text-right py-2">
+            <Text as="span" tone="figure" className="text-text-muted text-xs">
+              {formatMoney(reconciledBefore.toString(), money.scale.units).toDisplay()}
+            </Text>
+            <span className="text-text-faint px-2 text-xs">to</span>
+            <Text as="span" tone="figure" className="text-success text-sm">
+              {formatMoney(reconciledAfter.toString(), money.scale.units).toDisplay()}
+            </Text>
+          </dd>
+          <dt className="text-text-faint py-2 text-xs">Book</dt>
+          <dd className="text-right py-2">
+            <Text as="span" tone="figure" className="text-text-muted text-xs">
+              {account === undefined
                 ? absent
-                : formatMoney(account.base_amount_minor, money.scale.units).toDisplay(
-                    money.scale.currency,
-                  )
-            } ${ask === true ? 'after reconciling' : 'after taking the tick back'}.`}
-          </Text>
-          <Text as="p" tone="caption" className="text-text-faint">
-            {selected.size === 0
-              ? ''
-              : `${String(selected.size)} ${selected.size === 1 ? 'row' : 'rows'} in this batch.`}
-          </Text>
-        </div>
+                : formatMoney(account.base_amount_minor, money.scale.units).toDisplay()}
+              <span className="text-text-faint pl-2">unchanged</span>
+            </Text>
+          </dd>
+        </dl>
       </Dialog>
     </div>
   )

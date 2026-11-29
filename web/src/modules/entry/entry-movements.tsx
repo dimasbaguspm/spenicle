@@ -63,6 +63,7 @@ export function EntryMovements({
     | {
         selected: ReadonlySet<string>
         onSelect: (ref: string) => void
+        onSelectAll: () => void
         toolbar: ReactNode
       }
     | undefined
@@ -138,6 +139,7 @@ export function EntryMovements({
               hideCategory={mode === 'category'}
               selected={mode === 'account' ? selection?.selected : undefined}
               onSelect={mode === 'account' ? selection?.onSelect : undefined}
+              onSelectAll={mode === 'account' ? selection?.onSelectAll : undefined}
             />
           )}
 
