@@ -57,9 +57,14 @@ export function AccountRegister({
 
   return (
     <>
-      <div className="text-text-faint border-border hidden items-center gap-3 border-t px-6 py-2.5 text-[0.5625rem] tracking-[0.16em] uppercase sm:flex">
+      <div
+        className={cn(
+          'text-text-faint border-border items-center gap-3 border-t px-4 py-2 text-[0.5625rem] tracking-[0.16em] uppercase sm:px-6 sm:py-2.5',
+          selecting ? 'flex' : 'hidden sm:flex',
+        )}
+      >
         {selecting ? (
-          <span className="w-6 shrink-0">
+          <span className="flex shrink-0 items-center gap-2">
             <ReconcileBox
               reconciled={allSelected}
               label={allSelected ? 'Untick every loaded row' : 'Tick every loaded row'}
@@ -67,19 +72,20 @@ export function AccountRegister({
                 onSelectAll?.()
               }}
             />
+            <span className="sm:hidden">All</span>
           </span>
         ) : null}
-        <span className="w-[5.5rem] shrink-0">Day</span>
-        <span className="min-w-0 flex-1">Entry</span>
-        {hideCategory ? null : <span className="w-32 shrink-0">Category</span>}
-        <span className="w-28 shrink-0 text-right">Amount</span>
+        <span className="hidden w-[5.5rem] shrink-0 sm:block">Day</span>
+        <span className="hidden min-w-0 flex-1 sm:block">Entry</span>
+        {hideCategory ? null : <span className="hidden w-32 shrink-0 sm:block">Category</span>}
+        <span className="hidden w-28 shrink-0 text-right sm:block">Amount</span>
         <button
           type="button"
           aria-pressed={column === 'reconciled'}
           onClick={() => {
             setColumn(column === 'book' ? 'reconciled' : 'book')
           }}
-          className="hover:text-text w-32 shrink-0 text-right transition-colors"
+          className="hover:text-text hidden w-32 shrink-0 text-right transition-colors sm:block"
         >
           {column === 'book' ? 'Balance' : 'Reconciled'}
         </button>
@@ -112,17 +118,7 @@ export function AccountRegister({
                     />
                   </span>
                 ) : null}
-                <Text
-                  as="span"
-                  tone="figure"
-                  className={cn(
-                    'text-text-faint order-3 text-xs sm:order-none',
-                    selecting && 'col-start-2',
-                  )}
-                >
-                  <time dateTime={row.iso}>{row.day}</time>
-                </Text>
-                <span className="text-text order-1 flex min-w-0 items-center gap-1.5 sm:order-none">
+                <span className="text-text order-1 flex min-w-0 items-center gap-1.5 sm:order-2">
                   <Icon as={kindIcon(row.kind)} size="xs" variant="muted" />
                   <span className="block truncate">{row.title}</span>
                   {row.isReconciled ? <ReconciledMark /> : null}
@@ -134,18 +130,25 @@ export function AccountRegister({
                     {row.kind}
                   </Text>
                 </span>
-                {hideCategory ? null : (
-                  <span className={cn('order-4 min-w-0 sm:order-none', selecting && 'col-start-2')}>
-                    <span className="text-text-muted border-border inline-block max-w-full truncate rounded-full border px-2 py-0.5 text-[0.6875rem]">
+                <EntryAmount row={row} className="order-2 text-right sm:order-4" />
+                <span className="order-3 col-span-2 flex min-w-0 items-center gap-2 sm:contents">
+                  <Text
+                    as="span"
+                    tone="figure"
+                    className="text-text-faint shrink-0 text-xs sm:order-1"
+                  >
+                    <time dateTime={row.iso}>{row.day}</time>
+                  </Text>
+                  {hideCategory ? null : (
+                    <span className="text-text-muted border-border inline-block max-w-full truncate rounded-full border px-2 py-0.5 text-[0.6875rem] sm:order-3">
                       {row.category}
                     </span>
-                  </span>
-                )}
-                <EntryAmount row={row} className="order-2 text-right sm:order-none" />
+                  )}
+                </span>
                 <Text
                   as="span"
                   tone="figure"
-                  className="text-text-faint col-span-2 order-5 hidden text-right text-xs sm:order-none sm:col-span-1 sm:block"
+                  className="text-text-faint col-span-2 order-4 hidden text-right text-xs sm:order-5 sm:col-span-1 sm:block"
                 >
                   {balance ?? ''}
                 </Text>
