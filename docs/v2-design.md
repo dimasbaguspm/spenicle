@@ -291,7 +291,9 @@ multipart/form-data: file=<bytes>            submit (≤ 10 MiB, images today)
 `SnapReport` is `{job_ref, status: REGISTERED|EXECUTING|COMPLETED|FAILED, result:
 {data, valid, violations[]}, error_message}`. `valid: false` is an answer with
 violations, not a failure: the review screen shows the fields the reader was unsure
-about instead of hiding the capture.
+about instead of hiding the capture. The field-level contract this binary reads, key by
+key, is [`snaptojson.md`](./snaptojson.md) with its
+[`snaptojson-schema.json`](./snaptojson-schema.json).
 
 Mapping, in one place (`module/captures`):
 

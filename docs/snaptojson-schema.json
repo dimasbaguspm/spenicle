@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spenicle.dev/schemas/snaptojson-draft.json",
+  "title": "SnapToJSON draft",
+  "description": "The structured answer Spenicle asks an extraction rail for when it reads a receipt, an invoice or a pasted confirmation. One document per capture, validated by the rail before it is answered, stored sealed beside the capture and never edited afterwards.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["merchant", "occurred_on", "currency", "total"],
+  "properties": {
+    "merchant": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Who the money went to, as printed at the top of the document. This is the payee a person recognises: \"KOPI KENANGAN\", \"Indomaret\", \"Gojek\". Title case is preferred, the rail must not translate or guess a parent company."
+    },
+    "occurred_on": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "description": "The day the transaction happened, from the document itself, never from the clock that read it. An ISO calendar day: \"2026-11-29\"."
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "ISO 4217 code of the money on the document, uppercase: \"IDR\", \"USD\". A rail that cannot read it must omit the field rather than guess the base currency."
+    },
+    "total": {
+      "type": "string",
+      "pattern": "^-?[0-9]+$",
+      "description": "The amount charged, as an integer in the currency's minor units, in a string: \"25000\" for Rp 25,000. Never a float, never grouped, never with a currency symbol; the sign is negative only when the document itself is a refund."
+    },
+    "subtotal": {
+      "type": "string",
+      "pattern": "^-?[0-9]+$",
+      "description": "The amount before tax and service, same encoding as `total`. Omit when the document does not print it."
+    },
+    "tax": {
+      "type": "string",
+      "pattern": "^-?[0-9]+$",
+      "description": "The tax or service charge added to the subtotal, same encoding. Omit when there is none or it is not printed."
+    },
+    "items": {
+      "type": "array",
+      "description": "The line items when the document lists them. Optional: a receipt photographed at a till often prints only a total, and an empty list is the honest answer then.",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": ["description", "amount"],
+        "properties": {
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "The line as printed, trimmed: \"Kopi Susu\", \"Beras 5kg\"."
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^-?[0-9]+$",
+            "description": "That line's amount in minor units, same encoding as `total`."
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "How many, when the document prints it. Optional."
+          }
+        }
+      }
+    },
+    "payment_method": {
+      "type": "string",
+      "maxLength": 100,
+      "description": "What the document says was used to pay: \"BCA\", \"Cash\", \"GoPay\", \"VISA ****1234\". It is a hint for picking the account, never a promise: the rail must not resolve it to one of Spenicle's own account refs."
+    },
+    "reference": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "Any document number the rail can read: an invoice number, an order id, a receipt number. Stored for the reader, never used as a key."
+    }
+  }
+}
