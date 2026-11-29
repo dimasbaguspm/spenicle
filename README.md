@@ -1,5 +1,11 @@
 # Spenicle
 
+[![CI](https://github.com/dimasbaguspm/spenicle/actions/workflows/ci.yml/badge.svg)](https://github.com/dimasbaguspm/spenicle/actions/workflows/ci.yml)
+[![release](https://img.shields.io/github/v/release/dimasbaguspm/spenicle)](https://github.com/dimasbaguspm/spenicle/releases)
+[![image](https://img.shields.io/badge/ghcr.io-spenicle-2496ED?logo=docker&logoColor=white)](https://github.com/dimasbaguspm/spenicle/pkgs/container/spenicle)
+[![go](https://img.shields.io/github/go-mod/go-version/dimasbaguspm/spenicle)](./go.mod)
+[![licence](https://img.shields.io/badge/licence-source--available-4b5563)](./LICENSE)
+
 A self-hosted expense tracker for one person. One container, one SQLite file, no bank
 credentials, no subscription.
 
@@ -11,6 +17,21 @@ docker run -d --name spenicle -p 8080:8080 -v spenicle-data:/data \
 
 Open `http://localhost:8080` and claim it: choose the password, the base currency and
 optionally one opening account. Nothing else is asked at boot.
+
+## Screens
+
+The dashboard answers one question: what did this month cost, and what is still waiting
+for me.
+
+![The dashboard: this month's net, six months in cash, the review queue and the last entries](./docs/screens/dashboard.webp)
+
+| The register | One capture, one decision |
+| --- | --- |
+| ![Every entry, newest first, filtered by account, category, payee or reference](./docs/screens/ledger.webp) | ![A capture arrives as text or a photo, and approving it writes the entry](./docs/screens/capture.webp) |
+
+Analytics keeps the same numbers, split by month, category, payee and account.
+
+![A year in view: kept, money in and out, where it went and who moved it](./docs/screens/analytics.webp)
 
 ## The problem
 
@@ -186,7 +207,7 @@ that runs the same checks CI does; CI is the judge either way.
 
 ## Docs
 
-[Design](./docs/v2-design.md), [schema and API](./docs/v2-api.md),
+[Screens](./docs/screens), [design](./docs/v2-design.md), [schema and API](./docs/v2-api.md),
 [endpoints](./docs/endpoints/README.md), [observability](./docs/observability.md),
 [linting](./docs/linting.md), [releasing](./docs/releasing.md),
 [checking the docs against the code](./docs/alignment.md), and the
