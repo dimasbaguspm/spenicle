@@ -18,6 +18,7 @@ import { CategoryAnalyticsPage } from '@/routes/category-analytics'
 import { CapturesPage } from '@/routes/captures'
 import { editCaptureRedirect } from '@/routes/captures-edit'
 import { newCaptureRedirect } from '@/routes/captures-new'
+import { CaptureDraftPage } from '@/routes/capture-draft'
 import { CaptureReviewPage } from '@/routes/capture-detail'
 import { CategoryDetailPage } from '@/routes/category-detail'
 import { DashboardPage } from '@/routes/dashboard'
@@ -265,6 +266,12 @@ const captureRoute = createRoute({
   component: CaptureReviewPage,
 })
 
+const captureDraftRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/captures/$ref/draft',
+  component: CaptureDraftPage,
+})
+
 const recurringRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/manage/recurring',
@@ -463,6 +470,7 @@ export const routeTree = rootRoute.addChildren([
   capturesRoute,
   newCaptureRoute,
   captureRoute,
+  captureDraftRoute,
   editCaptureRoute,
   exportsRoute,
   newExportRoute,

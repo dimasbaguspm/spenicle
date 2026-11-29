@@ -6,13 +6,15 @@ import { Text } from '@/components/primitives/text'
 type ClipboardProps = {
   value: string
   label?: string | undefined
+  /** a row's own copy affordance: an icon with no plate, so a table stays a table */
+  compact?: boolean | undefined
 }
 
 /**
  * Ark owns the clipboard call, the copied timeout and the indicator swap; we own the
  * label and the trigger button.
  */
-export function Clipboard({ value, label }: ClipboardProps) {
+export function Clipboard({ value, label, compact = false }: ClipboardProps) {
   return (
     <ArkClipboard.Root value={value} className="inline-flex items-center gap-2">
       {label === undefined ? null : (
@@ -22,7 +24,13 @@ export function Clipboard({ value, label }: ClipboardProps) {
           </Text>
         </ArkClipboard.Label>
       )}
-      <ArkClipboard.Trigger className="border-border text-text-muted hover:border-border-strong hover:text-text inline-flex items-center gap-1 rounded border px-3 py-1.5 text-sm transition-colors">
+      <ArkClipboard.Trigger
+        className={
+          compact
+            ? 'text-text-muted hover:text-text focus-visible:ring-accent/50 inline-flex items-center rounded p-1 transition-colors focus-visible:ring-2 focus-visible:outline-none'
+            : 'border-border text-text-muted hover:border-border-strong hover:text-text inline-flex items-center gap-1 rounded border px-3 py-1.5 text-sm transition-colors'
+        }
+      >
         <ArkClipboard.Indicator
           copied={
             <>

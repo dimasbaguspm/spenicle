@@ -126,8 +126,8 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       name plus an optional default account and category), `/manage/recurring`
                       (the same four: a schedule, pausable on its detail page), `/manage/rules`
                       (the same four, plus a playground dialog over `suggest`), `/manage/captures`
-                      (+ `/new`, which signs posts to `/ledger/new?mode=photo`, and `/{ref}` to
-                      review one), `/manage/imports` (+ `/new`, and `/{ref}` to review a statement's
+                      (+ `/new`, which signs posts to `/ledger/new?mode=photo`, `/{ref}` to read one,
+                      and `/{ref}/draft` to confirm it into an entry), `/manage/imports` (+ `/new`, and `/{ref}` to review a statement's
                       draft), `/manage/exports` (+ `/new`, and `/{ref}` for one job and its events),
                       `/manage/rates`), plus
                       `/settings` (an index over `/settings/activity` — the instance-wide journal,

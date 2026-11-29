@@ -84,9 +84,10 @@ matter, and why:
 
 ## What Spenicle does with it
 
-The draft is stored sealed, shown beside the capture, and used to prefill the review form. The form
-is then verified rather than typed: every field below is a starting value a person can change, and a
-field the rail did not answer is left empty.
+The draft is stored sealed, shown beside the capture, and used to prefill
+`/manage/captures/{ref}/draft`, the entry form with the rail's own answers. The form is then verified
+rather than typed, and its **Confirm** is the approval: every field below is a starting value a person
+can change, and a field the rail did not answer is left empty.
 
 | draft field | prefill |
 |---|---|
@@ -96,7 +97,8 @@ field the rail did not answer is left empty.
 | `currency` | decides whether `total` is applied; it is also printed beside the total so a wrong code is visible |
 | `payment_method` | the account, matched by name against your asset accounts (`BCA Debit` finds `BCA`) |
 | the payee's default category | the category, when that payee has one |
-| `items`, `subtotal`, `tax`, `reference` | shown in the panel for the reader; an entry holds one amount |
+| `items` | the note, up to six lines of it, so the entry says what was bought |
+| `subtotal`, `tax`, `reference` | shown in the panel for the reader; an entry holds one amount |
 | `valid: false`, `violations` | shown in the panel, above the form. The prefills that did arrive are kept, so the reader corrects a field instead of retyping the receipt |
 
 `recurring_rule_ref` is the one key Spenicle's own drafts carry, and it is what links a capture back

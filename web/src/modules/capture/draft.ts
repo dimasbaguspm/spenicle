@@ -13,6 +13,10 @@ export type Draft = {
   totalMinor: string
   paymentMethod: string
   reference: string
+  /** the line items as the document printed them, so the note can hold what was bought */
+  items: readonly string[]
+  /** a refund is money in: the document's own sign decides the form's direction */
+  income: boolean
   valid: boolean
   violations: readonly string[]
 }
@@ -53,9 +57,20 @@ export function parseDraft(json: string | undefined): Draft | undefined {
   }
 
   const row = raw.data as Record<string, unknown>
+  const items = Array.isArray(row.items) ? row.items : []
 
   return {
     merchant: text(row.merchant),
+    items: items
+      .map((item) => {
+        const line = (item ?? {}) as Record<string, unknown>
+        const name = text(line.description)
+        const quantity = typeof line.quantity === 'number' ? line.quantity : 1
+
+        return name === '' ? '' : quantity > 1 ? `${name} x${quantity}` : name
+      })
+      .filter((line) => line !== ''),
+    income: text(row.total).startsWith('-'),
     occurredOn: text(row.occurred_on),
     currency: text(row.currency).toUpperCase(),
     totalMinor: minorOf(row.total),
@@ -94,7 +109,9 @@ function accountOf(method: string, accounts: readonly Account[]): Account | unde
     return undefined
   }
 
-  const haystack = folded(method)
+  // a receipt prints the local word for cash, and an account is named in English or not at all:
+  // "TUNAI" and "KONTAN" are the two Indonesian ones a household here will meet
+  const haystack = /\b(tunai|kontan)\b/.test(folded(method)) ? 'cash' : folded(method)
 
   return [...accounts]
     .filter((account) => account.kind === 'asset' && !account.archived)
@@ -108,6 +125,14 @@ export type DraftPrefill = {
   payeeRef?: string
   accountRef?: string
   categoryRef?: string
+  note?: string
+}
+
+/** what was bought, or who sold it: the note the entry keeps once the form is confirmed */
+const noteOf = (draft: Draft): string => {
+  const lines = draft.items.slice(0, 6).join(', ')
+
+  return lines === '' ? draft.merchant : lines.slice(0, 300)
 }
 
 /**
@@ -143,6 +168,7 @@ export function draftPrefill(
     ...(payee === undefined ? {} : { payeeRef: payee.ref }),
     ...(account === undefined ? {} : { accountRef: account.ref }),
     ...(category === undefined ? {} : { categoryRef: category.ref }),
+    ...(noteOf(draft) === '' ? {} : { note: noteOf(draft) }),
   }
 }
 
