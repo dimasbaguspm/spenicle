@@ -8,8 +8,8 @@ import { formatMoney, type MoneyScale } from '@/lib/money'
 import { kindIcon, type AccountIndex } from '@/modules/account'
 
 import { EntryAmount } from './entry-amount'
-import { ReconcileBox } from './reconcile-box'
-import { entryRow, type EntryRow } from './row'
+import { ReconcileBox, ReconciledMark } from './reconcile-box'
+import { entryRow } from './row'
 
 /** The category column earns its width on an account page; a category's own page would repeat it. */
 const withCategory = 'sm:grid-cols-[5.5rem_minmax(0,1fr)_8rem_7rem_8rem]'
@@ -27,16 +27,19 @@ export function AccountRegister({
   accounts,
   scale,
   hideCategory = false,
-  onReconcile,
+  selected,
+  onSelect,
 }: {
   entries: readonly Entry[]
   accounts: AccountIndex
   scale: MoneyScale
   hideCategory?: boolean | undefined
   /** given only on an account page: a statement is reconciled against one account at a time */
-  onReconcile?: ((row: EntryRow) => void) | undefined
+  selected?: ReadonlySet<string> | undefined
+  onSelect?: ((ref: string) => void) | undefined
 }) {
-  const grid = onReconcile
+  const selecting = selected !== undefined && onSelect !== undefined
+  const grid = selecting
     ? hideCategory
       ? tickedWithoutCategory
       : tickedWithCategory
@@ -47,7 +50,7 @@ export function AccountRegister({
   return (
     <>
       <div className="text-text-faint border-border hidden items-center gap-3 border-t px-6 py-2.5 text-[0.5625rem] tracking-[0.16em] uppercase sm:flex">
-        {onReconcile === undefined ? null : <span className="w-4 shrink-0" />}
+        {selecting ? <span className="w-4 shrink-0" /> : null}
         <span className="w-[5.5rem] shrink-0">Day</span>
         <span className="min-w-0 flex-1">Entry</span>
         {hideCategory ? null : <span className="w-32 shrink-0">Category</span>}
@@ -72,16 +75,16 @@ export function AccountRegister({
                   grid,
                 )}
               >
-                {onReconcile === undefined ? null : (
+                {selecting ? (
                   <span className="hidden sm:block">
                     <ReconcileBox
-                      reconciled={row.isReconciled}
+                      reconciled={selected.has(row.ref)}
                       onToggle={() => {
-                        onReconcile(row)
+                        onSelect(row.ref)
                       }}
                     />
                   </span>
-                )}
+                ) : null}
                 <Text
                   as="span"
                   tone="figure"
@@ -92,6 +95,7 @@ export function AccountRegister({
                 <span className="text-text order-1 flex min-w-0 items-center gap-1.5 sm:order-none">
                   <Icon as={kindIcon(row.kind)} size="xs" variant="muted" />
                   <span className="block truncate">{row.title}</span>
+                  {row.isReconciled ? <ReconciledMark /> : null}
                 </span>
                 {hideCategory ? null : (
                   <span className="order-4 hidden min-w-0 sm:order-none sm:block">

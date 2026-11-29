@@ -1,9 +1,8 @@
-import { useMutation } from '@tanstack/react-query'
+import { CaptureSource } from '@/components/ui/capture-source'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { Repeat } from 'lucide-react'
 import { useState } from 'react'
 
-import { downloadArtifact } from '@/api/captures'
 import type { Account, Payee } from '@/api/types'
 import { Button, buttonStyles } from '@/components/primitives/button'
 import { Field } from '@/components/primitives/field'
@@ -20,7 +19,7 @@ import { useMeta } from '@/hooks/queries/use-meta'
 import { useMoney } from '@/hooks/use-money'
 import { DateFormat, formatDate } from '@/lib/date'
 import { cn } from '@/lib/cn'
-import { saveBlob } from '@/lib/download'
+
 import { parseMoney } from '@/lib/money'
 import { absent } from '@/lib/text'
 import {
@@ -58,6 +57,23 @@ export function CaptureReviewPage() {
   const settled = useEntry(capture?.resolved_entry_ref ?? '')
   const prefill = recurringPrefill(settled.data, accounts, money.scale)
 
+  // what this capture came from and what it became, as links a reviewer can follow
+  const links: { to: '/ledger/$ref' | '/manage/recurring/$ref'; ref: string; label: string }[] = []
+
+  if ((capture?.resolved_entry_ref ?? '') !== '') {
+    links.push({
+      to: '/ledger/$ref',
+      ref: capture?.resolved_entry_ref ?? '',
+      label: 'The entry it wrote',
+    })
+  }
+
+  const ruleRef = ruleRefOf(capture?.draft_json)
+
+  if (ruleRef !== '') {
+    links.push({ to: '/manage/recurring/$ref', ref: ruleRef, label: 'The rule that queued it' })
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -87,6 +103,16 @@ export function CaptureReviewPage() {
         </Text>
       )}
 
+      {capture?.kind === undefined ? null : (
+        <CaptureSource
+          captureRef={ref}
+          kind={capture.kind}
+          receivedAt={capture.received_at}
+          rail={capture.extraction_rail}
+          model={capture.extraction_model}
+        />
+      )}
+
       <CaptureFacts
         kind={capture?.kind ?? absent}
         status={capture?.status ?? absent}
@@ -98,7 +124,20 @@ export function CaptureReviewPage() {
         resolutionNote={capture?.resolution_note}
       />
 
-      {capture?.kind === undefined ? null : <SourcePanel captureRef={ref} />}
+      {links.length === 0 ? null : (
+        <nav className="flex flex-wrap items-center gap-2">
+          {links.map((link) => (
+            <Link
+              key={link.to}
+              to={link.to}
+              params={{ ref: link.ref }}
+              className={cn(buttonStyles({ tone: 'ghost', size: 'sm' }))}
+            >
+              {link.label}
+            </Link>
+          ))}
+        </nav>
+      )}
 
       {capture?.status === undefined ? null : pending ? (
         <ReviewPanel
@@ -429,41 +468,18 @@ function ReviewPanel({
  * The document itself, before anything the intake guessed about it. It is fetched with the
  * credential and handed to the browser as a blob, because an `<a href>` would arrive unauthenticated.
  */
-function SourcePanel({ captureRef }: { captureRef: string }) {
-  const save = useMutation({
-    mutationFn: () => downloadArtifact(captureRef),
-    onSuccess: (file) => {
-      saveBlob(file.blob, file.filename)
-    },
-  })
 
-  return (
-    <Panel>
-      <div className="flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
-        <div className="space-y-0.5">
-          <Text as="p" tone="section">
-            Source
-          </Text>
-          <Text as="p" tone="muted" className="text-sm">
-            The receipt, the statement or the screenshot as it was uploaded.
-          </Text>
-        </div>
-        <Button
-          tone="quiet"
-          size="sm"
-          loading={save.isPending}
-          onClick={() => {
-            save.mutate()
-          }}
-        >
-          Download file
-        </Button>
-      </div>
-      {save.error === null ? null : (
-        <Text as="p" tone="caption" className="text-danger px-5 pb-4 sm:px-6" role="alert">
-          {save.error.message}
-        </Text>
-      )}
-    </Panel>
-  )
+/** The rule a queued capture names in its draft, if any: a capture can also just be a photo. */
+function ruleRefOf(draft: string | undefined): string {
+  if (draft === undefined || draft === '') {
+    return ''
+  }
+
+  try {
+    const parsed = JSON.parse(draft) as { recurring_rule_ref?: unknown }
+
+    return typeof parsed.recurring_rule_ref === 'string' ? parsed.recurring_rule_ref : ''
+  } catch {
+    return ''
+  }
 }

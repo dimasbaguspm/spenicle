@@ -278,9 +278,12 @@ account's glyph, its kind and the figure in the base currency, an FX line under 
 and one sentence that says why the two sides are the same money. It replaces a flat strip that made
 a double entry look like a list.
 
-A payee, an account and a category each carry an **Analytics** action that opens `/analytics` with
-that ref (`?focus=`), where `GET /api/analytics/focus` answers its own months, so the page reads
-"this shop against its own history" beside the whole-ledger brief.
+A payee, an account and a category each carry an **Analytics** action that opens its own page
+(`/manage/payees/$ref/analytics`, and the same for accounts and categories), where
+`GET /api/analytics/focus` answers that ref's months over two years: four figures (out and in over
+the window, out over the last six months and over the six before them), the month-by-month bars, and
+one caption that states the change between the halves. The whole-ledger screen keeps no focus
+parameter: a row's history is a page, not a mode.
 
 `/manage/rates` lists what the instance knows about what money is worth: one row per pair of the
 stored ECB sheet, **read in the ledger's own base currency** rather than the EUR the sheet publishes

@@ -1,6 +1,8 @@
 import type { Account, Entry, Payee } from '@/api/types'
 import { BreakpointTablet } from '@/components/primitives/breakpoint'
 import { Button } from '@/components/primitives/button'
+import type { ReactNode } from 'react'
+
 import { Panel } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import type { MoneyScale } from '@/lib/money'
@@ -10,7 +12,6 @@ import { AccountRegister } from './account-register'
 import { EntryFilterChips } from './entry-filter-chips'
 import { EntryFilterRail, EntryFilterSheet } from './entry-filters'
 import { EntryRegister } from './entry-register'
-import type { EntryRow } from './row'
 import type { EntrySearch } from './filters'
 
 /** What the rows mean: an account's balance, a category's filing, or a payee's history. */
@@ -49,7 +50,7 @@ export function EntryMovements({
   payees,
   index,
   scale,
-  onReconcile,
+  selection,
 }: {
   view: EntryMovementView
   mode: MovementsMode
@@ -57,8 +58,14 @@ export function EntryMovements({
   payees: readonly Payee[]
   index: AccountIndex
   scale: MoneyScale
-  /** given by the account page: a tick needs the statement it is being reconciled against */
-  onReconcile?: ((row: EntryRow) => void) | undefined
+  /** given by the account page: ticking rows is a batch, so the page owns what a batch means */
+  selection?:
+    | {
+        selected: ReadonlySet<string>
+        onSelect: (ref: string) => void
+        toolbar: ReactNode
+      }
+    | undefined
 }) {
   return (
     <div className="grid gap-6 lg:grid-cols-[20%_minmax(0,1fr)]">
@@ -107,6 +114,8 @@ export function EntryMovements({
           </Text>
         )}
 
+        {selection === undefined ? null : selection.toolbar}
+
         <Panel>
           {view.pending ? (
             <div className="space-y-3 p-5 sm:p-6" aria-hidden="true">
@@ -129,7 +138,8 @@ export function EntryMovements({
               accounts={index}
               scale={scale}
               hideCategory={mode === 'category'}
-              onReconcile={mode === 'account' ? onReconcile : undefined}
+              selected={mode === 'account' ? selection?.selected : undefined}
+              onSelect={mode === 'account' ? selection?.onSelect : undefined}
             />
           )}
 

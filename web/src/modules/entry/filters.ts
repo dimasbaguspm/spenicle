@@ -11,7 +11,7 @@ export type EntrySearch = {
   q?: string | undefined
   reversed?: 'true' | 'false' | undefined
   reconciled?: 'true' | 'false' | undefined
-  ref?: string | undefined
+  refs?: string | undefined
 }
 
 export const noEntryFilters: EntrySearch = {}
@@ -33,7 +33,7 @@ export function entrySearch(raw: Record<string, unknown>): EntrySearch {
     q: text(raw.q),
     reversed: reversed === 'true' || reversed === 'false' ? reversed : undefined,
     reconciled: reconciled === 'true' || reconciled === 'false' ? reconciled : undefined,
-    ref: text(raw.ref),
+    refs: text(raw.refs),
   }
 }
 
@@ -73,8 +73,8 @@ export function entryQuery(search: EntrySearch, limit: number): EntryFilters {
     query.reconciled = search.reconciled
   }
 
-  if (search.ref !== undefined) {
-    query.ref = search.ref
+  if (search.refs !== undefined) {
+    query.refs = search.refs
   }
 
   return query
@@ -89,7 +89,7 @@ const filterKeys = [
   'q',
   'reversed',
   'reconciled',
-  'ref',
+  'refs',
 ] as const satisfies readonly (keyof EntrySearch)[]
 
 /** How many things the person narrowed — a dimension the page already pins does not count. */

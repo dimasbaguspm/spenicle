@@ -9,10 +9,12 @@ import {
 import { hasToken } from '@/api/token'
 import { entrySearch } from '@/modules'
 import { AppShell } from '@/components/layouts/app-shell'
+import { AccountAnalyticsPage } from '@/routes/account-analytics'
 import { AccountDetailPage } from '@/routes/account-detail'
 import { AccountEditPage, CategoryEditPage } from '@/routes/account-edit'
 import { NewAccountPage, NewCategoryPage } from '@/routes/account-new'
 import { AccountsPage, CategoriesPage } from '@/routes/accounts'
+import { CategoryAnalyticsPage } from '@/routes/category-analytics'
 import { CapturesPage } from '@/routes/captures'
 import { editCaptureRedirect } from '@/routes/captures-edit'
 import { newCaptureRedirect } from '@/routes/captures-new'
@@ -32,6 +34,7 @@ import { NewEntryPage } from '@/routes/ledger-new'
 import { LoginPage } from '@/routes/login'
 import { ManagePage } from '@/routes/manage'
 import { PayeeDetailPage } from '@/routes/payee-detail'
+import { PayeeAnalyticsPage } from '@/routes/payee-analytics'
 import { PayeeEditPage } from '@/routes/payee-edit'
 import { NewPayeePage } from '@/routes/payee-new'
 import { PayeesPage } from '@/routes/payees'
@@ -147,6 +150,12 @@ const accountEditRoute = createRoute({
   component: AccountEditPage,
 })
 
+const accountAnalyticsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/accounts/$ref/analytics',
+  component: AccountAnalyticsPage,
+})
+
 const categoriesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/manage/categories',
@@ -170,6 +179,12 @@ const categoryEditRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/manage/categories/$ref/edit',
   component: CategoryEditPage,
+})
+
+const categoryAnalyticsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/categories/$ref/analytics',
+  component: CategoryAnalyticsPage,
 })
 
 const payeesRoute = createRoute({
@@ -197,6 +212,12 @@ const payeeEditRoute = createRoute({
   component: PayeeEditPage,
 })
 
+const payeeAnalyticsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/payees/$ref/analytics',
+  component: PayeeAnalyticsPage,
+})
+
 // the charts are a third of the bundle and only one screen wants them: the route fetches its own
 // chunk, so the register never pays for Recharts
 const AnalyticsPage = lazyRouteComponent(() => import('@/routes/analytics'), 'AnalyticsPage')
@@ -209,17 +230,10 @@ const analyticsRoute = createRoute({
   path: '/analytics',
   // optional on purpose: a nav tab and a dashboard link carry no range, and the screen falls back
   // to the year. The parameter only appears once someone picks another window.
-  validateSearch: (
-    raw: Record<string, unknown>,
-  ): { range?: (typeof analyticsRanges)[number]; focus?: string } => {
+  validateSearch: (raw: Record<string, unknown>): { range?: (typeof analyticsRanges)[number] } => {
     const range = analyticsRanges.find((value) => value === raw.range)
-    const focus =
-      typeof raw.focus === 'string' && /^[0-9a-f]{32}$/.test(raw.focus) ? raw.focus : undefined
 
-    return {
-      ...(range === undefined ? {} : { range }),
-      ...(focus === undefined ? {} : { focus }),
-    }
+    return range === undefined ? {} : { range }
   },
   component: AnalyticsPage,
 })
@@ -412,14 +426,17 @@ export const routeTree = rootRoute.addChildren([
   newAccountRoute,
   accountRoute,
   accountEditRoute,
+  accountAnalyticsRoute,
   categoriesRoute,
   newCategoryRoute,
   categoryRoute,
   categoryEditRoute,
+  categoryAnalyticsRoute,
   payeesRoute,
   newPayeeRoute,
   payeeRoute,
   payeeEditRoute,
+  payeeAnalyticsRoute,
   analyticsRoute,
   capturesRoute,
   newCaptureRoute,

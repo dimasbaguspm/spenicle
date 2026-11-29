@@ -464,6 +464,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/entries/reconcile': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Tick a batch of entries off against the statement
+     * @description One transaction for the whole batch: every entry whose state actually moved gets one journal row (`reconcile` or `unreconcile`), an entry already in the asked-for state changes nothing, and no posting or balance is touched.
+     */
+    post: operations['postApiEntriesReconcile']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/entries/{ref}': {
     parameters: {
       query?: never
@@ -1551,6 +1571,14 @@ export interface components {
       /** Format: date */
       on_date?: string
       rates?: components['schemas']['rateResponse'][]
+    }
+    reconcileRequest: {
+      reconciled?: boolean
+      refs: string[]
+    }
+    reconcileResponse: {
+      reconciled?: boolean
+      updated?: number
     }
     recurringCreateRequest: {
       account_ref: string
@@ -3331,8 +3359,6 @@ export interface operations {
         reversed?: string
         /** @description true only reconciled entries, false only unreconciled ones, absent both */
         reconciled?: string
-        /** @description substring of the entry ref */
-        ref?: string
         /** @description smallest absolute posting amount to match */
         amount_min?: string
         /** @description largest absolute posting amount to match */
@@ -3464,6 +3490,76 @@ export interface operations {
         }
       }
       /** @description postings_not_balanced, invalid_postings, unknown_currency, invalid_rate */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  postApiEntriesReconcile: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description the refs and the state to set */
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['reconcileRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['reconcileResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
       422: {
         headers: {
           [name: string]: unknown

@@ -43,7 +43,6 @@ type Params struct {
 	PayeeRefs   string `query:"payee_ref"    validate:"omitempty,reflist"`
 	Reversed    string `query:"reversed"     validate:"omitempty,oneof=true false"`
 	Reconciled  string `query:"reconciled"   validate:"omitempty,oneof=true false"`
-	Ref         string `query:"ref"          validate:"omitempty,max=64"`
 	AmountMin   string `query:"amount_min"   validate:"omitempty,money"`
 	AmountMax   string `query:"amount_max"   validate:"omitempty,money"`
 	WithBalance string `query:"with_balance" validate:"omitempty,oneof=true false"`

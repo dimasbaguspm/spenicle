@@ -751,10 +751,6 @@ func entryQuery(filter entity.EntryFilter) (string, []any) {
 	builder.nullFlag("reversed_at", filter.Reversed)
 	builder.nullFlag("reconciled_at", filter.Reconciled)
 
-	if filter.RefQuery != "" {
-		builder.and("ref LIKE ? ESCAPE '\\'", "%"+escapeLike(filter.RefQuery)+"%")
-	}
-
 	builder.beforeDay("entries.occurred_on", "entries.id", "entries", filter.Cursor)
 	builder.orderBy("occurred_on DESC, id DESC")
 
@@ -786,6 +782,76 @@ func entryAmountRange(builder *listQuery, low, high *int64) {
 	case high != nil:
 		builder.and(match+`<= ?)`, *high)
 	}
+}
+
+// ReconcileEntries ticks a batch off in one transaction. Reconciling an entry that is already
+// reconciled is accepted and changes nothing, so a batch may be replayed.
+func (s *Store) ReconcileEntries(
+	ctx context.Context,
+	refs []string,
+	reconciled bool,
+	at time.Time,
+) (int, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.ReconcileEntries")
+	defer endSpan()
+
+	action := constant.AuditActionUnreconcile
+	stamp := sql.NullString{}
+
+	if reconciled {
+		action = constant.AuditActionReconcile
+		stamp = sql.NullString{String: at.Format(constant.TimestampLayout), Valid: true}
+	}
+
+	changed := 0
+
+	err := s.WithTx(ctx, func(ctx context.Context, tx *sql.Tx) error {
+		for _, ref := range refs {
+			var (
+				id  int64
+				was sql.NullString
+			)
+
+			scanErr := tx.QueryRowContext(ctx,
+				`SELECT id, reconciled_at FROM entries WHERE ref = ?`, ref).Scan(&id, &was)
+			if errors.Is(scanErr, sql.ErrNoRows) {
+				return fmt.Errorf("%w: entry %s", entity.ErrNotFound, ref)
+			}
+
+			if scanErr != nil {
+				return fmt.Errorf("read entry %q: %w", ref, scanErr)
+			}
+
+			if was.Valid == reconciled {
+				continue
+			}
+
+			if _, execErr := tx.ExecContext(ctx,
+				`UPDATE entries SET reconciled_at = ? WHERE ref = ?`, stamp, ref,
+			); execErr != nil {
+				return fmt.Errorf("reconcile entry %q: %w", ref, execErr)
+			}
+
+			if auditErr := appendAudit(ctx, tx, auditRecord{
+				Kind:   constant.AuditEntityEntry,
+				ID:     id,
+				Ref:    ref,
+				Action: action,
+				To:     entity.EntryReconciled{Reconciled: reconciled},
+			}); auditErr != nil {
+				return auditErr
+			}
+
+			changed++
+		}
+
+		return nil
+	})
+	if err != nil {
+		return 0, err
+	}
+
+	return changed, nil
 }
 
 func (s *Store) SetEntryReconciled(

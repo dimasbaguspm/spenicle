@@ -63,8 +63,12 @@ function chipsOf(
     chips.push({ key: 'q', label: `"${value.q}"` })
   }
 
-  if (value.ref !== undefined) {
-    chips.push({ key: 'ref', label: `Ref ${value.ref}` })
+  if (value.refs !== undefined) {
+    const refs = value.refs.split(',').filter((ref) => ref !== '')
+    chips.push({
+      key: 'refs',
+      label: refs.length === 1 ? `Ref ${refs[0] ?? ''}` : `${String(refs.length)} refs`,
+    })
   }
 
   if (value.reconciled !== undefined) {

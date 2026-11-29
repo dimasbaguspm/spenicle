@@ -56,8 +56,8 @@ export function CategoryDetailPage() {
                     .toDisplay(money.scale.currency)}
             </Text>
             <Link
-              to="/analytics"
-              search={{ focus: ref }}
+              to="/manage/categories/$ref/analytics"
+              params={{ ref }}
               className={cn(buttonStyles({ tone: 'ghost', size: 'sm' }))}
             >
               <ChartLine className="size-3.5" aria-hidden="true" strokeWidth={1.75} />

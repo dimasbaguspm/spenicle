@@ -418,6 +418,17 @@ func (s *Service) Reconcile(ctx context.Context, ref string, reconciled bool) (e
 	return s.entries.SetEntryReconciled(ctx, ref, reconciled, s.clock.Now())
 }
 
+func (s *Service) ReconcileMany(
+	ctx context.Context,
+	refs []string,
+	reconciled bool,
+) (int, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Ledger.ReconcileMany")
+	defer endSpan()
+
+	return s.entries.ReconcileEntries(ctx, refs, reconciled, s.clock.Now())
+}
+
 func (s *Service) UpdatePayee(ctx context.Context, ref, payeeRef string) (entity.Entry, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Ledger.UpdatePayee")
 	defer endSpan()

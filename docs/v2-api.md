@@ -481,6 +481,7 @@ because the provider redirects a browser there; the signed `state` is its capabi
 | GET | `/api/entries` | `entries:read` | list entries and postings |
 | GET | `/api/entries/{ref}` | `entries:read` | one entry with postings |
 | POST | `/api/entries` | `entries:write` | post a balanced entry |
+| POST | `/api/entries/reconcile` | `entries:write` | tick a batch off against the statement |
 | PATCH | `/api/entries/{ref}` | `entries:write` | correct or reverse an entry |
 | GET | `/api/captures` | `captures:read` | review queue |
 | POST | `/api/captures` | `captures:write` | park an unconfirmed item |

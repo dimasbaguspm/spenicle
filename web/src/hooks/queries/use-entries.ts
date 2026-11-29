@@ -1,6 +1,13 @@
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
 
-import { createEntry, getEntry, listEntries, patchEntry, type EntryFilters } from '@/api/entries'
+import {
+  createEntry,
+  getEntry,
+  listEntries,
+  patchEntry,
+  reconcileEntries,
+  type EntryFilters,
+} from '@/api/entries'
 import { queryClient } from '@/api/query'
 import type { EntryCreate, EntryPatch } from '@/api/types'
 
@@ -51,6 +58,18 @@ export function useCreateEntry() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['entries'] })
       await queryClient.invalidateQueries({ queryKey: ['meta'] })
+    },
+  })
+}
+
+/** A batch reconcile: one request, then the lists and the journal are read again. */
+export function useReconcileEntries() {
+  return useMutation({
+    mutationFn: ({ refs, reconciled }: { refs: readonly string[]; reconciled: boolean }) =>
+      reconcileEntries(refs, reconciled),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['entries'] })
+      await queryClient.invalidateQueries({ queryKey: ['audit'] })
     },
   })
 }

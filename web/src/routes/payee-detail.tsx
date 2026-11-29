@@ -48,8 +48,8 @@ export function PayeeDetailPage() {
         action={
           <div className="flex items-center gap-2">
             <Link
-              to="/analytics"
-              search={{ focus: ref }}
+              to="/manage/payees/$ref/analytics"
+              params={{ ref }}
               className={cn(buttonStyles({ tone: 'ghost', size: 'sm' }))}
             >
               <ChartLine className="size-3.5" aria-hidden="true" strokeWidth={1.75} />

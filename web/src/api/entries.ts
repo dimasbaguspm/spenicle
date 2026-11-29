@@ -48,3 +48,16 @@ export async function createEntry(body: EntryCreate): Promise<Entry> {
 
   return data as Entry
 }
+
+/** One call for the whole batch: the API writes one journal row per entry whose state moved. */
+export async function reconcileEntries(refs: readonly string[], reconciled: boolean) {
+  const { data, error, response } = await api.POST('/api/entries/reconcile', {
+    body: { refs: [...refs], reconciled },
+  })
+
+  if (error !== undefined) {
+    throw apiError(response.status, error)
+  }
+
+  return data
+}

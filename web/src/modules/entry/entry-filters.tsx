@@ -67,7 +67,7 @@ function FilterFields({
         />
       )}
       <TextField<EntrySearch> name="q" label="Text" placeholder="coffee, rent, taxi" />
-      <TextField<EntrySearch> name="ref" label="Ref" placeholder="01a2 or 9f3c" />
+      <TextField<EntrySearch> name="refs" label="Refs" placeholder="paste one or more refs" />
       <SelectField<EntrySearch>
         name="reconciled"
         label="Reconciled"

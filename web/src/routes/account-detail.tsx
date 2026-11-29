@@ -5,9 +5,10 @@ import { ChartLine, Pencil } from 'lucide-react'
 import { Button, buttonStyles } from '@/components/primitives/button'
 import { Dialog } from '@/components/primitives/dialog'
 import { PageHeader } from '@/components/primitives/page-header'
+import { Panel } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { useAccounts } from '@/hooks/queries/use-accounts'
-import { usePatchEntry } from '@/hooks/queries/use-entries'
+import { useReconcileEntries } from '@/hooks/queries/use-entries'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { usePayees } from '@/hooks/queries/use-payees'
 import { useEntryMovements } from '@/hooks/use-entry-movements'
@@ -43,8 +44,23 @@ export function AccountDetailPage() {
   const account = held.data?.accounts[0]
   const payeeRows = payees.data?.payees ?? []
 
-  const patch = usePatchEntry()
-  const [ask, setAsk] = useState<{ ref: string; reconciled: boolean }>()
+  const batch = useReconcileEntries()
+  const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set<string>())
+  const [ask, setAsk] = useState<boolean>()
+
+  const toggle = (entryRef: string) => {
+    setSelected((previous) => {
+      const next = new Set(previous)
+
+      if (next.has(entryRef)) {
+        next.delete(entryRef)
+      } else {
+        next.add(entryRef)
+      }
+
+      return next
+    })
+  }
 
   return (
     <div className="space-y-6">
@@ -65,8 +81,8 @@ export function AccountDetailPage() {
                   )}
             </Text>
             <Link
-              to="/analytics"
-              search={{ focus: ref }}
+              to="/manage/accounts/$ref/analytics"
+              params={{ ref }}
               className={cn(buttonStyles({ tone: 'ghost', size: 'sm' }))}
             >
               <ChartLine className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
@@ -91,8 +107,46 @@ export function AccountDetailPage() {
         payees={payeeRows}
         index={accountIndex(accounts)}
         scale={money.scale}
-        onReconcile={(row) => {
-          setAsk({ ref: row.ref, reconciled: !row.isReconciled })
+        selection={{
+          selected,
+          onSelect: toggle,
+          toolbar:
+            selected.size === 0 ? null : (
+              <Panel className="flex flex-wrap items-center justify-between gap-3 p-4">
+                <Text as="p" tone="caption" className="text-text-muted">
+                  {selected.size} selected
+                </Text>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    tone="quiet"
+                    size="sm"
+                    onClick={() => {
+                      setAsk(true)
+                    }}
+                  >
+                    Reconcile
+                  </Button>
+                  <Button
+                    tone="quiet"
+                    size="sm"
+                    onClick={() => {
+                      setAsk(false)
+                    }}
+                  >
+                    Unreconcile
+                  </Button>
+                  <Button
+                    tone="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setSelected(new Set<string>())
+                    }}
+                  >
+                    Clear
+                  </Button>
+                </div>
+              </Panel>
+            ),
         }}
       />
 
@@ -104,35 +158,57 @@ export function AccountDetailPage() {
           }
         }}
         trigger={<span className="hidden" />}
-        title={ask?.reconciled === true ? 'Tick this entry off?' : 'Take the tick back?'}
+        title={
+          ask === true
+            ? `Reconcile ${String(selected.size)} ${selected.size === 1 ? 'entry' : 'entries'}?`
+            : `Unreconcile ${String(selected.size)} ${selected.size === 1 ? 'entry' : 'entries'}?`
+        }
         description={
-          ask?.reconciled === true
-            ? 'Reconciling ties the row to the statement it was paid from. It moves no money, and the journal records the tick.'
-            : 'The entry goes back to unaudited. Its postings and its balance stay exactly as they are.'
+          ask === true
+            ? 'Reconciling ties these rows to the statement they were paid from. The journal records one line per row and no posting is touched.'
+            : 'These rows go back to unaudited. Their postings and the balance stay exactly as they are.'
         }
         footer={
           <Button
-            tone={ask?.reconciled === true ? 'primary' : 'quiet'}
+            tone={ask === true ? 'primary' : 'quiet'}
             size="sm"
-            loading={patch.isPending}
+            loading={batch.isPending}
             onClick={() => {
               if (ask === undefined) {
                 return
               }
 
-              patch.mutate(
-                { ref: ask.ref, body: { reconciled: ask.reconciled } },
-                { onSuccess: () => setAsk(undefined) },
+              batch.mutate(
+                { refs: [...selected], reconciled: ask },
+                {
+                  onSuccess: () => {
+                    setAsk(undefined)
+                    setSelected(new Set<string>())
+                  },
+                },
               )
             }}
           >
-            {ask?.reconciled === true ? 'Reconcile' : 'Unreconcile'}
+            {ask === true ? 'Reconcile' : 'Unreconcile'}
           </Button>
         }
       >
-        <Text as="p" tone="caption" className="text-text-faint">
-          {ask === undefined ? '' : `Entry ${ask.ref}`}
-        </Text>
+        <div className="space-y-2">
+          <Text as="p" tone="caption" className="text-text-faint">
+            {`${account?.name ?? 'This account'} keeps its balance: ${
+              account === undefined
+                ? absent
+                : formatMoney(account.base_amount_minor, money.scale.units).toDisplay(
+                    money.scale.currency,
+                  )
+            } ${ask === true ? 'after reconciling' : 'after taking the tick back'}.`}
+          </Text>
+          <Text as="p" tone="caption" className="text-text-faint">
+            {selected.size === 0
+              ? ''
+              : `${String(selected.size)} ${selected.size === 1 ? 'row' : 'rows'} in this batch.`}
+          </Text>
+        </div>
       </Dialog>
     </div>
   )

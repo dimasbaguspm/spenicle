@@ -96,7 +96,6 @@ type entryPatchRequest struct {
 // @Param       refs        query string false "entry refs, comma-separated"
 // @Param       reversed      query string false "true only reversed entries, false only live ones, absent both"
 // @Param       reconciled    query string false "true only reconciled entries, false only unreconciled ones, absent both"
-// @Param       ref          query string false "substring of the entry ref"
 // @Param       amount_min  query string false "smallest absolute posting amount to match"
 // @Param       amount_max  query string false "largest absolute posting amount to match"
 // @Param       cursor      query string false "return entries older than the entry with that ref"
@@ -637,4 +636,49 @@ func entryPatchAction(w http.ResponseWriter, request entryPatchRequest) (string,
 	default:
 		return entryPatchCorrect, true
 	}
+}
+
+type reconcileRequest struct {
+	Refs       []string `json:"refs"       validate:"required,min=1,max=200,dive,ref"`
+	Reconciled bool     `json:"reconciled"`
+}
+
+type reconcileResponse struct {
+	Updated    int  `json:"updated"`
+	Reconciled bool `json:"reconciled"`
+}
+
+// @Summary     Tick a batch of entries off against the statement
+// @Description One transaction for the whole batch: every entry whose state actually moved gets one journal row (`reconcile` or `unreconcile`), an entry already in the asked-for state changes nothing, and no posting or balance is touched.
+// @Tags        entries
+// @Accept      json
+// @Param       body body reconcileRequest true "the refs and the state to set"
+// @Produce     json
+// @Success     200 {object} reconcileResponse
+// @Failure     401 {object} httpx.ErrorBody
+// @Failure     403 {object} httpx.ErrorBody
+// @Failure     404 {object} httpx.ErrorBody
+// @Failure     422 {object} httpx.ErrorBody
+// @Failure     500 {object} httpx.ErrorBody
+// @Router      /api/entries/reconcile [post]
+func (s *Server) ReconcileEntries(w http.ResponseWriter, r *http.Request) {
+	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.Entries.Reconcile")
+	defer endSpan()
+
+	var request reconcileRequest
+	if !bindBody(w, r, s.deps.MaxBodyBytes, &request) {
+		return
+	}
+
+	updated, err := s.deps.Ledger.ReconcileMany(ctx, request.Refs, request.Reconciled)
+	if err != nil {
+		s.writeClassified(ctx, w, err)
+
+		return
+	}
+
+	httpx.WriteJSON(w, http.StatusOK, reconcileResponse{
+		Updated:    updated,
+		Reconciled: request.Reconciled,
+	})
 }

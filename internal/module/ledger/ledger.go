@@ -20,6 +20,7 @@ type Contract interface {
 	Correct(ctx context.Context, ref string, in CorrectInput) (entity.Entry, error)
 	Amend(ctx context.Context, ref string, in AmendInput) (entity.Entry, error)
 	Reconcile(ctx context.Context, ref string, reconciled bool) (entity.Entry, error)
+	ReconcileMany(ctx context.Context, refs []string, reconciled bool) (int, error)
 	Build(ctx context.Context, in PostInput) (entity.Entry, bool, error)
 }
 

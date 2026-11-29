@@ -1660,6 +1660,37 @@
         },
         "type": "object"
       },
+      "reconcileRequest": {
+        "properties": {
+          "reconciled": {
+            "type": "boolean"
+          },
+          "refs": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": false
+          }
+        },
+        "required": [
+          "refs"
+        ],
+        "type": "object"
+      },
+      "reconcileResponse": {
+        "properties": {
+          "reconciled": {
+            "type": "boolean"
+          },
+          "updated": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "recurringCreateRequest": {
         "properties": {
           "account_ref": {
@@ -4604,14 +4635,6 @@
             }
           },
           {
-            "description": "substring of the entry ref",
-            "in": "query",
-            "name": "ref",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "description": "smallest absolute posting amount to match",
             "in": "query",
             "name": "amount_min",
@@ -4839,6 +4862,98 @@
           }
         ],
         "summary": "Post one balanced entry",
+        "tags": [
+          "entries"
+        ],
+        "x-spenicle-group": "scoped",
+        "x-spenicle-scope": "entries:write"
+      }
+    },
+    "/api/entries/reconcile": {
+      "post": {
+        "description": "One transaction for the whole batch: every entry whose state actually moved gets one journal row (`reconcile` or `unreconcile`), an entry already in the asked-for state changes nothing, and no posting or balance is touched.",
+        "operationId": "postApiEntriesReconcile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/reconcileRequest",
+                "description": "the refs and the state to set",
+                "summary": "body"
+              }
+            }
+          },
+          "description": "the refs and the state to set",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/reconcileResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Tick a batch of entries off against the statement",
         "tags": [
           "entries"
         ],
