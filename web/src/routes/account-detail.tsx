@@ -16,7 +16,7 @@ import { useMoney } from '@/hooks/use-money'
 
 import { formatMoney } from '@/lib/money'
 import { absent } from '@/lib/text'
-import { PageActions } from '@/components/ui'
+import { DetailHeading } from '@/components/ui'
 import { EntryMovements, ReconcileBox, accountIndex, isReversalPair, tours } from '@/modules'
 
 /**
@@ -118,45 +118,41 @@ export function AccountDetailPage() {
         title={account?.name ?? absent}
         subtitle="Movements, and the balance the postings leave."
         action={
-          <div className="flex w-full flex-col items-start gap-1.5 sm:w-auto sm:items-end">
-            <Text as="p" tone="figure" className="text-2xl">
-              {account === undefined
+          <DetailHeading
+            figure={
+              account === undefined
                 ? absent
                 : formatMoney(account.base_amount_minor, money.scale.units).toDisplay(
                     money.scale.currency,
-                  )}
-            </Text>
-            <Text as="p" tone="caption" className="text-text-faint">
-              {account === undefined ? absent : auditCaption(account, money.scale.units)}
-            </Text>
-            <PageActions
-              actions={[
-                {
-                  key: 'analytics',
-                  label: 'Analytics',
-                  icon: ChartLine,
-                  to: '/manage/accounts/$ref/analytics',
-                  params: { ref },
+                  )
+            }
+            caption={account === undefined ? absent : auditCaption(account, money.scale.units)}
+            actions={[
+              {
+                key: 'analytics',
+                label: 'Analytics',
+                icon: ChartLine,
+                to: '/manage/accounts/$ref/analytics',
+                params: { ref },
+              },
+              {
+                key: 'edit',
+                label: 'Edit',
+                icon: Pencil,
+                to: '/manage/accounts/$ref/edit',
+                params: { ref },
+              },
+              {
+                key: 'archive',
+                label: account?.archived === true ? 'Restore' : 'Archive',
+                icon: account?.archived === true ? ArchiveRestore : Archive,
+                pending: patchAccount.isPending,
+                onSelect: () => {
+                  patchAccount.mutate({ ref, body: { archived: account?.archived !== true } })
                 },
-                {
-                  key: 'edit',
-                  label: 'Edit',
-                  icon: Pencil,
-                  to: '/manage/accounts/$ref/edit',
-                  params: { ref },
-                },
-                {
-                  key: 'archive',
-                  label: account?.archived === true ? 'Restore' : 'Archive',
-                  icon: account?.archived === true ? ArchiveRestore : Archive,
-                  pending: patchAccount.isPending,
-                  onSelect: () => {
-                    patchAccount.mutate({ ref, body: { archived: account?.archived !== true } })
-                  },
-                },
-              ]}
-            />
-          </div>
+              },
+            ]}
+          />
         }
       />
 

@@ -11,7 +11,7 @@ import { useMoney } from '@/hooks/use-money'
 
 import { DateFormat, formatDate } from '@/lib/date'
 import { absent } from '@/lib/text'
-import { PageActions } from '@/components/ui'
+import { DetailHeading } from '@/components/ui'
 import { EntryMovements, accountIndex, payeeRows, tours } from '@/modules'
 
 /** One payee: the defaults it carries, and everything paid to it, narrowed like the register. */
@@ -48,35 +48,34 @@ export function PayeeDetailPage() {
         title={row?.name ?? absent}
         subtitle="What this payee cost, and at which accounts."
         action={
-          <div className="flex items-center gap-2">
-            <PageActions
-              actions={[
-                {
-                  key: 'analytics',
-                  label: 'Analytics',
-                  icon: ChartLine,
-                  to: '/manage/payees/$ref/analytics',
-                  params: { ref },
+          <DetailHeading
+            caption={row?.archived === true ? 'archived' : undefined}
+            actions={[
+              {
+                key: 'analytics',
+                label: 'Analytics',
+                icon: ChartLine,
+                to: '/manage/payees/$ref/analytics',
+                params: { ref },
+              },
+              {
+                key: 'edit',
+                label: 'Edit',
+                icon: Pencil,
+                to: '/manage/payees/$ref/edit',
+                params: { ref },
+              },
+              {
+                key: 'archive',
+                label: row?.archived === true ? 'Restore' : 'Archive',
+                icon: row?.archived === true ? ArchiveRestore : Archive,
+                pending: patchPayee.isPending,
+                onSelect: () => {
+                  patchPayee.mutate({ ref, body: { archived: row?.archived !== true } })
                 },
-                {
-                  key: 'edit',
-                  label: 'Edit',
-                  icon: Pencil,
-                  to: '/manage/payees/$ref/edit',
-                  params: { ref },
-                },
-                {
-                  key: 'archive',
-                  label: row?.archived === true ? 'Restore' : 'Archive',
-                  icon: row?.archived === true ? ArchiveRestore : Archive,
-                  pending: patchPayee.isPending,
-                  onSelect: () => {
-                    patchPayee.mutate({ ref, body: { archived: row?.archived !== true } })
-                  },
-                },
-              ]}
-            />
-          </div>
+              },
+            ]}
+          />
         }
       />
 

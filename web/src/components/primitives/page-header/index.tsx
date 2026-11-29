@@ -5,7 +5,6 @@ import { Breadcrumb } from '@/components/primitives/breadcrumb'
 import { Button } from '@/components/primitives/button'
 import { Popover } from '@/components/primitives/popover'
 import { Text } from '@/components/primitives/text'
-import { markTourSeen, seenTour } from '@/lib/tour'
 
 type Crumb = {
   label: string
@@ -24,9 +23,9 @@ type Tour = {
  * A phone shows the title too, one size down: the crumb alone told a reader where they were but not
  * what they were looking at, and a 24px line costs less than a wrong screen.
  *
- * A screen that carries a `tour` shows a question mark beside its title, and opens itself the first
- * time this browser lands on it: what a screen is for is worth three lines the first time and worth
- * nothing the tenth, so the answer is remembered in the browser, never on the instance.
+ * A screen that carries a `tour` shows a question mark beside its title, and the answer is one click
+ * away. It never opens on its own: a popover that appears under the cursor before a page has
+ * settled is an interruption, not an explanation.
  */
 export function PageHeader({
   items,
@@ -43,7 +42,7 @@ export function PageHeader({
   tour?: Tour | undefined
 }) {
   const trail = items[0]?.label === 'Home' ? items : [{ label: 'Home', to: '/dashboard' }, ...items]
-  const [open, setOpen] = useState(() => tour !== undefined && !seenTour(tour.id))
+  const [open, setOpen] = useState(false)
 
   return (
     <header className="flex flex-wrap items-end justify-between gap-3 lg:gap-4">
@@ -87,7 +86,6 @@ export function PageHeader({
                   tone="quiet"
                   size="sm"
                   onClick={() => {
-                    markTourSeen(tour.id)
                     setOpen(false)
                   }}
                 >

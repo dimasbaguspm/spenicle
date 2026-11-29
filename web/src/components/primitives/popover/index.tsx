@@ -17,10 +17,10 @@ export function Popover({ trigger, title, open, onOpenChange, children }: Popove
     <ArkPopover.Root open={open} onOpenChange={(details) => onOpenChange?.(details.open)}>
       <ArkPopover.Trigger asChild>{trigger}</ArkPopover.Trigger>
       <ArkPopover.Positioner>
-        <ArkPopover.Content className="border-border-strong bg-surface-raised shadow-ink-950/60 z-50 w-72 rounded border p-4 shadow-xl">
+        <ArkPopover.Content className="border-border bg-surface-raised z-50 w-64 rounded-md border p-3 shadow-md">
           {title === undefined ? null : (
             <ArkPopover.Title asChild>
-              <Text as="p" tone="title" className="mb-2 text-base">
+              <Text as="p" tone="section" className="mb-1.5">
                 {title}
               </Text>
             </ArkPopover.Title>
