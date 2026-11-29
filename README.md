@@ -1,188 +1,123 @@
-# Spenicle v2 — README
+# Spenicle
 
-A self-hosted expense tracker for one person who does not want to keep a spreadsheet.
-One container, one SQLite file, one binary with two supervised processes. Built so that
-a missed week does not become a quit.
-
-Built and covered by UAT: setup and settings, auth (instance password, scoped tokens,
-Google connections), accounts, payees, recurring rules, entries, captures with
-artifacts, categorization rules, statement imports, exports, rates, audit, dashboard,
-analytics, intake and health — see [`docs/endpoints/`](./docs/endpoints/README.md).
-Design: [`docs/v2-design.md`](./docs/v2-design.md). Schema and target API: [`docs/v2-api.md`](./docs/v2-api.md). Implemented endpoints: [`docs/endpoints/`](./docs/endpoints/README.md). Lint groups: [`docs/linting.md`](./docs/linting.md). Releasing: [`docs/releasing.md`](./docs/releasing.md). Working on the code: [`AGENTS.md`](./AGENTS.md) and [`skills/`](./skills/README.md). Sending a change: [`CONTRIBUTING.md`](./CONTRIBUTING.md). Docs checked against the code, with the commit and the release verdict: [`docs/alignment.md`](./docs/alignment.md).
-
-Licence: source-available, not open source — personal use of an unmodified copy,
-no redistribution, no commercial use. See [`LICENSE`](./LICENSE).
-
-## Why v2
-
-v1 asked too much. Three containers to boot, five decisions to log a coffee, and no place to
-put a decision you did not feel like making. v2 changes three things:
-
-1. **Capture is separate from organizing.** Logging takes 2 seconds and one number. Categorizing
-   happens later, in a queue you clear in five minutes.
-2. **Setup is one command.** SQLite, no Postgres, no Redis, no JWT.
-3. **User records are never deleted.** Reverse and reject instead, with an audit trail;
-   derived balances and expired imports are pruned.
-
-## Develop
-
-The Makefile is the local loop. `make dev` generates one secret per checkout
-(`.dev-secret`, gitignored) and reuses it, because a new `APP_SECRET` on every run makes the
-existing database unreadable (`cipher: message authentication failed`); an exported one still
-wins. It also rebuilds the SPA when a source is newer than `web/dist`, since the binary embeds
-that directory at compile time.
+A self-hosted expense tracker for one person. One container, one SQLite file, no bank
+credentials, no subscription.
 
 ```bash
-make dev          # the API and the worker in one process, SPA on :8080, db in ./data
-make dev-web      # the SPA with HMR on :5173, proxying /api to that process
-# or, one process per service, on the same database:
-make dev-api      #   the only listener
-make dev-worker   #   recurring captures, retention/GC, exports, intake
-make fresh        # back to the unclaimed starting point: stop :8080, rm -rf ./data, rebuild
-the SPA, start again
-make check-fresh  # assert GET /api/bootstrap says setup_completed:false
-```
-
-Deleting `./data` on its own resets nothing while a process still runs: `spenicle all` holds
-the SQLite file open, so it keeps answering from the deleted database and the SPA shows
-"already claimed". `make stop` frees :8080 and prints where the process it killed was
-running, which is how a second checkout on the same port is caught. A rebuilt SPA needs one
-hard reload in the browser, because the service worker keeps the old shell until the new one
-takes over.
-
-`make` with no target lists every entry point.
-
-## Install
-
-```bash
-docker run -d --name spenicle \
-  -p 8080:8080 \
-  -v spenicle-data:/data \
+docker run -d --name spenicle -p 8080:8080 -v spenicle-data:/data \
   -e APP_SECRET="$(openssl rand -base64 32)" \
   ghcr.io/dimasbaguspm/spenicle:latest
 ```
 
-Then open `http://localhost:8080`. Migrations run on boot, and the container log carries
-the generated first password once — sign in with it and pick your own.
+Open `http://localhost:8080` and claim it: choose the password, the base currency and
+optionally one opening account. Nothing else is asked at boot.
 
-The image runs two supervised processes from the same environment: `spenicle http`
-(the API, the only listener, on `:8080`) and `spenicle worker` (recurring capture
-staging, reclaiming the artifacts of rejected captures, expired import draft and stale
-upload GC, export claim/render/sweep, the mailbox intake poll and the heartbeat stamp,
-no port). Neither the listen address nor the data directory is configurable — the
-container works in `/data`, which is the volume. Each run script starts from `/` before dropping privileges, so the relative
-`./data` lands on the volume and not next to the script. Inside the container `sv status
-/etc/service/spenicle-worker` reports either one, `sv restart spenicle-worker` restarts
-it alone and a `down` file next to its `run` script keeps it stopped. A
-one-shot debug run skips supervision: `docker run --rm --entrypoint /spenicle -e
-APP_SECRET=… <image> worker`.
+## The problem
 
-Releases are container images only — there are no binary downloads. Pin a specific
-release by tag (`:v0.2.0`) or by digest (`@sha256:…`) from its release notes.
+Logging a coffee should take two seconds. Most trackers make it a form with six fields,
+so a busy week becomes a backlog, and a backlog becomes a quit. The alternatives are
+worse: a spreadsheet with no audit trail, a subscription that wants your bank password,
+or a multi-user product for a ledger only you read.
 
-### The four images
+Spenicle splits the two jobs apart. **Capture** is one number, from a share sheet, a
+photo or a tap. **Organizing** is a queue you clear later, in five minutes, once a week.
+Missing a day costs nothing, because nothing was required.
 
-The full image embeds the built SPA and serves it from the API's own port, so one container is
-the whole product. Three more targets come from the same Dockerfile for the deployments that
-want a piece instead:
+## What it does
 
-| tag | what runs | when |
-| --- | --- | --- |
-| `latest`, `v0.2.0`, `sha-…` | `http` + `worker`, the SPA embedded | the default: one URL for API and UI |
-| `server` | `http` + `worker`, no SPA bytes at all | you serve the UI yourself. `GET /` is a JSON `404` |
-| `web` | nginx serving the SPA on `:8080` (no API proxy) | split deploy: put your own reverse proxy in front of `web` and `server` |
-| `cli` | the binary, no supervisor | `docker run --rm --entrypoint /spenicle … http` in a job |
+- **Capture in two seconds.** Type an amount, share a bank notification, photograph a
+  receipt or forward a mail. A capture never touches the ledger on its own.
+- **Review later.** Every capture waits in a queue as a card: amount, payee, day,
+  account, category. Approve it, edit it, or reject it with a reason.
+- **A real double-entry ledger.** Every entry has at least two postings whose sums are
+  zero, in native and base currency. Balances are derived from postings, never typed.
+- **Accounts, categories and payees** of your own, with per-entity registers, archives
+  and merges that move the future without rewriting history.
+- **Recurring bills** (rent, subscriptions) stage themselves as cards on schedule.
+  Nothing posts itself, so a price change is caught before it reaches the ledger.
+- **Statement import.** Upload a CSV (`occurred_on,amount_minor,description`), review a
+  draft, commit the rows you accept. Duplicates are detected before you commit, and a
+  replayed commit posts nothing twice.
+- **Exports** of the whole ledger as one JSON document or a zip of CSV sheets, rendered
+  by the worker and downloadable while retained.
+- **FX rates** for the currencies you actually spend, with a manual sheet for the days
+  and pairs the daily feed misses.
+- **Receipt reading** through SnapToJSON: the worker submits the stored artifact and
+  writes a draft you correct. Extraction off is a normal mode, not a broken one.
+- **Mail intake** through your own Google OAuth client: the worker polls the inbox and
+  queues what looks like a receipt.
+- **Analytics** over months, years, categories and payees, plus saved charts.
+- **Nothing is deleted.** Entries are reversed, captures rejected, accounts archived, and
+  every state change appends to a journal you can read from the UI.
+- **One credential model.** The instance password is the root credential; named, scoped
+  tokens with a masked preview let an agent or a script work without it.
+- **One binary, two supervised processes**: `spenicle http` listens, `spenicle worker`
+  stages, renders, polls and prunes. One SQLite file, WAL, one writer at a time.
 
-Whether the SPA is embedded is a **compile-time** decision (`-tags web`), not a setting:
-`APP_WEB=off` exists only as a Dockerfile/CI build switch, and it refuses to build the full
-image — the headless binary is the `server` target. There is no environment variable that can
-make a `server` image serve a UI it does not contain.
-
-With compose:
+## Install with compose
 
 ```yaml
 services:
   spenicle:
-    image: ghcr.io/dimasbaguspm/spenicle:latest
+    image: ghcr.io/dimasbaguspm/spenicle:1.2.0
+    container_name: spenicle
     restart: unless-stopped
     ports: ["8080:8080"]
     volumes: ["spenicle-data:/data"]
     environment:
       APP_SECRET: "paste-a-32-byte-secret"
+      APP_TIMEZONE: "Asia/Jakarta"          # optional, UTC by default
+      # SNAPTOJSON_API_KEY: "..."
+      # OTEL_EXPORTER_OTLP_ENDPOINT: "https://otel.example.com"
 
 volumes:
   spenicle-data:
 ```
 
-The container starts `runsvdir` as root (that is what supervises the two services) and
-both run scripts drop to uid `10001` through `chpst`. A **named volume** (above) inherits the
-right ownership automatically. If you prefer a bind mount for easier backups, give the
-host directory to that uid first:
+Generate the secret once with `openssl rand -base64 32` and keep it with your backups.
+There is no reset: a different secret refuses to boot against this database, because it
+is what seals the settings row and encrypts stored blobs.
 
-```bash
-sudo chown -R 10001:10001 ./data
-```
+A **named volume** (above) gets the right ownership automatically. For a bind mount, give
+the directory to the image's uid first: `sudo chown -R 10001:10001 ./data`.
 
-## Environment
+Migrations run on boot. The image runs both processes under `runsvdir` from `/data`:
+`sv status /etc/service/spenicle-worker` reports the worker, and `docker run --rm
+--entrypoint /spenicle -e APP_SECRET=… <image> worker` is a one-shot debug run.
 
-| var | default | meaning |
-| --- | --- | --- |
-| `APP_TIMEZONE` | `UTC` | IANA timezone for every calendar decision; set once, at the first boot |
-| `APP_SECRET` | **required** | ≥ 16 bytes; seals the settings row and encrypts stored blobs; identifies the database |
-| `SNAPTOJSON_API_KEY` | unset | enables receipt/statement extraction through SnapToJSON |
-| `SNAPTOJSON_ENDPOINT` | vendor route | overrides the SnapToJSON partner route for a proxy or a staging account |
-| `OPENAI_API_KEY` | unset | **reserved**: extraction never uses it, because `config.SelectRail` never builds the OpenAI adapter |
-| `OPENAI_MODEL` | `gpt-4o-mini` | model the reserved OpenAI adapter asks for |
-| `OPENAI_HOST` | unset | base URL for the reserved OpenAI adapter; empty keeps the SDK default |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | OTLP/HTTP collector for spans, metrics and logs; the URL's port wins, else 443 for `https://` and 4318 for `http://` |
-
-`APP_SECRET` is required: the process refuses to boot without it, and refuses to
-boot when it does not match the database it is opening. Generate one once and keep
-it with your backups:
-
-```bash
-openssl rand -base64 32
-```
-
-Every variable is listed with defaults in [`.env.example`](./.env.example); copy it
-to `.env` and fill in `APP_SECRET`.
-
-The base currency and the login password are **not** environment variables. They live
-in the app's settings table and are both chosen by `POST /api/setup`, which can also
-create accounts with opening balances; completing it locks the currency, even with an
-empty ledger, and `PATCH /api/settings` refuses it.
-
-**A fresh instance has no password, so it is open.** `GET /api/bootstrap` answers
-`setup_completed: false` and anyone who can reach the port can claim it by calling
-`POST /api/setup` with a password. Start the container on a network you trust, or claim
-it before you expose the port.
+Images: `latest` (and `vX.Y.Z`, `sha-…`) embeds the SPA and serves it on the API's port,
+`server` ships the API and worker with no SPA bytes. `web` (nginx) and `cli` (bare binary)
+come from the same Dockerfile on request.
 
 ## First run
 
-Open the instance and claim it: the setup screen asks for the password you want, the
-base currency and optionally one opening account, and creates the opening balances in
-the same call. Each nonzero balance posts a double-entry `adjustment` against an
-`Opening balance` equity account; currency-only setup is also valid.
+A fresh instance has **no password**, so it is open to whoever reaches the port.
 
-Base currency is locked when setup completes. Changing it later would rewrite
-history, and history is the only thing worth protecting here.
+The setup screen asks for the password you want, the base currency and optionally one
+opening account; nonzero balances post as double-entry adjustments against an
+`Opening balance` account. Completing setup locks the base currency for good, because
+changing it later would rewrite history. Claim the instance before you expose it.
 
-## Daily loop
+## Configuration
 
-1. **Capture** — share a bank notification or a receipt photo to Spenicle, or tap the quick-add
-   button. Amount only. Nothing else is required, and nothing is lost if you are offline.
-2. **Review** — once a week, open the queue. Each card arrives prefilled with the extracted
-   amount, payee and category. Approve with one tap, or reject with a reason.
-3. **Look** — the dashboard returns the window totals, the month series, the pending
-   capture count and the top category; `GET /api/analytics/months` returns spend, income and
-   net per month. The month report — expected against tracked, split into unlogged spend, FX
-   movement, price changes and rounding — is planned, not shipped.
+| var | default | meaning |
+| --- | --- | --- |
+| `APP_SECRET` | **required** | ≥ 16 bytes; seals settings and encrypts blobs; identifies the database |
+| `APP_TIMEZONE` | `UTC` | IANA name for every calendar decision; set once, at the first boot |
+| `SNAPTOJSON_API_KEY` | unset | enables receipt extraction; unset or empty means manual entry |
+| `SNAPTOJSON_ENDPOINT` | vendor route | override for a proxy or a staging account |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | OTLP/HTTP collector for spans, metrics and logs; the URL's port wins, else 443 for `https://` and 4318 for `http://` |
 
-Recurring bills (rent, subscriptions) also land in the queue as cards. Nothing posts itself.
+Every other knob (listen address, data directory, retention, caps, timeouts) is a
+constant in `internal/common/config/config.go`, not an environment variable. The password
+and the base currency are not variables either: they live in the app's settings row.
+
+`OPENAI_API_KEY`, `OPENAI_MODEL` and `OPENAI_HOST` are reserved for a chat rail that this
+build does not wire; setting them changes nothing.
 
 ## Backups
 
-Back up four things, together:
+Four things, together:
 
 ```bash
 docker stop spenicle
@@ -191,52 +126,73 @@ docker start spenicle
 ```
 
 The database, the `artifacts/`, `exports/` and `imports/` directories, and **the
-`APP_SECRET` value**. Without the secret, sealed settings, receipt images, raw bank
-text and exports are unrecoverable; your ledger and balances still open normally
-with `sqlite3`. That asymmetry is deliberate.
+`APP_SECRET` value**. Without the secret, sealed settings, receipt images and exports are
+unrecoverable; the ledger itself stays readable in `sqlite3`. That asymmetry is
+deliberate.
 
-## Agents and scripts
+## API and agents
 
-Every screen uses the same HTTP API an agent would. Create a token in settings, scoped to what the
-agent needs:
-
-```bash
-curl -s http://localhost:8080/api/tokens \
-  -H 'Content-Type: application/json' \
-  -H 'Authorization: Bearer <instance-password>' \
-  -d '{"name":"laptop-agent","scopes":["captures:write","dashboard:read"]}'
-```
+Every screen is the same HTTP API an agent would use. Create a scoped token in
+`/settings/tokens`, then:
 
 ```bash
-# an agent dumping a receipt
+# queue a receipt
 curl -X POST http://localhost:8080/api/captures \
-  -H "Authorization: Bearer spl_..." \
-  -F kind=image -F file=@receipt.jpg
+  -H "Authorization: Bearer spl_..." -F kind=image -F file=@receipt.jpg
 
-# and reading what it may spend
-curl 'http://localhost:8080/api/dashboard?from=2026-02-01&to=2026-02-28' -H "Authorization: Bearer spl_..."
+# read the month
+curl 'http://localhost:8080/api/dashboard?from=2026-02-01&to=2026-02-28' \
+  -H "Authorization: Bearer spl_..."
 ```
 
-That agent can add captures and read the dashboard. It cannot touch the ledger. Give it
-`entries:write` only if you actually want it writing money movements.
+A token answers only the routes its scopes cover, and the root-only routes (`/api/tokens`,
+`/api/password`, `PATCH /api/settings`) are unreachable with one: a token can never mint
+another token. `GET /api/bootstrap` and `/healthz` are the only public reads.
 
-## What it is not
+## Develop
 
-- Not multi-user. One person, one ledger.
-- Not a bank integration. No bank credentials, no scraping. Google OAuth connects a
-  mail inbox for receipt intake; it is not a bank link.
-- Not multi-currency accounts. Foreign currency is a property of a transaction; accounts settle in
-  your base currency.
-- Not a budgeting app with envelopes. It answers "can I spend this today", not "you have Rp 400k
-  left in Groceries".
+```bash
+mise install          # go, golangci-lint, lefthook, node and pnpm
+make dev              # API + worker in one process, SPA on :8080, db in ./data
+make dev-web          # SPA with HMR on :5173, proxying /api to :8080
+make fresh            # stop, delete ./data, rebuild the SPA, start unclaimed
+```
 
-## Troubleshooting
+`make dev` keeps one secret per checkout in `.dev-secret` (gitignored) so the existing
+database stays readable across runs. `make stop` frees `:8080` and prints where the
+process it killed was running, which is how a second checkout on the same port is caught.
 
-| symptom | cause |
-| --- | --- |
-| `SNAPTOJSON_API_KEY` env is unset | extraction stays off; captures are typed by hand — set it to enable the vendor |
-| container exits with `app secret mismatch` | `APP_SECRET` differs from the one that sealed this database. Restore the original secret. If it is gone for good, start over: stop the container, delete `spenicle.db`, boot again — the ledger you keep is the one you backed up |
-| `/healthz` returns 503 | the database ping failed; a secret mismatch stops boot before the API serves, and `/api/bootstrap` carries the schema version and worker heartbeat |
-| captures stay `pending` with no draft | extraction is disabled (no API key); typing the fields works fine |
-| no share target on iPhone | iOS Safari has none; use a Shortcut that POSTs to `/api/captures` |
-| a month looks short of what you spent | nothing derives the gap yet: the month report (unlogged spend, FX movement, price changes, rounding) is planned, and `GET /api/analytics/months` returns ledger totals only — capture the missing spend |
+Go side: `make test`, `make uat` (Gherkin with containerised mocks, needs Docker), `make
+lint` (four configs, all at 0 issues). SPA side: `make web-check` (tsgo, oxlint, oxfmt,
+vitest), `make web` to build it. `make` with no target lists everything.
+
+## Contribute
+
+Read [`CONTRIBUTING.md`](./CONTRIBUTING.md) first, then
+[`AGENTS.md`](./AGENTS.md) for the invariants a change must respect: double-entry, no
+deletes of user records, integer money, capture separate from ledger, and docs updated in
+the same commit as the behaviour they describe. `make hooks` installs the pre-commit hook
+that runs the same checks CI does; CI is the judge either way.
+
+## Not for you if
+
+- You want several people on one ledger. This is one person, one ledger.
+- You want bank sync. No credentials, no scraping; Google OAuth is a mail inbox, not a
+  bank link.
+- You want multi-currency accounts. A foreign currency is a property of one transaction;
+  accounts settle in the base currency.
+- You want envelope budgets. It answers "can I spend this today", not "Rp 400k left in
+  Groceries".
+
+## Docs
+
+[Design](./docs/v2-design.md), [schema and API](./docs/v2-api.md),
+[endpoints](./docs/endpoints/README.md), [observability](./docs/observability.md),
+[linting](./docs/linting.md), [releasing](./docs/releasing.md),
+[checking the docs against the code](./docs/alignment.md), and the
+[skills](./skills/README.md) an agent should load before touching a subsystem.
+
+## Licence
+
+Source-available, not open source: personal use of an unmodified copy, no redistribution,
+no commercial use. See [`LICENSE`](./LICENSE).
