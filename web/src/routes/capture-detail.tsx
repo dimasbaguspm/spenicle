@@ -22,6 +22,7 @@ import { cn } from '@/lib/cn'
 
 import { parseMoney } from '@/lib/money'
 import { absent } from '@/lib/text'
+import { type DraftPrefill, draftFacts, draftPrefill, parseDraft } from '@/modules/capture/draft'
 import {
   directions,
   emptyEntryForm,
@@ -37,9 +38,9 @@ type Direction = 'expense' | 'income'
 
 /**
  * The review screen: a capture is unconfirmed by definition, and approval is the only thing that
- * writes an entry. It is the new-entry form with one difference — the note and the category come
- * from what the intake already guessed — so a person approves in the shape they type in, and
- * rejecting sits beside approving instead of in a second panel below it.
+ * writes an entry. It is the new-entry form with one difference: what the extraction rail read
+ * arrives as the starting values, printed above the form so each figure can be checked against the
+ * document. Rejecting sits beside approving instead of in a second panel below it.
  */
 export function CaptureReviewPage() {
   const { ref } = useParams({ from: '/manage/captures/$ref' })
@@ -52,6 +53,18 @@ export function CaptureReviewPage() {
   const accounts = meta.data?.accounts ?? []
   const payees = meta.data?.payees ?? []
   const pending = capture?.status === 'pending' || capture?.status === 'duplicate'
+
+  // what the rail read, and the fields it can fill: the form is verified, not typed
+  const draft = parseDraft(capture?.draft_json)
+  const read = draftPrefill(draft, {
+    accounts,
+    payees,
+    currency: money.scale.currency,
+    units: money.scale.units,
+  })
+  const unitsOf = (code: string): number =>
+    meta.data?.currencies.find((row) => row.code === code)?.minor_units ?? money.scale.units
+  const facts = draftFacts(draft, unitsOf, money.scale.currency)
 
   // an approved capture points at the entry it wrote: that entry is what a schedule starts from
   const settled = useEntry(capture?.resolved_entry_ref ?? '')
@@ -143,6 +156,35 @@ export function CaptureReviewPage() {
         </nav>
       )}
 
+      {draft === undefined ? null : (
+        <Panel className="space-y-3 p-5 sm:p-6">
+          <PanelHead eyebrow="Read from the document" />
+
+          <dl className="grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-2">
+            {facts.map((fact) => (
+              <div key={fact.label} className="flex items-baseline justify-between gap-3">
+                <dt className="text-text-muted text-[0.625rem] tracking-[0.12em] uppercase">
+                  {fact.label}
+                </dt>
+                <dd className="text-sm">{fact.value}</dd>
+              </div>
+            ))}
+          </dl>
+
+          {draft.violations.length === 0 ? null : (
+            <ul className="space-y-1">
+              {draft.violations.map((line) => (
+                <li key={line}>
+                  <Text as="p" tone="caption" className="text-danger">
+                    {line}
+                  </Text>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      )}
+
       {capture?.status === undefined ? null : pending ? (
         <ReviewPanel
           captureRef={ref}
@@ -150,6 +192,7 @@ export function CaptureReviewPage() {
           payees={payees}
           note={capture.raw_text ?? ''}
           suggested={capture.suggested_category_ref}
+          read={read}
           onDone={() => void navigate({ to: '/manage/captures' })}
         />
       ) : (
@@ -234,6 +277,7 @@ function ReviewPanel({
   payees,
   note,
   suggested,
+  read,
   onDone,
 }: {
   captureRef: string
@@ -241,6 +285,7 @@ function ReviewPanel({
   payees: readonly Payee[]
   note: string
   suggested: string | undefined
+  read: DraftPrefill
   onDone: () => void
 }) {
   const money = useMoney()
@@ -256,10 +301,13 @@ function ReviewPanel({
     .filter((account) => isMoneyKind(account.kind) && !account.archived)
     .map((account) => ({ label: `${account.name} (${account.kind})`, value: account.ref }))
 
-  const defaults = emptyEntryForm(undefined, {
-    accountRef: accountOptions[0]?.value,
-    categoryRef: suggested ?? categoryOptions[0]?.value,
-  })
+  const defaults = {
+    ...emptyEntryForm(undefined, {
+      accountRef: accountOptions[0]?.value,
+      categoryRef: suggested ?? categoryOptions[0]?.value,
+    }),
+    ...read,
+  }
 
   const reject = () => {
     review.mutate(

@@ -81,17 +81,23 @@ matter, and why:
 
 ## What Spenicle does with it
 
-Stored, shown, and read for exactly one key today (`recurring_rule_ref`, which only Spenicle's own
-drafts carry). The review screen prefills from this mapping next:
+The draft is stored sealed, shown beside the capture, and used to prefill the review form. The form
+is then verified rather than typed: every field below is a starting value a person can change, and a
+field the rail did not answer is left empty.
 
-| draft field | becomes |
+| draft field | prefill |
 |---|---|
-| `merchant` | the payee of the approved entry, matched by name and created when missing |
-| `occurred_on` | the entry's day |
-| `currency` | the entry's currency, converted with the sheet of that day |
-| `total` | the amount, on the account the reviewer picks |
-| `payment_method` | a suggestion for that account |
-| `items`, `subtotal`, `tax`, `reference` | kept for the reader; the entry holds one amount |
+| `merchant` | the payee, matched by name against the payees you already saved. A name nobody saved is not created silently, because approving an entry is the only thing that writes one |
+| `occurred_on` | the entry's day, when it is an ISO calendar day |
+| `total` | the amount, only when the document is already in the instance's currency. A foreign total is shown in the panel and left for you to price, since converting it needs a rate the form has no field for |
+| `currency` | decides whether `total` is applied; it is also printed beside the total so a wrong code is visible |
+| `payment_method` | the account, matched by name against your asset accounts (`BCA Debit` finds `BCA`) |
+| the payee's default category | the category, when that payee has one |
+| `items`, `subtotal`, `tax`, `reference` | shown in the panel for the reader; an entry holds one amount |
+| `valid: false`, `violations` | shown in the panel, above the form. The prefills that did arrive are kept, so the reader corrects a field instead of retyping the receipt |
+
+`recurring_rule_ref` is the one key Spenicle's own drafts carry, and it is what links a capture back
+to the rule that queued it.
 
 ## What this contract does not promise
 
