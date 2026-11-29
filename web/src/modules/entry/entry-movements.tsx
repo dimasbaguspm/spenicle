@@ -80,7 +80,7 @@ export function EntryMovements({
         />
       </aside>
 
-      <div className="min-w-0 space-y-4">
+      <div className="relative min-w-0 space-y-4">
         <BreakpointTablet>
           <div className="flex items-center justify-between gap-3">
             <EntryFilterSheet
@@ -113,8 +113,6 @@ export function EntryMovements({
             {view.error}
           </Text>
         )}
-
-        {selection === undefined ? null : selection.toolbar}
 
         <Panel>
           {view.pending ? (
@@ -151,6 +149,12 @@ export function EntryMovements({
             </div>
           ) : null}
         </Panel>
+
+        {selection === undefined ? null : (
+          <div className="pointer-events-none fixed inset-x-0 bottom-20 z-30 flex justify-center px-4 lg:bottom-6">
+            <div className="pointer-events-auto">{selection.toolbar}</div>
+          </div>
+        )}
       </div>
     </div>
   )

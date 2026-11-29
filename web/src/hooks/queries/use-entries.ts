@@ -70,6 +70,9 @@ export function useReconcileEntries() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['entries'] })
       await queryClient.invalidateQueries({ queryKey: ['audit'] })
+      // reconciled_minor is derived from the ticks: the account list and the shell's meta follow
+      await queryClient.invalidateQueries({ queryKey: ['accounts'] })
+      await queryClient.invalidateQueries({ queryKey: ['meta'] })
     },
   })
 }

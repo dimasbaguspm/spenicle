@@ -307,10 +307,13 @@ account balance the batch leaves untouched. The answer is `POST /api/entries/rec
 `{refs, reconciled}`, one transaction that writes `reconciled_at` plus one journal row
 (`reconcile` / `unreconcile`) per row whose state actually moved; a row already in that state is
 accepted and changes nothing, so a batch can be replayed. The tick is a state on the row, not a
-posting, so it never disturbs a balance. The account page answers three balances — **Book**, **Reconciled** and **Unreconciled**
-(`base_amount_minor`, `reconciled_minor`, and the difference, derived on every read) — and the
-register's balance column toggles between the book running total and the reconciled one, so an
-auditor can see where the gap opened without either column moving when a row is ticked.
+posting, so it never disturbs a balance. The account page leads with **one** balance and one caption under it: `9,810,000 reconciled,
+145,647,667 still to audit`. Three equal figures competed with each other, and a reader only needs
+the split of the number they already trust. The register's balance column toggles between the book
+running total and the reconciled one, and the accounts list carries the reconciled part under each
+balance, so an auditor can see where a gap opened without any number moving when a row is ticked.
+The batch bar floats over the bottom of the list (`absolute`, a pill, `z-20`), so ticking a row
+never pushes the list down.
 
 Every list marks it (`ReconciledMark`) and narrows on it
 (_Any entry_, _Reconciled only_, _Hide reconciled_), and `/settings/activity` filters the same two
