@@ -20,12 +20,15 @@ export function CaptureSource({
   receivedAt,
   rail,
   model,
+  text,
 }: {
   captureRef: string
   kind: string
   receivedAt: string | undefined
   rail: string | undefined
   model: string | undefined
+  /** the words that arrived with it, when there were any: a share sheet or a dictation */
+  text: string | undefined
 }) {
   const image = kind === 'image'
   const artifact = useQuery({
@@ -117,6 +120,16 @@ export function CaptureSource({
           </Button>
         </div>
       </div>
+
+      {text === undefined || text.trim() === '' ? null : (
+        <Text
+          as="p"
+          tone="body"
+          className="border-border bg-surface max-h-56 overflow-auto rounded-md border p-3 text-sm whitespace-pre-wrap"
+        >
+          {text}
+        </Text>
+      )}
 
       {image && url !== undefined ? (
         <button

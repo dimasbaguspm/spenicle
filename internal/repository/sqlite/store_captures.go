@@ -21,13 +21,6 @@ const captureColumns = `captures.id, captures.ref, captures.kind, captures.statu
 
 const captureJoin = `LEFT JOIN capture_payloads p ON p.capture_ref = captures.ref`
 
-const (
-	captureStatusRank = `CASE captures.status ` +
-		`WHEN 'extracting' THEN 0 WHEN 'pending' THEN 1 ELSE 2 END`
-	captureStatusRankAliased = `CASE captures.status WHEN 'extracting' THEN 0 ` +
-		`WHEN 'pending' THEN 1 ELSE 2 END`
-)
-
 func (s *Store) InsertCapture(ctx context.Context, capture entity.Capture) (entity.Capture, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.InsertCapture")
 	defer endSpan()
@@ -135,9 +128,8 @@ func (s *Store) ListCaptures(ctx context.Context, filter entity.CaptureFilter) (
 	builder.join(captureJoin)
 	builder.eq("captures.status", filter.Status)
 	builder.inList("captures.ref", filter.Refs)
-	builder.after(captureStatusRankAliased+`, captures.received_at, captures.id`,
-		captureStatusRank+`, received_at, id`, "captures", filter.Cursor)
-	builder.orderBy(captureStatusRank + `, captures.received_at ASC, captures.id ASC`)
+	builder.beforeRows(`captures.received_at, captures.id`, `received_at, id`, "captures", filter.Cursor)
+	builder.orderBy(`captures.received_at DESC, captures.id DESC`)
 
 	query, args := builder.page(limit)
 

@@ -3,23 +3,32 @@ import { ArrowRight, Plus } from 'lucide-react'
 import { useState } from 'react'
 
 import { buttonStyles } from '@/components/primitives/button'
-import { SegmentGroup } from '@/components/primitives/segment-group'
+import { Field } from '@/components/primitives/field'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel, PanelHead } from '@/components/primitives/panel'
+import { SelectInput } from '@/components/primitives/select-input'
 import { Text } from '@/components/primitives/text'
 import { DebounceForm, TextField } from '@/components/ui/form'
 import { useCaptures } from '@/hooks/queries/use-captures'
+import { useMeta } from '@/hooks/queries/use-meta'
+import { useMoney } from '@/hooks/use-money'
 import { cn } from '@/lib/cn'
-import { CaptureList, tours } from '@/modules'
+import { CaptureList, captureRow, tours } from '@/modules'
 
 /** Stable crumbs: a new array on every render would re-render the trail for nothing. */
 const captureCrumbs = [{ label: 'Manage', to: '/manage' }, { label: 'Captures' }] as const
 
-/** The three questions a queue answers: what needs me, what was settled, all of it. */
+/** The two questions a queue answers, then the exact states behind them. */
 const statuses = [
   { label: 'To review', value: 'open' },
   { label: 'Settled', value: 'settled' },
   { label: 'All', value: 'all' },
+  { label: 'Pending', value: 'pending' },
+  { label: 'Extracting', value: 'extracting' },
+  { label: 'Duplicate', value: 'duplicate' },
+  { label: 'Failed', value: 'failed' },
+  { label: 'Approved', value: 'approved' },
+  { label: 'Rejected', value: 'rejected' },
 ] as const
 
 type Status = (typeof statuses)[number]['value']
@@ -35,7 +44,11 @@ export function CapturesPage() {
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState<Status>('open')
   const captures = useCaptures({ limit: 100 })
+  const meta = useMeta()
+  const money = useMoney()
 
+  const unitsOf = (code: string): number =>
+    meta.data?.currencies.find((row) => row.code === code)?.minor_units ?? money.scale.units
   const needle = query.trim().toLowerCase()
   const rows = (captures.data?.captures ?? [])
     .filter((capture) => {
@@ -45,14 +58,16 @@ export function CapturesPage() {
 
       const open = openStatuses.has(capture.status)
 
-      return status === 'open' ? open : !open
+      return status === 'open' ? open : status === 'settled' ? !open : capture.status === status
     })
     .filter(
       (capture) =>
         needle === '' ||
         capture.ref.includes(needle) ||
-        (capture.raw_text ?? '').toLowerCase().includes(needle),
+        (capture.raw_text ?? '').toLowerCase().includes(needle) ||
+        (capture.draft_json ?? '').toLowerCase().includes(needle),
     )
+    .map((capture) => captureRow(capture, unitsOf))
 
   return (
     <div className="space-y-6">
@@ -73,24 +88,28 @@ export function CapturesPage() {
       />
 
       <div className="flex flex-wrap items-end gap-3">
-        <SegmentGroup
-          value={status}
-          options={[...statuses]}
-          onValueChange={(next) => {
-            setStatus(next === 'settled' ? 'settled' : next === 'all' ? 'all' : 'open')
-          }}
-        />
-      </div>
+        <Field label="Status">
+          <SelectInput
+            value={status}
+            options={[...statuses]}
+            onChange={(next) => {
+              setStatus(statuses.find((row) => row.value === next)?.value ?? 'open')
+            }}
+          />
+        </Field>
 
-      <DebounceForm<{ q: string }>
-        className="bg-surface-sunken border-border sticky top-14 z-20 max-w-sm border-b py-2 lg:top-[4.5rem]"
-        defaultValues={{ q: '' }}
-        onDebounce={(values) => {
-          setQuery(values.q)
-        }}
-      >
-        {() => <TextField<{ q: string }> name="q" label="Search" placeholder="text or ref" />}
-      </DebounceForm>
+        <DebounceForm<{ q: string }>
+          className="max-w-sm flex-1"
+          defaultValues={{ q: '' }}
+          onDebounce={(values) => {
+            setQuery(values.q)
+          }}
+        >
+          {() => (
+            <TextField<{ q: string }> name="q" label="Search" placeholder="text, ref or merchant" />
+          )}
+        </DebounceForm>
+      </div>
 
       {captures.error === null ? null : (
         <Text as="p" tone="caption" className="text-danger" role="alert">

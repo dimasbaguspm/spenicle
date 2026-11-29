@@ -2,41 +2,66 @@ import { Link } from '@tanstack/react-router'
 
 import { Text } from '@/components/primitives/text'
 
-import { captureRow, type CaptureLike } from './row'
+import type { CaptureRow } from './row'
 
-/** The inbox as one screen section: it owns the row rhythm and knows nothing about fetching. */
-export function CaptureList({ rows }: { rows: readonly CaptureLike[] }) {
+/** four columns on a wide screen, two lines on a phone: the row order never changes */
+const columns = 'sm:grid-cols-[10rem_minmax(0,1fr)_9rem_7rem]'
+
+/**
+ * The inbox as a table: what arrived, what the rail read from it, and where it stands. A row is one
+ * link, so the whole line is the target and nothing inside it has to be aimed at.
+ */
+export function CaptureList({ rows }: { rows: readonly CaptureRow[] }) {
   return (
-    <ul className="border-border/70 divide-border/70 divide-y border-t">
-      {rows.map((capture) => {
-        const row = captureRow(capture)
+    <div className="border-border/70 border-t">
+      <div
+        className={`text-text-muted hidden gap-4 px-1 py-2 text-[0.625rem] tracking-[0.14em] uppercase sm:grid ${columns}`}
+      >
+        <span>Received</span>
+        <span>What arrived</span>
+        <span className="text-right">Read</span>
+        <span className="text-right">Status</span>
+      </div>
 
-        return (
+      <ul className="divide-border/70 divide-y">
+        {rows.map((row) => (
           <li key={row.ref}>
             <Link
               to="/manage/captures/$ref"
               params={{ ref: row.ref }}
-              className="hover:bg-surface-raised/40 flex items-center gap-3 px-1 py-3 text-sm transition-colors"
+              className={`hover:bg-surface-raised/40 grid gap-1 px-1 py-3 text-sm transition-colors sm:items-center sm:gap-4 ${columns}`}
             >
-              <Text as="span" tone="figure" className="text-text-muted w-32 shrink-0 text-xs">
-                {row.time}
-              </Text>
-              <span className="min-w-0 flex-1 truncate">
-                <span className="text-text-muted border-border inline-block max-w-full truncate rounded-full border px-2 py-0.5 text-[0.625rem] tracking-[0.12em] uppercase">
+              <span className="order-2 flex items-baseline gap-2 sm:order-none">
+                <Text as="span" tone="figure" className="text-text-muted text-xs">
+                  {row.time}
+                </Text>
+                <span className="text-text-muted text-[0.625rem] tracking-[0.12em] uppercase">
                   {row.kind}
                 </span>
               </span>
-              <Text
-                as="span"
-                tone="caption"
-                className={`${row.statusTone} uppercase tracking-[0.12em]`}
+
+              <span className="order-1 min-w-0 sm:order-none">
+                <span className="block truncate">{row.title}</span>
+                {row.preview === '' ? null : (
+                  <Text as="span" tone="caption" className="text-text-muted block truncate">
+                    {row.preview}
+                  </Text>
+                )}
+              </span>
+
+              <Text as="span" tone="figure" className="text-text-muted text-right text-xs">
+                {row.figure === '' ? 'not read' : row.figure}
+              </Text>
+
+              <span
+                className={`justify-self-start text-[0.625rem] tracking-[0.12em] uppercase sm:justify-self-end ${row.statusTone}`}
               >
                 {row.status}
-              </Text>
+              </span>
             </Link>
           </li>
-        )
-      })}
-    </ul>
+        ))}
+      </ul>
+    </div>
   )
 }

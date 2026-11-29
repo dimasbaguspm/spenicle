@@ -4,7 +4,7 @@
 
 ## Purpose
 
-The review queue: everything unconfirmed, ordered so a review screen can
+The review queue: everything unconfirmed, newest first, so a review screen can
 render top-down without sorting.
 
 ## Upstream
@@ -29,7 +29,9 @@ which model) and `job_ref` (the vendor's handle on that run).
 | `cursor` | ref | — | captures after the one with that ref, in the order below |
 | `limit` | int | 50 | ≤ 200, validated not clamped: over 200 is `422 invalid_request` |
 
-Ordering: `extracting` first, then `pending` oldest-first, then the resolved tail.
+Ordering: `received_at` newest first, `id` as the tie-break, whatever the status. A queue a person
+works top-down is newest first, the same way the register reads, and the worker claims its own
+rows by id so it never depends on this order.
 
 ## Body
 

@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { Repeat } from 'lucide-react'
 import { useState } from 'react'
 
-import type { Account, Payee } from '@/api/types'
+import type { Account, Capture, Payee } from '@/api/types'
 import { Button, buttonStyles } from '@/components/primitives/button'
 import { Field } from '@/components/primitives/field'
 import { PageHeader } from '@/components/primitives/page-header'
@@ -13,6 +13,7 @@ import { SelectInput } from '@/components/primitives/select-input'
 import { Text } from '@/components/primitives/text'
 import { TextInput } from '@/components/primitives/text-input'
 import { DateField, Form, TextField } from '@/components/ui/form'
+import { useEntityAudit } from '@/hooks/queries/use-audit'
 import { useCaptures, useReviewCapture } from '@/hooks/queries/use-captures'
 import { useEntry } from '@/hooks/queries/use-entries'
 import { useMeta } from '@/hooks/queries/use-meta'
@@ -21,11 +22,18 @@ import { DateFormat, formatDate } from '@/lib/date'
 import { cn } from '@/lib/cn'
 
 import { parseMoney } from '@/lib/money'
-import { absent } from '@/lib/text'
-import { type DraftPrefill, draftFacts, draftPrefill, parseDraft } from '@/modules/capture/draft'
 import {
+  type Draft,
+  type DraftPrefill,
+  draftFacts,
+  draftPrefill,
+  parseDraft,
+} from '@/modules/capture/draft'
+import {
+  captureTimeline,
   directions,
   emptyEntryForm,
+  EntryTimeline,
   entryResolver,
   isCategoryKind,
   isMoneyKind,
@@ -87,6 +95,26 @@ export function CaptureReviewPage() {
     links.push({ to: '/manage/recurring/$ref', ref: ruleRef, label: 'The rule that queued it' })
   }
 
+  const opening =
+    (capture?.raw_text ?? '')
+      .split('\n')
+      .find((line) => line.trim() !== '')
+      ?.trim() ?? ''
+  const title =
+    draft?.merchant !== undefined && draft.merchant !== ''
+      ? draft.merchant
+      : opening === ''
+        ? `A ${capture?.kind ?? 'capture'}`
+        : opening
+  const subtitle =
+    capture === undefined
+      ? 'Reading the capture.'
+      : capture.extraction_error !== undefined && capture.extraction_error !== ''
+        ? `The rail did not answer: ${capture.extraction_error}`
+        : pending
+          ? 'Approve writes the entry; reject keeps the file and the reason.'
+          : `This capture is ${capture.status}.`
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -94,12 +122,8 @@ export function CaptureReviewPage() {
           { label: 'Manage', to: '/manage' },
           { label: 'Captures', to: '/manage/captures' },
         ]}
-        title="What was this?"
-        subtitle={
-          capture?.extraction_error === undefined || capture.extraction_error === ''
-            ? 'Approving writes the entry; rejecting keeps the file and the reason.'
-            : `The extraction rail did not answer: ${capture.extraction_error}`
-        }
+        title={title}
+        subtitle={subtitle}
         action={
           prefill === undefined ? undefined : (
             <Link
@@ -120,150 +144,215 @@ export function CaptureReviewPage() {
         </Text>
       )}
 
-      {capture?.kind === undefined ? null : (
-        <CaptureSource
-          captureRef={ref}
-          kind={capture.kind}
-          receivedAt={capture.received_at}
-          rail={capture.extraction_rail}
-          model={capture.extraction_model}
-        />
-      )}
-
-      <CaptureFacts
-        kind={capture?.kind ?? absent}
-        status={capture?.status ?? absent}
-        receivedAt={capture?.received_at}
-        rail={capture?.extraction_rail}
-        model={capture?.extraction_model}
-        text={capture?.raw_text}
-        resolvedAt={capture?.resolved_at}
-        resolutionNote={capture?.resolution_note}
-      />
-
-      {links.length === 0 ? null : (
-        <nav className="flex flex-wrap items-center gap-2">
-          {links.map((link) => (
-            <Link
-              key={link.to}
-              to={link.to}
-              params={{ ref: link.ref }}
-              className={cn(buttonStyles({ tone: 'ghost', size: 'sm' }))}
-            >
-              {link.label}
-            </Link>
-          ))}
-        </nav>
-      )}
-
-      {draft === undefined ? null : (
-        <Panel className="space-y-3 p-5 sm:p-6">
-          <PanelHead eyebrow="Read from the document" />
-
-          <dl className="grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-2">
-            {facts.map((fact) => (
-              <div key={fact.label} className="flex items-baseline justify-between gap-3">
-                <dt className="text-text-muted text-[0.625rem] tracking-[0.12em] uppercase">
-                  {fact.label}
-                </dt>
-                <dd className="text-sm">{fact.value}</dd>
-              </div>
-            ))}
-          </dl>
-
-          {draft.violations.length === 0 ? null : (
-            <ul className="space-y-1">
-              {draft.violations.map((line) => (
-                <li key={line}>
-                  <Text as="p" tone="caption" className="text-danger">
-                    {line}
-                  </Text>
-                </li>
-              ))}
-            </ul>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+        <div className="space-y-6">
+          {capture === undefined ? null : (
+            <CaptureSource
+              captureRef={ref}
+              kind={capture.kind}
+              receivedAt={capture.received_at}
+              rail={capture.extraction_rail}
+              model={capture.extraction_model}
+              text={capture.raw_text}
+            />
           )}
-        </Panel>
-      )}
 
-      {capture?.status === undefined ? null : pending ? (
-        <ReviewPanel
-          captureRef={ref}
-          accounts={accounts}
-          payees={payees}
-          note={capture.raw_text ?? ''}
-          suggested={capture.suggested_category_ref}
-          read={read}
-          onDone={() => void navigate({ to: '/manage/captures' })}
-        />
-      ) : (
-        <Panel>
-          <div className="space-y-2 p-5 sm:p-6">
-            <Text as="p" tone="section">
-              Settled
-            </Text>
-            <Text as="p" tone="muted">
-              This capture is {capture.status}.{' '}
-              {capture.resolved_entry_ref === undefined
-                ? 'It posted nothing; approving is the only thing that writes an entry.'
-                : 'It posted an entry, and that entry is in the register.'}
-            </Text>
-          </div>
-        </Panel>
-      )}
+          {draft === undefined ? null : (
+            <ReadPanel draft={draft} facts={facts} raw={capture?.draft_json} />
+          )}
+
+          {capture?.status === undefined ? null : pending ? (
+            <ReviewPanel
+              captureRef={ref}
+              accounts={accounts}
+              payees={payees}
+              note={capture.raw_text ?? ''}
+              suggested={capture.suggested_category_ref}
+              read={read}
+              onDone={() => void navigate({ to: '/manage/captures' })}
+            />
+          ) : (
+            <Panel className="p-5 sm:p-6">
+              <div className="space-y-2">
+                <Text as="p" tone="section">
+                  Settled
+                </Text>
+                <Text as="p" tone="muted">
+                  This capture is {capture.status}.{' '}
+                  {capture.resolved_entry_ref === undefined
+                    ? 'It posted nothing; approving is the only thing that writes an entry.'
+                    : 'It posted an entry, and that entry is in the register.'}
+                </Text>
+              </div>
+            </Panel>
+          )}
+        </div>
+
+        <aside className="space-y-6 lg:sticky lg:top-24">
+          <CaptureDetails capture={capture} />
+
+          <Panel>
+            <div className="border-border border-b px-5 py-4">
+              <Text as="p" tone="section">
+                What happened
+              </Text>
+            </div>
+            <CaptureTimeline capture={capture} />
+          </Panel>
+
+          {links.length === 0 ? null : (
+            <Panel className="p-5 sm:p-6">
+              <PanelHead eyebrow="Related" />
+              <nav className="flex flex-col items-start gap-2 pt-3">
+                {links.map((link) => (
+                  <Link
+                    key={link.to}
+                    to={link.to}
+                    params={{ ref: link.ref }}
+                    className={cn(buttonStyles({ tone: 'ghost', size: 'sm' }))}
+                  >
+                    {link.label}
+                  </Link>
+                ))}
+              </nav>
+            </Panel>
+          )}
+        </aside>
+      </div>
     </div>
   )
 }
 
-/** What the intake knows before anything is decided: the file, its kind, when it arrived. */
-function CaptureFacts({
-  kind,
-  status,
-  receivedAt,
-  rail,
-  model,
-  text,
-  resolvedAt,
-  resolutionNote,
-}: {
-  kind: string
-  status: string
-  receivedAt: string | undefined
-  rail: string | undefined
-  model: string | undefined
-  text: string | undefined
-  resolvedAt: string | undefined
-  resolutionNote: string | undefined
-}) {
+/** The row's own facts, in the rail: what it is, who read it, and how to find it again. */
+function CaptureDetails({ capture }: { capture: Capture | undefined }) {
+  const rows = [
+    { label: 'Status', value: capture?.status ?? '' },
+    { label: 'Kind', value: capture?.kind ?? '' },
+    { label: 'Ref', value: capture?.ref ?? '' },
+    {
+      label: 'Arrived',
+      value:
+        capture?.received_at === undefined
+          ? ''
+          : formatDate(capture.received_at, DateFormat.Timestamp),
+    },
+    { label: 'Rail', value: capture?.extraction_rail ?? '' },
+    { label: 'Model', value: capture?.extraction_model ?? '' },
+    { label: 'Job', value: capture?.job_ref ?? '' },
+    {
+      label: 'Resolved',
+      value:
+        capture?.resolved_at === undefined
+          ? ''
+          : formatDate(capture.resolved_at, DateFormat.Timestamp),
+    },
+  ].filter((row) => row.value !== '')
+
   return (
     <Panel className="space-y-3 p-5 sm:p-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <span className="flex items-center gap-2">
-          <span className="text-text-muted border-border rounded-full border px-2 py-0.5 text-[0.625rem] tracking-[0.12em] uppercase">
-            {kind}
-          </span>
-          <span className="text-text-muted border-border rounded-full border px-2 py-0.5 text-[0.625rem] tracking-[0.12em] uppercase">
-            {status}
-          </span>
+      <PanelHead eyebrow="Capture" />
+
+      <dl className="space-y-2">
+        {rows.map((row) => (
+          <div key={row.label} className="flex items-baseline justify-between gap-3">
+            <dt className="text-text-muted text-[0.625rem] tracking-[0.12em] uppercase">
+              {row.label}
+            </dt>
+            <dd
+              className={
+                row.label === 'Ref' || row.label === 'Job'
+                  ? 'truncate font-mono text-xs'
+                  : 'text-right text-sm'
+              }
+            >
+              {row.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </Panel>
+  )
+}
+
+/** What the rail answered, printed so every figure is checked against the document before it posts. */
+function ReadPanel({
+  draft,
+  facts,
+  raw,
+}: {
+  draft: Draft
+  facts: { label: string; value: string }[]
+  raw: string | undefined
+}) {
+  return (
+    <Panel className="space-y-4 p-5 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <PanelHead eyebrow="Read by the rail" />
+        <span
+          className={`text-[0.625rem] tracking-[0.12em] uppercase ${
+            draft.valid ? 'text-success' : 'text-warning'
+          }`}
+        >
+          {draft.valid ? 'complete' : 'with doubts'}
         </span>
-        <Text as="p" tone="caption" className="text-text-faint">
-          Arrived {formatDate(receivedAt, DateFormat.Timestamp)}
-          {rail === undefined ? '' : `, read by ${rail}`}
-          {model === undefined ? '' : ` (${model})`}
-        </Text>
       </div>
 
-      <Text as="p" tone="body">
-        {text === undefined || text === '' ? 'No text came with this one.' : text}
-      </Text>
-
-      {resolvedAt === undefined ? null : (
-        <Text as="p" tone="caption" className="text-text-faint">
-          Resolved {formatDate(resolvedAt, DateFormat.Timestamp)}
-          {resolutionNote === undefined ? '' : `: ${resolutionNote}`}
+      {facts.length === 0 ? (
+        <Text as="p" tone="muted">
+          The rail answered, but nothing in it is a field this form can use.
         </Text>
+      ) : (
+        <dl className="grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-2">
+          {facts.map((fact) => (
+            <div key={fact.label} className="flex items-baseline justify-between gap-3">
+              <dt className="text-text-muted text-[0.625rem] tracking-[0.12em] uppercase">
+                {fact.label}
+              </dt>
+              <dd className="text-right text-sm">{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
+      {draft.violations.length === 0 ? null : (
+        <ul className="space-y-1">
+          {draft.violations.map((line) => (
+            <li key={line}>
+              <Text as="p" tone="caption" className="text-danger">
+                Unsure about {line}
+              </Text>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {raw === undefined || raw === '' ? null : (
+        <details className="group" open={!draft.valid}>
+          <summary className="text-text-muted hover:text-text cursor-pointer text-[0.625rem] tracking-[0.12em] uppercase">
+            Raw answer
+          </summary>
+          <pre className="border-border bg-surface mt-2 max-h-72 overflow-auto rounded-md border p-3 text-xs whitespace-pre-wrap">
+            {pretty(raw)}
+          </pre>
+        </details>
       )}
     </Panel>
   )
+}
+
+/** The journal's side of the story: when it arrived, when the rail was asked, who decided. */
+function CaptureTimeline({ capture }: { capture: Capture | undefined }) {
+  const audit = useEntityAudit('capture', capture?.ref ?? '')
+
+  return <EntryTimeline rows={captureTimeline(audit.data?.audit ?? [], capture)} />
+}
+
+const pretty = (raw: string): string => {
+  try {
+    return JSON.stringify(JSON.parse(raw), null, 2)
+  } catch {
+    return raw
+  }
 }
 
 /**

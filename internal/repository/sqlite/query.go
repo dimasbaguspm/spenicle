@@ -205,6 +205,14 @@ func (q *listQuery) after(outer, inner, table, ref string) {
 	q.and(`(`+outer+`) > (SELECT `+inner+` FROM `+table+` WHERE ref = ?)`, ref)
 }
 
+func (q *listQuery) beforeRows(outer, inner, table, ref string) {
+	if ref == "" {
+		return
+	}
+
+	q.and(`(`+outer+`) < (SELECT `+inner+` FROM `+table+` WHERE ref = ?)`, ref)
+}
+
 func (q *listQuery) orderBy(clause string) {
 	q.order = clause
 }

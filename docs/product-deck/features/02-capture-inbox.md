@@ -50,7 +50,7 @@ exists and it is safe. Status `pending` means "a human must decide", `extracting
 
 | # | call | notes |
 | --- | --- | --- |
-| 1 | `GET /api/captures?status=pending` | `extracting` first, then `pending` oldest-first, then the resolved tail |
+| 1 | `GET /api/captures?status=pending` | newest first by `received_at`, then `id`, whatever the status |
 | 2 | `GET /api/captures?refs=<ref>` | refresh exactly the rows on screen after a decision |
 | 3 | `GET /api/captures/{ref}/artifact` | the receipt bytes, `Content-Disposition: attachment`, `Cache-Control: private, no-store` |
 | 4 | `PATCH /api/captures/{ref}` | one action: `approve`, `reject`, `match` or `retry` |

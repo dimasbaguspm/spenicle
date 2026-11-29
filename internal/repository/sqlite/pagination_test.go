@@ -23,7 +23,7 @@ func paginationCases() []paginationCase {
 		{name: "accounts by kind name and id", seed: seedAccountPages, page: pageAccountPages},
 		{name: "payees by name and id", seed: seedPayeePages, page: pagePayeePages},
 		{name: "recurring by next due date and id", seed: seedRecurringPages, page: pageRecurringPages},
-		{name: "captures by status received date and id", seed: seedCapturePages, page: pageCapturePages},
+		{name: "captures by received date and id", seed: seedCapturePages, page: pageCapturePages},
 		{name: "categorization rules by id", seed: seedRulePages, page: pageRulePages},
 	}
 }
@@ -194,7 +194,7 @@ func seedCapturePages(t *testing.T, store *sqlite.Store) []string {
 		refs[item.dedupeKey] = capture.Ref
 	}
 
-	return []string{refs["extracting"], refs["pending-earlier"], refs["pending-later"]}
+	return []string{refs["pending-later"], refs["extracting"], refs["pending-earlier"]}
 }
 
 func pageCapturePages(t *testing.T, store *sqlite.Store, cursor string) ([]string, string, error) {
