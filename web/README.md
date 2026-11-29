@@ -280,10 +280,12 @@ a double entry look like a list.
 
 A payee, an account and a category each carry an **Analytics** action that opens its own page
 (`/manage/payees/$ref/analytics`, and the same for accounts and categories), where
-`GET /api/analytics/focus` answers that ref's months over two years: four figures (out and in over
-the window, out over the last six months and over the six before them), the month-by-month bars, and
-one caption that states the change between the halves. The whole-ledger screen keeps no focus
-parameter: a row's history is a page, not a mode.
+`GET /api/analytics/focus` answers that ref's months over the window the reader picks (`12m`, `24m`,
+`36m`, `60m`, in the URL): four figures, a Recharts pair of bars — brass out, jade in — with the exact
+figures in the tooltip, and one caption that states the change against the half of the window before
+this one. The breadcrumb reads `Manage / Payees / Analytics` and the title is the entity's own name,
+so the page is about the row, not about analytics. The whole-ledger screen keeps no focus parameter:
+a row's history is a page, not a mode.
 
 `/manage/rates` lists what the instance knows about what money is worth: one row per pair of the
 stored ECB sheet, **read in the ledger's own base currency** rather than the EUR the sheet publishes
@@ -296,32 +298,26 @@ offers exactly those, and `POST /api/setup` refuses a base the sheet cannot pric
 (`422 unsupported_currency`) because every foreign entry is priced through that sheet. The one-pair
 route crosses the same way, so `GET /api/rates?base=IDR&quote=USD` answers instead of `404`.
 
-**Reconcile** is the audit loop. An entry can be ticked off against the statement from its own page
-(`PATCH /api/entries/{ref}` with `{"reconciled": true|false}`), which writes `reconciled_at` and one
-journal row (`reconcile` / `unreconcile`) and moves no money. The register and every detail page
-share the `Reconciled` filter — _Any entry_, _Reconciled only_, _Hide reconciled_ — so a month can be
-read as "what is still unaccounted for", and `/settings/activity` filters the same two verbs. The
-tick is a state on the row, not a posting, so it never disturbs a balance.
-
 **Reconcile** is the audit loop, and it lives where a statement is read: the account page's own
-register. Every row there carries a real tickbox (`ReconcileBox`, a pressed button inside the row's
-link, so a click on it never opens the entry), and ticking one asks first — _Tick this entry off?_ —
-because reconciling means "this row is the statement line", not "hide it". The answer is
-`PATCH /api/entries/{ref}` with `{"reconciled": true|false}`, which writes `reconciled_at` and one
-journal row (`reconcile` / `unreconcile`) and moves no money. The entry page keeps the fact and no
-longer offers the action.
-
-Every list says which rows are ticked (`ReconciledMark`, a tick beside the title) and every list can
-narrow on it: the shared `Reconciled` filter offers _Any entry_, _Reconciled only_ and _Hide
-reconciled_, on the register and on every detail page, and `/settings/activity` filters the same two
-verbs. The tick is a state on the row, not a posting, so it never disturbs a balance.
+register. Every row carries a tickbox (`ReconcileBox`, a pressed button inside the row's link, so a
+click never opens the entry) and the box **selects**: tick the rows a statement covers, then the
+batch bar offers _Reconcile_ or _Unreconcile_ once for the selection, and the dialog names the
+account balance the batch leaves untouched. The answer is `POST /api/entries/reconcile` with
+`{refs, reconciled}`, one transaction that writes `reconciled_at` plus one journal row
+(`reconcile` / `unreconcile`) per row whose state actually moved; a row already in that state is
+accepted and changes nothing, so a batch can be replayed. The tick is a state on the row, not a
+posting, so it never disturbs a balance. Every list marks it (`ReconciledMark`) and narrows on it
+(_Any entry_, _Reconciled only_, _Hide reconciled_), and `/settings/activity` filters the same two
+verbs. The entry page keeps the fact and offers no action.
 
 A row opens with the glyph its money account's kind wears (`kindIcon`: a wallet for an asset, a card
 for a liability, a tag for an expense, a rising line for income), so a register reads as shapes
 before it is read as words. The entry's day and the day it was reconciled are one format (`DD MMM
 YY`), because two dates on one page that disagree about how a date looks are two dates a reader has
-to check twice. A ref can be searched too: the rail's `Ref` field matches a substring of the row's
-ref on every page that lists entries, which is how a statement line or a report gets found again.
+to check twice. The rail's **Reference** field is exact and last: it takes one full 32-character ref or a
+comma-separated list and sends the `refs` filter, which is how a statement line or a report gets
+found again. The rail scrolls inside the viewport on a short laptop
+(`lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto`) instead of running off the page.
 
 An entry row carries a small mark for where it came from — typed, shared, from a mail, from a
 statement, from a schedule, or written by a correction (`EntrySource`) — so the register says at a
@@ -335,14 +331,16 @@ other entry.
 
 ## Writing an entry — direction is the category
 
-`/ledger/new` is one question with three answers: **Type it**, **Hand over a photo**, **Say it**.
+`/ledger/new` is one question with three answers: **Type it**, **Snap it**, **Say it**.
 Typing posts an entry now; a photo, a PDF or a dictated line becomes a capture in the intake queue,
 reviewed before it can post. The answer lives in the URL (`?mode=manual|photo|voice`, and
 `?mode=choose` when nothing is chosen yet), so a phone's camera shortcut is still one link. A desk
 opens the form and keeps the three intakes in a rail beside it; a phone has no room for both, so it
 asks first, with cards big enough for a thumb, and the chosen intake replaces the question.
 
-**Photo is the phone as a scanner.** `getUserMedia` with `facingMode: 'environment'` paints a
+The dictated line is `readOnly`: the recogniser writes it and the keyboard does not, so what is
+queued is what was said. A photo needs no note — the picture is the note — and the three cards are
+three verbs with no sentence under them. **Photo is the phone as a scanner.** `getUserMedia` with `facingMode: 'environment'` paints a
 full-height preview behind a hairline frame; the shutter draws the frame onto a canvas and hands
 back a JPEG, and the shot then offers "take another" or "queue capture". The stream opens only when
 asked for and stops on close, on capture and on unmount — a camera left running is a lens light and

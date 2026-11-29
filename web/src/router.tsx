@@ -55,6 +55,17 @@ import { PasswordPage } from '@/routes/settings-password'
 import { TokensPage } from '@/routes/settings-tokens'
 import { SetupPage } from '@/routes/setup'
 
+/** The windows an entity page offers: a comparison needs at least a year to halve. */
+const entityRanges = ['12m', '24m', '36m', '60m'] as const
+
+const entityRangeSearch = (
+  raw: Record<string, unknown>,
+): { range?: (typeof entityRanges)[number] } => {
+  const range = entityRanges.find((value) => value === raw.range)
+
+  return range === undefined ? {} : { range }
+}
+
 /** The two screens a visitor without a credential is allowed to see. */
 const openPaths = new Set(['/', '/setup'])
 
@@ -152,6 +163,7 @@ const accountEditRoute = createRoute({
 
 const accountAnalyticsRoute = createRoute({
   getParentRoute: () => rootRoute,
+  validateSearch: entityRangeSearch,
   path: '/manage/accounts/$ref/analytics',
   component: AccountAnalyticsPage,
 })
@@ -183,6 +195,7 @@ const categoryEditRoute = createRoute({
 
 const categoryAnalyticsRoute = createRoute({
   getParentRoute: () => rootRoute,
+  validateSearch: entityRangeSearch,
   path: '/manage/categories/$ref/analytics',
   component: CategoryAnalyticsPage,
 })
@@ -214,6 +227,7 @@ const payeeEditRoute = createRoute({
 
 const payeeAnalyticsRoute = createRoute({
   getParentRoute: () => rootRoute,
+  validateSearch: entityRangeSearch,
   path: '/manage/payees/$ref/analytics',
   component: PayeeAnalyticsPage,
 })

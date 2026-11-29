@@ -1,10 +1,21 @@
-import { useParams } from '@tanstack/react-router'
+import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 
-import { EntityAnalytics } from '@/routes/entity-analytics'
+import { EntityAnalytics, type EntityRange } from '@/routes/entity-analytics'
 
-/** One category's own analytics: what it filed, month by month. */
+/** One category's analytics: its months, both directions, and the window it is read over. */
 export function CategoryAnalyticsPage() {
   const { ref } = useParams({ from: '/manage/categories/$ref/analytics' })
+  const { range } = useSearch({ from: '/manage/categories/$ref/analytics' })
+  const navigate = useNavigate({ from: '/manage/categories/$ref/analytics' })
 
-  return <EntityAnalytics scope="category" ref={ref} />
+  return (
+    <EntityAnalytics
+      scope="category"
+      ref={ref}
+      range={range ?? '12m'}
+      onRange={(next: EntityRange) => {
+        void navigate({ search: { range: next }, replace: true })
+      }}
+    />
+  )
 }

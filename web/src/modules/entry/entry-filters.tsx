@@ -67,7 +67,6 @@ function FilterFields({
         />
       )}
       <TextField<EntrySearch> name="q" label="Text" placeholder="coffee, rent, taxi" />
-      <TextField<EntrySearch> name="refs" label="Refs" placeholder="paste one or more refs" />
       <SelectField<EntrySearch>
         name="reconciled"
         label="Reconciled"
@@ -76,6 +75,11 @@ function FilterFields({
           { label: 'Reconciled only', value: 'true' },
           { label: 'Hide reconciled', value: 'false' },
         ]}
+      />
+      <TextField<EntrySearch>
+        name="refs"
+        label="Reference"
+        placeholder="the whole 32-character ref"
       />
     </div>
   )
@@ -93,7 +97,7 @@ export function EntryFilterRail({
   const active = filterCount(value, hidden)
 
   return (
-    <Panel className="space-y-4 p-4 lg:sticky lg:top-[4.5rem]">
+    <Panel className="space-y-4 p-4 lg:sticky lg:top-[4.5rem] lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
       <div className="flex items-baseline justify-between gap-2">
         <Text as="p" tone="section">
           Filter

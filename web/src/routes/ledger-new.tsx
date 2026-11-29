@@ -17,7 +17,6 @@ import { SegmentGroup } from '@/components/primitives/segment-group'
 import { SelectInput } from '@/components/primitives/select-input'
 import { Text } from '@/components/primitives/text'
 import { TextAreaInput } from '@/components/primitives/text-area-input'
-import { TextInput } from '@/components/primitives/text-input'
 import { DateField, Form, TextField } from '@/components/ui/form'
 import { useCreateEntry } from '@/hooks/queries/use-entries'
 import { useMeta } from '@/hooks/queries/use-meta'
@@ -53,19 +52,16 @@ const intakes = [
   {
     mode: 'manual',
     label: 'Type it',
-    note: 'The amount, who, and what for. Posts now.',
     Icon: Keyboard,
   },
   {
     mode: 'photo',
-    label: 'Hand over a photo',
-    note: 'A receipt or a PDF, queued for review.',
+    label: 'Snap it',
     Icon: Camera,
   },
   {
     mode: 'voice',
     label: 'Say it',
-    note: 'Dictate a line, sort it out later.',
     Icon: Mic,
   },
 ] as const
@@ -97,7 +93,6 @@ export function NewEntryPage() {
       <PageHeader
         items={[{ label: 'Ledger', to: '/ledger' }, { label: 'New entry' }]}
         title="Log something"
-        subtitle="Type it now, or hand it over and sort it out later."
       />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start">
@@ -136,7 +131,7 @@ export function NewEntryPage() {
               decoration="uppercase"
               className="text-text-faint tracking-[0.14em]"
             >
-              Hand it over
+              Another way in
             </Text>
             <IntakeChooser active={active} onPick={pick} />
           </div>
@@ -179,10 +174,7 @@ function IntakeChooser({
             aria-hidden="true"
             strokeWidth={1.75}
           />
-          <span className="min-w-0 space-y-0.5">
-            <span className="block text-sm font-medium">{intake.label}</span>
-            <span className="text-text-faint block text-xs">{intake.note}</span>
-          </span>
+          <span className="min-w-0 text-sm font-medium">{intake.label}</span>
         </button>
       ))}
     </div>
@@ -542,7 +534,6 @@ function PayeeField({
 function PhotoPanel({ onQueued }: { onQueued: () => void }) {
   const [shot, setShot] = useState<File>()
   const [preview, setPreview] = useState('')
-  const [note, setNote] = useState('')
 
   useEffect(() => {
     return () => {
@@ -575,7 +566,6 @@ function PhotoPanel({ onQueued }: { onQueued: () => void }) {
       return createCapture({
         file: shot,
         kind: shot.type.startsWith('image/') ? 'image' : 'statement',
-        ...(note.trim() === '' ? {} : { rawText: note.trim() }),
       })
     },
     onSuccess: async () => {
@@ -627,17 +617,6 @@ function PhotoPanel({ onQueued }: { onQueued: () => void }) {
             </Button>
           </div>
         )}
-
-        <Field label="Note">
-          <TextInput
-            value={note}
-            placeholder="lunch with the team"
-            autoComplete="off"
-            onChange={(event) => {
-              setNote(event.target.value)
-            }}
-          />
-        </Field>
 
         <Button
           type="submit"
@@ -732,8 +711,9 @@ function VoicePanel({ onQueued }: { onQueued: () => void }) {
             rows={4}
             value={line}
             placeholder="25k coffee at the corner shop"
-            onChange={(event) => {
-              setLine(event.target.value)
+            readOnly
+            onChange={() => {
+              // the recogniser owns this text: a keyboard edit would disagree with what was said
             }}
           />
         </Field>
