@@ -35,6 +35,61 @@ const ctorOf = (): RecogniserCtor | undefined => {
 
 export const canDictate = (): boolean => ctorOf() !== undefined
 
+/**
+ * The speech locale a base currency implies. A currency is not a language, but it is the one signal
+ * an instance gives, and it beats the browser's default: an IDR household dictating into an en-US
+ * recogniser gets words nobody typed. EUR is deliberately absent, because it is twenty languages,
+ * and there the browser's own setting is the better guess.
+ */
+const locales: Record<string, string> = {
+  AUD: 'en-AU',
+  BRL: 'pt-BR',
+  CAD: 'en-CA',
+  CHF: 'de-CH',
+  CNY: 'zh-CN',
+  CZK: 'cs-CZ',
+  DKK: 'da-DK',
+  GBP: 'en-GB',
+  HKD: 'zh-HK',
+  HUF: 'hu-HU',
+  IDR: 'id-ID',
+  ILS: 'he-IL',
+  INR: 'hi-IN',
+  ISK: 'is-IS',
+  JPY: 'ja-JP',
+  KRW: 'ko-KR',
+  MXN: 'es-MX',
+  MYR: 'ms-MY',
+  NOK: 'nb-NO',
+  NZD: 'en-NZ',
+  PHP: 'fil-PH',
+  PLN: 'pl-PL',
+  RON: 'ro-RO',
+  SEK: 'sv-SE',
+  SGD: 'en-SG',
+  THB: 'th-TH',
+  TRY: 'tr-TR',
+  USD: 'en-US',
+  ZAR: 'en-ZA',
+}
+
+const browserLocale = (): string =>
+  typeof navigator === 'undefined' || navigator.language === '' ? 'en-US' : navigator.language
+
+/** What the recogniser should listen for, given the currency the ledger is kept in. */
+export function dictationLocale(currency: string): string {
+  return locales[currency.toUpperCase()] ?? browserLocale()
+}
+
+/** The language of a locale, named in the reader's own words: `id-ID` reads "Indonesian". */
+export function languageName(locale: string): string {
+  try {
+    return new Intl.DisplayNames([browserLocale()], { type: 'language' }).of(locale) ?? locale
+  } catch {
+    return locale
+  }
+}
+
 export type Dictation = { stop: () => void }
 
 /**
@@ -45,6 +100,8 @@ export type Dictation = { stop: () => void }
 export function dictate(handlers: {
   onText: (text: string, final: boolean) => void
   onEnd: () => void
+  /** what to listen for; absent, the browser's own language */
+  locale?: string | undefined
 }): Dictation | undefined {
   const Ctor = ctorOf()
 
@@ -64,7 +121,7 @@ export function dictate(handlers: {
 
   recogniser.continuous = true
   recogniser.interimResults = true
-  recogniser.lang = navigator.language === '' ? 'en-US' : navigator.language
+  recogniser.lang = handlers.locale ?? browserLocale()
   recogniser.addEventListener('result', (event) => {
     const { resultIndex, results } = event as unknown as ResultEvent
 

@@ -32,10 +32,12 @@ import {
   cameraSupported,
   canDictate,
   dictate,
+  dictationLocale,
   emptyEntryForm,
   entryResolver,
   isCategoryKind,
   isMoneyKind,
+  languageName,
   type Dictation,
   type EntryFormValues,
 } from '@/modules'
@@ -655,8 +657,11 @@ function PhotoPanel({ onQueued }: { onQueued: () => void }) {
  * without a recogniser simply does not get the button; the box still works.
  */
 function VoicePanel({ onQueued }: { onQueued: () => void }) {
+  const money = useMoney()
   const [line, setLine] = useState('')
   const [listening, setListening] = useState(false)
+  // the ledger's currency is the only signal an instance gives about who is talking
+  const locale = dictationLocale(money.scale.currency)
   const session = useRef<Dictation | undefined>(undefined)
   const settled = useRef('')
 
@@ -677,6 +682,7 @@ function VoicePanel({ onQueued }: { onQueued: () => void }) {
     settled.current = line === '' ? '' : `${line} `
 
     const started = dictate({
+      locale,
       onText: (text, final) => {
         if (final) {
           settled.current = `${settled.current}${text} `.replace(/\s+/g, ' ')
@@ -755,6 +761,14 @@ function VoicePanel({ onQueued }: { onQueued: () => void }) {
                 </>
               )}
             </Button>
+          ) : null}
+
+          {canDictate() ? (
+            <Text as="p" tone="caption" className="text-text-muted">
+              {listening
+                ? `Listening in ${languageName(locale)}`
+                : `Speech: ${languageName(locale)}`}
+            </Text>
           ) : null}
 
           <Button type="submit" loading={park.isPending} disabled={line.trim().length < 3}>
