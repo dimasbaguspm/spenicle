@@ -427,10 +427,12 @@ of rejected captures, drop expired import drafts and `open` uploads older than 2
 export jobs and sweep the queue, poll the configured mailbox (`Module.Intake.Poll`), which queues
 captures and never posts an entry, refresh the query planner's statistics (`PRAGMA optimize`, where
 SQLite decides which tables have moved enough to re-`ANALYZE`), and stamp the heartbeat it reports
-as `worker_last_run_at`. Between those runs, every `handlers.ExtractionEvery` (15s), it makes the
-extraction pass alone: submit the artifacts of pending captures to the rail and poll the ones it
-accepted (`Worker.Captures.Extract`). The http process stores a photo and answers `201`, so that
-pass is what people actually wait on, and it stays silent when the queue is empty. Every calendar
+as `worker_last_run_at`. Between those runs it works the capture queue on two faster cadences:
+every `handlers.ExtractionEvery` (5s) it submits pending artifacts to the rail
+(`Worker.Captures.Submit`), and every `handlers.PollEvery` (20s) it asks about the ones the rail
+accepted (`Worker.Captures.Poll`). Submit is the faster of the two because the http process stores a
+photo and answers `201`, so that wait is a person waiting; a poll costs the vendor's rate limit, not
+ours. Both stay silent when there is nothing to do. Every calendar
 decision the worker makes ("today", the due comparison, the business-day shift) runs in
 `APP_TIMEZONE`, not UTC.
 Statistics are a correctness issue, not a tuning knob: without them the planner reads the

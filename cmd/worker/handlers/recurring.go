@@ -59,13 +59,17 @@ func (r *Runner) Run(ctx context.Context) (Summary, error) {
 
 func (r *Runner) Serve(ctx context.Context, every time.Duration) {
 	r.tick(ctx)
-	r.extractTick(ctx)
+	r.submitTick(ctx)
+	r.pollTick(ctx)
 
 	full := time.NewTicker(every)
 	defer full.Stop()
 
 	queue := time.NewTicker(ExtractionEvery)
 	defer queue.Stop()
+
+	poll := time.NewTicker(PollEvery)
+	defer poll.Stop()
 
 	for {
 		select {
@@ -74,7 +78,9 @@ func (r *Runner) Serve(ctx context.Context, every time.Duration) {
 		case <-full.C:
 			r.tick(ctx)
 		case <-queue.C:
-			r.extractTick(ctx)
+			r.submitTick(ctx)
+		case <-poll.C:
+			r.pollTick(ctx)
 		}
 	}
 }

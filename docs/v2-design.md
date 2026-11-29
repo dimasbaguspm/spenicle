@@ -27,7 +27,7 @@ place to defer a decision. v2 fixes all three.
 | currencies | embedded ISO 4217 list, not a table |
 | FX rates | ECB daily EUR reference rates (XML feed), persisted and cached in memory, warmed at boot; scheduled refresh and HTML fallback are planned, not shipped |
 | foreign amounts | a property of the transaction, not of the account |
-| extraction | optional SnapToJSON rail, called by the worker on its own 15s pass and never inside a request; without `SNAPTOJSON_API_KEY` captures stay raw for manual entry. The OpenAI adapter is unwired |
+| extraction | optional SnapToJSON rail, called by the worker on its own 5s submit and 20s poll pass, never inside a request; without `SNAPTOJSON_API_KEY` captures stay raw for manual entry. The OpenAI adapter is unwired |
 | recurring | rules generate `captures`; **always** require a tap |
 | month close | none: no lock and no snapshot; monthly totals are derived from the ledger. The four-way month report is planned, not shipped |
 | history | fresh start; statement import commits accepted CSV rows, and extraction is not part of import |

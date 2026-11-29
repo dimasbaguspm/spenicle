@@ -667,8 +667,6 @@ type queue struct {
 
 // NewQueue builds the worker's half of the module: the recurring rules write
 // into the queue through it, and it holds no ledger contract to write with.
-//
-//nolint:ireturn // the worker wants the Queue surface, not the concrete type
 func NewQueue(captures repository.Captures, sealer seal.Sealer, clock TimeSource) Queue {
 	return &queue{captures: captures, sealer: sealer, clock: clock}
 }

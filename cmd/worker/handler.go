@@ -68,6 +68,7 @@ func Serve(ctx context.Context, process *config.Process) {
 	process.Logger.Info(ctx, "recurring worker started",
 		slog.Duration("every", process.Cfg.WorkerInterval),
 		slog.Duration("extraction_every", handlers.ExtractionEvery),
+		slog.Duration("poll_every", handlers.PollEvery),
 		slog.Duration("artifact_retention", process.Cfg.ArtifactRetention),
 		slog.Duration("export_retention", process.Cfg.ExportRetention),
 		slog.String("timezone", process.Location.String()))

@@ -464,16 +464,27 @@ func (s *stubSifter) PollExtracting(context.Context, int) (captures.ExtractionRu
 	return captures.ExtractionRun{}, nil
 }
 
-func TestExtractionHasItsOwnPass(t *testing.T) {
+func TestExtractionHasTwoPasses(t *testing.T) {
 	sifter := &stubSifter{}
 
 	runner := &Runner{Sifter: sifter}
-	runner.extractTick(t.Context())
 
+	runner.submitTick(t.Context())
+	if sifter.submits != 1 || sifter.polls != 0 {
+		t.Fatalf("submits = %d, polls = %d, want 1 and 0", sifter.submits, sifter.polls)
+	}
+
+	runner.pollTick(t.Context())
 	if sifter.submits != 1 || sifter.polls != 1 {
 		t.Fatalf("submits = %d, polls = %d, want 1 and 1", sifter.submits, sifter.polls)
 	}
 
 	manual := &Runner{}
-	manual.extractTick(t.Context())
+	manual.submitTick(t.Context())
+	manual.pollTick(t.Context())
+
+	if ExtractionEvery >= PollEvery {
+		t.Fatalf("ExtractionEvery = %s, PollEvery = %s: submit must be the faster of the two",
+			ExtractionEvery, PollEvery)
+	}
 }

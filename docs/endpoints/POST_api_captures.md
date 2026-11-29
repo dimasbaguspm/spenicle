@@ -18,10 +18,12 @@ the payload, store the artifact, insert the row and answer `201`. The rail is **
 request: a vendor that takes fifteen seconds must not hold a person at their camera, so the answer
 comes back with `status: "pending"` and the worker does the reading.
 
-Every 15 seconds the worker submits any capture that carries an artifact and no `job_ref`, then
-polls the ones the rail accepted, and writes the draft, `extraction_rail`, `extraction_model` or
-`extraction_error` when the answer lands. That pass is separate from the hourly run, so a queued
-photo is read within seconds instead of waiting for the next housekeeping tick. SnapToJSON is the only rail; OpenAI is not a fallback, so an instance without the key
+Every 5 seconds the worker submits any capture that carries an artifact and no `job_ref`; every 20
+seconds it polls the ones the rail accepted and writes the draft, `extraction_rail`,
+`extraction_model` or `extraction_error` when the answer lands. Submit is the faster cadence because
+that wait is a person watching the queue; a poll costs the vendor's rate limit. Both are separate
+from the hourly run, so a queued photo is read within seconds instead of waiting for the next
+housekeeping tick. SnapToJSON is the only rail; OpenAI is not a fallback, so an instance without the key
 keeps every capture manual (and the worker's pass finds nothing to claim).
 
 ## Path / query params

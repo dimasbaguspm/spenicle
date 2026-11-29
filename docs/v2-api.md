@@ -84,7 +84,7 @@ self-hoster can raise a cap without a rebuild:
 | `APP_IMPORT_MAX_BYTES` | 32 MiB | the statement upload, body and file |
 | `APP_ARTIFACT_RETENTION` | `720h` | how long a rejected capture keeps its document |
 | `APP_EXPORT_RETENTION` | `720h` | how long a ready export keeps its blob |
-| `APP_WORKER_INTERVAL` | `1h` | how often the full worker run happens; the capture extraction pass runs every 15s regardless |
+| `APP_WORKER_INTERVAL` | `1h` | how often the full worker run happens; the capture queue is worked every 5s (submit) and 20s (poll) regardless |
 | `APP_HEALTH_TIMEOUT` | `2s` | `/healthz` database budget |
 | `APP_IMPORT_COMMIT_CHUNK` | 500 | rows posted per commit chunk |
 

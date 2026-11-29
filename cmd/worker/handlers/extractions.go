@@ -6,57 +6,69 @@ import (
 	"time"
 
 	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
+	"github.com/dimasbaguspm/spenicle/internal/module/captures"
 )
 
 const (
 	extractionBatch = 10
-	// ExtractionEvery is the cadence of the one step a person waits on. Everything else in a worker
-	// run is housekeeping nobody watches; a receipt that sits in the queue longer than it takes to
-	// type it in by hand is a receipt nobody photographs twice.
-	ExtractionEvery = 15 * time.Second
+	// ExtractionEvery is how often the queue is checked for work. A photo someone just shared is a
+	// person waiting, and the check is two indexed reads: five seconds of that costs less than the
+	// HTTP request that stored the file.
+	ExtractionEvery = 5 * time.Second
+	// PollEvery is how often a capture the rail already accepted is asked again. The vendor's rate
+	// limit is the scarce thing here, not our query, and a draft that lands fifteen seconds later
+	// changes nothing for the person reviewing it.
+	PollEvery = 20 * time.Second
 )
 
-// extractTick is the fast pass, on its own cadence beside the hourly run: claim what the http process
-// stored, submit it to the rail, and settle what the rail already accepted.
-func (r *Runner) extractTick(ctx context.Context) {
+// submitTick claims what the http process stored and hands it to the rail.
+func (r *Runner) submitTick(ctx context.Context) {
 	if r.Sifter == nil {
 		return
 	}
 
-	r.runExtractions(ctx)
+	r.runPass(ctx, "Worker.Captures.Submit", "capture submitted to the rail", "submitted",
+		r.Sifter.SubmitPending, func(run captures.ExtractionRun) int { return run.Submitted })
 }
 
-func (r *Runner) runExtractions(ctx context.Context) {
+// pollTick settles the captures the rail already accepted.
+func (r *Runner) pollTick(ctx context.Context) {
+	if r.Sifter == nil {
+		return
+	}
+
+	r.runPass(ctx, "Worker.Captures.Poll", "capture settled by the rail", "settled",
+		r.Sifter.PollExtracting, func(run captures.ExtractionRun) int { return run.Settled })
+}
+
+func (r *Runner) runPass(
+	ctx context.Context,
+	span, message, field string,
+	claim func(context.Context, int) (captures.ExtractionRun, error),
+	done func(captures.ExtractionRun) int,
+) {
 	start := time.Now()
 
-	ctx, endSpan := telemetry.StartSpan(ctx, "Worker.Captures.Extract")
+	ctx, endSpan := telemetry.StartSpan(ctx, span)
 	defer endSpan()
 
-	submitted, err := r.Sifter.SubmitPending(ctx, extractionBatch)
+	run, err := claim(ctx, extractionBatch)
 	if err != nil {
 		telemetry.RecordWorkerRun(ctx, telemetry.JobCaptures, telemetry.OutcomeFailed, 0, time.Since(start))
-		r.logger.Warn(ctx, "capture extraction could not claim", slog.Any("error", err))
+		r.logger.Warn(ctx, "capture extraction pass failed",
+			slog.String("pass", span), slog.Any("error", err))
 
 		return
 	}
 
-	polled, err := r.Sifter.PollExtracting(ctx, extractionBatch)
-	if err != nil {
-		r.logger.Warn(ctx, "capture extraction could not poll", slog.Any("error", err))
-	}
-
-	settled := submitted.Submitted + polled.Settled
-	failed := submitted.Failed + polled.Failed
-
-	if settled == 0 && failed == 0 {
+	if done(run) == 0 && run.Failed == 0 {
 		return
 	}
 
 	telemetry.RecordWorkerRun(ctx, telemetry.JobCaptures, telemetry.OutcomeOK,
-		int64(settled), time.Since(start))
+		int64(done(run)), time.Since(start))
 
-	r.logger.Info(ctx, "capture extraction finished",
-		slog.Int("submitted", submitted.Submitted),
-		slog.Int("settled", polled.Settled),
-		slog.Int("failed", failed))
+	r.logger.Info(ctx, message,
+		slog.Int(field, done(run)),
+		slog.Int("failed", run.Failed))
 }

@@ -174,6 +174,14 @@ linters:
       - path: cmd/
         linters:
           - ireturn
+      # The worker's half of the captures module is the same shape as seal: the constructor names
+      # the interface on purpose and the concrete type is unexported, so ireturn has nothing to
+      # offer. An inline nolint here is reported as unused by nolintlint while still suppressing the
+      # finding, which cannot both be true; the exclusion is the only form that agrees with itself.
+      - path: internal/module/captures/service\.go
+        linters:
+          - ireturn
+        text: NewQueue returns interface
       # A swagger annotation block is machine-read metadata, not prose: swag wants
       # it directly above the handler, where it cannot start with the symbol name,
       # end in a period or respect the column budget.
