@@ -206,8 +206,10 @@ that is the only semantics `GET /api/entries` has. Both fields are multi-selects
 (`MultiSelectField`: the listbox adds, a chip takes away), and the chip strip says one name or a
 count, so a filter never reads as a hash.
 
-Every screen's top is one component, `components/primitives/page-header`: breadcrumb, a title, one
-sentence and one action. The title never repeats the last crumb — `PAYEES / Who you pay`, not
+Every screen's top is one component, `components/primitives/page-header`: the trail (always opening
+with **Home**, which is the dashboard), the title, one sentence and one action. The title and its
+sentence are shown on a phone too, one size down (`1.5rem` and `0.8125rem`), because a crumb says
+where you are and not what you are looking at. The title never repeats the last crumb — `PAYEES / Who you pay`, not
 `PAYEES / Payees` — and a detail page drops its own name from the trail so the name is said once, in
 the title. The sentence under it says what the screen is for (`Every entry, the newest day first.
 Narrow it with the rail.`), is desktop-only like the title, and is a sentence, not a hint. Page actions are

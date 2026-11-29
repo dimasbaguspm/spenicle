@@ -104,6 +104,9 @@ export function EntityAnalytics({
     meta.data?.payees.find((row) => row.ref === ref)?.name ??
     words.title
 
+  const windowLabel = (
+    entityRanges.find((option) => option.value === range)?.label ?? 'Past 12 months'
+  ).toLowerCase()
   const months = focused.data?.months ?? []
   const points = pointsOf(months, money.scale)
   const half = Math.max(1, Math.floor(points.length / 2))
@@ -123,14 +126,29 @@ export function EntityAnalytics({
         title={name}
         subtitle="Its own months, both directions of the money, and what changed."
         action={
-          <Link
-            to={words.back}
-            params={{ ref }}
-            className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
-          >
-            <ArrowLeft className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
-            {words.backLabel}
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="w-40">
+              <SelectInput
+                aria-label="Range"
+                value={range}
+                options={entityRanges.map((option) => ({
+                  label: option.label,
+                  value: option.value,
+                }))}
+                onChange={(next) => {
+                  onRange(next as EntityRange)
+                }}
+              />
+            </div>
+            <Link
+              to={words.back}
+              params={{ ref }}
+              className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
+            >
+              <ArrowLeft className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
+              {words.backLabel}
+            </Link>
+          </div>
         }
       />
 
@@ -141,9 +159,9 @@ export function EntityAnalytics({
       )}
 
       <Panel className="grid gap-6 p-5 sm:grid-cols-2 sm:p-6 lg:grid-cols-4">
-        <Cell label="Out" value={focused.data?.spend_minor} scale={money.scale} />
-        <Cell label="In" value={focused.data?.income_minor} scale={money.scale} />
-        <Cell label="Net" value={focused.data?.net_minor} scale={money.scale} />
+        <Cell label={`Out, ${windowLabel}`} value={focused.data?.spend_minor} scale={money.scale} />
+        <Cell label={`In, ${windowLabel}`} value={focused.data?.income_minor} scale={money.scale} />
+        <Cell label={`Net, ${windowLabel}`} value={focused.data?.net_minor} scale={money.scale} />
         <Cell
           label={`Out, last ${String(half)} months`}
           value={spendNow.toString()}
@@ -163,20 +181,6 @@ export function EntityAnalytics({
                 : `${share >= 0 ? '+' : ''}${String(share)}% out against the ${String(half)} months before`}
               {` (${formatMoney(spendBefore === 0n ? '0' : spendBefore.toString(), money.scale.units).toDisplay()} then).`}
             </Text>
-          </div>
-          <div className="w-44">
-            <SelectInput
-              aria-label="Range"
-              value={range}
-              options={entityRanges.map((option) => ({ label: option.label, value: option.value }))}
-              onChange={(next) => {
-                onRange(
-                  (next === '24m' || next === '36m' || next === '60m'
-                    ? next
-                    : '12m') as EntityRange,
-                )
-              }}
-            />
           </div>
         </div>
 
@@ -214,11 +218,6 @@ export function EntityAnalytics({
             </ResponsiveContainer>
           </div>
         )}
-
-        <Text as="p" tone="caption" className="text-text-faint">
-          Brass is what left, jade is what came in. A month with nothing on it keeps its slot, so
-          the shape is not clipped to the months that happened.
-        </Text>
       </Panel>
     </div>
   )
