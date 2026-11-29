@@ -28,7 +28,7 @@ const listLimit = 100
  * query param and a narrowed view is a link.
  */
 /** Stable crumbs: a new array on every render would re-render the trail for nothing. */
-const registerCrumbs = [{ label: 'Ledger', to: '/ledger' }, { label: 'Register' }] as const
+const registerCrumbs = [{ label: 'Ledger' }] as const
 
 export function LedgerPage() {
   const search = useSearch({ from: '/ledger' })

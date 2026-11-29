@@ -17,11 +17,7 @@ import { cn } from '@/lib/cn'
 import { accountIndex, EntryDetail, EntryTimeline, timelineRows } from '@/modules'
 
 /** Stable crumbs: a new array on every render would re-render the trail for nothing. */
-const entryCrumbs = [
-  { label: 'Ledger', to: '/ledger' },
-  { label: 'Register', to: '/ledger' },
-  { label: 'Entry' },
-] as const
+const entryCrumbs = [{ label: 'Home', to: '/dashboard' }, { label: 'Ledger' }] as const
 
 /**
  * One entry, whole: its postings, the accounts behind them and the metadata a row cannot hold.

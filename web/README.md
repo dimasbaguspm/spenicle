@@ -47,7 +47,7 @@ The shell is one of two shapes, not one that shrinks: from `lg` up a header carr
 working sections (Register, Accounts, Analytics) on the left and New entry plus Settings on the
 right; below `lg` there is no header at all, and a five-slot bottom bar carries Overview, Accounts,
 the register in the middle, Analytics, and a More menu (Captures, Settings, theme, sign out). Each
-screen opens with a breadcrumb instead of an eyebrow, so "Ledger / Register" says where you are
+screen opens with a breadcrumb instead of an eyebrow, so "Manage / Accounts" says where you are
 without repeating the title underneath it.
 
 `oxlint`'s `no-restricted-imports` carries one override per layer, so an upward import (`ui/` into
