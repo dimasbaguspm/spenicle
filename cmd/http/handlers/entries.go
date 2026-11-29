@@ -59,11 +59,12 @@ type entryResponse struct {
 	Ref                 string            `json:"ref"                                                pattern:"^[0-9a-f]{32}$"`
 	IdempotencyKey      string            `json:"idempotency_key,omitempty"`
 	OccurredOn          string            `format:"date"                                             json:"occurred_on"`
-	Currency            string            `json:"currency"                                           maxLength:"3"                minLength:"3"`
+	Currency            string            `json:"currency"                                           maxLength:"3"                  minLength:"3"`
 	Source              string            `enums:"manual,share,email,statement,recurring,adjustment" json:"source"`
 	Note                string            `json:"note,omitempty"`
 	Payee               *payeeSummary     `json:"payee,omitempty"`
 	ReversedAt          string            `format:"date-time"                                        json:"reversed_at,omitempty"`
+	ReconciledAt        string            `format:"date-time"                                        json:"reconciled_at,omitempty"`
 	ReversalOfRef       string            `json:"reversal_of_ref,omitempty"                          pattern:"^[0-9a-f]{32}$"`
 	RecurringRuleRef    string            `json:"recurring_rule_ref,omitempty"                       pattern:"^[0-9a-f]{32}$"`
 	ReversedByRef       string            `json:"reversed_by_ref,omitempty"                          pattern:"^[0-9a-f]{32}$"`
@@ -73,11 +74,12 @@ type entryResponse struct {
 
 type entryPatchRequest struct {
 	Reverse    *bool            `json:"reverse,omitempty"`
-	Reason     string           `json:"reason,omitempty"    validate:"max=2000"`
-	PayeeRef   *string          `json:"payee_ref,omitempty" pattern:"^[0-9a-f]{32}$"        validate:"omitempty,ref"`
-	OccurredOn string           `format:"date"              json:"occurred_on,omitempty"    validate:"omitempty,datestr"`
-	Note       *string          `json:"note,omitempty"      validate:"omitempty,max=2000"`
-	Postings   []postingRequest `json:"postings,omitempty"  validate:"omitempty,min=2,dive"`
+	Reason     string           `json:"reason,omitempty"     validate:"max=2000"`
+	PayeeRef   *string          `json:"payee_ref,omitempty"  pattern:"^[0-9a-f]{32}$"        validate:"omitempty,ref"`
+	OccurredOn string           `format:"date"               json:"occurred_on,omitempty"    validate:"omitempty,datestr"`
+	Note       *string          `json:"note,omitempty"       validate:"omitempty,max=2000"`
+	Postings   []postingRequest `json:"postings,omitempty"   validate:"omitempty,min=2,dive"`
+	Reconciled *bool            `json:"reconciled,omitempty"`
 }
 
 // @Summary     List the ledger, newest first
@@ -93,6 +95,7 @@ type entryPatchRequest struct {
 // @Param       query       query string false "substring of the note or of the payee name"
 // @Param       refs        query string false "entry refs, comma-separated"
 // @Param       reversed      query string false "true only reversed entries, false only live ones, absent both"
+// @Param       reconciled    query string false "true only reconciled entries, false only unreconciled ones, absent both"
 // @Param       amount_min  query string false "smallest absolute posting amount to match"
 // @Param       amount_max  query string false "largest absolute posting amount to match"
 // @Param       cursor      query string false "return entries older than the entry with that ref"
@@ -168,7 +171,7 @@ func (s *Server) GetEntry(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary     Reverse an entry or correct it
-// @Description One body action per call: `reverse: true` writes the reversal (the original stays), `payee_ref` repoints, `occurred_on`, `note` and `postings` replace the entry in place.
+// @Description One body action per call: `reverse: true` writes the reversal (the original stays), `reconciled: true|false` ticks the entry off against the statement or takes the tick back (it moves no money and writes one journal row), `payee_ref` repoints, `occurred_on`, `note` and `postings` replace the entry in place.
 // @Tags        entries
 // @Accept      json
 // @Param       body body entryPatchRequest true "the request body"
@@ -242,6 +245,8 @@ func (s *Server) applyEntryPatch(
 		entry, err = s.deps.Ledger.Reverse(ctx, ref, request.Reason)
 	case entryPatchPayee:
 		entry, err = s.deps.Ledger.UpdatePayee(ctx, ref, *request.PayeeRef)
+	case entryPatchReconcile:
+		entry, err = s.deps.Ledger.Reconcile(ctx, ref, *request.Reconciled)
 	case entryPatchAmend:
 		input, ok := amendInput(w, request)
 		if !ok {
@@ -419,6 +424,10 @@ func toEntryResponse(entry entity.Entry, names displayNames) entryResponse {
 		out.ReversedAt = entry.ReversedAt.Format(constant.TimestampLayout)
 	}
 
+	if entry.ReconciledAt != nil {
+		out.ReconciledAt = entry.ReconciledAt.Format(constant.TimestampLayout)
+	}
+
 	out.ReversalOfRef = entry.ReversalOfRef
 	out.RecurringRuleRef = entry.RecurringRuleRef
 	out.ReversedByRef = entry.ReversedByRef
@@ -565,10 +574,11 @@ func postingInputs(request []postingRequest) ([]ledger.PostingInput, error) {
 }
 
 const (
-	entryPatchReverse = "reverse"
-	entryPatchPayee   = "payee"
-	entryPatchCorrect = "correct"
-	entryPatchAmend   = "amend"
+	entryPatchReverse   = "reverse"
+	entryPatchReconcile = "reconcile"
+	entryPatchPayee     = "payee"
+	entryPatchCorrect   = "correct"
+	entryPatchAmend     = "amend"
 )
 
 // singleAction refuses a body that asks for nothing or for two things at once: a patch is one
@@ -576,7 +586,9 @@ const (
 func singleAction(w http.ResponseWriter, request entryPatchRequest, corrects bool) bool {
 	actions := 0
 
-	for _, present := range []bool{request.Reverse != nil, request.PayeeRef != nil, corrects} {
+	for _, present := range []bool{
+		request.Reverse != nil, request.Reconciled != nil, request.PayeeRef != nil, corrects,
+	} {
 		if present {
 			actions++
 		}
@@ -585,12 +597,12 @@ func singleAction(w http.ResponseWriter, request entryPatchRequest, corrects boo
 	switch {
 	case actions == 0:
 		httpx.WriteError(w, http.StatusUnprocessableEntity, codeInvalidInput,
-			`send {"reverse": true}, {"payee_ref": "..."} or the corrected occurred_on/note/postings`)
+			`send {"reverse": true}, {"reconciled": true}, {"payee_ref": "..."} or the corrected occurred_on/note/postings`)
 
 		return false
 	case actions > 1:
 		httpx.WriteError(w, http.StatusUnprocessableEntity, codeInvalidInput,
-			"reverse, payee_ref and a correction are separate actions")
+			"reverse, reconciled, payee_ref and a correction are separate actions")
 
 		return false
 	case request.Reverse != nil && !*request.Reverse:
@@ -613,6 +625,8 @@ func entryPatchAction(w http.ResponseWriter, request entryPatchRequest) (string,
 	switch {
 	case request.Reverse != nil:
 		return entryPatchReverse, true
+	case request.Reconciled != nil:
+		return entryPatchReconcile, true
 	case request.PayeeRef != nil:
 		return entryPatchPayee, true
 	case len(request.Postings) == 0:

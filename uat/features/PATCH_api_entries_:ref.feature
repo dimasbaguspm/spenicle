@@ -171,3 +171,34 @@ Feature: PATCH /api/entries/{{ref}}
       """
     Then the response status is 409
     And the response JSON matches the snapshot "patch_api_entries_:ref__a_correction_on_a_reversed_entry_is_refused"
+
+  Scenario: An entry is ticked off against the statement
+    Given a running API
+    And I send a POST to "/api/entries" with:
+      """json
+      {"occurred_on":"2026-02-14","currency":"IDR","note":"rent","postings":[{"account_ref":"{{account:Cash}}","amount_minor":"-15000"},{"account_ref":"{{account:Unsorted}}","amount_minor":"15000"}]}
+      """
+    When I send a PATCH to "/api/entries/{{ref}}" with:
+      """json
+      {"reconciled":true}
+      """
+    Then the response status is 200
+    And the response JSON matches the snapshot "patch_api_entries_ref__an_entry_is_ticked_off"
+    And the journal holds 2 "ledger_entry" rows
+
+  Scenario: The tick can be taken back
+    Given a running API
+    And I send a POST to "/api/entries" with:
+      """json
+      {"occurred_on":"2026-02-14","currency":"IDR","note":"rent","postings":[{"account_ref":"{{account:Cash}}","amount_minor":"-15000"},{"account_ref":"{{account:Unsorted}}","amount_minor":"15000"}]}
+      """
+    And I send a PATCH to "/api/entries/{{ref}}" with:
+      """json
+      {"reconciled":true}
+      """
+    When I send a PATCH to "/api/entries/{{ref}}" with:
+      """json
+      {"reconciled":false}
+      """
+    Then the response status is 200
+    And the response JSON matches the snapshot "patch_api_entries_ref__the_tick_can_be_taken_back"

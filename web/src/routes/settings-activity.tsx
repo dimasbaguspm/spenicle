@@ -30,6 +30,8 @@ const actions = [
   { label: 'Approved', value: 'approve' },
   { label: 'Rejected', value: 'reject' },
   { label: 'Revoked', value: 'revoke' },
+  { label: 'Reconciled', value: 'reconcile' },
+  { label: 'Unreconciled', value: 'unreconcile' },
 ]
 
 /**

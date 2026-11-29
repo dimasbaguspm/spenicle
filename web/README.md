@@ -242,7 +242,9 @@ exports page the format and status — and says so when nothing matches.
 A category is an account of kind `expense` or `income`; there is no separate table and no
 separate endpoint. The screens are still split, because they answer different questions:
 `/accounts` is the balance sheet (asset, liability, equity) and `/categories` names what the
-money was for. The two screens read their figures differently on purpose: a money account keeps
+money was for. The dashboard opens with **Assets, all time**: the sum of every asset account's base
+balance, whatever window the month beside it shows, because what a household holds is a fact about
+today and not about the six months the chart covers. The two screens read their figures differently on purpose: a money account keeps
 the ledger's sign, because a card really is money owed, while a category shows the magnitude that
 moved — a category is a purpose, not a balance, so neither side wears a minus and both an expense
 and an income total read as a positive amount. `modules/account/kinds.ts` holds the split (`moneyGroups`, `categoryGroups`,
@@ -279,7 +281,15 @@ day the sheet skipped answers with the nearest earlier one and the plate says wh
 newest sheet days arrive with the response as chips, so the filter is jumped rather than typed. The
 same set of codes gates the claim screen: `GET /api/bootstrap` carries `currencies`, the wizard
 offers exactly those, and `POST /api/setup` refuses a base the sheet cannot price
-(`422 unsupported_currency`) because every foreign entry is priced through that sheet.
+(`422 unsupported_currency`) because every foreign entry is priced through that sheet. The one-pair
+route crosses the same way, so `GET /api/rates?base=IDR&quote=USD` answers instead of `404`.
+
+**Reconcile** is the audit loop. An entry can be ticked off against the statement from its own page
+(`PATCH /api/entries/{ref}` with `{"reconciled": true|false}`), which writes `reconciled_at` and one
+journal row (`reconcile` / `unreconcile`) and moves no money. The register and every detail page
+share the `Reconciled` filter — _Any entry_, _Reconciled only_, _Hide reconciled_ — so a month can be
+read as "what is still unaccounted for", and `/settings/activity` filters the same two verbs. The
+tick is a state on the row, not a posting, so it never disturbs a balance.
 
 An entry row carries a small mark for where it came from — typed, shared, from a mail, from a
 statement, from a schedule, or written by a correction (`EntrySource`) — so the register says at a
@@ -378,8 +388,12 @@ date and derives the rest, and `nextDueDays` reads the schedule back as the next
 the form and six on the rule's own page — a cadence is checked by seeing the dates, and a 31st rule
 on a 30-day month clamps instead of rolling into the next one.
 
-**A statement paid in instalments is a plan, not a subscription.** `Total` and `Times` on the same
-form make one: the total is divided across the occurrences with integer arithmetic (`splitMinor`,
+**A statement paid in instalments is a plan, not a subscription.** The form asks one money question,
+not two: _Amount each_ keeps a single figure per occurrence, _Total split_ takes the whole bill and
+divides it. `Times` is the count in both, and the sample under the fields answers it immediately —
+the next due days stop at the count (`29 Nov 26 first`, then two more for a 3-occurrence plan)
+instead of listing four dates that will never happen. With a total, the total is divided across the
+occurrences with integer arithmetic (`splitMinor`,
 half away from zero, the same function the API runs) and the **last occurrence carries the
 remainder**, so 100 000 in 3 is `2 × 33 333` and `1 × 33 334` and the plan adds up to the statement
 exactly. The form prints that split under the fields before anything is saved, the rule's page says

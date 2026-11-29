@@ -13,16 +13,18 @@ const (
 )
 
 const (
-	AuditActionCreate   = "create"
-	AuditActionUpdate   = "update"
-	AuditActionReverse  = "reverse"
-	AuditActionApprove  = "approve"
-	AuditActionReject   = "reject"
-	AuditActionRetry    = "retry"
-	AuditActionGenerate = "generate"
-	AuditActionAdvance  = "advance"
-	AuditActionRevoke   = "revoke"
-	AuditActionStart    = "start"
+	AuditActionCreate      = "create"
+	AuditActionUpdate      = "update"
+	AuditActionReverse     = "reverse"
+	AuditActionApprove     = "approve"
+	AuditActionReject      = "reject"
+	AuditActionRetry       = "retry"
+	AuditActionGenerate    = "generate"
+	AuditActionAdvance     = "advance"
+	AuditActionRevoke      = "revoke"
+	AuditActionStart       = "start"
+	AuditActionReconcile   = "reconcile"
+	AuditActionUnreconcile = "unreconcile"
 )
 
 const (

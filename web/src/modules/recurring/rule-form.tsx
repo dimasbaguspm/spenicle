@@ -18,6 +18,7 @@ export const recurringForm = Schema.Struct({
   payeeRef: Schema.NonEmptyString,
   categoryRef: Schema.String,
   accountRef: Schema.NonEmptyString,
+  mode: Schema.NonEmptyString,
   amount: Schema.String,
   total: Schema.String,
   times: Schema.String,
@@ -37,6 +38,11 @@ export const recurringResolver: Resolver<RecurringFormValues> = (values) => {
   }
 }
 
+/** The two ways to say what a rule costs: one figure per occurrence, or a total to divide. */
+export const valueModes = [
+  { label: 'Amount each', value: 'amount' },
+  { label: 'Total split', value: 'total' },
+] as const
 export const cadenceOptions = [
   { label: 'Every month', value: 'monthly' },
   { label: 'Every week', value: 'weekly' },
@@ -62,9 +68,11 @@ export function RecurringFields({
   const categoryRef = form.watch('categoryRef')
   const cadence = form.watch('cadence')
   const nextDueOn = form.watch('nextDueOn')
+  const mode = form.watch('mode') === 'total' ? 'total' : 'amount'
   const total = form.watch('total')
   const times = Number(form.watch('times') === '' ? '0' : form.watch('times'))
-  const split = total.trim() === '' || times < 2 ? undefined : parseMoney(total, units)
+  const split =
+    mode === 'total' && total.trim() !== '' && times > 1 ? parseMoney(total, units) : undefined
 
   const categories = accounts.filter((account) => isCategoryKind(account.kind))
   const income = accounts.find((account) => account.ref === categoryRef)?.kind === 'income'
@@ -110,23 +118,35 @@ export function RecurringFields({
         options={accountOptions}
         placeholder="pick an account"
       />
-      <TextField<RecurringFormValues>
-        name="amount"
-        label={split === undefined ? 'Amount' : 'Each'}
-        placeholder="0"
-      />
-      <TextField<RecurringFormValues>
-        name="total"
-        label="Total"
-        placeholder="not split"
-        inputMode="decimal"
-      />
+      <Field label="What it costs">
+        <SegmentGroup
+          block
+          value={mode}
+          options={[...valueModes]}
+          onValueChange={(next) => {
+            form.setValue('mode', next, { shouldDirty: true })
+          }}
+        />
+      </Field>
+
+      {mode === 'total' ? (
+        <TextField<RecurringFormValues>
+          name="total"
+          label="Total"
+          placeholder="the whole bill"
+          inputMode="decimal"
+        />
+      ) : (
+        <TextField<RecurringFormValues> name="amount" label="Amount" placeholder="0" />
+      )}
+
       <TextField<RecurringFormValues>
         name="times"
         label="Times"
-        placeholder="forever"
+        placeholder={mode === 'total' ? 'how many' : 'forever'}
         inputMode="numeric"
       />
+
       {split === undefined ? null : (
         <Text as="p" tone="caption" className="text-text-faint">
           {`${times} times: ${String(times - 1)} at ${formatMoney(splitMinor(split.toMinor(), times), units).toDisplay()} and the last at ${formatMoney(lastMinor(split.toMinor(), times), units).toDisplay()}`}
@@ -134,7 +154,7 @@ export function RecurringFields({
       )}
       <SelectField<RecurringFormValues> name="cadence" label="Every" options={cadenceOptions} />
       <DateField<RecurringFormValues> name="nextDueOn" label="First due" />
-      <OccurrenceList cadence={cadence} first={nextDueOn} />
+      <OccurrenceList cadence={cadence} first={nextDueOn} times={times} />
     </>
   )
 }
@@ -150,7 +170,14 @@ export function recurringBody(
   units: number,
 ): RecurringCreate | undefined {
   const times = Number(values.times.trim() === '' ? '0' : values.times)
-  const total = values.total.trim() === '' ? undefined : parseMoney(values.total, units)
+  const splitting = values.mode === 'total'
+  const total = splitting ? parseMoney(values.total, units) : undefined
+
+  // a split needs a count to divide by; a bare amount stands on its own and may repeat forever
+  if (splitting && (total === undefined || times < 2)) {
+    return undefined
+  }
+
   const amount =
     total === undefined
       ? parseMoney(values.amount, units).toMinor()
@@ -196,6 +223,7 @@ export function recurringValues(rule: RecurringRule, units: number): RecurringFo
     payeeRef: rule.payee_ref,
     categoryRef: rule.category_ref ?? '',
     accountRef: rule.account_ref,
+    mode: rule.total_minor === undefined ? 'amount' : 'total',
     amount: formatMoney(rule.amount_minor, units).toDecimal(),
     total: rule.total_minor === undefined ? '' : formatMoney(rule.total_minor, units).toDecimal(),
     times: rule.occurrences > 0 ? String(rule.occurrences) : '',

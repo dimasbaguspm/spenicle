@@ -10,6 +10,7 @@ export type EntrySearch = {
   payee?: string | undefined
   q?: string | undefined
   reversed?: 'true' | 'false' | undefined
+  reconciled?: 'true' | 'false' | undefined
 }
 
 export const noEntryFilters: EntrySearch = {}
@@ -20,6 +21,7 @@ const text = (value: unknown): string | undefined =>
 /** A URL is untrusted text: keep the keys the ledger understands and drop everything else. */
 export function entrySearch(raw: Record<string, unknown>): EntrySearch {
   const reversed = text(raw.reversed)
+  const reconciled = text(raw.reconciled)
 
   return {
     from: text(raw.from),
@@ -29,6 +31,7 @@ export function entrySearch(raw: Record<string, unknown>): EntrySearch {
     payee: text(raw.payee),
     q: text(raw.q),
     reversed: reversed === 'true' || reversed === 'false' ? reversed : undefined,
+    reconciled: reconciled === 'true' || reconciled === 'false' ? reconciled : undefined,
   }
 }
 
@@ -64,6 +67,10 @@ export function entryQuery(search: EntrySearch, limit: number): EntryFilters {
     query.reversed = search.reversed
   }
 
+  if (search.reconciled !== undefined) {
+    query.reconciled = search.reconciled
+  }
+
   return query
 }
 
@@ -75,6 +82,7 @@ const filterKeys = [
   'payee',
   'q',
   'reversed',
+  'reconciled',
 ] as const satisfies readonly (keyof EntrySearch)[]
 
 /** How many things the person narrowed — a dimension the page already pins does not count. */

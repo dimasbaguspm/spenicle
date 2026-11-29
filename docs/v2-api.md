@@ -300,6 +300,7 @@ every relation between two rows is a `ref`.
 | `idempotency_key` | TEXT NULL | ≤ 64 chars, `UNIQUE` when set; the API mints `<credential-ref>_<16 hex>` when the caller sends none |
 | `reversal_of_ref` | TEXT NULL | the reversed entry's `ref`, set on the reversal |
 | `reversed_at` | TEXT NULL | set on the original |
+| `reconciled_at` | TEXT NULL | ticked off against the statement; moves no money |
 | `created_at` | TEXT | |
 
 ## 1.8 `postings`

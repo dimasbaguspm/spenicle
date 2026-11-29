@@ -60,6 +60,7 @@ export function NewRecurringPage() {
                     : carried.payee,
                 categoryRef: carried.category ?? '',
                 accountRef: carried.account ?? '',
+                mode: 'amount',
                 amount: carried.amount ?? '',
                 total: '',
                 times: '',

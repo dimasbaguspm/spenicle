@@ -261,7 +261,7 @@ func validAuditAction(field validator.FieldLevel) bool {
 	case constant.AuditActionCreate, constant.AuditActionUpdate, constant.AuditActionReverse,
 		constant.AuditActionApprove, constant.AuditActionReject, constant.AuditActionRetry,
 		constant.AuditActionGenerate, constant.AuditActionAdvance, constant.AuditActionRevoke,
-		constant.AuditActionStart:
+		constant.AuditActionStart, constant.AuditActionReconcile, constant.AuditActionUnreconcile:
 		return true
 	default:
 		return false

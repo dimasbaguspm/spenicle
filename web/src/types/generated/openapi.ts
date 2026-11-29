@@ -463,7 +463,7 @@ export interface paths {
     head?: never
     /**
      * Reverse an entry or correct it
-     * @description One body action per call: `reverse: true` writes the reversal (the original stays), `payee_ref` repoints, `occurred_on`, `note` and `postings` replace the entry in place.
+     * @description One body action per call: `reverse: true` writes the reversal (the original stays), `reconciled: true|false` ticks the entry off against the statement or takes the tick back (it moves no money and writes one journal row), `payee_ref` repoints, `occurred_on`, `note` and `postings` replace the entry in place.
      */
     patch: operations['patchApiEntriesByRef']
     trace?: never
@@ -1256,6 +1256,7 @@ export interface components {
       payee_ref?: string
       postings?: components['schemas']['postingRequest'][]
       reason?: string
+      reconciled?: boolean
       reverse?: boolean
     }
     entryResponse: {
@@ -1266,6 +1267,8 @@ export interface components {
       occurred_on?: string
       payee?: components['schemas']['payeeSummary']
       postings?: components['schemas']['postingResponse'][]
+      /** Format: date-time */
+      reconciled_at?: string
       recurring_rule_ref?: string
       ref?: string
       reversal_of_ref?: string
@@ -3236,6 +3239,8 @@ export interface operations {
         refs?: string
         /** @description true only reversed entries, false only live ones, absent both */
         reversed?: string
+        /** @description true only reconciled entries, false only unreconciled ones, absent both */
+        reconciled?: string
         /** @description smallest absolute posting amount to match */
         amount_min?: string
         /** @description largest absolute posting amount to match */

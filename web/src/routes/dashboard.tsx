@@ -42,6 +42,10 @@ export function DashboardPage() {
   const accounts = accountIndex(meta.data?.accounts ?? [])
   const monthOf = data?.month === undefined ? '' : monthLabel(data.month, DateFormat.MonthLong)
   const net = data?.net_minor === undefined ? undefined : BigInt(data.net_minor)
+  // what the household holds right now: every asset account, whatever window this screen shows
+  const assets = (meta.data?.accounts ?? [])
+    .filter((account) => account.kind === 'asset')
+    .reduce((total, account) => total + BigInt(account.base_amount_minor), 0n)
   const fresh = latest.isSuccess && rows.length === 0
 
   return (
@@ -67,6 +71,22 @@ export function DashboardPage() {
           {dashboard.error.message}
         </Text>
       )}
+
+      <Panel className="flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
+        <div className="space-y-1">
+          <Text as="p" tone="section">
+            Assets, all time
+          </Text>
+          <Text as="p" tone="figure" className="text-2xl">
+            {money.figure(assets.toString())}
+            <span className="text-text-faint ml-2 text-sm">{money.scale.currency}</span>
+          </Text>
+        </div>
+        <Link to="/manage/accounts" className={cn(buttonStyles({ tone: 'ghost', size: 'sm' }))}>
+          Accounts
+          <ArrowRight className="size-3.5" aria-hidden="true" strokeWidth={2} />
+        </Link>
+      </Panel>
 
       {fresh ? (
         <Panel>

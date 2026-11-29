@@ -50,6 +50,7 @@ type Entry struct {
 	ReversalOfRef       string
 	ReversedByRef       string
 	RecurringRuleRef    string
+	ReconciledAt        *time.Time
 	RunningBalanceMinor *int64
 }
 

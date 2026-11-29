@@ -5,7 +5,13 @@ import { Button } from '@/components/primitives/button'
 import { Drawer } from '@/components/primitives/drawer'
 import { Panel } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
-import { DateRangePickerField, MultiSelectField, QueryForm, TextField } from '@/components/ui/form'
+import {
+  DateRangePickerField,
+  MultiSelectField,
+  QueryForm,
+  SelectField,
+  TextField,
+} from '@/components/ui/form'
 import { accountName, isCategoryKind, isMoneyKind } from '@/modules/account'
 
 import { entryDraft, filterCount, type EntrySearch } from './filters'
@@ -61,6 +67,15 @@ function FilterFields({
         />
       )}
       <TextField<EntrySearch> name="q" label="Text" placeholder="coffee, rent, taxi" />
+      <SelectField<EntrySearch>
+        name="reconciled"
+        label="Reconciled"
+        options={[
+          { label: 'Any entry', value: '' },
+          { label: 'Reconciled only', value: 'true' },
+          { label: 'Hide reconciled', value: 'false' },
+        ]}
+      />
     </div>
   )
 }

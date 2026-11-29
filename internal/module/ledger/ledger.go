@@ -19,6 +19,7 @@ type Contract interface {
 	UpdatePayee(ctx context.Context, ref, payeeRef string) (entity.Entry, error)
 	Correct(ctx context.Context, ref string, in CorrectInput) (entity.Entry, error)
 	Amend(ctx context.Context, ref string, in AmendInput) (entity.Entry, error)
+	Reconcile(ctx context.Context, ref string, reconciled bool) (entity.Entry, error)
 	Build(ctx context.Context, in PostInput) (entity.Entry, bool, error)
 }
 

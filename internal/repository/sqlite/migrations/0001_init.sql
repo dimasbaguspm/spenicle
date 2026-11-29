@@ -121,6 +121,7 @@ CREATE TABLE entries (
   idempotency_key         TEXT,
   reversal_of_ref   TEXT REFERENCES entries(ref),
   reversed_at       TEXT,
+  reconciled_at     TEXT,
   created_at        TEXT NOT NULL
 );
 

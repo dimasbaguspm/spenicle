@@ -144,6 +144,14 @@ export function EntryDetail({
           {typeof entry.reversed_by_ref === 'string' && entry.reversed_by_ref !== '' ? (
             <Chain label="Replaced by" target={entry.reversed_by_ref} />
           ) : null}
+          {entry.reconciled_at === undefined ? null : (
+            <div className="flex items-baseline justify-between gap-4">
+              <dt className="text-text-faint text-xs">Reconciled</dt>
+              <dd className="text-text text-xs">
+                {formatDate(entry.reconciled_at, DateFormat.Day)}
+              </dd>
+            </div>
+          )}
           {typeof entry.recurring_rule_ref === 'string' && entry.recurring_rule_ref !== '' ? (
             <div className="flex items-baseline justify-between gap-4">
               <dt className="text-text-faint text-xs">Schedule</dt>

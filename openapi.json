@@ -767,6 +767,9 @@
             "maxLength": 2000,
             "type": "string"
           },
+          "reconciled": {
+            "type": "boolean"
+          },
           "reverse": {
             "type": "boolean"
           }
@@ -799,6 +802,10 @@
             },
             "type": "array",
             "uniqueItems": false
+          },
+          "reconciled_at": {
+            "format": "date-time",
+            "type": "string"
           },
           "recurring_rule_ref": {
             "pattern": "^[0-9a-f]{32}$",
@@ -4465,6 +4472,14 @@
             }
           },
           {
+            "description": "true only reconciled entries, false only unreconciled ones, absent both",
+            "in": "query",
+            "name": "reconciled",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "description": "smallest absolute posting amount to match",
             "in": "query",
             "name": "amount_min",
@@ -4779,7 +4794,7 @@
         "x-spenicle-scope": "entries:read"
       },
       "patch": {
-        "description": "One body action per call: `reverse: true` writes the reversal (the original stays), `payee_ref` repoints, `occurred_on`, `note` and `postings` replace the entry in place.",
+        "description": "One body action per call: `reverse: true` writes the reversal (the original stays), `reconciled: true|false` ticks the entry off against the statement or takes the tick back (it moves no money and writes one journal row), `payee_ref` repoints, `occurred_on`, `note` and `postings` replace the entry in place.",
         "operationId": "patchApiEntriesByRef",
         "parameters": [
           {

@@ -11,12 +11,15 @@ export function OccurrenceList({
   cadence,
   first,
   count = 4,
+  times = 0,
 }: {
   cadence: string
   first: string
   count?: number
+  /** the plan's own count: a fixed 3 occurrences is read back as three dates, not four */
+  times?: number
 }) {
-  const days = nextDueDays(cadence, first, count)
+  const days = nextDueDays(cadence, first, times > 0 ? Math.min(count, times) : count)
 
   if (days.length === 0) {
     return null
@@ -25,7 +28,7 @@ export function OccurrenceList({
   return (
     <div className="border-border space-y-2 border-t pt-4">
       <Text as="p" tone="section">
-        Next due days
+        {times > 0 ? `Next due days, ${String(times)} in total` : 'Next due days'}
       </Text>
       <ol className="flex flex-wrap gap-2">
         {days.map((day, index) => (

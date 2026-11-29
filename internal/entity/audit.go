@@ -53,6 +53,12 @@ type EntryDetails struct {
 	Note       string `json:"note,omitempty" validate:"max=2000"`
 }
 
+// EntryReconciled records a reconciliation: the entry was ticked off against the statement, or the
+// tick was taken back. It moves no money, which is why it is a state and not a posting.
+type EntryReconciled struct {
+	Reconciled bool `json:"reconciled"`
+}
+
 // EntryReversed records a reversal: the original and the entry that reversed it.
 type EntryReversed struct {
 	ReversalOfRef    string `json:"reversal_of_ref"    validate:"required,ref"`

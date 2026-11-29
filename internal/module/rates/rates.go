@@ -102,7 +102,7 @@ func (s *Service) Rate(
 	}
 
 	if !found {
-		return entity.Rate{}, false, nil
+		return s.crossed(ctx, base, quote, on)
 	}
 
 	if rate.OnDate.Format(constant.DateLayout) != on.Format(constant.DateLayout) {
@@ -270,4 +270,64 @@ func (s *Service) cached(base, quote string, on time.Time) (entity.Rate, bool) {
 
 func rateKey(base, quote string, on time.Time) string {
 	return base + "/" + quote + "/" + on.Format(constant.DateLayout)
+}
+
+// crossed answers a pair the sheet does not carry by crossing its two EUR legs, which is the same
+// arithmetic the sheet route runs: a household that keeps IDR needs `IDR -> USD` as much as it
+// needs `EUR -> USD`.
+func (s *Service) crossed(
+	ctx context.Context,
+	base, quote string,
+	on time.Time,
+) (entity.Rate, bool, error) {
+	perBase, ok, err := s.eurLeg(ctx, base, on)
+	if err != nil || !ok {
+		return entity.Rate{}, false, err
+	}
+
+	perQuote, ok, err := s.eurLeg(ctx, quote, on)
+	if err != nil || !ok {
+		return entity.Rate{}, false, err
+	}
+
+	value, err := cross(perBase.Rate, perQuote.Rate)
+	if err != nil {
+		return entity.Rate{}, false, err
+	}
+
+	rate := entity.Rate{
+		Base:      base,
+		Quote:     quote,
+		OnDate:    olderDay(perBase.OnDate, perQuote.OnDate),
+		Rate:      value,
+		Source:    constant.FXSourceCrossed,
+		FetchedAt: perQuote.FetchedAt,
+	}
+
+	s.remember([]entity.Rate{rate})
+
+	return rate, true, nil
+}
+
+func (s *Service) eurLeg(ctx context.Context, code string, on time.Time) (entity.Rate, bool, error) {
+	if code == eurCode {
+		return entity.Rate{
+			Base:      eurCode,
+			Quote:     eurCode,
+			OnDate:    on,
+			Rate:      "1",
+			Source:    constant.FXSourceIdentity,
+			FetchedAt: on,
+		}, true, nil
+	}
+
+	return s.store.RateOnOrBefore(ctx, eurCode, code, on)
+}
+
+func olderDay(first, second time.Time) time.Time {
+	if first.Before(second) {
+		return first
+	}
+
+	return second
 }

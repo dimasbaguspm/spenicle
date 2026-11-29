@@ -29,6 +29,7 @@ one query for the whole page's postings, and — with `with_balance` — one
 | `query` | string | — | substring of the note or of the payee name |
 | `refs` | ref list | — | comma-separated entry refs |
 | `reversed` | bool | — | `true` only reversed entries, `false` only live ones, absent both |
+| `reconciled` | bool | — | `true` only ticked-off entries, `false` only the ones still to audit, absent both |
 | `amount_min` | money | — | smallest absolute posting amount to match |
 | `amount_max` | money | — | largest absolute posting amount to match |
 | `cursor` | ref | — | return the entries after that one in `(occurred_on, id)` order |
@@ -64,7 +65,8 @@ for the next page: the cursor is always a ref, never an integer id.
 
 Each posting carries the account's `name` and `kind` next to its `ref`, and an entry with a
 payee carries its `name` too, so a screen renders a row without a second call. `recurring_rule_ref` (the rule whose due date queued it, absent otherwise), `reversal_of_ref` (this entry replaced that one), `reversed_by_ref` (that entry replaced this one) and `reversed_at`
-appears on a reversed entry or its reversal. The handler joins these from
+appears on a reversed entry or its reversal, and `reconciled_at` (RFC3339) appears once the entry
+has been ticked off against the statement. The handler joins these from
 `Repository.Sqlite.ListAccounts` + `ListPayees` once per request — the store stays a
 pure data adapter, the HTTP layer owns presentation.
 

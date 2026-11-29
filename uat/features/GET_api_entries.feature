@@ -279,3 +279,18 @@ Feature: GET /api/entries
     Then the response status is 200
     And the response JSON matches the snapshot "get_api_entries__the_balance_stays_out_when_the_filter_names_two_accounts"
 
+  Scenario: The reconciled filter hides what was already ticked
+    Given a running API
+    And I send a POST to "/api/entries" with:
+      """json
+      {"occurred_on":"2026-02-14","currency":"IDR","note":"rent","postings":[{"account_ref":"{{account:Cash}}","amount_minor":"-15000"},{"account_ref":"{{account:Unsorted}}","amount_minor":"15000"}]}
+      """
+    And I send a PATCH to "/api/entries/{{ref}}" with:
+      """json
+      {"reconciled":true}
+      """
+    When I send a GET to "/api/entries" with headers/query:
+      | type  | key        | value |
+      | query | reconciled | false |
+    Then the response status is 200
+    And the response JSON matches the snapshot "get_api_entries__the_reconciled_filter_hides_what_was_ticked"

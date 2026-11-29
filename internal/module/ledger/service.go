@@ -411,6 +411,13 @@ func (s *Service) Reverse(ctx context.Context, ref, reason string) (entity.Entry
 	return reversal, nil
 }
 
+func (s *Service) Reconcile(ctx context.Context, ref string, reconciled bool) (entity.Entry, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Ledger.Reconcile")
+	defer endSpan()
+
+	return s.entries.SetEntryReconciled(ctx, ref, reconciled, s.clock.Now())
+}
+
 func (s *Service) UpdatePayee(ctx context.Context, ref, payeeRef string) (entity.Entry, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Ledger.UpdatePayee")
 	defer endSpan()

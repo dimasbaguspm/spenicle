@@ -91,6 +91,7 @@
       "note": "snapshotted",
       "occurred_on": "2026-02-14",
       "payee_ref": null,
+      "reconciled_at": null,
       "recurring_rule_ref": null,
       "ref": "<ref>",
       "reversal_of_ref": null,

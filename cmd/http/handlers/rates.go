@@ -18,13 +18,13 @@ type rateQuery struct {
 }
 
 type rateResponse struct {
-	Ref       string `json:"ref"         pattern:"^[0-9a-f]{32}$"`
-	Base      string `json:"base"        maxLength:"3"                  minLength:"3"`
-	Quote     string `json:"quote"       maxLength:"3"                  minLength:"3"`
-	OnDate    string `format:"date"      json:"on_date"`
-	Rate      string `json:"rate"        pattern:"^[0-9]+(\\.[0-9]+)?$"`
+	Ref       string `json:"ref,omitempty" pattern:"^[0-9a-f]{32}$"`
+	Base      string `json:"base"          maxLength:"3"                  minLength:"3"`
+	Quote     string `json:"quote"         maxLength:"3"                  minLength:"3"`
+	OnDate    string `format:"date"        json:"on_date"`
+	Rate      string `json:"rate"          pattern:"^[0-9]+(\\.[0-9]+)?$"`
 	Source    string `json:"source"`
-	FetchedAt string `format:"date-time" json:"fetched_at"`
+	FetchedAt string `format:"date-time"   json:"fetched_at"`
 }
 
 type rateSheetQuery struct {

@@ -19,6 +19,8 @@ const labels: Record<string, string> = {
   approve: 'Approved',
   reject: 'Rejected',
   revoke: 'Revoked',
+  reconcile: 'Reconciled',
+  unreconcile: 'Unreconciled',
 }
 
 /** The reversal rows carry the two refs that make a chain; everything else is a plain event. */

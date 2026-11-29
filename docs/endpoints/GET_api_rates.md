@@ -5,7 +5,9 @@
 ## Purpose
 
 The reference rate for one pair on the day asked for, or on the nearest earlier business
-day the sheet has — never a future one.
+day the sheet has — never a future one. A pair the sheet does not carry is **crossed through EUR**,
+so the answer agrees with `GET /api/rates/sheet` and a household that keeps IDR can price `IDR → USD`
+without dividing by hand.
 
 ## Upstream
 
@@ -46,11 +48,11 @@ build does not know; `422 invalid_request` for a malformed date.
 
 ## Limitations
 
-No cross rates here: this route answers the pair as stored, so `IDR` → `USD` is `404` unless
-it was scraped. `Module.Ledger.Post` derives that conversion itself when it resolves a
-posting (two EUR legs, `eurToBase / eurToNative`), but the route does not. There is no
-public write: the scrape happens at boot, so a long-running process serves the sheet it
-started with, and a future day always misses by definition.
+A pair the sheet carries is answered as stored; a pair it does not carry is crossed from the two
+EUR legs, and the answer is `404` only when one of those legs is missing before the day asked for.
+A crossed answer carries `source: crossed` and no `ref`, because no row priced it. There is no
+public write: the scrape happens at boot, so a long-running process serves the sheet it started
+with, and a future day always misses by definition.
 
 ---
 

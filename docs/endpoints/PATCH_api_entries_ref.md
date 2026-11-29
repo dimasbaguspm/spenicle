@@ -4,10 +4,11 @@
 
 ## Purpose
 
-Four corrections, one at a time: reverse the entry, set (or clear) its payee, **amend** it
-(the day and the note, edited in place) or **correct** it (the postings you send, which reverses
-the original and posts the replacement). Moving money is a reversal; moving the text is not.
-Nothing is ever deleted.
+Five corrections, one at a time: reverse the entry, **reconcile** it (tick it off against the
+statement, or take the tick back), set (or clear) its payee, **amend** it (the day and the note,
+edited in place) or **correct** it (the postings you send, which reverses the original and posts the
+replacement). Moving money is a reversal; moving the text is not. A tick moves neither: it is a
+state on the row, so it costs one `UPDATE` and one journal row. Nothing is ever deleted.
 
 ## Upstream
 
@@ -21,6 +22,11 @@ original, build and validate its full reversal before opening the write transact
 (an original containing the int64 floor is `422 invalid_postings` and writes nothing),
 then negate every posting, insert the reversal with `reversal_of_ref`, `UPDATE …
 reversed_at WHERE reversed_at IS NULL`, insert `audit_log` action `reverse`.
+
+`{"reconciled": true|false}` → `Module.Ledger.Reconcile` →
+`Repository.Sqlite.SetEntryReconciled`: `UPDATE entries SET reconciled_at`, one `audit_log` row with
+action `reconcile` or `unreconcile` and `{"reconciled": true|false}` as the payload. A reversed entry
+can be ticked too: reconciliation is bookkeeping about the statement, not about the postings.
 
 `{"payee_ref": "…"}` → `Module.Ledger.UpdatePayee` → `Repository.Sqlite.UpdateEntryPayee`:
 resolve the payee through `PayeeSource.PayeeByRef`, `UPDATE entries SET payee_ref`,

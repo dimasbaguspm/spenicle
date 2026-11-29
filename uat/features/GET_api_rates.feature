@@ -86,3 +86,13 @@ Feature: GET /api/rates
     When I send a GET to "/healthz"
     Then the response status is 200
     And the response JSON matches the snapshot "get_api_rates__a_broken_ecb_sheet_leaves_the_process_healthy"
+
+  Scenario: A pair the sheet does not carry is crossed through EUR
+    Given a running API
+    When I send a GET to "/api/rates" with headers/query:
+      | type  | key   | value      |
+      | query | base  | IDR        |
+      | query | quote | USD        |
+      | query | on    | 2026-11-20 |
+    Then the response status is 200
+    And the response JSON matches the snapshot "get_api_rates__a_pair_the_sheet_does_not_carry_is_crossed"

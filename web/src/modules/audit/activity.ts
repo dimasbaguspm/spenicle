@@ -33,6 +33,8 @@ const actions: Record<string, string> = {
   approve: 'approved',
   reject: 'rejected',
   revoke: 'revoked',
+  reconcile: 'reconciled',
+  unreconcile: 'unreconciled',
   start: 'started',
 }
 

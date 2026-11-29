@@ -30,6 +30,8 @@ export function usePatchEntry() {
     mutationFn: ({ ref, body }: PatchEntryVars) => patchEntry(ref, body),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['entries'] })
+      // a patch is journaled: the row's own timeline has to read the new line
+      await queryClient.invalidateQueries({ queryKey: ['audit'] })
     },
   })
 }

@@ -15,7 +15,7 @@ import (
 )
 
 const entryColumns = `id, ref, occurred_on, payee_ref, note, currency, source, idempotency_key,
-	reversal_of_ref, reversed_at, created_at, recurring_rule_ref,
+	reversal_of_ref, reversed_at, reconciled_at, created_at, recurring_rule_ref,
 	(SELECT r.ref FROM entries r WHERE r.reversal_of_ref = entries.ref) AS reversed_by_ref`
 
 const entryAccountSubquery = `SELECT p.entry_ref FROM postings p WHERE p.account_ref`
@@ -317,7 +317,7 @@ func (s *Store) EntryByRef(ctx context.Context, ref string) (entity.Entry, bool,
 
 	entry, err := s.scanEntry(ctx, s.db.QueryRowContext(ctx, `
 		SELECT id, ref, occurred_on, payee_ref, note, currency, source, idempotency_key,
-		       reversal_of_ref, reversed_at, created_at, recurring_rule_ref,
+		       reversal_of_ref, reversed_at, reconciled_at, created_at, recurring_rule_ref,
 		       (SELECT r.ref FROM entries r WHERE r.reversal_of_ref = entries.ref) AS reversed_by_ref
 		FROM entries WHERE ref = ?`, ref))
 	if errors.Is(err, sql.ErrNoRows) {
@@ -749,6 +749,7 @@ func entryQuery(filter entity.EntryFilter) (string, []any) {
 	builder.inSubquery("payee_ref", payeeSubquery, filter.PayeeRefs...)
 	entryAmountRange(builder, filter.AmountMin, filter.AmountMax)
 	builder.nullFlag("reversed_at", filter.Reversed)
+	builder.nullFlag("reconciled_at", filter.Reconciled)
 	builder.beforeDay("entries.occurred_on", "entries.id", "entries", filter.Cursor)
 	builder.orderBy("occurred_on DESC, id DESC")
 
@@ -780,6 +781,61 @@ func entryAmountRange(builder *listQuery, low, high *int64) {
 	case high != nil:
 		builder.and(match+`<= ?)`, *high)
 	}
+}
+
+func (s *Store) SetEntryReconciled(
+	ctx context.Context,
+	ref string,
+	reconciled bool,
+	at time.Time,
+) (entity.Entry, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.SetEntryReconciled")
+	defer endSpan()
+
+	entry, found, err := s.EntryByRef(ctx, ref)
+	if err != nil {
+		return entity.Entry{}, err
+	}
+
+	if !found {
+		return entity.Entry{}, fmt.Errorf("%w: entry %s", entity.ErrNotFound, ref)
+	}
+
+	action := constant.AuditActionUnreconcile
+	stamp := sql.NullString{}
+
+	if reconciled {
+		action = constant.AuditActionReconcile
+		stamp = sql.NullString{String: at.Format(constant.TimestampLayout), Valid: true}
+	}
+
+	err = s.WithTx(ctx, func(ctx context.Context, tx *sql.Tx) error {
+		if _, execErr := tx.ExecContext(ctx,
+			`UPDATE entries SET reconciled_at = ? WHERE ref = ?`, stamp, ref,
+		); execErr != nil {
+			return fmt.Errorf("reconcile entry %q: %w", ref, execErr)
+		}
+
+		return appendAudit(ctx, tx, auditRecord{
+			Kind:   constant.AuditEntityEntry,
+			ID:     entry.ID,
+			Ref:    entry.Ref,
+			Action: action,
+			To:     entity.EntryReconciled{Reconciled: reconciled},
+		})
+	})
+	if err != nil {
+		return entity.Entry{}, err
+	}
+
+	if reconciled {
+		day := at
+		entry.ReconciledAt = &day
+	} else {
+		entry.ReconciledAt = nil
+	}
+
+	return entry, nil
 }
 
 func (s *Store) ReverseEntry(
@@ -881,7 +937,7 @@ func insertReversal(ctx context.Context, tx *sql.Tx, reversal entity.Entry) erro
 func (s *Store) reversalByReversalOfRef(ctx context.Context, originalRef string) (entity.Entry, error) {
 	entry, err := s.scanEntry(ctx, s.db.QueryRowContext(ctx, `
 		SELECT id, ref, occurred_on, payee_ref, note, currency, source, idempotency_key,
-		       reversal_of_ref, reversed_at, created_at, recurring_rule_ref,
+		       reversal_of_ref, reversed_at, reconciled_at, created_at, recurring_rule_ref,
 		       (SELECT r.ref FROM entries r WHERE r.reversal_of_ref = entries.ref) AS reversed_by_ref
 		FROM entries WHERE reversal_of_ref = ?`, originalRef))
 	if err != nil {
@@ -911,13 +967,14 @@ func scanEntryRow(scanner interface{ Scan(dest ...any) error }) (entity.Entry, e
 		reversedByRef sql.NullString
 		recurringRef  sql.NullString
 		reversedRaw   sql.NullString
+		reconciledRaw sql.NullString
 		occurredRaw   string
 		createdRaw    string
 	)
 
 	err := scanner.Scan(&entry.ID, &entry.Ref, &occurredRaw, &payeeRef, &note, &entry.Currency,
-		&entry.Source, &clientID, &reversalOfRef, &reversedRaw, &createdRaw, &recurringRef,
-		&reversedByRef)
+		&entry.Source, &clientID, &reversalOfRef, &reversedRaw, &reconciledRaw, &createdRaw,
+		&recurringRef, &reversedByRef)
 	if err != nil {
 		return entity.Entry{}, err
 	}
@@ -934,6 +991,15 @@ func scanEntryRow(scanner interface{ Scan(dest ...any) error }) (entity.Entry, e
 	entry.ReversalOfRef = reversalOfRef.String
 	entry.ReversedByRef = reversedByRef.String
 	entry.RecurringRuleRef = recurringRef.String
+
+	if reconciledRaw.Valid {
+		stamp, parseErr := time.Parse(constant.TimestampLayout, reconciledRaw.String)
+		if parseErr != nil {
+			return entity.Entry{}, fmt.Errorf("reconciled_at %q: %w", reconciledRaw.String, parseErr)
+		}
+
+		entry.ReconciledAt = &stamp
+	}
 
 	if reversedRaw.Valid {
 		at, parseErr := time.Parse(constant.TimestampLayout, reversedRaw.String)
