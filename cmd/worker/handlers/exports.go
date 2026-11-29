@@ -96,7 +96,8 @@ func (r *Runner) renderExports(ctx context.Context, claimed []entity.Export) (in
 }
 
 func (r *Runner) renderExport(ctx context.Context, job entity.Export) error {
-	ctx, endSpan := telemetry.StartSpan(ctx, "Worker.Exports.Render")
+	ctx, endSpan := telemetry.StartSpan(telemetry.Extract(ctx, job.TraceParent),
+		"Worker.Exports.Render")
 	defer endSpan()
 
 	telemetry.Ref(ctx, job.Ref)

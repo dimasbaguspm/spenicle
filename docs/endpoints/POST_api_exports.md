@@ -12,7 +12,7 @@ The "export" button, a script before an upgrade, or the spreadsheet path. One ca
 
 ## Downstream
 
-`Module.Exports.Create`: look up `exports.idempotency_key`, read `SchemaVersion` from `System`, insert the `queued` row and append the `queued` event in the same call. Nothing is rendered and nothing is read from the ledger.
+`Module.Exports.Create`: look up `exports.idempotency_key`, read `SchemaVersion` from `System`, insert the `queued` row and append the `queued` event in the same call. Nothing is rendered and nothing is read from the ledger. The row also carries `trace_parent`, this request's W3C header, so the worker's `Worker.Exports.Render` span joins the trace that queued the job instead of starting a new one.
 
 ## Path / query params
 

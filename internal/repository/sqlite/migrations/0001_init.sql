@@ -212,7 +212,8 @@ CREATE TABLE import_batches (
   created_at   TEXT NOT NULL,
   expires_at   TEXT NOT NULL,
   committed_at TEXT,
-  rejected_at  TEXT
+  rejected_at  TEXT,
+  trace_parent TEXT NOT NULL DEFAULT ''
 );
 
 CREATE INDEX ix_import_batches_expiry ON import_batches (status, expires_at);
@@ -294,7 +295,8 @@ CREATE TABLE exports (
   started_at     TEXT,
   finished_at    TEXT,
   expires_at     TEXT,
-  error_message  TEXT
+  error_message  TEXT,
+  trace_parent   TEXT NOT NULL DEFAULT ''
 );
 
 CREATE INDEX ix_exports_status ON exports (status, id);

@@ -15,7 +15,7 @@ import (
 
 const exportColumns = `id, ref, idempotency_key, status, format, schema_version, counts_json,
 	file_hash, bytes, created_at, started_at, finished_at, expires_at, from_on, to_on,
-	error_message`
+	error_message, trace_parent`
 
 const exportEventColumns = `id, ref, export_ref, kind, payload_json, actor, at`
 
@@ -51,8 +51,9 @@ func insertExport(ctx context.Context, exec sqlExecer, job entity.Export) (entit
 	res, err := exec.ExecContext(ctx, `
 		INSERT INTO exports
 			(ref, idempotency_key, status, format, schema_version, counts_json, file_hash, bytes,
-			 created_at, started_at, finished_at, expires_at, from_on, to_on, error_message)
-		VALUES (?, ?, ?, ?, ?, NULL, NULL, 0, ?, NULL, NULL, NULL, ?, ?, NULL)`,
+			 created_at, started_at, finished_at, expires_at, from_on, to_on, error_message,
+			 trace_parent)
+		VALUES (?, ?, ?, ?, ?, NULL, NULL, 0, ?, NULL, NULL, NULL, ?, ?, NULL, ?)`,
 		job.Ref,
 		job.IdempotencyKey,
 		job.Status,
@@ -61,6 +62,7 @@ func insertExport(ctx context.Context, exec sqlExecer, job entity.Export) (entit
 		job.CreatedAt.UTC().Format(constant.TimestampLayout),
 		nullDay(job.FromOn),
 		nullDay(job.ToOn),
+		job.TraceParent,
 	)
 	if err != nil {
 		return entity.Export{}, fmt.Errorf("insert export: %w", err)
@@ -111,7 +113,8 @@ func (s *Store) QueuedExports(ctx context.Context, limit int) ([]entity.Export, 
 	defer endSpan()
 
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, ref, format, from_on, to_on FROM exports WHERE status = ? ORDER BY id LIMIT ?`,
+		`SELECT id, ref, format, from_on, to_on, trace_parent FROM exports WHERE status = ?
+		 ORDER BY id LIMIT ?`,
 		constant.ExportStatusQueued, clampLimit(limit))
 	if err != nil {
 		return nil, fmt.Errorf("select queued exports: %w", err)
@@ -127,7 +130,8 @@ func (s *Store) QueuedExports(ctx context.Context, limit int) ([]entity.Export, 
 			fromOn, toOn sql.NullString
 		)
 
-		if scanErr := rows.Scan(&job.ID, &job.Ref, &job.Format, &fromOn, &toOn); scanErr != nil {
+		if scanErr := rows.Scan(&job.ID, &job.Ref, &job.Format, &fromOn, &toOn,
+			&job.TraceParent); scanErr != nil {
 			return nil, fmt.Errorf("scan queued export: %w", scanErr)
 		}
 
@@ -443,7 +447,7 @@ func scanExportRow(scanner interface{ Scan(dest ...any) error }) (entity.Export,
 	err := scanner.Scan(
 		&job.ID, &job.Ref, &job.IdempotencyKey, &job.Status, &job.Format, &job.SchemaVersion,
 		&counts, &fileHash, &job.Bytes, &createdRaw, &started, &finished, &expires,
-		&fromOn, &toOn, &message,
+		&fromOn, &toOn, &message, &job.TraceParent,
 	)
 	if err != nil {
 		return entity.Export{}, err

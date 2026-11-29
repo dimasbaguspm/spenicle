@@ -77,7 +77,9 @@ func Observe(routeOf func(*http.Request) string) Middleware {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			route := routeOf(r)
 
-			ctx, endSpan := telemetry.StartSpan(r.Context(), r.Method+" "+route)
+			ctx, endSpan := telemetry.StartSpan(
+				telemetry.ExtractHeaders(r.Context(), r.Header), r.Method+" "+route,
+			)
 			defer endSpan()
 
 			telemetry.AddHTTPInFlight(ctx, r.Method, route, 1)

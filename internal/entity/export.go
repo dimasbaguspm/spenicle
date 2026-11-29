@@ -16,6 +16,7 @@ type Export struct {
 	ID             int64
 	Ref            string
 	IdempotencyKey string
+	TraceParent    string
 	Status         string
 	Format         string
 	SchemaVersion  int

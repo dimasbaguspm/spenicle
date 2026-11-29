@@ -25,6 +25,8 @@ The table below records them once; section (A) lists only what is still open.
 | G11 | verified: `config.SelectRail` builds SnapToJSON only; the OpenAI adapter is reserved for the future chat rail and `ai_assistance` is informational, never a capability gate | `docs: reserve the OpenAI adapter for the chat rail` |
 | G4 | the ledger resolves the rate itself: a foreign entry posted without `fx_rate` takes the exact sheet day, else the nearest earlier business day, else a cross rate through EUR, and the posting is stamped with the rate, its `fx_source` (`ecb`/`cached`) and the day actually used; `GET /api/rates` carries the nearest earlier day and answers `source: "cached"`; an explicit `fx_rate` still wins | `feat: resolve a missing rate in the ledger and carry a running balance` |
 
+| G13 | a commit teaches a payee the category the row landed in, once: a payee that already carries a default keeps it, and only a row with its own `category_ref` teaches (a fallback to `Unsorted` never does) | `feat: learn a payee's category on import commit` |
+| cross-cutting | `traceparent` rides the job row (`exports.trace_parent`, `import_batches.trace_parent`): the worker extracts it before the job's span, and an inbound header is extracted at the edge, so an export or import job is one trace end to end | `feat: carry a trace across the job queue` |
 | G12 | `module/export` now carries `categorization_rules` in JSON `data`, the zip CSV sheet and the summary `counts`; restored instances keep their rules | `feat: carry categorization rules in the export document` |
 | G14 | `POST /api/captures` and `POST /api/imports` carry `suggested_category_ref` in their create responses, including `Unsorted` when nothing matches; omitted only on resolver failure | `feat: carry a category suggestion in capture and import responses` |
 | G6 | `GET /api/entries` takes `with_balance=true` with one `account_ref` and answers `running_balance_minor` per row from one windowed query over `SUM(base_amount_minor)`; the page's postings load in one query instead of one per entry | `feat: resolve a missing rate in the ledger and carry a running balance` |
@@ -38,9 +40,8 @@ The table below records them once; section (A) lists only what is still open.
 | correctness | `/api/dashboard` takes one explicit `from`/`to` window for every tile; the server never derives a different period from the clock | `fix: give dashboard tiles one explicit window` |
 | correctness | `/healthz` reports this process's UTC `started_at`; every boot appends a `system`/`start` audit row with service, build, schema version and start time, and the worker heartbeat is stamped only after the whole run finishes | `fix: make recovery and release evidence durable` |
 
-Still open: **G3** (per-token rate limit), **G13** (import payee learning), the IMAP half
-of **G9**, the saved-view `income` kind, `field: "note"` with `match_kind: "exact"`, and
-cross-process trace propagation for export and import jobs. Multipart capture attachments
+Still open: **G3** (per-token rate limit), the IMAP half of **G9**, the saved-view `income` kind,
+and `field: "note"` with `match_kind: "exact"`. Multipart capture attachments
 and `{"action":"match"}` are shipped; retry needs a `pending` capture with a submitted
 extractor job that supports polling. UAT covers retry and an unbalanced approval now. The
 other cross-cutting rows above are shipped. The next cuts in (B) that are now done are
@@ -63,9 +64,9 @@ reserved for a future chat endpoint, so `ai_assistance` must never gate a screen
 | G3 | tokens have optional `expires_at` and revocation, but no per-token rate limit and no un-revoke | a leaked shortcut token lives until it expires or someone revokes it; there is no grace-window undo | mint an expiry up front, revoke and re-issue; `last_used_at` is the only usage signal |
 | G5 | ~~no per-row currency or column mapping~~ — headers are mapped by name and `currency` is an optional fourth column | closed | use the 3-column format in base currency, or add `currency` for a foreign row |
 | G9 | IMAP is still absent: no adapter exists, and the `mail_messages.source` check is the only trace of the value; attachments are shipped as multipart files on `POST /api/captures` | a bank PDF or JPEG must be uploaded explicitly; it is never fetched from IMAP | forward the text or upload the file; IMAP is the remaining cut |
-| G13 | an import commit does not learn a payee's default category — only a capture approval does | a CSV-first user gets no consistency for free | pick the category per row; `GET /api/categorization/suggest` still answers |
+| G13 | ~~an import commit does not learn a payee's default category~~ — it does now, once per payee, and a payee that already carries a default keeps it | closed | `GET /api/categorization/suggest` reads the learned default |
 | G15 | ~~no ceiling~~ — `POST /api/categorization/rules` refuses beyond `CategorizationRuleLimit` (200) | closed | ceiling enforced at the handler |
-| cross-cutting | export and import jobs do not carry the caller's `traceparent`; the worker starts a new root span | an end-to-end trace stops at the job row | join by job ref and time window in logs until propagation lands |
+| cross-cutting | ~~no propagation~~ — the job row carries `trace_parent` and the worker resumes it; an inbound header is extracted at the edge | closed | an export or import job is one trace with the request that queued it |
 
 `PATCH /api/captures/{ref}` also has `{"action":"retry"}`: it needs a `pending` capture,
 a configured extractor and an existing `job_ref`, and it polls that job. `match` is live

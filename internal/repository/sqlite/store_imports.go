@@ -17,7 +17,8 @@ import (
 const importBatchColumns = `import_batches.id, import_batches.ref, import_batches.idempotency_key,
 	import_batches.file_hash, import_batches.filename, import_batches.status,
 	import_batches.rows_total, import_batches.currency, import_batches.created_at,
-	import_batches.expires_at, import_batches.committed_at, import_batches.rejected_at`
+	import_batches.expires_at, import_batches.committed_at, import_batches.rejected_at,
+	import_batches.trace_parent`
 
 const importRowColumns = `id, ref, batch_ref, row_index, occurred_on, amount_minor, currency, description,
 	account_ref, category_ref, payee_ref, status, clash_kind, clash_entry_ref, edited_at,
@@ -91,8 +92,8 @@ func insertImportBatch(
 	res, err := exec.ExecContext(ctx, `
 		INSERT INTO import_batches
 			(ref, idempotency_key, file_hash, filename, status, rows_total, currency,
-			 created_at, expires_at, committed_at, rejected_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL)`,
+			 created_at, expires_at, committed_at, rejected_at, trace_parent)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, NULL, ?)`,
 		batch.Ref,
 		batch.IdempotencyKey,
 		batch.FileHash,
@@ -102,6 +103,7 @@ func insertImportBatch(
 		batch.Currency,
 		batch.CreatedAt.UTC().Format(constant.TimestampLayout),
 		batch.ExpiresAt.UTC().Format(constant.TimestampLayout),
+		batch.TraceParent,
 	)
 	if err != nil {
 		return entity.ImportBatch{}, fmt.Errorf("insert import batch: %w", err)
@@ -377,7 +379,7 @@ func (s *Store) ExpiredImportBatches(
 	defer endSpan()
 
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT ref, file_hash FROM import_batches
+		`SELECT ref, file_hash, trace_parent FROM import_batches
 		 WHERE status = ? AND expires_at < ?
 		 ORDER BY expires_at ASC, id ASC
 		 LIMIT ?`,
@@ -396,7 +398,7 @@ func (s *Store) ExpiredImportBatches(
 	for rows.Next() {
 		var batch entity.ImportBatch
 
-		if err := rows.Scan(&batch.Ref, &batch.FileHash); err != nil {
+		if err := rows.Scan(&batch.Ref, &batch.FileHash, &batch.TraceParent); err != nil {
 			return nil, fmt.Errorf("scan expired import batch: %w", err)
 		}
 
@@ -595,7 +597,7 @@ func scanImportBatchRow(scanner interface{ Scan(dest ...any) error }) (entity.Im
 	err := scanner.Scan(
 		&batch.ID, &batch.Ref, &batch.IdempotencyKey, &batch.FileHash, &batch.Filename,
 		&batch.Status, &batch.RowsTotal, &batch.Currency, &createdRaw, &expiresRaw,
-		&committed, &rejected,
+		&committed, &rejected, &batch.TraceParent,
 	)
 	if err != nil {
 		return entity.ImportBatch{}, err

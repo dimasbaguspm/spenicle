@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"time"
 
@@ -12,6 +13,26 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/entity"
 	"github.com/dimasbaguspm/spenicle/internal/module/categorization"
 )
+
+// rememberCategoryFor teaches a payee the category it was filed under, once: a payee that already
+// has one keeps it, so a later import cannot relabel a merchant the user has settled.
+func (s *Server) rememberCategoryFor(ctx context.Context, payeeRef, categoryRef string) {
+	if payeeRef == "" || categoryRef == "" {
+		return
+	}
+
+	payee, found, err := s.deps.Payees.PayeeByRef(ctx, payeeRef)
+	if err != nil || !found || payee.DefaultCategoryRef != "" {
+		return
+	}
+
+	payee.DefaultCategoryRef = categoryRef
+
+	if _, updateErr := s.deps.Payees.UpdatePayee(ctx, payee); updateErr != nil {
+		s.deps.Logger.Warn(ctx, "remember the category a payee landed in",
+			slog.String("payee", payee.Ref), slog.String("error", updateErr.Error()))
+	}
+}
 
 type ruleCreateRequest struct {
 	Pattern     string `json:"pattern"      validate:"required,rulepattern"`

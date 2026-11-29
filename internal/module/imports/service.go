@@ -671,6 +671,7 @@ func (s *Service) draft(ctx context.Context, in CreateInput, now time.Time) (ent
 
 	batch := entity.ImportBatch{
 		IdempotencyKey: in.IdempotencyKey,
+		TraceParent:    telemetry.TraceParent(ctx),
 		FileHash:       in.FileHash,
 		Filename:       in.Filename,
 		Status:         constant.ImportStatusDraft,

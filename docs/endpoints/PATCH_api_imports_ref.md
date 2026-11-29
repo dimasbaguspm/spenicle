@@ -35,6 +35,7 @@ The review screen's "commit" and "discard" buttons; a script that retries after 
   - currency = the batch currency (the locked base currency),
   - postings `[{account_ref, -amount_minor}, {category_ref or Unsorted, +amount_minor}]`;
 - `Repository.Sqlite.CloseImportBatch` stamps `status = committed` and `committed_at`, and one `committed` event is appended.
+- the handler then teaches each accepted row's payee the category the row landed in, once: a payee that already carries `default_category_ref` keeps it, and a row whose category came from the `Unsorted` fallback teaches nothing. A failure there is logged and never fails a commit whose money already posted.
 
 A replay of `commit` on a batch left `committing` by a cancelled request or a
 restart **resumes**: the rows whose

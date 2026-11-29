@@ -456,6 +456,10 @@ func (s *Server) PatchImport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if request.Action == constant.ImportActionCommit {
+		s.rememberRowCategories(ctx, batch)
+	}
+
 	httpx.WriteJSON(w, http.StatusOK, toImportResponse(batch, true))
 }
 
@@ -506,6 +510,14 @@ func toImportEventResponse(event entity.ImportEvent) importEventResponse {
 	}
 
 	return out
+}
+
+func (s *Server) rememberRowCategories(ctx context.Context, batch entity.ImportBatch) {
+	for _, row := range batch.Rows {
+		if row.Status == constant.ImportRowStatusAccepted {
+			s.rememberCategoryFor(ctx, row.PayeeRef, row.CategoryRef)
+		}
+	}
 }
 
 func bindImportRef(w http.ResponseWriter, r *http.Request) (string, bool) {

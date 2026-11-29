@@ -196,3 +196,32 @@ Feature: PATCH /api/imports/{ref}
       """
     Then the response status is 409
     And the response JSON matches the snapshot "patch_api_imports_ref__a_row_cannot_change_mid_commit"
+
+  Scenario: A commit teaches a payee the category its row landed in
+    Given a running API
+    And the account "Grocery" exists as "expense"
+    And I send a POST to "/api/payees" with:
+      """json
+      {"name":"Indomaret"}
+      """
+    And the last ref is remembered as "payee"
+    And I upload the statement "march.csv" with the idempotency key "learning-1":
+      """csv
+      occurred_on,amount_minor,description
+      2025-02-10,-20000,INDOMARET POINT
+      """
+    And the response status is 201
+    And the last ref is remembered as "batch"
+    And I send a PATCH to "/api/imports/{{ref:batch}}/rows/0" with:
+      """json
+      {"payee_ref":"{{ref:payee}}","category_ref":"{{account:Grocery}}","status":"accepted"}
+      """
+    And the response status is 200
+    When I send a PATCH to "/api/imports/{{ref:batch}}" with:
+      """json
+      {"action":"commit"}
+      """
+    Then the response status is 200
+    And I send a GET to "/api/categorization/suggest?payee_ref={{ref:payee}}"
+    Then the response status is 200
+    And the response JSON matches the snapshot "patch_api_imports_ref__a_commit_teaches_a_payee_its_category"

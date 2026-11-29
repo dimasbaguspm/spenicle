@@ -201,3 +201,54 @@ func TestInsertExportWithEventWritesTheFirstTrail(t *testing.T) {
 		t.Fatalf("event = %+v", events[0])
 	}
 }
+
+func TestExportKeepsTheTraceThatQueuedIt(t *testing.T) {
+	store := newStore(t)
+	ctx := t.Context()
+
+	const traceParent = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"
+
+	queued, err := store.InsertExport(ctx, entity.Export{
+		IdempotencyKey: "export-traced",
+		TraceParent:    traceParent,
+		Status:         constant.ExportStatusQueued,
+		Format:         constant.ExportFormatJSON,
+		SchemaVersion:  4,
+		CreatedAt:      time.Date(2026, time.February, 14, 9, 0, 0, 0, time.UTC),
+	})
+	if err != nil {
+		t.Fatalf("insert export: %v", err)
+	}
+
+	byRef, found, err := store.ExportByRef(ctx, queued.Ref)
+	if err != nil || !found {
+		t.Fatalf("export by ref: found=%v err=%v", found, err)
+	}
+
+	if byRef.TraceParent != traceParent {
+		t.Fatalf("stored traceparent = %q, want %q", byRef.TraceParent, traceParent)
+	}
+
+	pending, err := store.QueuedExports(ctx, 10)
+	if err != nil {
+		t.Fatalf("queued exports: %v", err)
+	}
+
+	claimable := false
+
+	for _, job := range pending {
+		if job.Ref != queued.Ref {
+			continue
+		}
+
+		claimable = true
+
+		if job.TraceParent != traceParent {
+			t.Fatalf("claimed traceparent = %q, want %q", job.TraceParent, traceParent)
+		}
+	}
+
+	if !claimable {
+		t.Fatal("the queued job is not in the claim page")
+	}
+}

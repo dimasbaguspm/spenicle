@@ -36,6 +36,7 @@ type ImportBatch struct {
 	ID             int64
 	Ref            string
 	IdempotencyKey string
+	TraceParent    string
 	FileHash       string
 	Filename       string
 	Status         string

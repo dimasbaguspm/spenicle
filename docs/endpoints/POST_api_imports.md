@@ -27,7 +27,7 @@ The web shell's "upload a statement" action, a script, or an agent dragging a ba
 
 ## Downstream
 
-`Module.Imports.Create` hashes the bytes (sha256), stores them with `Repository.Filestore.Put` (hash addressed, no `artifacts` row — the batch keeps `file_hash`), parses the CSV, resolves the batch account and the batch currency, runs the clash probes once for the whole draft — one lookup for the row keys plus one window query over the batch account, matched in memory — then writes `import_batches` plus every `import_rows` in one transaction.
+`Module.Imports.Create` hashes the bytes (sha256), stores them with `Repository.Filestore.Put` (hash addressed, no `artifacts` row — the batch keeps `file_hash`), parses the CSV, resolves the batch account and the batch currency, runs the clash probes once for the whole draft — one lookup for the row keys plus one window query over the batch account, matched in memory — then writes `import_batches` plus every `import_rows` in one transaction. The batch row also carries `trace_parent`, this request's W3C header, so the worker's `Worker.Imports.DropDraft` span joins the trace that uploaded the draft.
 
 Clash detection, deterministic and computed at upload:
 

@@ -588,12 +588,7 @@ func (s *Server) rememberCategory(
 			continue
 		}
 
-		payee.DefaultCategoryRef = account.Ref
-
-		if _, updateErr := s.deps.Payees.UpdatePayee(ctx, payee); updateErr != nil {
-			s.deps.Logger.Warn(ctx, "remember the approved category",
-				slog.String("payee", payee.Ref), slog.String("error", updateErr.Error()))
-		}
+		s.rememberCategoryFor(ctx, payee.Ref, account.Ref)
 
 		return
 	}

@@ -47,10 +47,14 @@ The HTTP entry span belongs to `httpx.Observe`: it names the request with the ro
 **pattern** (`GET /api/entries/{ref}` never the raw path), sets `http.request.method`,
 `http.route`, `http.response.status_code`, and marks a 5xx with `codes.Error`.
 
-`http` and `worker` are separate processes and cannot share a trace by accident: each opens its
-own root span (`Worker.Recurring.Run` per tick). Cross-process propagation is **not wired**:
-export and import jobs do not carry the caller's `traceparent`, so the worker starts a new
-trace. Until that column and the remote-parent resume land, join by job ref and time window.
+`http` and `worker` are separate processes, and one trace crosses them by the queue: the request
+span injects itself as the W3C `traceparent` header, `POST /api/exports` and `POST /api/imports`
+keep that string on the job row (`exports.trace_parent`, `import_batches.trace_parent`), and the
+worker extracts it before it starts a span for that job, so `Worker.Exports.Render` and
+`Worker.Imports.DropDraft` are children of the request that queued the work instead of new roots.
+An inbound `traceparent` is extracted the same way, so an upstream trace continues into this
+process. A span this table does not name, such as `Worker.Recurring.Run`, is still a root: nothing
+queues it.
 
 ### Metrics
 

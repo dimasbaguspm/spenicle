@@ -10,6 +10,7 @@ import (
 	"context"
 	"fmt"
 	"net"
+	"net/http"
 	"strings"
 	"time"
 
@@ -18,6 +19,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp"
 	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp"
+	"go.opentelemetry.io/otel/propagation"
 	"go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/resource"
 	"go.opentelemetry.io/otel/sdk/trace"
@@ -51,6 +53,8 @@ func SetIdentity(serviceName, version, component string) {
 
 	identity.version = version
 	identity.component = component
+
+	otel.SetTextMapPropagator(propagation.TraceContext{})
 }
 
 func CurrentComponent() string { return identity.component }
@@ -60,6 +64,29 @@ func StartSpan(ctx context.Context, name string) (context.Context, func()) {
 		oteltrace.WithAttributes(identityAttributes()...))
 
 	return ctx, func() { span.End() }
+}
+
+// TraceParent is this context's place in a trace as the W3C header, which is what a job row has to
+// carry so the worker's span joins the request that queued it instead of starting a new trace.
+func TraceParent(ctx context.Context) string {
+	carrier := propagation.MapCarrier{}
+
+	otel.GetTextMapPropagator().Inject(ctx, carrier)
+
+	return carrier.Get("traceparent")
+}
+
+func Extract(ctx context.Context, traceParent string) context.Context {
+	if traceParent == "" {
+		return ctx
+	}
+
+	return otel.GetTextMapPropagator().Extract(ctx,
+		propagation.MapCarrier{"traceparent": traceParent})
+}
+
+func ExtractHeaders(ctx context.Context, header http.Header) context.Context {
+	return otel.GetTextMapPropagator().Extract(ctx, propagation.HeaderCarrier(header))
 }
 
 func TraceID(ctx context.Context) string {

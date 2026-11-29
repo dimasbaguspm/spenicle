@@ -68,6 +68,7 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (entity.Export, bo
 
 	queued, err := s.jobs.InsertExportWithEvent(ctx, entity.Export{
 		IdempotencyKey: in.IdempotencyKey,
+		TraceParent:    telemetry.TraceParent(ctx),
 		Status:         constant.ExportStatusQueued,
 		Format:         in.Format,
 		SchemaVersion:  version,

@@ -441,8 +441,9 @@ Three signals, one vocabulary, no per-request guesswork.
 Status: all three signals are wired. Spans (`telemetry.StartSpan`, one per boundary method), the
 `otelhttp` transports on every vendor client, the metric instruments, the context logger
 (`internal/common/logging`) and the provisioned dashboard in [`config/grafana/`](./config/grafana/observability.json)
-exist today. What is still open is the trace propagation column: an export or import job does not
-yet carry the caller's `traceparent`. [`docs/observability.md`](./docs/observability.md) is the how.
+exist today, and one trace crosses the two processes: an inbound `traceparent` is extracted,
+`POST /api/exports` and `POST /api/imports` keep it on the job row, and the worker resumes it before
+that job's span. [`docs/observability.md`](./docs/observability.md) is the how.
 
 Rules that bind every change:
 

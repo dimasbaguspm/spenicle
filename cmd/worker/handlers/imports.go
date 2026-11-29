@@ -55,7 +55,8 @@ func (r *Runner) collectImports(ctx context.Context, now time.Time) {
 }
 
 func (r *Runner) dropDraft(ctx context.Context, batch entity.ImportBatch, now time.Time) error {
-	ctx, endSpan := telemetry.StartSpan(ctx, "Worker.Imports.DropDraft")
+	ctx, endSpan := telemetry.StartSpan(telemetry.Extract(ctx, batch.TraceParent),
+		"Worker.Imports.DropDraft")
 	defer endSpan()
 
 	telemetry.Ref(ctx, batch.Ref)
