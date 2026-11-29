@@ -545,7 +545,8 @@ func (s *Store) reconciledRunning(
 			         OVER (ORDER BY e.occurred_on, e.id ROWS UNBOUNDED PRECEDING) AS reconciled_minor
 			FROM postings p
 			JOIN entries e ON e.ref = p.entry_ref
-			WHERE p.account_ref = ? AND e.reversed_at IS NULL
+			WHERE p.account_ref = ?
+			  AND e.reversed_at IS NULL AND e.reversal_of_ref IS NULL
 		)
 		SELECT entry_ref, reconciled_minor FROM walked
 		WHERE entry_ref IN (` + placeholders(len(entryRefs)) + `)`

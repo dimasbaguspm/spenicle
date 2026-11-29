@@ -307,7 +307,10 @@ account balance the batch leaves untouched. The answer is `POST /api/entries/rec
 `{refs, reconciled}`, one transaction that writes `reconciled_at` plus one journal row
 (`reconcile` / `unreconcile`) per row whose state actually moved; a row already in that state is
 accepted and changes nothing, so a batch can be replayed. The tick is a state on the row, not a
-posting, so it never disturbs a balance. The account page leads with **one** balance and one caption under it: `9,810,000 reconciled,
+posting, so it never disturbs a balance. A reversal pair is counted on neither side of the reconciled figures (`reversed_at IS NULL AND
+reversal_of_ref IS NULL`): the pair nets to zero in the book balance, so counting one row of it
+would invent a difference that no statement has. The account page leads with **one** balance and one
+caption under it: `9,810,000 reconciled,
 145,647,667 still to audit`. Three equal figures competed with each other, and a reader only needs
 the split of the number they already trust. The register's balance column toggles between the book
 running total and the reconciled one, and the accounts list carries the reconciled part under each

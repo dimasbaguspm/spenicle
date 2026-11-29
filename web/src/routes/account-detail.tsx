@@ -15,7 +15,7 @@ import { useMoney } from '@/hooks/use-money'
 import { cn } from '@/lib/cn'
 import { formatMoney } from '@/lib/money'
 import { absent } from '@/lib/text'
-import { accountIndex, EntryMovements } from '@/modules'
+import { accountIndex, EntryMovements, ReconcileBox } from '@/modules'
 
 /**
  * One account's movements, narrowed the way the register is narrowed: the account is pinned by
@@ -152,6 +152,13 @@ export function AccountDetailPage() {
           toolbar:
             selected.size === 0 ? null : (
               <div className="border-border-strong bg-surface-raised flex flex-wrap items-center gap-2 rounded-full border px-3 py-1.5 shadow-xl">
+                <span className="sm:hidden">
+                  <ReconcileBox
+                    reconciled={allSelected}
+                    label={allSelected ? 'Untick every loaded row' : 'Tick every loaded row'}
+                    onToggle={toggleAll}
+                  />
+                </span>
                 <Text as="p" tone="caption" className="text-text-muted px-1">
                   {selected.size} selected
                 </Text>

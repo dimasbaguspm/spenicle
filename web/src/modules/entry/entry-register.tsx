@@ -61,8 +61,18 @@ export function EntryRegister({
                   <span className="min-w-0 truncate">{row.title}</span>
                   {row.isReconciled ? <ReconciledMark /> : null}
                 </span>
-                <span className="text-text-faint block truncate text-[0.6875rem]">
-                  {row.account}
+                <span className="text-text-faint flex items-center gap-1.5 text-[0.6875rem]">
+                  <span className="min-w-0 truncate">{row.account}</span>
+                  <span className="border-border text-text-muted shrink-0 truncate rounded-full border px-1.5 py-0.5 text-[0.625rem] sm:hidden">
+                    {row.category}
+                  </span>
+                  <Text
+                    as="span"
+                    tone="caption"
+                    className="text-text-faint hidden shrink-0 tracking-[0.12em] uppercase sm:inline"
+                  >
+                    {row.kind}
+                  </Text>
                 </span>
               </span>
               <span className="order-4 hidden min-w-0 sm:order-none sm:block">

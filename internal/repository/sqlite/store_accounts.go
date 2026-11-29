@@ -328,7 +328,8 @@ func (s *Store) ReconciledByAccount(ctx context.Context) (map[string]int64, erro
 		SELECT p.account_ref, SUM(p.base_amount_minor)
 		FROM postings p
 		JOIN entries e ON e.ref = p.entry_ref
-		WHERE e.reversed_at IS NULL AND e.reconciled_at IS NOT NULL
+		WHERE e.reversed_at IS NULL AND e.reversal_of_ref IS NULL
+		  AND e.reconciled_at IS NOT NULL
 		GROUP BY p.account_ref`)
 	if err != nil {
 		return nil, fmt.Errorf("select reconciled balances: %w", err)

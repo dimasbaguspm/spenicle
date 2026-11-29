@@ -103,17 +103,22 @@ export function AccountRegister({
                 )}
               >
                 {selecting ? (
-                  <ReconcileBox
-                    reconciled={selected.has(row.ref)}
-                    onToggle={() => {
-                      onSelect(row.ref)
-                    }}
-                  />
+                  <span className="row-span-2 flex items-center sm:row-span-1">
+                    <ReconcileBox
+                      reconciled={selected.has(row.ref)}
+                      onToggle={() => {
+                        onSelect(row.ref)
+                      }}
+                    />
+                  </span>
                 ) : null}
                 <Text
                   as="span"
                   tone="figure"
-                  className="text-text-faint order-3 text-xs sm:order-none"
+                  className={cn(
+                    'text-text-faint order-3 text-xs sm:order-none',
+                    selecting && 'col-start-2',
+                  )}
                 >
                   <time dateTime={row.iso}>{row.day}</time>
                 </Text>
@@ -121,9 +126,16 @@ export function AccountRegister({
                   <Icon as={kindIcon(row.kind)} size="xs" variant="muted" />
                   <span className="block truncate">{row.title}</span>
                   {row.isReconciled ? <ReconciledMark /> : null}
+                  <Text
+                    as="span"
+                    tone="caption"
+                    className="text-text-faint hidden tracking-[0.12em] uppercase sm:inline"
+                  >
+                    {row.kind}
+                  </Text>
                 </span>
                 {hideCategory ? null : (
-                  <span className="order-4 hidden min-w-0 sm:order-none sm:block">
+                  <span className={cn('order-4 min-w-0 sm:order-none', selecting && 'col-start-2')}>
                     <span className="text-text-muted border-border inline-block max-w-full truncate rounded-full border px-2 py-0.5 text-[0.6875rem]">
                       {row.category}
                     </span>
