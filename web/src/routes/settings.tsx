@@ -7,7 +7,7 @@ import { Panel } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { useSettings } from '@/hooks/queries/use-settings'
 import { useAuth } from '@/providers'
-import { SettingsFacts } from '@/modules'
+import { SettingsFacts, tours } from '@/modules'
 
 /** Stable crumbs: a new array on every render would re-render the trail for nothing. */
 const settingsCrumbs = [{ label: 'Settings' }] as const
@@ -63,6 +63,7 @@ export function SettingsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        tour={tours.settings}
         items={settingsCrumbs}
         title="The instance itself"
         subtitle="What the ledger is kept in, and the credentials that open it."

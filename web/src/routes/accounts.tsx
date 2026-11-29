@@ -10,7 +10,7 @@ import { DebounceForm, TextField } from '@/components/ui/form'
 import { useAccountPages } from '@/hooks/queries/use-accounts'
 import { useMoney } from '@/hooks/use-money'
 import { cn } from '@/lib/cn'
-import { AccountBalances, accountScope, type AccountScope } from '@/modules'
+import { AccountBalances, accountScope, tours, type AccountScope } from '@/modules'
 
 /** Stable crumbs: a new array on every render would re-render the trail for nothing. */
 const accountCrumbs = [{ label: 'Manage', to: '/manage' }, { label: 'Accounts' }] as const
@@ -88,6 +88,7 @@ function ScopePage({
   return (
     <div className="space-y-6">
       <PageHeader
+        tour={tours.accounts}
         items={crumbs}
         title={title}
         subtitle={subtitle}

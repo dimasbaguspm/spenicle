@@ -10,7 +10,7 @@ import { Text } from '@/components/primitives/text'
 import { DebounceForm, TextField } from '@/components/ui/form'
 import { useCaptures } from '@/hooks/queries/use-captures'
 import { cn } from '@/lib/cn'
-import { CaptureList } from '@/modules'
+import { CaptureList, tours } from '@/modules'
 
 /** Stable crumbs: a new array on every render would re-render the trail for nothing. */
 const captureCrumbs = [{ label: 'Manage', to: '/manage' }, { label: 'Captures' }] as const
@@ -57,6 +57,7 @@ export function CapturesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        tour={tours.captures}
         items={captureCrumbs}
         title="Everything the intake caught"
         subtitle="A capture is a file until you say what it was; the settled ones stay."

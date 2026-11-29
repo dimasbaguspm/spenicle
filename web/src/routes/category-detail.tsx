@@ -1,7 +1,6 @@
-import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
-import { ChartLine, Pencil } from 'lucide-react'
+import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
+import { Archive, ArchiveRestore, ChartLine, Pencil } from 'lucide-react'
 
-import { buttonStyles } from '@/components/primitives/button'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Text } from '@/components/primitives/text'
 import { useAccounts, usePatchAccount } from '@/hooks/queries/use-accounts'
@@ -9,11 +8,11 @@ import { useMeta } from '@/hooks/queries/use-meta'
 import { usePayees } from '@/hooks/queries/use-payees'
 import { useEntryMovements } from '@/hooks/use-entry-movements'
 import { useMoney } from '@/hooks/use-money'
-import { cn } from '@/lib/cn'
+
 import { formatMoney } from '@/lib/money'
 import { absent } from '@/lib/text'
-import { ArchiveToggle } from '@/components/ui'
-import { accountIndex, EntryMovements } from '@/modules'
+import { PageActions } from '@/components/ui'
+import { EntryMovements, accountIndex, tours } from '@/modules'
 
 /** One category and what it filed, with the register's filters: the month question lives here. */
 export function CategoryDetailPage() {
@@ -42,6 +41,7 @@ export function CategoryDetailPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        tour={tours.categories}
         items={[
           { label: 'Manage', to: '/manage' },
           { label: 'Categories', to: '/manage/categories' },
@@ -57,28 +57,32 @@ export function CategoryDetailPage() {
                     .absolute()
                     .toDisplay(money.scale.currency)}
             </Text>
-            <Link
-              to="/manage/categories/$ref/analytics"
-              params={{ ref }}
-              className={cn(buttonStyles({ tone: 'ghost', size: 'sm' }))}
-            >
-              <ChartLine className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
-              Analytics
-            </Link>
-            <Link
-              to="/manage/categories/$ref/edit"
-              params={{ ref }}
-              className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
-            >
-              <Pencil className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
-              Edit
-            </Link>
-            <ArchiveToggle
-              archived={account?.archived === true}
-              pending={patchAccount.isPending}
-              onToggle={() => {
-                patchAccount.mutate({ ref, body: { archived: account?.archived !== true } })
-              }}
+            <PageActions
+              actions={[
+                {
+                  key: 'analytics',
+                  label: 'Analytics',
+                  icon: ChartLine,
+                  to: '/manage/categories/$ref/analytics',
+                  params: { ref },
+                },
+                {
+                  key: 'edit',
+                  label: 'Edit',
+                  icon: Pencil,
+                  to: '/manage/categories/$ref/edit',
+                  params: { ref },
+                },
+                {
+                  key: 'archive',
+                  label: account?.archived === true ? 'Restore' : 'Archive',
+                  icon: account?.archived === true ? ArchiveRestore : Archive,
+                  pending: patchAccount.isPending,
+                  onSelect: () => {
+                    patchAccount.mutate({ ref, body: { archived: account?.archived !== true } })
+                  },
+                },
+              ]}
             />
           </div>
         }

@@ -1,9 +1,9 @@
-import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
+import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
-import { ChartLine, Pencil } from 'lucide-react'
+import { Archive, ArchiveRestore, ChartLine, Pencil } from 'lucide-react'
 
 import type { Account } from '@/api/types'
-import { Button, buttonStyles } from '@/components/primitives/button'
+import { Button } from '@/components/primitives/button'
 import { Dialog } from '@/components/primitives/dialog'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Text } from '@/components/primitives/text'
@@ -13,11 +13,11 @@ import { useMeta } from '@/hooks/queries/use-meta'
 import { usePayees } from '@/hooks/queries/use-payees'
 import { useEntryMovements } from '@/hooks/use-entry-movements'
 import { useMoney } from '@/hooks/use-money'
-import { cn } from '@/lib/cn'
+
 import { formatMoney } from '@/lib/money'
 import { absent } from '@/lib/text'
-import { ArchiveToggle } from '@/components/ui'
-import { accountIndex, EntryMovements, isReversalPair, ReconcileBox } from '@/modules'
+import { PageActions } from '@/components/ui'
+import { EntryMovements, ReconcileBox, accountIndex, isReversalPair, tours } from '@/modules'
 
 /**
  * The audit gap is a subtraction, and unmatched spending is negative, so the caption says which way
@@ -110,6 +110,7 @@ export function AccountDetailPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        tour={tours.accounts}
         items={[
           { label: 'Manage', to: '/manage' },
           { label: 'Accounts', to: '/manage/accounts' },
@@ -128,31 +129,33 @@ export function AccountDetailPage() {
             <Text as="p" tone="caption" className="text-text-faint">
               {account === undefined ? absent : auditCaption(account, money.scale.units)}
             </Text>
-            <div className="flex flex-wrap items-center gap-2 pt-0.5">
-              <Link
-                to="/manage/accounts/$ref/analytics"
-                params={{ ref }}
-                className={cn(buttonStyles({ tone: 'ghost', size: 'sm' }))}
-              >
-                <ChartLine className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
-                Analytics
-              </Link>
-              <Link
-                to="/manage/accounts/$ref/edit"
-                params={{ ref }}
-                className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
-              >
-                <Pencil className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
-                Edit
-              </Link>
-              <ArchiveToggle
-                archived={account?.archived === true}
-                pending={patchAccount.isPending}
-                onToggle={() => {
-                  patchAccount.mutate({ ref, body: { archived: account?.archived !== true } })
-                }}
-              />
-            </div>
+            <PageActions
+              actions={[
+                {
+                  key: 'analytics',
+                  label: 'Analytics',
+                  icon: ChartLine,
+                  to: '/manage/accounts/$ref/analytics',
+                  params: { ref },
+                },
+                {
+                  key: 'edit',
+                  label: 'Edit',
+                  icon: Pencil,
+                  to: '/manage/accounts/$ref/edit',
+                  params: { ref },
+                },
+                {
+                  key: 'archive',
+                  label: account?.archived === true ? 'Restore' : 'Archive',
+                  icon: account?.archived === true ? ArchiveRestore : Archive,
+                  pending: patchAccount.isPending,
+                  onSelect: () => {
+                    patchAccount.mutate({ ref, body: { archived: account?.archived !== true } })
+                  },
+                },
+              ]}
+            />
           </div>
         }
       />

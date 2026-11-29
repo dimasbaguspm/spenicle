@@ -12,7 +12,7 @@ import { DebounceForm, TextField } from '@/components/ui/form'
 import { useExports } from '@/hooks/queries/use-exports'
 import { cn } from '@/lib/cn'
 import { saveBlob } from '@/lib/download'
-import { ExportList } from '@/modules'
+import { ExportList, tours } from '@/modules'
 
 /** Stable crumbs: a new array on every render would re-render the trail for nothing. */
 const exportCrumbs = [{ label: 'Manage', to: '/manage' }, { label: 'Exports' }] as const
@@ -34,6 +34,7 @@ export function ExportsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        tour={tours.exports}
         items={exportCrumbs}
         title="Files you asked for"
         subtitle="The worker renders them, and keeps each one for a month."

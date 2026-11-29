@@ -11,7 +11,7 @@ import { useMeta } from '@/hooks/queries/use-meta'
 import { useRecurring } from '@/hooks/queries/use-recurring'
 import { useMoney } from '@/hooks/use-money'
 import { cn } from '@/lib/cn'
-import { RecurringList, recurringRow } from '@/modules'
+import { RecurringList, recurringRow, tours } from '@/modules'
 
 /** Stable crumbs: a new array on every render would re-render the trail for nothing. */
 const recurringCrumbs = [{ label: 'Manage', to: '/manage' }, { label: 'Recurring' }] as const
@@ -38,6 +38,7 @@ export function RecurringPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        tour={tours.recurring}
         items={recurringCrumbs}
         title="What repeats"
         subtitle="A due rule queues a capture; approval is still yours."

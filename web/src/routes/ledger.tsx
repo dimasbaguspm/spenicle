@@ -12,12 +12,13 @@ import { usePayees } from '@/hooks/queries/use-payees'
 import { useFilterQuery } from '@/hooks/use-filter-query'
 import { cn } from '@/lib/cn'
 import {
-  accountIndex,
   EntryFilterChips,
   EntryFilterRail,
   EntryFilterSheet,
-  entryFilterSpec,
   EntryRegister,
+  accountIndex,
+  entryFilterSpec,
+  tours,
 } from '@/modules'
 
 const listLimit = 100
@@ -56,6 +57,7 @@ export function LedgerPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        tour={tours.ledger}
         items={registerCrumbs}
         title="Everything you logged"
         subtitle="Every entry, the newest day first. Narrow it with the rail."

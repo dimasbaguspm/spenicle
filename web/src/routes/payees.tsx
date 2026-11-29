@@ -10,7 +10,7 @@ import { DebounceForm, TextField } from '@/components/ui/form'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { usePayeePages } from '@/hooks/queries/use-payees'
 import { cn } from '@/lib/cn'
-import { PayeeList, payeeRows } from '@/modules'
+import { PayeeList, payeeRows, tours } from '@/modules'
 
 /** Stable crumbs: a new array on every render would re-render the trail for nothing. */
 const payeeCrumbs = [{ label: 'Manage', to: '/manage' }, { label: 'Payees' }] as const
@@ -31,6 +31,7 @@ export function PayeesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        tour={tours.payees}
         items={payeeCrumbs}
         title="Who you pay"
         subtitle="A name, and the account and category it defaults to."

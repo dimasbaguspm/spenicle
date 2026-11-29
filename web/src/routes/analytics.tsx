@@ -10,14 +10,15 @@ import { useMoney } from '@/hooks/use-money'
 import { DateFormat, formatDate } from '@/lib/date'
 import {
   AccountFlows,
-  categoryRanks,
   MoneyRanks,
+  YearFlow,
+  categoryRanks,
   monthLabel,
   monthlyFlow,
   monthsBack,
   overviewFigures,
   payeeRanks,
-  YearFlow,
+  tours,
 } from '@/modules'
 
 /** Stable crumbs: a new array on every render would re-render the trail for nothing. */
@@ -52,6 +53,7 @@ export function AnalyticsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        tour={tours.analytics}
         items={analyticsCrumbs}
         title={window.title}
         subtitle="What came in, what went out, and who moved it."

@@ -19,6 +19,7 @@ import {
   flowFromMonths,
   monthLabel,
   monthsBack,
+  tours,
 } from '@/modules'
 
 /** Stable crumbs: a new array on every render would re-render the trail for nothing. */
@@ -51,6 +52,7 @@ export function DashboardPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        tour={tours.dashboard}
         items={overviewCrumbs}
         title="Your month"
         subtitle="This month's net, six months in cash, and the last few entries."

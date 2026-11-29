@@ -1,11 +1,20 @@
-import type { ReactNode } from 'react'
+import { CircleHelp } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 
 import { Breadcrumb } from '@/components/primitives/breadcrumb'
+import { Button } from '@/components/primitives/button'
+import { Popover } from '@/components/primitives/popover'
 import { Text } from '@/components/primitives/text'
+import { markTourSeen, seenTour } from '@/lib/tour'
 
 type Crumb = {
   label: string
   to?: string | undefined
+}
+
+type Tour = {
+  id: string
+  points: readonly string[]
 }
 
 /**
@@ -14,32 +23,80 @@ type Crumb = {
  *
  * A phone shows the title too, one size down: the crumb alone told a reader where they were but not
  * what they were looking at, and a 24px line costs less than a wrong screen.
+ *
+ * A screen that carries a `tour` shows a question mark beside its title, and opens itself the first
+ * time this browser lands on it: what a screen is for is worth three lines the first time and worth
+ * nothing the tenth, so the answer is remembered in the browser, never on the instance.
  */
 export function PageHeader({
   items,
   title,
   subtitle,
   action,
+  tour,
 }: {
   items: readonly Crumb[]
   title: string
   /** one sentence: what this screen is for, not what the crumb already said */
   subtitle?: string | undefined
   action?: ReactNode
+  tour?: Tour | undefined
 }) {
   const trail = items[0]?.label === 'Home' ? items : [{ label: 'Home', to: '/dashboard' }, ...items]
+  const [open, setOpen] = useState(() => tour !== undefined && !seenTour(tour.id))
 
   return (
     <header className="flex flex-wrap items-end justify-between gap-3 lg:gap-4">
       <div className="min-w-0 space-y-1 lg:space-y-2">
         <Breadcrumb items={trail} />
-        <Text
-          as="h1"
-          tone="display"
-          className="text-[1.5rem] leading-tight sm:text-[1.75rem] lg:text-[2.125rem] xl:text-[2.625rem]"
-        >
-          {title}
-        </Text>
+        <div className="flex items-center gap-2">
+          <Text
+            as="h1"
+            tone="display"
+            className="text-[1.5rem] leading-tight sm:text-[1.75rem] lg:text-[2.125rem] xl:text-[2.625rem]"
+          >
+            {title}
+          </Text>
+          {tour === undefined ? null : (
+            <Popover
+              open={open}
+              onOpenChange={setOpen}
+              title={title}
+              trigger={
+                <button
+                  type="button"
+                  aria-label="What this screen is for"
+                  className="text-text-faint hover:text-text focus-visible:ring-accent rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                >
+                  <CircleHelp className="size-4 sm:size-5" aria-hidden="true" strokeWidth={1.75} />
+                </button>
+              }
+            >
+              <ul className="space-y-2">
+                {tour.points.map((point) => (
+                  <li key={point} className="text-text-muted flex gap-2">
+                    <span aria-hidden="true" className="text-text-faint">
+                      -
+                    </span>
+                    <span>{point}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="pt-3">
+                <Button
+                  tone="quiet"
+                  size="sm"
+                  onClick={() => {
+                    markTourSeen(tour.id)
+                    setOpen(false)
+                  }}
+                >
+                  Got it
+                </Button>
+              </div>
+            </Popover>
+          )}
+        </div>
         {subtitle === undefined ? null : (
           <Text
             as="p"

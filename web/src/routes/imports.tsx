@@ -9,7 +9,7 @@ import { Text } from '@/components/primitives/text'
 import { DebounceForm, TextField } from '@/components/ui/form'
 import { useImports } from '@/hooks/queries/use-imports'
 import { cn } from '@/lib/cn'
-import { ImportList } from '@/modules'
+import { ImportList, tours } from '@/modules'
 
 /** Stable crumbs: a new array on every render would re-render the trail for nothing. */
 const importCrumbs = [{ label: 'Manage', to: '/manage' }, { label: 'Imports' }] as const
@@ -33,6 +33,7 @@ export function ImportsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        tour={tours.imports}
         items={importCrumbs}
         title="Statements you brought in"
         subtitle="Each one is a draft you approve row by row."

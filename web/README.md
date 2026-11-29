@@ -403,6 +403,18 @@ with `entity_kind=entry`: created, edited, reversed, each line saying who and wh
 list carries the correction chain itself, `Replaces` and `Replaced by`, read from `reversal_of_ref`
 and `reversed_by_ref`.
 
+Every screen that carries a `tour` shows a question mark beside its title, and the tour opens itself
+the first time this browser lands on that screen: three lines on what the screen is for, a "Got it"
+that stores `spenicle.tour.<id>` in `localStorage`, and never an interruption again. The copy lives
+once in `modules/tour/tours.ts`, the trigger and the popover in `PageHeader`, and nothing about it
+touches the instance — a tour is a fact about a browser, not about the ledger.
+
+Header actions go through `PageActions`: one verb inline, a second inline from `sm` up, and the rest
+behind an ellipsis, so a phone never has to fit three buttons into a title row and the inline verbs
+always wear the same variant. Account, category and payee detail are the three that carry it today —
+Analytics and Edit inline, an ellipsis holding Archive, and on a phone Analytics plus an ellipsis
+holding both.
+
 `/welcome` is the tour a fresh instance lands on after the claim wizard, and a Settings row brings it
 back. It names the four words the ledger is built from — account, category, payee, entry — and offers
 a starter catalogue written for Indonesia (BCA, Mandiri, GoPay, OVO, DANA, ShopeePay, Kredivo;

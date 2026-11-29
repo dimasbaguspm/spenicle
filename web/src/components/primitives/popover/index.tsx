@@ -6,13 +6,15 @@ import { Text } from '@/components/primitives/text'
 type PopoverProps = {
   trigger: ReactNode
   title?: string | undefined
+  open?: boolean | undefined
+  onOpenChange?: ((open: boolean) => void) | undefined
   children: ReactNode
 }
 
 /** Ark owns focus management and the escape contract; we own the card. */
-export function Popover({ trigger, title, children }: PopoverProps) {
+export function Popover({ trigger, title, open, onOpenChange, children }: PopoverProps) {
   return (
-    <ArkPopover.Root>
+    <ArkPopover.Root open={open} onOpenChange={(details) => onOpenChange?.(details.open)}>
       <ArkPopover.Trigger asChild>{trigger}</ArkPopover.Trigger>
       <ArkPopover.Positioner>
         <ArkPopover.Content className="border-border-strong bg-surface-raised shadow-ink-950/60 z-50 w-72 rounded border p-4 shadow-xl">

@@ -1,7 +1,6 @@
-import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
-import { ChartLine, Pencil } from 'lucide-react'
+import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
+import { Archive, ArchiveRestore, ChartLine, Pencil } from 'lucide-react'
 
-import { buttonStyles } from '@/components/primitives/button'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
@@ -9,11 +8,11 @@ import { useMeta } from '@/hooks/queries/use-meta'
 import { usePayees, usePatchPayee } from '@/hooks/queries/use-payees'
 import { useEntryMovements } from '@/hooks/use-entry-movements'
 import { useMoney } from '@/hooks/use-money'
-import { cn } from '@/lib/cn'
+
 import { DateFormat, formatDate } from '@/lib/date'
 import { absent } from '@/lib/text'
-import { ArchiveToggle } from '@/components/ui'
-import { accountIndex, EntryMovements, payeeRows } from '@/modules'
+import { PageActions } from '@/components/ui'
+import { EntryMovements, accountIndex, payeeRows, tours } from '@/modules'
 
 /** One payee: the defaults it carries, and everything paid to it, narrowed like the register. */
 export function PayeeDetailPage() {
@@ -41,6 +40,7 @@ export function PayeeDetailPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        tour={tours.payees}
         items={[
           { label: 'Manage', to: '/manage' },
           { label: 'Payees', to: '/manage/payees' },
@@ -49,28 +49,32 @@ export function PayeeDetailPage() {
         subtitle="What this payee cost, and at which accounts."
         action={
           <div className="flex items-center gap-2">
-            <Link
-              to="/manage/payees/$ref/analytics"
-              params={{ ref }}
-              className={cn(buttonStyles({ tone: 'ghost', size: 'sm' }))}
-            >
-              <ChartLine className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
-              Analytics
-            </Link>
-            <Link
-              to="/manage/payees/$ref/edit"
-              params={{ ref }}
-              className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
-            >
-              <Pencil className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
-              Edit
-            </Link>
-            <ArchiveToggle
-              archived={row?.archived === true}
-              pending={patchPayee.isPending}
-              onToggle={() => {
-                patchPayee.mutate({ ref, body: { archived: row?.archived !== true } })
-              }}
+            <PageActions
+              actions={[
+                {
+                  key: 'analytics',
+                  label: 'Analytics',
+                  icon: ChartLine,
+                  to: '/manage/payees/$ref/analytics',
+                  params: { ref },
+                },
+                {
+                  key: 'edit',
+                  label: 'Edit',
+                  icon: Pencil,
+                  to: '/manage/payees/$ref/edit',
+                  params: { ref },
+                },
+                {
+                  key: 'archive',
+                  label: row?.archived === true ? 'Restore' : 'Archive',
+                  icon: row?.archived === true ? ArchiveRestore : Archive,
+                  pending: patchPayee.isPending,
+                  onSelect: () => {
+                    patchPayee.mutate({ ref, body: { archived: row?.archived !== true } })
+                  },
+                },
+              ]}
             />
           </div>
         }
