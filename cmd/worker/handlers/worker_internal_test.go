@@ -449,3 +449,31 @@ func TestRunRuleGivesTheRemainderToTheLastOccurrence(t *testing.T) {
 		t.Fatalf("the occurrences add up to %d, want 100000", total)
 	}
 }
+
+type stubSifter struct{ submits, polls int }
+
+func (s *stubSifter) SubmitPending(context.Context, int) (captures.ExtractionRun, error) {
+	s.submits++
+
+	return captures.ExtractionRun{}, nil
+}
+
+func (s *stubSifter) PollExtracting(context.Context, int) (captures.ExtractionRun, error) {
+	s.polls++
+
+	return captures.ExtractionRun{}, nil
+}
+
+func TestExtractionHasItsOwnPass(t *testing.T) {
+	sifter := &stubSifter{}
+
+	runner := &Runner{Sifter: sifter}
+	runner.extractTick(t.Context())
+
+	if sifter.submits != 1 || sifter.polls != 1 {
+		t.Fatalf("submits = %d, polls = %d, want 1 and 1", sifter.submits, sifter.polls)
+	}
+
+	manual := &Runner{}
+	manual.extractTick(t.Context())
+}

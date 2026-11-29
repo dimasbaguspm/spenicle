@@ -51,7 +51,6 @@ func (r *Runner) Run(ctx context.Context) (Summary, error) {
 	r.collectUploads(ctx, now)
 	r.runExports(ctx, now)
 	r.runIntake(ctx, now)
-	r.runExtractions(ctx)
 	r.optimizeStats(ctx)
 	r.record(ctx, r.clock.Now())
 
@@ -60,16 +59,22 @@ func (r *Runner) Run(ctx context.Context) (Summary, error) {
 
 func (r *Runner) Serve(ctx context.Context, every time.Duration) {
 	r.tick(ctx)
+	r.extractTick(ctx)
 
-	ticker := time.NewTicker(every)
-	defer ticker.Stop()
+	full := time.NewTicker(every)
+	defer full.Stop()
+
+	queue := time.NewTicker(ExtractionEvery)
+	defer queue.Stop()
 
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case <-ticker.C:
+		case <-full.C:
 			r.tick(ctx)
+		case <-queue.C:
+			r.extractTick(ctx)
 		}
 	}
 }
