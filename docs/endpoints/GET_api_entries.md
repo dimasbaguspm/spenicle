@@ -30,6 +30,7 @@ one query for the whole page's postings, and — with `with_balance` — one
 | `refs` | ref list | — | comma-separated entry refs |
 | `reversed` | bool | — | `true` only reversed entries, `false` only live ones, absent both |
 | `reconciled` | bool | — | `true` only ticked-off entries, `false` only the ones still to audit, absent both |
+| `ref` | string | — | substring of the entry ref, for finding one row by the ref a statement or a report quoted |
 | `amount_min` | money | — | smallest absolute posting amount to match |
 | `amount_max` | money | — | largest absolute posting amount to match |
 | `cursor` | ref | — | return the entries after that one in `(occurred_on, id)` order |

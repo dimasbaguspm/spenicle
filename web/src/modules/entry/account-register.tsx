@@ -1,17 +1,21 @@
 import { Link } from '@tanstack/react-router'
 
 import type { Entry } from '@/api/types'
+import { Icon } from '@/components/primitives/icon'
 import { Text } from '@/components/primitives/text'
 import { cn } from '@/lib/cn'
 import { formatMoney, type MoneyScale } from '@/lib/money'
-import type { AccountIndex } from '@/modules/account'
+import { kindIcon, type AccountIndex } from '@/modules/account'
 
 import { EntryAmount } from './entry-amount'
-import { entryRow } from './row'
+import { ReconcileBox } from './reconcile-box'
+import { entryRow, type EntryRow } from './row'
 
 /** The category column earns its width on an account page; a category's own page would repeat it. */
 const withCategory = 'sm:grid-cols-[5.5rem_minmax(0,1fr)_8rem_7rem_8rem]'
 const withoutCategory = 'sm:grid-cols-[5.5rem_minmax(0,1fr)_7rem_8rem]'
+const tickedWithCategory = 'sm:grid-cols-[1.5rem_5.5rem_minmax(0,1fr)_8rem_7rem_8rem]'
+const tickedWithoutCategory = 'sm:grid-cols-[1.5rem_5.5rem_minmax(0,1fr)_7rem_8rem]'
 
 /**
  * One account's register: the entries that moved through it, with the balance it held after
@@ -23,15 +27,27 @@ export function AccountRegister({
   accounts,
   scale,
   hideCategory = false,
+  onReconcile,
 }: {
   entries: readonly Entry[]
   accounts: AccountIndex
   scale: MoneyScale
   hideCategory?: boolean | undefined
+  /** given only on an account page: a statement is reconciled against one account at a time */
+  onReconcile?: ((row: EntryRow) => void) | undefined
 }) {
+  const grid = onReconcile
+    ? hideCategory
+      ? tickedWithoutCategory
+      : tickedWithCategory
+    : hideCategory
+      ? withoutCategory
+      : withCategory
+
   return (
     <>
       <div className="text-text-faint border-border hidden items-center gap-3 border-t px-6 py-2.5 text-[0.5625rem] tracking-[0.16em] uppercase sm:flex">
+        {onReconcile === undefined ? null : <span className="w-4 shrink-0" />}
         <span className="w-[5.5rem] shrink-0">Day</span>
         <span className="min-w-0 flex-1">Entry</span>
         {hideCategory ? null : <span className="w-32 shrink-0">Category</span>}
@@ -53,9 +69,19 @@ export function AccountRegister({
                 params={{ ref: row.ref }}
                 className={cn(
                   'hover:bg-surface-raised/60 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3 text-sm transition-colors sm:px-6',
-                  hideCategory ? withoutCategory : withCategory,
+                  grid,
                 )}
               >
+                {onReconcile === undefined ? null : (
+                  <span className="hidden sm:block">
+                    <ReconcileBox
+                      reconciled={row.isReconciled}
+                      onToggle={() => {
+                        onReconcile(row)
+                      }}
+                    />
+                  </span>
+                )}
                 <Text
                   as="span"
                   tone="figure"
@@ -63,8 +89,9 @@ export function AccountRegister({
                 >
                   <time dateTime={row.iso}>{row.day}</time>
                 </Text>
-                <span className="text-text order-1 min-w-0 sm:order-none">
-                  <span className="text-text block truncate">{row.title}</span>
+                <span className="text-text order-1 flex min-w-0 items-center gap-1.5 sm:order-none">
+                  <Icon as={kindIcon(row.kind)} size="xs" variant="muted" />
+                  <span className="block truncate">{row.title}</span>
                 </span>
                 {hideCategory ? null : (
                   <span className="order-4 hidden min-w-0 sm:order-none sm:block">

@@ -273,6 +273,15 @@ front of it (`?query=` on `/api/accounts` and `/api/payees`); the term is local 
 URL parameter, so a filtered list cannot be linked yet. `/manage` is the index over Accounts,
 Categories, Payees, Captures and Exports, and the desk header carries one tab for it.
 
+The **postings** panel is the entry's own drawing: `Out of` above `Into`, one row per side with the
+account's glyph, its kind and the figure in the base currency, an FX line under a foreign posting,
+and one sentence that says why the two sides are the same money. It replaces a flat strip that made
+a double entry look like a list.
+
+A payee, an account and a category each carry an **Analytics** action that opens `/analytics` with
+that ref (`?focus=`), where `GET /api/analytics/focus` answers its own months, so the page reads
+"this shop against its own history" beside the whole-ledger brief.
+
 `/manage/rates` lists what the instance knows about what money is worth: one row per pair of the
 stored ECB sheet, **read in the ledger's own base currency** rather than the EUR the sheet publishes
 (`quote per EUR ÷ base per EUR`, twelve decimals, half away from zero), so a household that keeps
@@ -290,6 +299,26 @@ journal row (`reconcile` / `unreconcile`) and moves no money. The register and e
 share the `Reconciled` filter — _Any entry_, _Reconciled only_, _Hide reconciled_ — so a month can be
 read as "what is still unaccounted for", and `/settings/activity` filters the same two verbs. The
 tick is a state on the row, not a posting, so it never disturbs a balance.
+
+**Reconcile** is the audit loop, and it lives where a statement is read: the account page's own
+register. Every row there carries a real tickbox (`ReconcileBox`, a pressed button inside the row's
+link, so a click on it never opens the entry), and ticking one asks first — _Tick this entry off?_ —
+because reconciling means "this row is the statement line", not "hide it". The answer is
+`PATCH /api/entries/{ref}` with `{"reconciled": true|false}`, which writes `reconciled_at` and one
+journal row (`reconcile` / `unreconcile`) and moves no money. The entry page keeps the fact and no
+longer offers the action.
+
+Every list says which rows are ticked (`ReconciledMark`, a tick beside the title) and every list can
+narrow on it: the shared `Reconciled` filter offers _Any entry_, _Reconciled only_ and _Hide
+reconciled_, on the register and on every detail page, and `/settings/activity` filters the same two
+verbs. The tick is a state on the row, not a posting, so it never disturbs a balance.
+
+A row opens with the glyph its money account's kind wears (`kindIcon`: a wallet for an asset, a card
+for a liability, a tag for an expense, a rising line for income), so a register reads as shapes
+before it is read as words. The entry's day and the day it was reconciled are one format (`DD MMM
+YY`), because two dates on one page that disagree about how a date looks are two dates a reader has
+to check twice. A ref can be searched too: the rail's `Ref` field matches a substring of the row's
+ref on every page that lists entries, which is how a statement line or a report gets found again.
 
 An entry row carries a small mark for where it came from — typed, shared, from a mail, from a
 statement, from a schedule, or written by a correction (`EntrySource`) — so the register says at a

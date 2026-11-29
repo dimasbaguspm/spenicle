@@ -1,5 +1,5 @@
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
-import { Pencil } from 'lucide-react'
+import { ChartLine, Pencil } from 'lucide-react'
 
 import { buttonStyles } from '@/components/primitives/button'
 import { PageHeader } from '@/components/primitives/page-header'
@@ -55,6 +55,14 @@ export function CategoryDetailPage() {
                     .absolute()
                     .toDisplay(money.scale.currency)}
             </Text>
+            <Link
+              to="/analytics"
+              search={{ focus: ref }}
+              className={cn(buttonStyles({ tone: 'ghost', size: 'sm' }))}
+            >
+              <ChartLine className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
+              Analytics
+            </Link>
             <Link
               to="/manage/categories/$ref/edit"
               params={{ ref }}

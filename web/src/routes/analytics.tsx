@@ -5,12 +5,15 @@ import { PageHeader } from '@/components/primitives/page-header'
 import { Panel } from '@/components/primitives/panel'
 import { SelectInput } from '@/components/primitives/select-input'
 import { Text } from '@/components/primitives/text'
-import { useOverview } from '@/hooks/queries/use-analytics'
+import { useFocus, useOverview } from '@/hooks/queries/use-analytics'
+import { useMeta } from '@/hooks/queries/use-meta'
 import { useMoney } from '@/hooks/use-money'
 import { DateFormat, formatDate } from '@/lib/date'
 import {
   AccountFlows,
+  accountName,
   categoryRanks,
+  FocusPanel,
   MoneyRanks,
   monthLabel,
   monthlyFlow,
@@ -43,11 +46,22 @@ const windowOf = (range: string): Window =>
  * sat. `GET /api/analytics/overview` answers all of it in one round trip.
  */
 export function AnalyticsPage() {
-  const { range } = useSearch({ from: '/analytics' })
+  const { range, focus } = useSearch({ from: '/analytics' })
   const navigate = useNavigate({ from: '/analytics' })
   const window = windowOf(range ?? '12m')
   const { from, to } = monthsBack(window.months)
   const overview = useOverview(from, to)
+  const focused = useFocus(focus ?? '', from, to)
+  const meta = useMeta()
+  const money = useMoney()
+
+  // the ref arrives from a payee or an account page: the screen says which one it is looking at
+  const focusName =
+    focus === undefined
+      ? ''
+      : accountName(meta.data?.accounts.find((row) => row.ref === focus)) !== '-'
+        ? accountName(meta.data?.accounts.find((row) => row.ref === focus))
+        : (meta.data?.payees.find((row) => row.ref === focus)?.name ?? 'this one')
 
   return (
     <div className="space-y-6">
@@ -76,7 +90,13 @@ export function AnalyticsPage() {
           </Text>
         </Panel>
       ) : (
-        <Brief overview={overview.data} />
+        <>
+          {focus === undefined || focused.data === undefined ? null : (
+            <FocusPanel name={focusName} totals={focused.data} scale={money.scale} />
+          )}
+
+          <Brief overview={overview.data} />
+        </>
       )}
     </div>
   )

@@ -64,6 +64,20 @@ func sendWithRequestTable(
 		return ctx, err
 	}
 
+	// a query value is a placeholder like any other: `{{account:Cash}}` has to arrive expanded
+	for key, values := range query {
+		for index, value := range values {
+			expanded, expandErr := w.expand(value)
+			if expandErr != nil {
+				return ctx, expandErr
+			}
+
+			values[index] = expanded
+		}
+
+		query[key] = values
+	}
+
 	body := w.pendingBody
 	w.pendingBody = nil
 

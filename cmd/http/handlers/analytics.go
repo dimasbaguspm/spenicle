@@ -505,3 +505,80 @@ func payeeRows(totals []entity.PayeeTotal, sign int64) []payeeTotalResponse {
 
 	return rows
 }
+
+type focusQuery struct {
+	Ref  string `query:"ref"  validate:"required,ref"`
+	From string `query:"from" validate:"omitempty,momentstr"`
+	To   string `query:"to"   validate:"omitempty,momentstr"`
+}
+
+type focusResponse struct {
+	Ref         string               `json:"ref"          pattern:"^[0-9a-f]{32}$"`
+	Months      []monthTotalResponse `json:"months"`
+	SpendMinor  string               `json:"spend_minor"  pattern:"^[+-]?[0-9]+$"`
+	IncomeMinor string               `json:"income_minor" pattern:"^[+-]?[0-9]+$"`
+	NetMinor    string               `json:"net_minor"    pattern:"^[+-]?[0-9]+$"`
+}
+
+// @Summary     One payee or one account, month by month
+// @Description The months a single payee or account moved money in, which is what a detail page compares against its own past. Every entry the ref touches is read: the postings on that account, or the category side of the entries paid to that payee.
+// @Tags        analytics
+// @Produce     json
+// @Param       ref  query string true  "a payee or account ref"
+// @Param       from query string false "window start, RFC3339 or date"
+// @Param       to   query string false "window end"
+// @Success     200 {object} focusResponse
+// @Failure     401 {object} httpx.ErrorBody
+// @Failure     403 {object} httpx.ErrorBody
+// @Failure     422 {object} httpx.ErrorBody
+// @Failure     500 {object} httpx.ErrorBody
+// @Router      /api/analytics/focus [get]
+func (s *Server) FocusAnalytics(w http.ResponseWriter, r *http.Request) {
+	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.Analytics.Focus")
+	defer endSpan()
+
+	var query focusQuery
+	if err := bindQuery(r, &query); err != nil {
+		writeInvalid(w, err)
+
+		return
+	}
+
+	from, to, err := analyticsWindow(analyticsRangeQuery{From: query.From, To: query.To}, s.location)
+	if err != nil {
+		httpx.WriteError(w, http.StatusUnprocessableEntity, codeInvalidInput, err.Error())
+
+		return
+	}
+
+	months, err := s.deps.Analytics.FocusMonths(ctx, query.Ref, from, to)
+	if err != nil {
+		s.writeClassified(ctx, w, err)
+
+		return
+	}
+
+	body := focusResponse{
+		Ref:    query.Ref,
+		Months: make([]monthTotalResponse, 0, len(months)),
+	}
+
+	var spend, income int64
+
+	for _, month := range months {
+		spend += month.SpendMinor
+		income += month.IncomeMinor
+		body.Months = append(body.Months, monthTotalResponse{
+			Month:       month.Month,
+			SpendMinor:  strconv.FormatInt(month.SpendMinor, 10),
+			IncomeMinor: strconv.FormatInt(month.IncomeMinor, 10),
+			NetMinor:    strconv.FormatInt(month.NetMinor, 10),
+		})
+	}
+
+	body.SpendMinor = strconv.FormatInt(spend, 10)
+	body.IncomeMinor = strconv.FormatInt(income, 10)
+	body.NetMinor = strconv.FormatInt(income-spend, 10)
+
+	httpx.WriteJSON(w, http.StatusOK, body)
+}

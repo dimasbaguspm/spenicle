@@ -63,6 +63,10 @@ function chipsOf(
     chips.push({ key: 'q', label: `"${value.q}"` })
   }
 
+  if (value.ref !== undefined) {
+    chips.push({ key: 'ref', label: `Ref ${value.ref}` })
+  }
+
   if (value.reconciled !== undefined) {
     chips.push({
       key: 'reconciled',

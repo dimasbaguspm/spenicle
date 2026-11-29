@@ -125,6 +125,7 @@ type Analytics interface {
 	PayeeTotals(ctx context.Context, from, to time.Time, kind string) ([]entity.PayeeTotal, error)
 	AccountFlows(ctx context.Context, from, to time.Time) ([]entity.AccountFlow, error)
 	LedgerStats(ctx context.Context, from, to time.Time) (entity.LedgerStats, error)
+	FocusMonths(ctx context.Context, ref string, from, to time.Time) ([]entity.MonthTotal, error)
 }
 
 type CustomQueries interface {

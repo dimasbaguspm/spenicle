@@ -10,6 +10,7 @@ import { AccountRegister } from './account-register'
 import { EntryFilterChips } from './entry-filter-chips'
 import { EntryFilterRail, EntryFilterSheet } from './entry-filters'
 import { EntryRegister } from './entry-register'
+import type { EntryRow } from './row'
 import type { EntrySearch } from './filters'
 
 /** What the rows mean: an account's balance, a category's filing, or a payee's history. */
@@ -48,6 +49,7 @@ export function EntryMovements({
   payees,
   index,
   scale,
+  onReconcile,
 }: {
   view: EntryMovementView
   mode: MovementsMode
@@ -55,6 +57,8 @@ export function EntryMovements({
   payees: readonly Payee[]
   index: AccountIndex
   scale: MoneyScale
+  /** given by the account page: a tick needs the statement it is being reconciled against */
+  onReconcile?: ((row: EntryRow) => void) | undefined
 }) {
   return (
     <div className="grid gap-6 lg:grid-cols-[20%_minmax(0,1fr)]">
@@ -125,6 +129,7 @@ export function EntryMovements({
               accounts={index}
               scale={scale}
               hideCategory={mode === 'category'}
+              onReconcile={mode === 'account' ? onReconcile : undefined}
             />
           )}
 

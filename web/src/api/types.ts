@@ -43,6 +43,9 @@ export type AuditRow = Omitted<Fixed<Schemas['auditResponse']>, 'actor_ref'>
 /** One pair on one day, as the rate rail priced it. */
 export type Rate = Fixed<Schemas['rateResponse']>
 
+/** One payee or account read on its own: its months and what they add up to. */
+export type FocusTotals = Fixed<Schemas['focusResponse']>
+
 /** One day's stored sheet: every pair it carries, and the days a sheet exists for. */
 export type RateSheet = Fixed<Schemas['rateSheetResponse']>
 

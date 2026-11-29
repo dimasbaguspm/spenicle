@@ -5,8 +5,12 @@ import { Text } from '@/components/primitives/text'
 import type { MoneyScale } from '@/lib/money'
 import type { AccountIndex } from '@/modules/account'
 
+import { Icon } from '@/components/primitives/icon'
+import { kindIcon } from '@/modules/account'
+
 import { EntryAmount } from './entry-amount'
 import { EntrySource } from './entry-source'
+import { ReconciledMark } from './reconcile-box'
 import { entryRow } from './row'
 
 /**
@@ -52,8 +56,10 @@ export function EntryRegister({
               </Text>
               <span className="order-1 min-w-0 sm:order-none">
                 <span className="text-text flex items-center gap-1.5">
+                  <Icon as={kindIcon(row.kind)} size="xs" variant="muted" />
                   <EntrySource source={row.source} />
                   <span className="min-w-0 truncate">{row.title}</span>
+                  {row.isReconciled ? <ReconciledMark /> : null}
                 </span>
                 <span className="text-text-faint block truncate text-[0.6875rem]">
                   {row.account}

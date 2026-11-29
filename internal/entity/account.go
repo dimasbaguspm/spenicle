@@ -78,6 +78,7 @@ type EntryFilter struct {
 	Refs        []string
 	Reversed    string
 	Reconciled  string
+	RefQuery    string
 	AmountMin   *int64
 	AmountMax   *int64
 	Cursor      string

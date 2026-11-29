@@ -96,6 +96,7 @@ type entryPatchRequest struct {
 // @Param       refs        query string false "entry refs, comma-separated"
 // @Param       reversed      query string false "true only reversed entries, false only live ones, absent both"
 // @Param       reconciled    query string false "true only reconciled entries, false only unreconciled ones, absent both"
+// @Param       ref          query string false "substring of the entry ref"
 // @Param       amount_min  query string false "smallest absolute posting amount to match"
 // @Param       amount_max  query string false "largest absolute posting amount to match"
 // @Param       cursor      query string false "return entries older than the entry with that ref"

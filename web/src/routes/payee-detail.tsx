@@ -1,5 +1,5 @@
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
-import { Pencil } from 'lucide-react'
+import { ChartLine, Pencil } from 'lucide-react'
 
 import { buttonStyles } from '@/components/primitives/button'
 import { PageHeader } from '@/components/primitives/page-header'
@@ -46,14 +46,24 @@ export function PayeeDetailPage() {
         title={row?.name ?? absent}
         subtitle="What this payee cost, and at which accounts."
         action={
-          <Link
-            to="/manage/payees/$ref/edit"
-            params={{ ref }}
-            className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
-          >
-            <Pencil className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
-            Edit
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              to="/analytics"
+              search={{ focus: ref }}
+              className={cn(buttonStyles({ tone: 'ghost', size: 'sm' }))}
+            >
+              <ChartLine className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
+              Analytics
+            </Link>
+            <Link
+              to="/manage/payees/$ref/edit"
+              params={{ ref }}
+              className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
+            >
+              <Pencil className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
+              Edit
+            </Link>
+          </div>
         }
       />
 

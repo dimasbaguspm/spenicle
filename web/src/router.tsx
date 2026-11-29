@@ -209,10 +209,17 @@ const analyticsRoute = createRoute({
   path: '/analytics',
   // optional on purpose: a nav tab and a dashboard link carry no range, and the screen falls back
   // to the year. The parameter only appears once someone picks another window.
-  validateSearch: (raw: Record<string, unknown>): { range?: (typeof analyticsRanges)[number] } => {
+  validateSearch: (
+    raw: Record<string, unknown>,
+  ): { range?: (typeof analyticsRanges)[number]; focus?: string } => {
     const range = analyticsRanges.find((value) => value === raw.range)
+    const focus =
+      typeof raw.focus === 'string' && /^[0-9a-f]{32}$/.test(raw.focus) ? raw.focus : undefined
 
-    return range === undefined ? {} : { range }
+    return {
+      ...(range === undefined ? {} : { range }),
+      ...(focus === undefined ? {} : { focus }),
+    }
   },
   component: AnalyticsPage,
 })

@@ -16,6 +16,9 @@ export type EntryRow = {
   amount: string
   outgoing: boolean
   isReversed: boolean
+  isReconciled: boolean
+  /** the glyph the money account's kind wears, so a row reads before it is read */
+  kind: string | undefined
   /** where it came from: manual, share, email, statement, recurring, adjustment */
   source: string
 }
@@ -57,6 +60,8 @@ export function entryRow(entry: Entry, accounts: AccountIndex, scale: MoneyScale
     amount: figure.absolute().toDisplay(),
     outgoing: figure.isNegative(),
     isReversed: entry.reversed_at !== undefined,
+    isReconciled: entry.reconciled_at !== undefined,
+    kind: moneyAccount?.kind,
     source: entry.source,
   }
 }

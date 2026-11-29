@@ -9,6 +9,7 @@ export {
   directions,
   isCategoryKind,
   isMoneyKind,
+  kindIcon,
   kindOptions,
   moneyGroups,
   type AccountGroup,

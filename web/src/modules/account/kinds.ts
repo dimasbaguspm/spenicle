@@ -1,3 +1,5 @@
+import { CreditCard, Scale, Tag, TrendingUp, Wallet, type LucideIcon } from 'lucide-react'
+
 import type { Account } from '@/api/types'
 import { absent } from '@/lib/text'
 
@@ -16,6 +18,22 @@ export const categoryGroups: readonly AccountGroup[] = [
   { kind: 'expense', label: 'Expense' },
   { kind: 'income', label: 'Income' },
 ]
+
+/** The glyph a kind wears: a wallet holds money, a card owes it, a tag is what it was for. */
+export function kindIcon(kind: string | undefined): LucideIcon {
+  switch (kind) {
+    case 'liability':
+      return CreditCard
+    case 'expense':
+      return Tag
+    case 'income':
+      return TrendingUp
+    case 'equity':
+      return Scale
+    default:
+      return Wallet
+  }
+}
 
 /** The two directions a payment runs, as a form asks for one: a category decides which. */
 export const directions = [

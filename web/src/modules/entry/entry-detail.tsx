@@ -1,12 +1,19 @@
 import type { Entry } from '@/api/types'
 import { Link } from '@tanstack/react-router'
 
+import { Icon } from '@/components/primitives/icon'
 import { Panel, PanelHead } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { DateFormat, formatDate } from '@/lib/date'
 import { formatMoney, type MoneyScale } from '@/lib/money'
 import { absent } from '@/lib/text'
-import { accountName, isCategoryKind, isMoneyKind, type AccountIndex } from '@/modules/account'
+import {
+  accountName,
+  isCategoryKind,
+  isMoneyKind,
+  kindIcon,
+  type AccountIndex,
+} from '@/modules/account'
 
 import { entryRow } from './row'
 
@@ -43,6 +50,7 @@ function postingLine(
     ref: posting.account_ref,
     name: accountName(account),
     kind: kind === '' ? absent : kind,
+    rawKind: kind,
     role,
     to: isMoneyKind(kind)
       ? ('/manage/accounts/$ref' as const)
@@ -113,7 +121,7 @@ export function EntryDetail({
           <div className="flex items-baseline justify-between gap-4">
             <dt className="text-text-faint text-xs">Day</dt>
             <dd className="text-text font-mono text-xs">
-              {formatDate(entry.occurred_on, DateFormat.Iso)}
+              {formatDate(entry.occurred_on, DateFormat.Day)}
             </dd>
           </div>
           <div className="flex items-baseline justify-between gap-4">
@@ -174,51 +182,81 @@ export function EntryDetail({
       </Panel>
 
       <Panel>
-        <div className="p-5 pb-3 sm:p-6 sm:pb-3">
-          <PanelHead eyebrow="Postings" />
-        </div>
-        <div className="text-text-faint border-border flex items-center gap-3 border-t px-5 py-2 text-[0.5625rem] tracking-[0.16em] uppercase sm:px-6">
-          <span className="min-w-0 flex-1">Account</span>
-          <span>Kind</span>
-          <span className="w-32 shrink-0 text-right">Amount</span>
-        </div>
-        <ul>
-          {postings.map((posting) => (
-            <li
-              key={posting.ref}
-              className="border-border/70 flex items-center gap-3 border-t px-5 py-3 text-sm sm:px-6"
-            >
-              <span className="text-text min-w-0 flex-1 truncate">
-                {posting.to === undefined ? (
-                  posting.name
-                ) : (
-                  <Link
-                    to={posting.to}
-                    params={{ ref: posting.ref }}
-                    className="hover:text-accent underline-offset-4 hover:underline"
-                  >
-                    {posting.name}
-                  </Link>
-                )}
-                {posting.fx === undefined ? null : (
-                  <Text as="span" tone="caption" className="text-text-faint block">
-                    {posting.fx}
-                  </Text>
-                )}
-              </span>
-              <span className="text-text-faint border-border rounded border px-1.5 py-0.5 text-[0.625rem] tracking-wide uppercase">
-                {posting.kind}
-              </span>
-              <Text
-                as="span"
-                tone="figure"
-                className={`w-32 shrink-0 text-right ${posting.outgoing ? 'text-text-muted' : 'text-success'}`}
-              >
-                {posting.amount}
+        <div className="space-y-4 p-5 sm:p-6">
+          <PanelHead
+            eyebrow="Postings"
+            action={
+              <Text as="p" tone="caption" className="text-text-faint">
+                {`${String(postings.length)} sides, ${scale.currency}`}
               </Text>
-            </li>
-          ))}
-        </ul>
+            }
+          />
+
+          {[
+            { key: 'out', label: 'Out of', rows: postings.filter((line) => line.outgoing) },
+            { key: 'in', label: 'Into', rows: postings.filter((line) => !line.outgoing) },
+          ].map((side) =>
+            side.rows.length === 0 ? null : (
+              <div key={side.key} className="space-y-2">
+                <Text as="p" tone="section" className="text-text-faint">
+                  {side.label}
+                </Text>
+                <ul className="border-border divide-border divide-y rounded-md border">
+                  {side.rows.map((posting) => (
+                    <li
+                      key={posting.ref}
+                      className="flex flex-wrap items-center gap-3 px-3 py-2.5 text-sm"
+                    >
+                      <Icon
+                        as={kindIcon(posting.rawKind)}
+                        size="sm"
+                        variant="muted"
+                        aria-hidden="true"
+                      />
+                      <span className="text-text min-w-0 flex-1 truncate">
+                        {posting.to === undefined ? (
+                          posting.name
+                        ) : (
+                          <Link
+                            to={posting.to}
+                            params={{ ref: posting.ref }}
+                            className="hover:text-accent underline-offset-4 hover:underline"
+                          >
+                            {posting.name}
+                          </Link>
+                        )}
+                        {posting.fx === undefined ? null : (
+                          <Text as="span" tone="caption" className="text-text-faint block">
+                            {posting.fx}
+                          </Text>
+                        )}
+                      </span>
+                      <Text
+                        as="span"
+                        tone="caption"
+                        className="text-text-faint tracking-wide uppercase"
+                      >
+                        {posting.kind}
+                      </Text>
+                      <Text
+                        as="span"
+                        tone="figure"
+                        className={`w-32 shrink-0 text-right ${posting.outgoing ? 'text-text-muted' : 'text-success'}`}
+                      >
+                        {posting.amount}
+                      </Text>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ),
+          )}
+
+          <Text as="p" tone="caption" className="text-text-faint">
+            Both sides are the same money: what left one account landed in the other, and the pair
+            sums to zero because the API refuses an entry that does not.
+          </Text>
+        </div>
       </Panel>
     </div>
   )

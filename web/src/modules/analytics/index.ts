@@ -10,3 +10,4 @@ export {
   type RankRow,
 } from './overview'
 export { YearFlow } from './year-flow'
+export { FocusPanel } from './focus-panel'

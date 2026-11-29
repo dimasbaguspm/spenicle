@@ -26,6 +26,7 @@ func entryFilter(params list.Params, loc *time.Location) (entity.EntryFilter, er
 		Refs:        refs,
 		Reversed:    params.Reversed,
 		Reconciled:  params.Reconciled,
+		RefQuery:    params.Ref,
 		Cursor:      params.Cursor,
 		Limit:       list.ClampLimit(params.Limit),
 	}

@@ -34,14 +34,12 @@ export function EntryDetailPage() {
   const entry = useEntry(ref)
   const meta = useMeta()
   const money = useMoney()
-  const patch = usePatchEntry()
   const audit = useEntityAudit('ledger_entry', ref)
   const scan = useLedgerAudit()
 
   const accounts = accountIndex(meta.data?.accounts ?? [])
   // A reversal cancels an entry; reversing it again would resurrect the pair, so the action is
   // offered only on an entry that stands on its own and has not been taken back.
-  const reconciled = entry.data?.reconciled_at !== undefined
   const reversible =
     entry.data?.reversed_at === undefined && (entry.data?.reversal_of_ref ?? '') === ''
 
@@ -58,16 +56,6 @@ export function EntryDetailPage() {
             <Pencil className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
             Edit
           </Link>
-          <Button
-            tone="quiet"
-            size="sm"
-            loading={patch.isPending}
-            onClick={() => {
-              patch.mutate({ ref, body: { reconciled: !reconciled } })
-            }}
-          >
-            {reconciled ? 'Unreconcile' : 'Reconcile'}
-          </Button>
           {reversible ? <ReverseAction entryRef={ref} /> : null}
         </div>
       </header>
@@ -110,9 +98,9 @@ export function EntryDetailPage() {
  * in the journal, and a mirror entry that does the cancelling.
  */
 function ReverseAction({ entryRef }: { entryRef: string }) {
-  const patch = usePatchEntry()
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState('')
+  const patch = usePatchEntry()
 
   return (
     <Dialog

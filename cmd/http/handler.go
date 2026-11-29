@@ -162,6 +162,7 @@ func (s *server) analyticsRoutes(group *routeGroup) {
 	group.route(constant.ScopeAnalyticsRead, "GET /api/analytics/months", s.api.MonthlyAnalytics)
 	group.route(constant.ScopeAnalyticsRead, "GET /api/analytics/categories", s.api.CategoryAnalytics)
 	group.route(constant.ScopeAnalyticsRead, "GET /api/analytics/overview", s.api.OverviewAnalytics)
+	group.route(constant.ScopeAnalyticsRead, "GET /api/analytics/focus", s.api.FocusAnalytics)
 	group.route(constant.ScopeAnalyticsWrite, "POST /api/analytics/custom", s.api.CreateCustomQuery)
 	group.route(constant.ScopeAnalyticsWrite,
 		"PATCH /api/analytics/custom/{ref}", s.api.PatchCustomQuery)

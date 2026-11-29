@@ -385,3 +385,54 @@ func (s *Store) LedgerStats(
 
 	return stats, nil
 }
+
+func (s *Store) FocusMonths(
+	ctx context.Context,
+	ref string,
+	from, to time.Time,
+) ([]entity.MonthTotal, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.FocusMonths")
+	defer endSpan()
+
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT substr(e.occurred_on, 1, 7) AS month,
+		       SUM(CASE WHEN money.amount_minor < 0 THEN -money.base_amount_minor ELSE 0 END),
+		       SUM(CASE WHEN money.amount_minor > 0 THEN money.base_amount_minor ELSE 0 END)
+		FROM entries e
+		JOIN postings money ON money.entry_ref = e.ref
+		                   AND money.account_ref IN (
+		                         SELECT ref FROM accounts WHERE kind IN ('asset','liability','equity'))
+		WHERE e.reversed_at IS NULL
+		  AND (e.payee_ref = ?
+		       OR EXISTS (SELECT 1 FROM postings p
+		                  WHERE p.entry_ref = e.ref AND p.account_ref = ?))
+		  AND e.occurred_on BETWEEN ? AND ?
+		GROUP BY month
+		ORDER BY month`,
+		ref, ref, from.Format(constant.DateLayout), to.Format(constant.DateLayout))
+	if err != nil {
+		return nil, fmt.Errorf("select focus months: %w", err)
+	}
+
+	defer func() { _ = rows.Close() }()
+
+	var out []entity.MonthTotal
+
+	for rows.Next() {
+		var total entity.MonthTotal
+
+		if scanErr := rows.Scan(&total.Month, &total.SpendMinor, &total.IncomeMinor); scanErr != nil {
+			return nil, fmt.Errorf("scan focus month: %w", scanErr)
+		}
+
+		total.NetMinor = total.Net()
+
+		out = append(out, total)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate focus months: %w", err)
+	}
+
+	return out, nil
+}

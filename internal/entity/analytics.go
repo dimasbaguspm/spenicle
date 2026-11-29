@@ -45,3 +45,10 @@ type LedgerStats struct {
 	BusiestOn    string
 	BusiestSpend int64
 }
+
+// FocusTotals is one payee or one account read on its own: the months it moved money in, and what
+// those months add up to.
+type FocusTotals struct {
+	Ref    string
+	Months []MonthTotal
+}

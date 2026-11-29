@@ -948,6 +948,34 @@
         },
         "type": "object"
       },
+      "focusResponse": {
+        "properties": {
+          "income_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/monthTotalResponse"
+            },
+            "type": "array",
+            "uniqueItems": false
+          },
+          "net_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "ref": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "spend_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "healthResponse": {
         "properties": {
           "status": {
@@ -2847,6 +2875,102 @@
         "x-spenicle-scope": "analytics:write"
       }
     },
+    "/api/analytics/focus": {
+      "get": {
+        "description": "The months a single payee or account moved money in, which is what a detail page compares against its own past. Every entry the ref touches is read: the postings on that account, or the category side of the entries paid to that payee.",
+        "operationId": "getApiAnalyticsFocus",
+        "parameters": [
+          {
+            "description": "a payee or account ref",
+            "in": "query",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "window start, RFC3339 or date",
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "window end",
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/focusResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "One payee or one account, month by month",
+        "tags": [
+          "analytics"
+        ],
+        "x-spenicle-group": "scoped",
+        "x-spenicle-scope": "analytics:read"
+      }
+    },
     "/api/analytics/months": {
       "get": {
         "description": "Every month in the window is present, including the empty ones. Money is minor units as strings.",
@@ -4475,6 +4599,14 @@
             "description": "true only reconciled entries, false only unreconciled ones, absent both",
             "in": "query",
             "name": "reconciled",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "substring of the entry ref",
+            "in": "query",
+            "name": "ref",
             "schema": {
               "type": "string"
             }

@@ -5,6 +5,9 @@ import { Text } from '@/components/primitives/text'
 import type { MoneyScale } from '@/lib/money'
 import type { AccountIndex } from '@/modules/account'
 
+import { Icon } from '@/components/primitives/icon'
+import { kindIcon } from '@/modules/account'
+
 import { EntryAmount } from './entry-amount'
 import { entryRow } from './row'
 
@@ -32,7 +35,10 @@ export function EntryTicker({
             <Text as="span" tone="figure" className="text-text-muted w-16 shrink-0 text-xs">
               {row.day}
             </Text>
-            <span className="text-text min-w-0 flex-1 truncate">{row.title}</span>
+            <span className="text-text flex min-w-0 flex-1 items-center gap-1.5">
+              <Icon as={kindIcon(row.kind)} size="xs" variant="muted" />
+              <span className="min-w-0 truncate">{row.title}</span>
+            </span>
             <EntryAmount row={row} className="shrink-0 text-xs" />
           </Link>
         </li>

@@ -750,6 +750,11 @@ func entryQuery(filter entity.EntryFilter) (string, []any) {
 	entryAmountRange(builder, filter.AmountMin, filter.AmountMax)
 	builder.nullFlag("reversed_at", filter.Reversed)
 	builder.nullFlag("reconciled_at", filter.Reconciled)
+
+	if filter.RefQuery != "" {
+		builder.and("ref LIKE ? ESCAPE '\\'", "%"+escapeLike(filter.RefQuery)+"%")
+	}
+
 	builder.beforeDay("entries.occurred_on", "entries.id", "entries", filter.Cursor)
 	builder.orderBy("occurred_on DESC, id DESC")
 

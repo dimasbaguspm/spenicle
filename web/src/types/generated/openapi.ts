@@ -112,6 +112,26 @@ export interface paths {
     patch: operations['patchApiAnalyticsCustomByRef']
     trace?: never
   }
+  '/api/analytics/focus': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * One payee or one account, month by month
+     * @description The months a single payee or account moved money in, which is what a detail page compares against its own past. Every entry the ref touches is read: the postings on that account, or the category side of the entries paid to that payee.
+     */
+    get: operations['getApiAnalyticsFocus']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/analytics/months': {
     parameters: {
       query?: never
@@ -1320,6 +1340,13 @@ export interface components {
       /** Format: date */
       to?: string
     }
+    focusResponse: {
+      income_minor?: string
+      months?: components['schemas']['monthTotalResponse'][]
+      net_minor?: string
+      ref?: string
+      spend_minor?: string
+    }
     healthResponse: {
       status?: string
       version?: string
@@ -2134,6 +2161,69 @@ export interface operations {
       }
       /** @description Not Found */
       404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  getApiAnalyticsFocus: {
+    parameters: {
+      query: {
+        /** @description a payee or account ref */
+        ref: string
+        /** @description window start, RFC3339 or date */
+        from?: string
+        /** @description window end */
+        to?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['focusResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
         headers: {
           [name: string]: unknown
         }
@@ -3241,6 +3331,8 @@ export interface operations {
         reversed?: string
         /** @description true only reconciled entries, false only unreconciled ones, absent both */
         reconciled?: string
+        /** @description substring of the entry ref */
+        ref?: string
         /** @description smallest absolute posting amount to match */
         amount_min?: string
         /** @description largest absolute posting amount to match */
