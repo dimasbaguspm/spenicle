@@ -9,6 +9,7 @@ import { formatMoney, type MoneyScale } from '@/lib/money'
 import { kindIcon, type AccountIndex } from '@/modules/account'
 
 import { EntryAmount } from './entry-amount'
+import { EntrySource } from './entry-source'
 import { ReconcileBox, ReconciledMark } from './reconcile-box'
 import { entryRow } from './row'
 
@@ -59,8 +60,9 @@ export function AccountRegister({
     <>
       <div
         className={cn(
-          'text-text-faint border-border items-center gap-3 border-t px-4 py-2 text-[0.5625rem] tracking-[0.16em] uppercase sm:px-6 sm:py-2.5',
-          selecting ? 'flex' : 'hidden sm:flex',
+          'text-text-faint border-border items-center gap-x-3 border-t px-4 py-2 text-[0.5625rem] tracking-[0.16em] uppercase sm:grid sm:px-6 sm:py-2.5',
+          selecting ? 'flex' : 'hidden sm:grid',
+          grid,
         )}
       >
         {selecting ? (
@@ -75,17 +77,17 @@ export function AccountRegister({
             <span className="sm:hidden">All</span>
           </span>
         ) : null}
-        <span className="hidden w-[5.5rem] shrink-0 sm:block">Day</span>
-        <span className="hidden min-w-0 flex-1 sm:block">Entry</span>
-        {hideCategory ? null : <span className="hidden w-32 shrink-0 sm:block">Category</span>}
-        <span className="hidden w-28 shrink-0 text-right sm:block">Amount</span>
+        <span className="hidden sm:order-1 sm:block">Day</span>
+        <span className="hidden min-w-0 sm:order-2 sm:block">Entry</span>
+        {hideCategory ? null : <span className="hidden sm:order-3 sm:block">Category</span>}
+        <span className="hidden text-right sm:order-4 sm:block">Amount</span>
         <button
           type="button"
           aria-pressed={column === 'reconciled'}
           onClick={() => {
             setColumn(column === 'book' ? 'reconciled' : 'book')
           }}
-          className="hover:text-text hidden w-32 shrink-0 text-right transition-colors sm:block"
+          className="hover:text-text hidden text-right uppercase transition-colors sm:order-5 sm:block"
         >
           {column === 'book' ? 'Balance' : 'Reconciled'}
         </button>
@@ -120,6 +122,7 @@ export function AccountRegister({
                 ) : null}
                 <span className="text-text order-1 flex min-w-0 items-center gap-1.5 sm:order-2">
                   <Icon as={kindIcon(row.kind)} size="xs" variant="muted" />
+                  <EntrySource source={row.source} />
                   <span className="block truncate">{row.title}</span>
                   {row.isReconciled ? <ReconciledMark /> : null}
                   <Text
@@ -140,7 +143,7 @@ export function AccountRegister({
                     <time dateTime={row.iso}>{row.day}</time>
                   </Text>
                   {hideCategory ? null : (
-                    <span className="text-text-muted border-border inline-block max-w-full truncate rounded-full border px-2 py-0.5 text-[0.6875rem] sm:order-3">
+                    <span className="text-text-muted border-border inline-block max-w-full truncate rounded-full border px-2 py-0.5 text-[0.6875rem] sm:order-3 sm:justify-self-start">
                       {row.category}
                     </span>
                   )}
