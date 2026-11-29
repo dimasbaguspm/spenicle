@@ -62,6 +62,24 @@ One artifact: **the container image**, and a GitHub release whose notes are link
    **Full diff:** [v0.1.0...v0.2.0](https://github.com/owner/spenicle/compare/v0.1.0...v0.2.0)
    ```
 
+## Why the images build in minutes
+
+A release used to be a quarter of an hour of `Build and push`, and two things were paying for it.
+
+1. **Nothing was cached.** Every tag rebuilt the Go toolchain, `go mod download`, the pnpm store and
+   the `apt-get` layer from zero. `docker-bake.hcl` now pushes and pulls the whole graph through the
+   Actions cache (`cache-from`/`cache-to`, `type=gha`, `mode=max`), so a release after the first one
+   reuses every layer whose inputs did not change.
+2. **Arm64 was compiled under QEMU.** The `gosrc`, `build-api`, `build-spa` and `spa` stages now run
+   on `$BUILDPLATFORM` and cross-compile with `GOARCH=$TARGETARCH`; with `CGO_ENABLED=0` the bytes are
+   the same and the compiler runs at full speed instead of emulated. Only the per-arch runtime stage
+   (`apt-get` for ca-certificates, tzdata and runit) still runs on the target architecture, and the
+   cache holds that layer after the first release.
+
+The SPA stage runs `vite build` rather than the package's `build` script: `tsgo` already runs in
+`make web-check` on every push, and repeating it inside an image build is a minute of release time for
+a fact already known.
+
 ## Why no binary assets
 
 A tarball plus a checksum file is a second distribution channel that has to be

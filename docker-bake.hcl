@@ -28,6 +28,11 @@ target "common" {
   args = {
     VERSION = "${VERSION}"
   }
+  # The whole graph is cached in the Actions cache: go modules, the pnpm store, the apt layer
+  # and every compiled layer. Without it each release rebuilt the toolchain from zero, which is
+  # where a quarter of an hour went. `mode=max` keeps the intermediate stages too.
+  cache-from = ["type=gha"]
+  cache-to   = ["type=gha,mode=max"]
 }
 
 # The whole product: API, worker and the embedded SPA.

@@ -4,8 +4,12 @@
 # here: a self-hoster cannot turn the UI on in a `server` image, because the bytes are not in
 # it. The runtime image is a small Debian rather than distroless because runit needs a shell.
 
+# Nothing here runs on the target: both compilers run on the builder's own
+# architecture and cross-compile, because a Go build under QEMU for arm64 costs minutes
+# per release and produces the same bytes as `GOARCH=arm64` on the host.
+#
 # The SPA build. Its output is what `-tags web` embeds, so nothing else has to copy it around.
-FROM node:22-alpine AS spa
+FROM --platform=$BUILDPLATFORM node:22-alpine AS spa
 
 RUN corepack enable
 
@@ -15,9 +19,11 @@ COPY web/package.json web/pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 
 COPY web/ ./
-RUN pnpm run build
+# `vite build` only: the types are checked by `make web-check` on every push, and a second
+# check inside an image build is a minute of release time for a fact already known.
+RUN pnpm exec vite build
 
-FROM golang:1.26-alpine AS gosrc
+FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS gosrc
 
 WORKDIR /src
 
@@ -31,7 +37,9 @@ COPY . .
 FROM gosrc AS build-api
 
 ARG VERSION=dev
-RUN CGO_ENABLED=0 GOOS=linux go build \
+ARG TARGETOS=linux
+ARG TARGETARCH
+RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build \
     -trimpath \
     -ldflags="-s -w -X github.com/dimasbaguspm/spenicle/internal/common/config.Version=${VERSION}" \
     -o /out/spenicle .
@@ -49,7 +57,9 @@ RUN test "${APP_WEB}" != "off" \
 
 COPY --from=spa /src/web/dist ./web/dist
 
-RUN CGO_ENABLED=0 GOOS=linux go build \
+ARG TARGETOS=linux
+ARG TARGETARCH
+RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build \
     -tags web \
     -trimpath \
     -ldflags="-s -w -X github.com/dimasbaguspm/spenicle/internal/common/config.Version=${VERSION}" \
