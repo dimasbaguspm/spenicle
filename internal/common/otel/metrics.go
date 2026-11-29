@@ -41,6 +41,7 @@ const (
 	JobImports   = "imports"
 	JobExports   = "exports"
 	JobSweep     = "sweep"
+	JobCaptures  = "captures"
 )
 
 const (

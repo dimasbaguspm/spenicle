@@ -14,11 +14,14 @@ PWA share target, Shortcut, an agent dumping a receipt, the mailbox poller.
 ## Downstream
 
 `Module.Captures.Create`: dedupe key `sha256(kind|idempotency_key|artifact_hash|raw_text)`, seal
-the payload, insert the row, then — when `SNAPTOJSON_API_KEY` is set — submit the artifact
-to the rail: the uploaded file when there is one, else the pasted text as a `capture.txt`.
-The answer is stored with the `extraction_rail` that read it and the `extraction_model` it
-ran on. SnapToJSON is the only rail; OpenAI is not a fallback, so an instance without the
-key keeps every capture manual.
+the payload, store the artifact, insert the row and answer `201`. The rail is **not** called on this
+request: a vendor that takes fifteen seconds must not hold a person at their camera, so the answer
+comes back with `status: "pending"` and the worker does the reading.
+
+The worker submits any capture that carries an artifact and no `job_ref`, then polls the ones the rail
+accepted, and writes the draft, `extraction_rail`, `extraction_model` or `extraction_error` when the
+answer lands. SnapToJSON is the only rail; OpenAI is not a fallback, so an instance without the key
+keeps every capture manual (and the worker's pass finds nothing to claim).
 
 ## Path / query params
 

@@ -420,11 +420,13 @@ assembles the draft on the last chunk (`409 import_conflict` when the total disa
 a replayed commit resumes from the rows whose ledger `idempotency_key` is still missing. A row
 edit while `committing` is `409 import_committing`.
 
-The worker does seven things per run, in this order: queue a capture for each due recurring
+The worker does eight things per run, in this order: queue a capture for each due recurring
 rule (never an entry), reclaim
 the artifacts of rejected captures, drop expired import drafts and `open` uploads older than
 24h, claim up to 5 export jobs and sweep the queue, poll the configured mailbox
-(`Module.Intake.Poll`), which queues captures and never posts an entry, refresh the query
+(`Module.Intake.Poll`), which queues captures and never posts an entry, submit the artifacts of
+pending captures to the extraction rail and poll the ones it accepted (the http process stores a photo
+and answers `201`: a fifteen-second vendor never holds a request), refresh the query
 planner's statistics (`PRAGMA optimize`, where SQLite decides which tables have moved enough
 to re-`ANALYZE`), and finally stamp the heartbeat it reports as `worker_last_run_at`. Every
 calendar decision it makes ("today", the due comparison, the business-day shift) runs in

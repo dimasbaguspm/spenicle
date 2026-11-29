@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"strconv"
 	"strings"
 	"time"
@@ -96,17 +97,8 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (entity.Capture, b
 		return entity.Capture{}, false, err
 	}
 
-	stored, err = s.extract(ctx, stored, artifactOf(in))
-	if err != nil {
-		if errors.Is(err, entity.ErrCaptureResolved) {
-			current, currentErr := s.captureAfterRace(ctx, stored.Ref)
-
-			return current, true, currentErr
-		}
-
-		return entity.Capture{}, false, err
-	}
-
+	// the bytes are stored and the request is answered: the rail is slow, the camera is not, so the
+	// worker submits the artifact and writes the draft when the answer arrives
 	opened, err := s.open(ctx, stored)
 
 	return opened, true, err
@@ -285,8 +277,111 @@ func (s *Service) Retry(ctx context.Context, ref string) (entity.Capture, error)
 	return s.open(ctx, updated)
 }
 
+func (s *Service) SubmitPending(ctx context.Context, limit int) (ExtractionRun, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Captures.SubmitPending")
+	defer endSpan()
+
+	run := ExtractionRun{}
+
+	if s.extractor == nil {
+		return run, nil
+	}
+
+	claimed, err := s.captures.ClaimExtractions(ctx, limit)
+	if err != nil {
+		return run, err
+	}
+
+	for _, capture := range claimed {
+		artifact, ok := s.pendingArtifact(ctx, capture)
+		if !ok {
+			run.Failed++
+
+			continue
+		}
+
+		settled, submitErr := s.extract(ctx, capture, artifact)
+		if submitErr != nil || settled.Status == constant.CaptureStatusFailed {
+			run.Failed++
+
+			continue
+		}
+
+		run.Submitted++
+	}
+
+	return run, nil
+}
+
+func (s *Service) PollExtracting(ctx context.Context, limit int) (ExtractionRun, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Captures.PollExtracting")
+	defer endSpan()
+
+	run := ExtractionRun{}
+
+	if s.extractor == nil {
+		return run, nil
+	}
+
+	claimed, err := s.captures.ClaimPolls(ctx, limit)
+	if err != nil {
+		return run, err
+	}
+
+	for _, capture := range claimed {
+		report, pollErr := s.extractor.Poll(ctx, capture.JobRef)
+		if pollErr != nil {
+			if errors.Is(pollErr, extraction.ErrNoPolling) {
+				continue
+			}
+
+			run.Failed++
+
+			continue
+		}
+
+		if _, applyErr := s.applyReport(ctx, capture, report); applyErr != nil {
+			run.Failed++
+
+			continue
+		}
+
+		run.Settled++
+	}
+
+	return run, nil
+}
+
 func (s *Service) Enqueue(ctx context.Context, in EnqueueInput) (entity.Capture, bool, error) {
 	return enqueue(ctx, s.captures, s.sealer, s.clock, in)
+}
+
+func (s *Service) pendingArtifact(
+	ctx context.Context,
+	capture entity.Capture,
+) (*extraction.Artifact, bool) {
+	row, found, err := s.artifacts.ArtifactByCaptureRef(ctx, capture.Ref)
+	if err != nil || !found || row.DeletedAt != nil {
+		return nil, false
+	}
+
+	body, err := s.blobs.Open(ctx, row.SHA256)
+	if err != nil {
+		return nil, false
+	}
+
+	defer func() { _ = body.Close() }()
+
+	content, err := io.ReadAll(body)
+	if err != nil || len(content) == 0 {
+		return nil, false
+	}
+
+	return &extraction.Artifact{
+		Filename:    row.Filename,
+		ContentType: row.ContentType,
+		Bytes:       content,
+	}, true
 }
 
 func (s *Service) insertCapture(
@@ -334,19 +429,6 @@ func (s *Service) insertCapture(
 	return opened, false, openErr
 }
 
-func (s *Service) captureAfterRace(ctx context.Context, ref string) (entity.Capture, error) {
-	current, found, err := s.captures.CaptureByRef(ctx, ref)
-	if err != nil {
-		return entity.Capture{}, err
-	}
-
-	if !found {
-		return entity.Capture{}, fmt.Errorf("%w: capture %s", entity.ErrNotFound, ref)
-	}
-
-	return s.open(ctx, current)
-}
-
 func (s *Service) storeArtifact(
 	ctx context.Context,
 	capture entity.Capture,
@@ -381,22 +463,6 @@ func (s *Service) storeArtifact(
 
 // artifactOf is what the rail reads: the uploaded file when there is one, else the text
 // itself, because SnapToJSON extracts an email or a pasted body as readily as a document.
-func artifactOf(in CreateInput) *extraction.Artifact {
-	if in.Artifact != nil {
-		return in.Artifact
-	}
-
-	if strings.TrimSpace(in.RawText) == "" {
-		return nil
-	}
-
-	return &extraction.Artifact{
-		Filename:    "capture.txt",
-		ContentType: "text/plain; charset=utf-8",
-		Bytes:       []byte(in.RawText),
-	}
-}
-
 func (s *Service) extract(
 	ctx context.Context,
 	capture entity.Capture,

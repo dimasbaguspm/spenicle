@@ -20,7 +20,7 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/repository/sqlite"
 )
 
-func newCaptures(t *testing.T, endpoint string) *captures.Service {
+func newCaptures(t *testing.T, endpoint string) (*captures.Service, *sqlite.Store) {
 	t.Helper()
 
 	ctx := t.Context()
@@ -56,19 +56,17 @@ func newCaptures(t *testing.T, endpoint string) *captures.Service {
 		t.Fatalf("filestore: %v", err)
 	}
 
-	return captures.New(store, ledgerService, sealer, artifacts, store, extractor, store, clockSystem)
+	return captures.New(store, ledgerService, sealer, artifacts, store, extractor, store, clockSystem), store
 }
 
 type fixedCurrency struct{ code string }
 
 func (f fixedCurrency) BaseCurrency(context.Context) (string, error) { return f.code, nil }
 
-func TestMockVendorSubmitAndReadBack(t *testing.T) {
-	service := newCaptures(t, requireMock(t)+mockSnaps)
+func queuedCapture(t *testing.T, service *captures.Service) entity.Capture {
+	t.Helper()
 
-	ctx := t.Context()
-
-	capture, created, err := service.Create(ctx, captures.CreateInput{
+	capture, created, err := service.Create(t.Context(), captures.CreateInput{
 		Kind: constant.CaptureKindImage,
 		Artifact: &extraction.Artifact{
 			Filename:    "receipt.jpg",
@@ -84,17 +82,70 @@ func TestMockVendorSubmitAndReadBack(t *testing.T) {
 		t.Fatal("first submit must be a create")
 	}
 
-	if capture.Status != constant.CaptureStatusExtracting {
-		t.Fatalf("status = %q, want extracting while the vendor runs", capture.Status)
+	// the request stores and answers; the rail is the worker's
+	if capture.Status != constant.CaptureStatusPending {
+		t.Fatalf("status = %q, want pending out of the request", capture.Status)
 	}
 
-	if capture.JobRef == "" {
-		t.Fatal("a 202 must store the vendor's job_ref")
+	if capture.JobRef != "" {
+		t.Fatalf("job_ref = %q, want none until the worker submits", capture.JobRef)
 	}
 
+	return capture
+}
+
+func TestMockVendorSubmitsAPendingCapture(t *testing.T) {
+	service, store := newCaptures(t, requireMock(t)+mockSnaps)
+	ctx := t.Context()
+
+	capture := queuedCapture(t, service)
+
+	submitted, err := service.SubmitPending(ctx, 5)
+	if err != nil {
+		t.Fatalf("submit: %v", err)
+	}
+
+	if submitted.Submitted != 1 {
+		t.Fatalf("submitted = %d, want 1", submitted.Submitted)
+	}
+
+	running, found, err := store.CaptureByRef(ctx, capture.Ref)
+	if err != nil || !found {
+		t.Fatalf("read back: found=%v err=%v", found, err)
+	}
+
+	if running.Status != constant.CaptureStatusExtracting {
+		t.Fatalf("status = %q, want extracting while the vendor runs", running.Status)
+	}
+
+	if running.JobRef == "" {
+		t.Fatal("a submitted capture stores the vendor's job_ref")
+	}
+}
+
+func TestMockVendorSettlesASubmittedCapture(t *testing.T) {
+	service, _ := newCaptures(t, requireMock(t)+mockSnaps)
+	ctx := t.Context()
+
+	capture := queuedCapture(t, service)
+
+	if _, err := service.SubmitPending(ctx, 5); err != nil {
+		t.Fatalf("submit: %v", err)
+	}
+
+	polled, err := service.PollExtracting(ctx, 5)
+	if err != nil {
+		t.Fatalf("poll: %v", err)
+	}
+
+	if polled.Settled != 1 {
+		t.Fatalf("settled = %d, want 1", polled.Settled)
+	}
+
+	// the service opens the draft; the store keeps it sealed
 	resolved, err := service.Retry(ctx, capture.Ref)
 	if err != nil {
-		t.Fatalf("retry: %v", err)
+		t.Fatalf("read back: %v", err)
 	}
 
 	if resolved.Status != constant.CaptureStatusPending {
@@ -105,13 +156,13 @@ func TestMockVendorSubmitAndReadBack(t *testing.T) {
 		t.Fatalf("draft = %q, want the vendor's fields unsealed", resolved.DraftJSON)
 	}
 
-	if resolved.JobRef != capture.JobRef {
-		t.Fatalf("job_ref changed: %q -> %q", capture.JobRef, resolved.JobRef)
+	if resolved.JobRef == "" {
+		t.Fatal("the settled capture keeps the job_ref the rail gave it")
 	}
 }
 
 func TestMockVendorRefusesAReadBackWithoutAJobRef(t *testing.T) {
-	service := newCaptures(t, requireMock(t)+mockSnaps)
+	service, _ := newCaptures(t, requireMock(t)+mockSnaps)
 
 	ctx := t.Context()
 

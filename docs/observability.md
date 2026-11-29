@@ -78,7 +78,7 @@ defect.
 | `spenicle.exports.bytes` | histogram | `By` | — |
 | `spenicle.sqlite.locked` | counter | `{retry}` | `spenicle.operation` |
 
-`spenicle.job` is one of `recurring|artifacts|imports|exports|sweep`;
+`spenicle.job` is one of `recurring|artifacts|captures|imports|exports|sweep`;
 `spenicle.outcome` is `ok|failed|skipped` for a worker step and the resulting status for a
 capture transition. `spenicle.operation` is `open|begin|write|commit`: the SQLite step that
 lost the write lock. Plus `otelruntime`, which publishes the Go runtime metrics under its own

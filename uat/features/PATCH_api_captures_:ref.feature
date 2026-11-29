@@ -185,7 +185,7 @@ Feature: PATCH /api/captures/{{ref}}
       | entries | 0     |
 
   @vendors
-  Scenario: Retrying polls the SnapToJSON job
+  Scenario: A capture the rail never saw is not polled
     Given the extraction rail is "snaptojson"
     And a running API
     When I send a POST to "/api/captures" with the artifact "receipt.jpg"
@@ -194,12 +194,8 @@ Feature: PATCH /api/captures/{{ref}}
       """json
       {"action":"retry"}
       """
-    Then the response status is 200
-    And the response JSON matches the snapshot "patch_api_captures_:ref__retrying_polls_the_snaptojson_job"
-    And the store holds:
-      | table          | count |
-      | captures       | 1     |
-      | entries | 0     |
+    Then the response status is 409
+    And the response JSON matches the snapshot "patch_api_captures_ref__a_capture_the_rail_never_saw_is_not_polled"
 
   Scenario: An unbalanced approval is refused
     Given a running API

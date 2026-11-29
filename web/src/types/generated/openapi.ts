@@ -28,6 +28,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/accounts/merge': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Fold one account into another
+     * @description Folds one account into another without touching the ledger: every reference the next write would read — `payees.default_account_ref`, `payees.default_category_ref`, `categorization_rules.account_ref`, `recurring_rules.account_ref`, `recurring_rules.category_ref`, a draft `import_rows` ref and a child account's `parent_ref` — is repointed at the survivor, then the source is archived. Postings keep their own ref, so the ledger and every reconciled figure read exactly as before. Both rows are journaled with action `merge` (`{into_ref, rows}`). Refused when the two rows are the same, when either is archived, or when the kinds differ.
+     */
+    post: operations['postApiAccountsMerge']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/accounts/{ref}': {
     parameters: {
       query?: never
@@ -475,7 +495,7 @@ export interface paths {
     put?: never
     /**
      * Tick a batch of entries off against the statement
-     * @description One transaction for the whole batch: every entry whose state actually moved gets one journal row (`reconcile` or `unreconcile`), an entry already in the asked-for state changes nothing, and no posting or balance is touched.
+     * @description One transaction for the whole batch: every entry whose state actually moved gets one journal row (`reconcile` or `unreconcile`), an entry already in the asked-for state changes nothing, a ref that belongs to a reversal pair is refused when `reconciled` is `true`, and no posting or balance is touched.
      */
     post: operations['postApiEntriesReconcile']
     delete?: never
@@ -503,7 +523,7 @@ export interface paths {
     head?: never
     /**
      * Reverse an entry or correct it
-     * @description One body action per call: `reverse: true` writes the reversal (the original stays), `reconciled: true|false` ticks the entry off against the statement or takes the tick back (it moves no money and writes one journal row), `payee_ref` repoints, `occurred_on`, `note` and `postings` replace the entry in place.
+     * @description One body action per call: `reverse: true` writes the reversal (the original stays), `reconciled: true|false` ticks the entry off against the statement or takes the tick back (it moves no money and writes one journal row; a row of a reversal pair takes the tick back but is never ticked), and an **edit** carries any of `payee_ref`, `occurred_on`, `note` and `postings` together. An edit whose postings match the entry's own is written in place (`update`); one that moves money is a correction: the original is reversed, a replacement is posted, and a reconciled entry is `409` until its tick is taken back.
      */
     patch: operations['patchApiEntriesByRef']
     trace?: never
@@ -842,6 +862,26 @@ export interface paths {
      * @description The default account and category prefill a capture approval; both must name an existing row.
      */
     post: operations['postApiPayees']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/payees/merge': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Fold one payee into another
+     * @description Folds one payee into another without touching the entries already written with the source: `recurring_rules.payee_ref` and a draft `import_rows.payee_ref` are repointed at the survivor, the source is archived, and both rows are journaled with action `merge`. Entries keep the payee they were written with, so the ledger and its history are unchanged.
+     */
+    post: operations['postApiPayeesMerge']
     delete?: never
     options?: never
     head?: never
@@ -1188,6 +1228,7 @@ export interface components {
     }
     captureResponse: {
       draft_json?: string
+      extraction_error?: string
       extraction_model?: string
       extraction_rail?: string
       job_ref?: string
@@ -1467,6 +1508,17 @@ export interface components {
       status?: string
       superseded_by?: string
       thread_ref?: string
+    }
+    mergeRequest: {
+      /** @example 01a2236dbe097ea99121ca1189f8b0c3 */
+      from_ref: string
+      /** @example 01a2236dfb0b7dfe94cf16f616a37dbf */
+      to_ref: string
+    }
+    mergeResponse: {
+      from_ref?: string
+      moved?: number
+      to_ref?: string
     }
     metaResponse: {
       accounts?: components['schemas']['accountResponse'][]
@@ -1852,6 +1904,85 @@ export interface operations {
         }
       }
       /** @description unknown_currency, unknown_reference */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  postApiAccountsMerge: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description the source and the survivor */
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['mergeRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['mergeResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description invalid_state */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
       422: {
         headers: {
           [name: string]: unknown
@@ -3561,6 +3692,15 @@ export interface operations {
           'application/json': components['schemas']['ErrorBody']
         }
       }
+      /** @description invalid_state */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
       /** @description Unprocessable Entity */
       422: {
         headers: {
@@ -3686,6 +3826,15 @@ export interface operations {
       }
       /** @description Not Found */
       404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Conflict */
+      409: {
         headers: {
           [name: string]: unknown
         }
@@ -5114,6 +5263,85 @@ export interface operations {
         }
       }
       /** @description unknown_reference */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  postApiPayeesMerge: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description the source and the survivor */
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['mergeRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['mergeResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description invalid_state */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
       422: {
         headers: {
           [name: string]: unknown

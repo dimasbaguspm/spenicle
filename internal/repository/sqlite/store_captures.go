@@ -427,3 +427,58 @@ func clampLimit(limit int) int {
 		return limit
 	}
 }
+
+// ClaimExtractions is the worker's queue: a capture that carries an artifact and has never been
+// submitted. The http process stores the bytes and answers; the extraction happens here, off the
+// request, so a slow vendor never holds a person at their camera.
+func (s *Store) ClaimExtractions(ctx context.Context, limit int) ([]entity.Capture, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.ClaimExtractions")
+	defer endSpan()
+
+	rows, err := s.db.QueryContext(ctx, `SELECT `+captureColumns+` FROM captures `+captureJoin+`
+		WHERE captures.status = ? AND COALESCE(captures.extraction_job_ref, '') = ''
+		  AND EXISTS (SELECT 1 FROM artifacts a
+		              WHERE a.capture_ref = captures.ref AND a.deleted_at IS NULL)
+		ORDER BY captures.id ASC LIMIT ?`, constant.CaptureStatusPending, clampLimit(limit))
+	if err != nil {
+		return nil, fmt.Errorf("select captures to extract: %w", err)
+	}
+
+	return scanCaptures(rows)
+}
+
+// ClaimPolls is the second half: a capture the rail already accepted, waiting for its answer.
+func (s *Store) ClaimPolls(ctx context.Context, limit int) ([]entity.Capture, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.ClaimPolls")
+	defer endSpan()
+
+	rows, err := s.db.QueryContext(ctx, `SELECT `+captureColumns+` FROM captures `+captureJoin+`
+		WHERE captures.status = ? AND COALESCE(captures.extraction_job_ref, '') <> ''
+		ORDER BY captures.id ASC LIMIT ?`, constant.CaptureStatusExtracting, clampLimit(limit))
+	if err != nil {
+		return nil, fmt.Errorf("select captures to poll: %w", err)
+	}
+
+	return scanCaptures(rows)
+}
+
+func scanCaptures(rows *sql.Rows) ([]entity.Capture, error) {
+	defer func() { _ = rows.Close() }()
+
+	var claimed []entity.Capture
+
+	for rows.Next() {
+		capture, err := scanCaptureRow(rows)
+		if err != nil {
+			return nil, fmt.Errorf("scan claimed capture: %w", err)
+		}
+
+		claimed = append(claimed, capture)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate claimed captures: %w", err)
+	}
+
+	return claimed, nil
+}

@@ -49,6 +49,8 @@ type Captures interface {
 	UpdateCapture(ctx context.Context, capture entity.Capture) (entity.Capture, error)
 	UpdateCaptureIfUnresolved(ctx context.Context, capture entity.Capture) (entity.Capture, error)
 	Approve(ctx context.Context, capture entity.Capture, entry entity.Entry) (entity.Entry, error)
+	ClaimExtractions(ctx context.Context, limit int) ([]entity.Capture, error)
+	ClaimPolls(ctx context.Context, limit int) ([]entity.Capture, error)
 }
 
 type Accounts interface {

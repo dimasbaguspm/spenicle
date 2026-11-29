@@ -33,6 +33,13 @@ type Store interface {
 	OptimizeStats(ctx context.Context) error
 }
 
+// Sifter is the extraction half of the capture queue: what the worker submits to the rail and what
+// it asks about again, both by claim, so the http process never waits on a vendor.
+type Sifter interface {
+	SubmitPending(ctx context.Context, limit int) (captures.ExtractionRun, error)
+	PollExtracting(ctx context.Context, limit int) (captures.ExtractionRun, error)
+}
+
 type ArtifactFiles interface {
 	Remove(ctx context.Context, sha string) error
 	Put(ctx context.Context, artifact extraction.Artifact) (filestore.Record, error)
@@ -55,6 +62,7 @@ type Runner struct {
 	store       Store
 	queue       captures.Queue
 	Intake      intake.Contract
+	Sifter      Sifter
 	artifacts   repository.Artifacts
 	imports     repository.Imports
 	files       ArtifactFiles

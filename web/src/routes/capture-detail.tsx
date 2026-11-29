@@ -82,7 +82,11 @@ export function CaptureReviewPage() {
           { label: 'Captures', to: '/manage/captures' },
         ]}
         title="What was this?"
-        subtitle="Approving writes the entry; rejecting keeps the file and the reason."
+        subtitle={
+          capture?.extraction_error === undefined || capture.extraction_error === ''
+            ? 'Approving writes the entry; rejecting keeps the file and the reason.'
+            : `The extraction rail did not answer: ${capture.extraction_error}`
+        }
         action={
           prefill === undefined ? undefined : (
             <Link

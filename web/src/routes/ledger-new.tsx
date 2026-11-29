@@ -20,6 +20,7 @@ import { TextAreaInput } from '@/components/primitives/text-area-input'
 import { DateField, Form, TextField } from '@/components/ui/form'
 import { useCreateEntry } from '@/hooks/queries/use-entries'
 import { useMeta } from '@/hooks/queries/use-meta'
+import { useSettings } from '@/hooks/queries/use-settings'
 import { useSuggestion } from '@/hooks/queries/use-rules'
 import { useDesktop } from '@/hooks/use-desktop'
 import { useMoney } from '@/hooks/use-money'
@@ -557,6 +558,8 @@ function PhotoPanel({ onQueued }: { onQueued: () => void }) {
     setShot(undefined)
   }
 
+  const settings = useSettings()
+
   const upload = useMutation({
     mutationFn: async () => {
       if (shot === undefined) {
@@ -583,6 +586,13 @@ function PhotoPanel({ onQueued }: { onQueued: () => void }) {
           upload.mutate()
         }}
       >
+        {settings.data?.extraction_enabled === true ? null : (
+          <Text as="p" tone="caption" className="text-text-muted">
+            No extraction rail is configured, so the picture is kept and the entry is typed. Set
+            SNAPTOJSON_API_KEY to have the receipt read for you.
+          </Text>
+        )}
+
         {shot === undefined || preview === '' ? (
           <div className="space-y-3">
             {cameraSupported() ? <CameraShot onCapture={take} /> : null}

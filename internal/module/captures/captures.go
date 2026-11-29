@@ -5,6 +5,7 @@ package captures
 
 import (
 	"context"
+	"io"
 	"time"
 
 	"github.com/dimasbaguspm/spenicle/internal/entity"
@@ -14,10 +15,12 @@ import (
 
 type ArtifactStore interface {
 	Put(ctx context.Context, artifact extraction.Artifact) (filestore.Record, error)
+	Open(ctx context.Context, sha string) (io.ReadCloser, error)
 }
 
 type ArtifactRows interface {
 	InsertArtifact(ctx context.Context, artifact entity.Artifact) (entity.Artifact, error)
+	ArtifactByCaptureRef(ctx context.Context, captureRef string) (entity.Artifact, bool, error)
 }
 
 type RecurringSource interface {
@@ -37,6 +40,16 @@ type Contract interface {
 	Approve(ctx context.Context, ref string, in ApproveInput) (entity.Entry, entity.Capture, error)
 	Reject(ctx context.Context, ref, reason string) (entity.Capture, error)
 	Retry(ctx context.Context, ref string) (entity.Capture, error)
+	SubmitPending(ctx context.Context, limit int) (ExtractionRun, error)
+	PollExtracting(ctx context.Context, limit int) (ExtractionRun, error)
+}
+
+// ExtractionRun is one worker pass over the queue: how many were sent to the rail, how many answers
+// landed, and how many could not be read.
+type ExtractionRun struct {
+	Submitted int
+	Settled   int
+	Failed    int
 }
 
 type CreateInput struct {

@@ -29,7 +29,10 @@ row is already resolved and refuses approval with `409 capture_resolved`.
 
 `reject` → sealed reason + `UpdateCapture`, status `rejected`.
 
-`retry` → refuse `approved`, `rejected` and `duplicate` rows before polling, then
+`retry` polls a job the rail already accepted. A capture that was never submitted (no `job_ref`)
+is refused with `409 invalid_state` — the worker owns that case and picks it up on its next pass, so a
+failed submit is retried without anyone calling this route. `retry` also refuses `approved`,
+`rejected` and `duplicate` rows before polling, then
 `Repository.Snaptojson.Polling` on the `job_ref` the row already carries. The report is
 written with a conditional update that also fails when the row was resolved while the
 vendor was answering, so a read-back never reopens an approved capture.

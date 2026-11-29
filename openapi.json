@@ -423,6 +423,9 @@
           "draft_json": {
             "type": "string"
           },
+          "extraction_error": {
+            "type": "string"
+          },
           "extraction_model": {
             "type": "string"
           },

@@ -15,7 +15,8 @@ Review screen, agent checking what is waiting.
 
 `Module.Captures.List` → `Repository.Sqlite.ListCaptures`; each row's
 `raw_text`, `draft_json` and `resolution_note` are unsealed before returning. Each row
-also carries its provenance: `extraction_rail` (who read it), `extraction_model` (with
+also carries its provenance: `extraction_rail` (who read it), `extraction_error` (why it did not),
+`extraction_model` (with
 which model) and `job_ref` (the vendor's handle on that run).
 
 ## Path / query params

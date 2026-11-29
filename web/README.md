@@ -359,7 +359,9 @@ asks first, with cards big enough for a thumb, and the chosen intake replaces th
 
 The dictated line is `readOnly`: the recogniser writes it and the keyboard does not, so what is
 queued is what was said. A photo needs no note — the picture is the note — and the three cards are
-three verbs with no sentence under them. **Photo is the phone as a scanner.** `getUserMedia` with `facingMode: 'environment'` paints a
+three verbs with no sentence under them. The photo panel asks `settings.extraction_enabled` before it
+promises anything: with no rail configured it says the picture is kept and the entry is typed, rather
+than offering a reader that will never answer. **Photo is the phone as a scanner.** `getUserMedia` with `facingMode: 'environment'` paints a
 full-height preview behind a hairline frame; the shutter draws the frame onto a canvas and hands
 back a JPEG, and the shot then offers "take another" or "queue capture". The stream opens only when
 asked for and stops on close, on capture and on unmount — a camera left running is a lens light and

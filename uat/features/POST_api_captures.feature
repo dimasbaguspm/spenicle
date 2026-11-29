@@ -77,73 +77,28 @@ Feature: POST /api/captures
       | kind     | status | code                 |
       | telepathy | 422   | unknown_capture_kind |
       |           | 422   | unknown_capture_kind |
-
   @vendors
-  Scenario: SnapToJSON reads the receipt while the vendor is up
+  Scenario: SnapToJSON stores the file and answers before the rail is called
     Given the extraction rail is "snaptojson"
     And a running API
     When I send a POST to "/api/captures" with the artifact "receipt.jpg"
     Then the response status is 202
-    And the response JSON matches the snapshot "post_api_captures__snaptojson_reads_the_receipt_while_the_vendor_is_up"
+    And the response JSON matches the snapshot "post_api_captures__snaptojson_stores_the_file_and_answers"
+    And the store holds:
+      | table          | count |
+      | captures       | 1     |
+      | artifacts      | 1     |
+      | entries | 0     |
 
   @vendors
-  Scenario: The SnapToJSON vendor is down and the capture is kept
+  Scenario: A capture the rail never saw cannot be polled
     Given the extraction rail is "snaptojson"
-    And the extraction vendor is down
     And a running API
     When I send a POST to "/api/captures" with the artifact "receipt.jpg"
-    Then the response status is 202
-    And the response JSON matches the snapshot "post_api_captures__the_snaptojson_vendor_is_down_and_the_capture_is_kept"
-    And the database matches the snapshot "capture_vendor_down"
-    And the store holds:
-      | table          | count |
-      | captures       | 1     |
-      | entries | 0     |
-
-  @vendors
-  Scenario: OpenAI reads the receipt while the vendor is up
-    Given the extraction rail is "openai"
-    And a running API
-    When I send a POST to "/api/captures" with the artifact "receipt.jpg"
-    Then the response status is 202
-    And the response JSON matches the snapshot "post_api_captures__openai_reads_the_receipt_while_the_vendor_is_up"
-
-  @vendors
-  Scenario: The OpenAI vendor is down and the capture is kept
-    Given the extraction rail is "openai"
-    And the extraction vendor is down
-    And a running API
-    When I send a POST to "/api/captures" with the artifact "receipt.jpg"
-    Then the response status is 202
-    And the response JSON matches the snapshot "post_api_captures__the_openai_vendor_is_down_and_the_capture_is_kept"
-    And the store holds:
-      | table          | count |
-      | captures       | 1     |
-      | entries | 0     |
-
-  @vendors
-  Scenario: SnapToJSON breaks its contract and the capture is kept
-    Given the extraction rail is "snaptojson"
-    And the extraction vendor breaks its contract
-    And a running API
-    When I send a POST to "/api/captures" with the artifact "receipt.jpg"
-    Then the response status is 202
-    And the response JSON matches the snapshot "post_api_captures__snaptojson_breaks_its_contract_and_the_capture_is_kept"
-    And the database matches the snapshot "capture_contract_broken"
-    And the store holds:
-      | table          | count |
-      | captures       | 1     |
-      | entries | 0     |
-
-  @vendors
-  Scenario: OpenAI breaks its contract and the capture is kept
-    Given the extraction rail is "openai"
-    And the extraction vendor breaks its contract
-    And a running API
-    When I send a POST to "/api/captures" with the artifact "receipt.jpg"
-    Then the response status is 202
-    And the response JSON matches the snapshot "post_api_captures__openai_breaks_its_contract_and_the_capture_is_kept"
-    And the store holds:
-      | table          | count |
-      | captures       | 1     |
-      | entries | 0     |
+    And the last ref is remembered as "capture"
+    And I send a PATCH to "/api/captures/{{ref:capture}}" with:
+      """json
+      {"action":"retry"}
+      """
+    Then the response status is 409
+    And the response JSON matches the snapshot "post_api_captures__a_capture_the_rail_never_saw_cannot_be_polled"

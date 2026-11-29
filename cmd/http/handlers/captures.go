@@ -48,6 +48,7 @@ type captureResponse struct {
 	JobRef               string `json:"job_ref,omitempty"                pattern:"^[0-9a-f]{32}$"`
 	ExtractionRail       string `json:"extraction_rail,omitempty"`
 	ExtractionModel      string `json:"extraction_model,omitempty"`
+	ExtractionError      string `json:"extraction_error,omitempty"`
 	EntryRef             string `json:"resolved_entry_ref,omitempty"     pattern:"^[0-9a-f]{32}$"`
 	SuggestedCategoryRef string `json:"suggested_category_ref,omitempty" pattern:"^[0-9a-f]{32}$"`
 	ReceivedAt           string `format:"date-time"                      json:"received_at"`
@@ -533,6 +534,7 @@ func toCaptureResponse(capture entity.Capture) captureResponse {
 		JobRef:          capture.JobRef,
 		ExtractionRail:  capture.ExtractionRail,
 		ExtractionModel: capture.ExtractionModel,
+		ExtractionError: capture.ExtractionError,
 		EntryRef:        capture.ResolvedEntryRef,
 		ReceivedAt:      capture.ReceivedAt.Format(constant.TimestampLayout),
 	}
