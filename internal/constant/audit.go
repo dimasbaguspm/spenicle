@@ -23,6 +23,7 @@ const (
 	AuditActionAdvance     = "advance"
 	AuditActionRevoke      = "revoke"
 	AuditActionStart       = "start"
+	AuditActionMerge       = "merge"
 	AuditActionReconcile   = "reconcile"
 	AuditActionUnreconcile = "unreconcile"
 )

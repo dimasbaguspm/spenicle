@@ -27,9 +27,11 @@ by hand, and change the page here when you change the block.
 | `GET` | `/api/accounts` | every account with the balance the ledger implies | [`GET_api_accounts.md`](./GET_api_accounts.md) |
 | `POST` | `/api/accounts` | create an account or a category | [`POST_api_accounts.md`](./POST_api_accounts.md) |
 | `PATCH` | `/api/accounts/{ref}` | rename, re-icon, reparent, archive an account | [`PATCH_api_accounts_ref.md`](./PATCH_api_accounts_ref.md) |
+| `POST` | `/api/accounts/merge` | fold one account into another and archive it | [`POST_api_accounts_merge.md`](./POST_api_accounts_merge.md) |
 | `POST` | `/api/payees` | create a payee with optional defaults | [`POST_api_payees.md`](./POST_api_payees.md) |
 | `PATCH` | `/api/payees/{ref}` | rename, re-default, archive a payee | [`PATCH_api_payees_ref.md`](./PATCH_api_payees_ref.md) |
 | `GET` | `/api/payees` | every payee with its default accounts | [`GET_api_payees.md`](./GET_api_payees.md) |
+| `POST` | `/api/payees/merge` | fold one payee into another and archive it | [`POST_api_payees_merge.md`](./POST_api_payees_merge.md) |
 | `GET` | `/api/recurring` | every recurring rule, soonest due first | [`GET_api_recurring.md`](./GET_api_recurring.md) |
 | `POST` | `/api/recurring` | create a recurring rule | [`POST_api_recurring.md`](./POST_api_recurring.md) |
 | `PATCH` | `/api/recurring/{ref}` | steer a recurring rule | [`PATCH_api_recurring_ref.md`](./PATCH_api_recurring_ref.md) |

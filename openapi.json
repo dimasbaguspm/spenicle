@@ -1287,6 +1287,39 @@
         },
         "type": "object"
       },
+      "mergeRequest": {
+        "properties": {
+          "from_ref": {
+            "example": "01a2236dbe097ea99121ca1189f8b0c3",
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "to_ref": {
+            "example": "01a2236dfb0b7dfe94cf16f616a37dbf",
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from_ref",
+          "to_ref"
+        ],
+        "type": "object"
+      },
+      "mergeResponse": {
+        "properties": {
+          "from_ref": {
+            "type": "string"
+          },
+          "moved": {
+            "type": "integer"
+          },
+          "to_ref": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "metaResponse": {
         "properties": {
           "accounts": {
@@ -2404,6 +2437,108 @@
           }
         ],
         "summary": "Create an account or a category",
+        "tags": [
+          "accounts"
+        ],
+        "x-spenicle-group": "scoped",
+        "x-spenicle-scope": "accounts:write"
+      }
+    },
+    "/api/accounts/merge": {
+      "post": {
+        "description": "Folds one account into another without touching the ledger: every reference the next write would read — `payees.default_account_ref`, `payees.default_category_ref`, `categorization_rules.account_ref`, `recurring_rules.account_ref`, `recurring_rules.category_ref`, a draft `import_rows` ref and a child account's `parent_ref` — is repointed at the survivor, then the source is archived. Postings keep their own ref, so the ledger and every reconciled figure read exactly as before. Both rows are journaled with action `merge` (`{into_ref, rows}`). Refused when the two rows are the same, when either is archived, or when the kinds differ.",
+        "operationId": "postApiAccountsMerge",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/mergeRequest",
+                "description": "the source and the survivor",
+                "summary": "body"
+              }
+            }
+          },
+          "description": "the source and the survivor",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mergeResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid_state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Fold one account into another",
         "tags": [
           "accounts"
         ],
@@ -7195,6 +7330,108 @@
           }
         ],
         "summary": "Create a payee with optional defaults",
+        "tags": [
+          "payees"
+        ],
+        "x-spenicle-group": "scoped",
+        "x-spenicle-scope": "payees:write"
+      }
+    },
+    "/api/payees/merge": {
+      "post": {
+        "description": "Folds one payee into another without touching the entries already written with the source: `recurring_rules.payee_ref` and a draft `import_rows.payee_ref` are repointed at the survivor, the source is archived, and both rows are journaled with action `merge`. Entries keep the payee they were written with, so the ledger and its history are unchanged.",
+        "operationId": "postApiPayeesMerge",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/mergeRequest",
+                "description": "the source and the survivor",
+                "summary": "body"
+              }
+            }
+          },
+          "description": "the source and the survivor",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mergeResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid_state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Fold one payee into another",
         "tags": [
           "payees"
         ],

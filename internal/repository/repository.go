@@ -60,6 +60,7 @@ type Accounts interface {
 	FindAccount(ctx context.Context, name, kind string) (entity.Account, bool, error)
 	AccountByRef(ctx context.Context, ref string) (entity.Account, bool, error)
 	UpdateAccount(ctx context.Context, account entity.Account) (entity.Account, error)
+	MergeAccounts(ctx context.Context, from, into entity.Account) (int, error)
 	ListAccounts(ctx context.Context, filter entity.AccountFilter) ([]entity.Account, error)
 	BalancesByAccount(ctx context.Context) (map[string]int64, error)
 	ReconciledByAccount(ctx context.Context) (map[string]int64, error)
@@ -107,6 +108,7 @@ type Payees interface {
 	PayeeByRef(ctx context.Context, ref string) (entity.Payee, bool, error)
 	ListPayees(ctx context.Context, filter entity.PayeeFilter) ([]entity.Payee, error)
 	UpdatePayee(ctx context.Context, payee entity.Payee) (entity.Payee, error)
+	MergePayees(ctx context.Context, from, into entity.Payee) (int, error)
 }
 
 type Connections interface {

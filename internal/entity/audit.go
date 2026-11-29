@@ -62,6 +62,12 @@ type EntryReversed struct {
 	Reason           string `json:"reason,omitempty"   validate:"omitempty,max=2000"`
 }
 
+// Merged records a merge: the row that absorbed another, and how many references moved with it.
+type Merged struct {
+	IntoRef string `json:"into_ref" validate:"required,ref"`
+	Rows    int    `json:"rows"`
+}
+
 // AccountChanged records a created or renamed account.
 type AccountChanged struct {
 	Name       string `json:"name,omitempty"        validate:"omitempty,min=1,max=200"`
