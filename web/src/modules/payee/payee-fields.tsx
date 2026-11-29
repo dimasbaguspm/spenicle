@@ -18,14 +18,14 @@ export function PayeeFields({
   const accountOptions = [
     { label: emptyLabel, value: '' },
     ...accounts
-      .filter((account) => isMoneyKind(account.kind))
+      .filter((account) => isMoneyKind(account.kind) && !account.archived)
       .map((account) => ({ label: account.name, value: account.ref })),
   ]
 
   const categoryOptions = [
     { label: emptyLabel, value: '' },
     ...accounts
-      .filter((account) => isCategoryKind(account.kind))
+      .filter((account) => isCategoryKind(account.kind) && !account.archived)
       .map((account) => ({ label: account.name, value: account.ref })),
   ]
 

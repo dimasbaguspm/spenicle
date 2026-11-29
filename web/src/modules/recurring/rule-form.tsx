@@ -74,7 +74,7 @@ export function RecurringFields({
   const split =
     mode === 'total' && total.trim() !== '' && times > 1 ? parseMoney(total, units) : undefined
 
-  const categories = accounts.filter((account) => isCategoryKind(account.kind))
+  const categories = accounts.filter((account) => isCategoryKind(account.kind) && !account.archived)
   const income = accounts.find((account) => account.ref === categoryRef)?.kind === 'income'
 
   const categoryOptions = [

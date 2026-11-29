@@ -258,3 +258,18 @@ Feature: POST /api/entries
     And the store holds:
       | table          | count |
       | entries | 0     |
+
+  Scenario: An archived account refuses new money
+    Given a running API
+    And the account "Old wallet" exists as "asset"
+    And the account "Unsorted" exists as "expense"
+    And I send a PATCH to "/api/accounts/{{account:Old wallet}}" with:
+      """json
+      {"archived":true}
+      """
+    When I send a POST to "/api/entries" with:
+      """json
+      {"occurred_on":"2026-02-14","currency":"IDR","note":"closed","postings":[{"account_ref":"{{account:Old wallet}}","amount_minor":"-1500"},{"account_ref":"{{account:Unsorted}}","amount_minor":"1500"}]}
+      """
+    Then the response status is 422
+    And the response JSON matches the snapshot "post_api_entries__an_archived_account_refuses_new_money"

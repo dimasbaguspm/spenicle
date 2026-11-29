@@ -7,7 +7,7 @@ import { Button, buttonStyles } from '@/components/primitives/button'
 import { Dialog } from '@/components/primitives/dialog'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Text } from '@/components/primitives/text'
-import { useAccounts } from '@/hooks/queries/use-accounts'
+import { useAccounts, usePatchAccount } from '@/hooks/queries/use-accounts'
 import { useReconcileEntries } from '@/hooks/queries/use-entries'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { usePayees } from '@/hooks/queries/use-payees'
@@ -16,6 +16,7 @@ import { useMoney } from '@/hooks/use-money'
 import { cn } from '@/lib/cn'
 import { formatMoney } from '@/lib/money'
 import { absent } from '@/lib/text'
+import { ArchiveToggle } from '@/components/ui'
 import { accountIndex, EntryMovements, isReversalPair, ReconcileBox } from '@/modules'
 
 /**
@@ -59,6 +60,7 @@ export function AccountDetailPage() {
   const payeeRows = payees.data?.payees ?? []
 
   const batch = useReconcileEntries()
+  const patchAccount = usePatchAccount()
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set<string>())
   const [ask, setAsk] = useState<boolean>()
 
@@ -143,6 +145,13 @@ export function AccountDetailPage() {
                 <Pencil className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
                 Edit
               </Link>
+              <ArchiveToggle
+                archived={account?.archived === true}
+                pending={patchAccount.isPending}
+                onToggle={() => {
+                  patchAccount.mutate({ ref, body: { archived: account?.archived !== true } })
+                }}
+              />
             </div>
           </div>
         }

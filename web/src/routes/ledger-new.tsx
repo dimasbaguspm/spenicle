@@ -217,7 +217,7 @@ function ManualEntry({
 
   // the account carries its kind: "Savings (asset)" says more than "Savings"
   const accountOptions = accounts
-    .filter((account) => isMoneyKind(account.kind))
+    .filter((account) => isMoneyKind(account.kind) && !account.archived)
     .map((account) => ({ label: `${account.name} (${account.kind})`, value: account.ref }))
 
   if (!ready) {
@@ -312,7 +312,7 @@ function ManualFields({
       .map((account) => ({ label: account.name, value: account.ref }))
 
   const accountOptions = accounts
-    .filter((account) => isMoneyKind(account.kind))
+    .filter((account) => isMoneyKind(account.kind) && !account.archived)
     .map((account) => ({ label: `${account.name} (${account.kind})`, value: account.ref }))
 
   // the category is the direction: an expense category means money out, automatically

@@ -18,6 +18,11 @@ import (
 // rename shows up on the next write of the day, or within this window.
 const accountTTL = time.Minute
 
+type payeeResult struct {
+	found    bool
+	archived bool
+}
+
 type accountResult struct {
 	account entity.Account
 	found   bool
@@ -150,6 +155,11 @@ func (s *Service) buildPostings(
 		if !found {
 			return nil, fmt.Errorf("posting %d: %w: account %s",
 				index, entity.ErrInvalidPostings, input.AccountRef)
+		}
+
+		// an archived account is closed to new money; the entries it already holds stay readable
+		if account.ArchivedAt != nil {
+			return nil, fmt.Errorf("%w: posting %d names account %s", entity.ErrArchived, index, account.Ref)
 		}
 
 		posting := entity.Posting{
@@ -675,17 +685,21 @@ func (s *Service) requirePayee(ctx context.Context, ref string) error {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Ledger.RequirePayee")
 	defer endSpan()
 
-	found, err := s.known.Load(ctx, ref, func(ctx context.Context) (bool, error) {
-		_, known, loadErr := s.payees.PayeeByRef(ctx, ref)
+	result, err := s.known.Load(ctx, ref, func(ctx context.Context) (payeeResult, error) {
+		payee, found, loadErr := s.payees.PayeeByRef(ctx, ref)
 
-		return known, loadErr
+		return payeeResult{found: found, archived: payee.ArchivedAt != nil}, loadErr
 	})
 	if err != nil {
 		return fmt.Errorf("payee: %w", err)
 	}
 
-	if !found {
+	if !result.found {
 		return fmt.Errorf("%w: payee %s", entity.ErrNotFound, ref)
+	}
+
+	if result.archived {
+		return fmt.Errorf("%w: payee %s", entity.ErrArchived, ref)
 	}
 
 	return nil

@@ -40,7 +40,7 @@ export const ruleMatchOptions = [
 /** The four fields that are the identity of a rule, and the priority that orders it. */
 export function RuleFields({ accounts }: { accounts: readonly Account[] }) {
   const categoryOptions = accounts
-    .filter((account) => isCategoryKind(account.kind))
+    .filter((account) => isCategoryKind(account.kind) && !account.archived)
     .map((account) => ({ label: account.name, value: account.ref }))
 
   return (

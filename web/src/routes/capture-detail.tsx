@@ -245,11 +245,11 @@ function ReviewPanel({
   const [rejecting, setRejecting] = useState(false)
 
   const categoryOptions = accounts
-    .filter((account) => isCategoryKind(account.kind))
+    .filter((account) => isCategoryKind(account.kind) && !account.archived)
     .map((account) => ({ label: account.name, value: account.ref }))
 
   const accountOptions = accounts
-    .filter((account) => isMoneyKind(account.kind))
+    .filter((account) => isMoneyKind(account.kind) && !account.archived)
     .map((account) => ({ label: `${account.name} (${account.kind})`, value: account.ref }))
 
   const defaults = emptyEntryForm(undefined, {

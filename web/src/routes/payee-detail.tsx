@@ -6,12 +6,13 @@ import { PageHeader } from '@/components/primitives/page-header'
 import { Panel } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { useMeta } from '@/hooks/queries/use-meta'
-import { usePayees } from '@/hooks/queries/use-payees'
+import { usePayees, usePatchPayee } from '@/hooks/queries/use-payees'
 import { useEntryMovements } from '@/hooks/use-entry-movements'
 import { useMoney } from '@/hooks/use-money'
 import { cn } from '@/lib/cn'
 import { DateFormat, formatDate } from '@/lib/date'
 import { absent } from '@/lib/text'
+import { ArchiveToggle } from '@/components/ui'
 import { accountIndex, EntryMovements, payeeRows } from '@/modules'
 
 /** One payee: the defaults it carries, and everything paid to it, narrowed like the register. */
@@ -35,6 +36,7 @@ export function PayeeDetailPage() {
   const payee = held.data?.payees[0]
   const accounts = meta.data?.accounts ?? []
   const row = payeeRows(payee === undefined ? [] : [payee], accounts)[0]
+  const patchPayee = usePatchPayee()
 
   return (
     <div className="space-y-6">
@@ -63,6 +65,13 @@ export function PayeeDetailPage() {
               <Pencil className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
               Edit
             </Link>
+            <ArchiveToggle
+              archived={row?.archived === true}
+              pending={patchPayee.isPending}
+              onToggle={() => {
+                patchPayee.mutate({ ref, body: { archived: row?.archived !== true } })
+              }}
+            />
           </div>
         }
       />

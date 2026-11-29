@@ -138,7 +138,7 @@ func TestResolveRate(t *testing.T) {
 			service := &Service{
 				rates: tc.rates,
 				found: cache.New[string, accountResult](accountTTL, nil),
-				known: cache.New[string, bool](accountTTL, nil),
+				known: cache.New[string, payeeResult](accountTTL, nil),
 			}
 
 			rate, err := service.resolveRate(t.Context(), tc.on, tc.native, tc.base)

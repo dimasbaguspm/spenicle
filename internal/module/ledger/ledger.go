@@ -31,7 +31,7 @@ type Service struct {
 	rates    RateSource
 	clock    TimeSource
 	found    *cache.Cache[string, accountResult]
-	known    *cache.Cache[string, bool]
+	known    *cache.Cache[string, payeeResult]
 }
 
 type BaseCurrencySource interface {
@@ -68,7 +68,7 @@ func New(
 		rates:    rates,
 		clock:    clock,
 		found:    cache.New[string, accountResult](accountTTL, nil),
-		known:    cache.New[string, bool](accountTTL, nil),
+		known:    cache.New[string, payeeResult](accountTTL, nil),
 	}
 }
 

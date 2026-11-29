@@ -34,7 +34,9 @@ export function NewImportPage() {
   const [key, setKey] = useState('')
   const [accountRef, setAccountRef] = useState('')
 
-  const accounts = (meta.data?.accounts ?? []).filter((account) => isMoneyKind(account.kind))
+  const accounts = (meta.data?.accounts ?? []).filter(
+    (account) => isMoneyKind(account.kind) && !account.archived,
+  )
   const options = [
     { label: 'Unsorted (the default)', value: '' },
     ...accounts.map((account) => ({ label: account.name, value: account.ref })),
