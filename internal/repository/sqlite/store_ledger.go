@@ -500,16 +500,81 @@ func (s *Store) attachBalances(
 		return err
 	}
 
+	reconciled, err := s.reconciledRunning(ctx, filter.AccountRefs[0], refs)
+	if err != nil {
+		return err
+	}
+
 	for index := range entries {
-		balance, found := balances[entries[index].Ref]
-		if !found {
-			continue
+		if balance, found := balances[entries[index].Ref]; found {
+			entries[index].RunningBalanceMinor = &balance
 		}
 
-		entries[index].RunningBalanceMinor = &balance
+		if balance, found := reconciled[entries[index].Ref]; found {
+			entries[index].ReconciledBalanceMinor = &balance
+		}
 	}
 
 	return nil
+}
+
+// reconciledRunning is the same walk as the book balance, counting only entries a statement has
+// accounted for. A window function is what makes it cheap: one read per page, not one per row.
+func (s *Store) reconciledRunning(
+	ctx context.Context,
+	accountRef string,
+	entryRefs []string,
+) (map[string]int64, error) {
+	out := make(map[string]int64, len(entryRefs))
+
+	if accountRef == "" || len(entryRefs) == 0 {
+		return out, nil
+	}
+
+	args := []any{accountRef}
+
+	for _, ref := range entryRefs {
+		args = append(args, ref)
+	}
+
+	//nolint:gosec // G202: placeholders() emits only "?" and commas, never caller text
+	query := `
+		WITH walked AS (
+			SELECT p.entry_ref,
+			       SUM(CASE WHEN e.reconciled_at IS NOT NULL THEN p.base_amount_minor ELSE 0 END)
+			         OVER (ORDER BY e.occurred_on, e.id ROWS UNBOUNDED PRECEDING) AS reconciled_minor
+			FROM postings p
+			JOIN entries e ON e.ref = p.entry_ref
+			WHERE p.account_ref = ? AND e.reversed_at IS NULL
+		)
+		SELECT entry_ref, reconciled_minor FROM walked
+		WHERE entry_ref IN (` + placeholders(len(entryRefs)) + `)`
+
+	rows, err := s.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("select reconciled running balances: %w", err)
+	}
+
+	defer func() { _ = rows.Close() }()
+
+	for rows.Next() {
+		var (
+			ref     string
+			balance int64
+		)
+
+		if scanErr := rows.Scan(&ref, &balance); scanErr != nil {
+			return nil, fmt.Errorf("scan reconciled running balance: %w", scanErr)
+		}
+
+		out[ref] = balance
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate reconciled running balances: %w", err)
+	}
+
+	return out, nil
 }
 
 func (s *Store) RunningBalances(

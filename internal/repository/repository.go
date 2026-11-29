@@ -61,6 +61,7 @@ type Accounts interface {
 	UpdateAccount(ctx context.Context, account entity.Account) (entity.Account, error)
 	ListAccounts(ctx context.Context, filter entity.AccountFilter) ([]entity.Account, error)
 	BalancesByAccount(ctx context.Context) (map[string]int64, error)
+	ReconciledByAccount(ctx context.Context) (map[string]int64, error)
 }
 
 type Artifacts interface {

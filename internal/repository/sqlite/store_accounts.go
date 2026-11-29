@@ -318,6 +318,46 @@ func (s *Store) ListAccounts(ctx context.Context, filter entity.AccountFilter) (
 	return scanRows(ctx, s.db, "accounts", query, args, scanAccountRow)
 }
 
+// ReconciledByAccount is the part of each balance whose entries carry a tick: what a statement has
+// already accounted for. It is derived on every read, because a tick must never need a cache rebuild.
+func (s *Store) ReconciledByAccount(ctx context.Context) (map[string]int64, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.ReconciledByAccount")
+	defer endSpan()
+
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT p.account_ref, SUM(p.base_amount_minor)
+		FROM postings p
+		JOIN entries e ON e.ref = p.entry_ref
+		WHERE e.reversed_at IS NULL AND e.reconciled_at IS NOT NULL
+		GROUP BY p.account_ref`)
+	if err != nil {
+		return nil, fmt.Errorf("select reconciled balances: %w", err)
+	}
+
+	defer func() { _ = rows.Close() }()
+
+	out := make(map[string]int64)
+
+	for rows.Next() {
+		var (
+			ref     string
+			balance int64
+		)
+
+		if scanErr := rows.Scan(&ref, &balance); scanErr != nil {
+			return nil, fmt.Errorf("scan reconciled balance: %w", scanErr)
+		}
+
+		out[ref] = balance
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate reconciled balances: %w", err)
+	}
+
+	return out, nil
+}
+
 func (s *Store) BalancesByAccount(ctx context.Context) (map[string]int64, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.BalancesByAccount")
 	defer endSpan()

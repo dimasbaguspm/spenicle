@@ -1109,6 +1109,7 @@ export interface components {
       kind?: string
       name?: string
       parent_ref?: string
+      reconciled_minor?: string
       ref?: string
     }
     accountSummary: {
@@ -1309,6 +1310,7 @@ export interface components {
       postings?: components['schemas']['postingResponse'][]
       /** Format: date-time */
       reconciled_at?: string
+      reconciled_balance_minor?: string
       recurring_rule_ref?: string
       ref?: string
       reversal_of_ref?: string

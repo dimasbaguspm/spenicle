@@ -66,8 +66,7 @@ for the next page: the cursor is always a ref, never an integer id.
 
 Each posting carries the account's `name` and `kind` next to its `ref`, and an entry with a
 payee carries its `name` too, so a screen renders a row without a second call. `recurring_rule_ref` (the rule whose due date queued it, absent otherwise), `reversal_of_ref` (this entry replaced that one), `reversed_by_ref` (that entry replaced this one) and `reversed_at`
-appears on a reversed entry or its reversal, and `reconciled_at` (RFC3339) appears once the entry
-has been ticked off against the statement. The handler joins these from
+appears on a reversed entry or its reversal, `reconciled_at` (RFC3339) appears once the entry has been ticked off against the statement, and `reconciled_balance_minor` (with `with_balance=true`) is that account's running total over the ticked entries only, so it sits beside `running_balance_minor` without the two ever disagreeing about the money. The handler joins these from
 `Repository.Sqlite.ListAccounts` + `ListPayees` once per request — the store stays a
 pure data adapter, the HTTP layer owns presentation.
 

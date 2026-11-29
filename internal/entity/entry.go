@@ -36,22 +36,23 @@ type Posting struct {
 }
 
 type Entry struct {
-	ID                  int64
-	Ref                 string
-	IdempotencyKey      string
-	OccurredOn          time.Time
-	PayeeRef            string
-	Note                string
-	Currency            string
-	Source              string
-	Postings            []Posting
-	ReversedAt          *time.Time
-	CreatedAt           time.Time
-	ReversalOfRef       string
-	ReversedByRef       string
-	RecurringRuleRef    string
-	ReconciledAt        *time.Time
-	RunningBalanceMinor *int64
+	ID                     int64
+	Ref                    string
+	IdempotencyKey         string
+	OccurredOn             time.Time
+	PayeeRef               string
+	Note                   string
+	Currency               string
+	Source                 string
+	Postings               []Posting
+	ReversedAt             *time.Time
+	CreatedAt              time.Time
+	ReversalOfRef          string
+	ReversedByRef          string
+	RecurringRuleRef       string
+	ReconciledAt           *time.Time
+	RunningBalanceMinor    *int64
+	ReconciledBalanceMinor *int64
 }
 
 func NewEntry(entry Entry) (Entry, error) {

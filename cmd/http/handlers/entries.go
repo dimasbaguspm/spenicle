@@ -56,20 +56,21 @@ type postingResponse struct {
 }
 
 type entryResponse struct {
-	Ref                 string            `json:"ref"                                                pattern:"^[0-9a-f]{32}$"`
-	IdempotencyKey      string            `json:"idempotency_key,omitempty"`
-	OccurredOn          string            `format:"date"                                             json:"occurred_on"`
-	Currency            string            `json:"currency"                                           maxLength:"3"                  minLength:"3"`
-	Source              string            `enums:"manual,share,email,statement,recurring,adjustment" json:"source"`
-	Note                string            `json:"note,omitempty"`
-	Payee               *payeeSummary     `json:"payee,omitempty"`
-	ReversedAt          string            `format:"date-time"                                        json:"reversed_at,omitempty"`
-	ReconciledAt        string            `format:"date-time"                                        json:"reconciled_at,omitempty"`
-	ReversalOfRef       string            `json:"reversal_of_ref,omitempty"                          pattern:"^[0-9a-f]{32}$"`
-	RecurringRuleRef    string            `json:"recurring_rule_ref,omitempty"                       pattern:"^[0-9a-f]{32}$"`
-	ReversedByRef       string            `json:"reversed_by_ref,omitempty"                          pattern:"^[0-9a-f]{32}$"`
-	Postings            []postingResponse `json:"postings"`
-	RunningBalanceMinor string            `json:"running_balance_minor,omitempty"                    pattern:"^[+-]?[0-9]+$"`
+	Ref                    string            `json:"ref"                                                pattern:"^[0-9a-f]{32}$"`
+	IdempotencyKey         string            `json:"idempotency_key,omitempty"`
+	OccurredOn             string            `format:"date"                                             json:"occurred_on"`
+	Currency               string            `json:"currency"                                           maxLength:"3"                  minLength:"3"`
+	Source                 string            `enums:"manual,share,email,statement,recurring,adjustment" json:"source"`
+	Note                   string            `json:"note,omitempty"`
+	Payee                  *payeeSummary     `json:"payee,omitempty"`
+	ReversedAt             string            `format:"date-time"                                        json:"reversed_at,omitempty"`
+	ReconciledAt           string            `format:"date-time"                                        json:"reconciled_at,omitempty"`
+	ReversalOfRef          string            `json:"reversal_of_ref,omitempty"                          pattern:"^[0-9a-f]{32}$"`
+	RecurringRuleRef       string            `json:"recurring_rule_ref,omitempty"                       pattern:"^[0-9a-f]{32}$"`
+	ReversedByRef          string            `json:"reversed_by_ref,omitempty"                          pattern:"^[0-9a-f]{32}$"`
+	Postings               []postingResponse `json:"postings"`
+	RunningBalanceMinor    string            `json:"running_balance_minor,omitempty"                    pattern:"^[+-]?[0-9]+$"`
+	ReconciledBalanceMinor string            `json:"reconciled_balance_minor,omitempty"                 pattern:"^[+-]?[0-9]+$"`
 }
 
 type entryPatchRequest struct {
@@ -418,6 +419,10 @@ func toEntryResponse(entry entity.Entry, names displayNames) entryResponse {
 
 	if entry.RunningBalanceMinor != nil {
 		out.RunningBalanceMinor = strconv.FormatInt(*entry.RunningBalanceMinor, 10)
+	}
+
+	if entry.ReconciledBalanceMinor != nil {
+		out.ReconciledBalanceMinor = strconv.FormatInt(*entry.ReconciledBalanceMinor, 10)
 	}
 
 	if entry.ReversedAt != nil {

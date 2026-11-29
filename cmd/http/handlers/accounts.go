@@ -233,11 +233,18 @@ func (s *Server) ListAccounts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	reconciled, err := s.deps.Accounts.ReconciledByAccount(ctx)
+	if err != nil {
+		s.writeClassified(ctx, w, err)
+
+		return
+	}
+
 	writeList(
 		ctx, w, s, "accounts", filter.Limit,
 		func() ([]entity.Account, error) { return s.deps.Accounts.ListAccounts(ctx, filter) },
 		func(account entity.Account) string { return account.Ref },
-		func(account entity.Account) accountResponse { return accountRow(account, balances) },
+		func(account entity.Account) accountResponse { return accountRow(account, balances, reconciled) },
 	)
 }
 
@@ -250,22 +257,31 @@ func (s *Server) accountResponses(
 		return nil, err
 	}
 
+	reconciled, err := s.deps.Accounts.ReconciledByAccount(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	out := make([]accountResponse, 0, len(accounts))
 
 	for _, account := range accounts {
-		out = append(out, accountRow(account, balances))
+		out = append(out, accountRow(account, balances, reconciled))
 	}
 
 	return out, nil
 }
 
-func accountRow(account entity.Account, balances map[string]int64) accountResponse {
+func accountRow(
+	account entity.Account,
+	balances, reconciled map[string]int64,
+) accountResponse {
 	return accountResponse{
 		Ref:             account.Ref,
 		Name:            account.Name,
 		Kind:            account.Kind,
 		Currency:        account.Currency,
 		BaseAmountMinor: strconv.FormatInt(balances[account.Ref], 10),
+		ReconciledMinor: strconv.FormatInt(reconciled[account.Ref], 10),
 		ParentRef:       account.ParentRef,
 		Icon:            account.Icon,
 		Archived:        account.ArchivedAt != nil,

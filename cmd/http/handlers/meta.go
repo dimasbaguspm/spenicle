@@ -23,6 +23,7 @@ type accountResponse struct {
 	Kind            string `json:"kind"`
 	Currency        string `json:"currency"             maxLength:"3"            minLength:"3"`
 	BaseAmountMinor string `json:"base_amount_minor"    pattern:"^[+-]?[0-9]+$"`
+	ReconciledMinor string `json:"reconciled_minor"     pattern:"^[+-]?[0-9]+$"`
 	ParentRef       string `json:"parent_ref,omitempty" pattern:"^[0-9a-f]{32}$"`
 	Icon            string `json:"icon,omitempty"`
 	Archived        bool   `json:"archived"`

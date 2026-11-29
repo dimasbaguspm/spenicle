@@ -20,6 +20,8 @@ type Account struct {
 	Icon       string
 	ArchivedAt *time.Time
 	CreatedAt  time.Time
+	// ReconciledMinor is the part of the balance whose entries are ticked off against a statement.
+	ReconciledMinor int64
 }
 
 type AccountParent struct {

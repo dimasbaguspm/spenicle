@@ -6,6 +6,7 @@
       "currency": "IDR",
       "kind": "asset",
       "name": "Cash",
+      "reconciled_minor": "0",
       "ref": "<ref>"
     },
     {
@@ -14,6 +15,7 @@
       "currency": "IDR",
       "kind": "expense",
       "name": "Unsorted",
+      "reconciled_minor": "0",
       "ref": "<ref>"
     }
   ],

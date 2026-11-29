@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { useState } from 'react'
 
 import type { Entry } from '@/api/types'
 import { Icon } from '@/components/primitives/icon'
@@ -39,6 +40,7 @@ export function AccountRegister({
   onSelect?: ((ref: string) => void) | undefined
 }) {
   const selecting = selected !== undefined && onSelect !== undefined
+  const [column, setColumn] = useState<'book' | 'reconciled'>('book')
   const grid = selecting
     ? hideCategory
       ? tickedWithoutCategory
@@ -55,15 +57,24 @@ export function AccountRegister({
         <span className="min-w-0 flex-1">Entry</span>
         {hideCategory ? null : <span className="w-32 shrink-0">Category</span>}
         <span className="w-28 shrink-0 text-right">Amount</span>
-        <span className="w-32 shrink-0 text-right">Balance</span>
+        <button
+          type="button"
+          aria-pressed={column === 'reconciled'}
+          onClick={() => {
+            setColumn(column === 'book' ? 'reconciled' : 'book')
+          }}
+          className="hover:text-text w-32 shrink-0 text-right transition-colors"
+        >
+          {column === 'book' ? 'Balance' : 'Reconciled'}
+        </button>
       </div>
       <ul>
         {entries.map((entry) => {
           const row = entryRow(entry, accounts, scale)
+          const running =
+            column === 'book' ? entry.running_balance_minor : entry.reconciled_balance_minor
           const balance =
-            entry.running_balance_minor === undefined
-              ? undefined
-              : formatMoney(entry.running_balance_minor, scale.units).toDisplay()
+            running === undefined ? undefined : formatMoney(running, scale.units).toDisplay()
 
           return (
             <li key={row.ref} className="border-border/70 border-t first:border-t-0">

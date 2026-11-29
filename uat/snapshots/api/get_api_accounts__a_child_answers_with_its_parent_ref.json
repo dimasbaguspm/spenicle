@@ -6,6 +6,7 @@
       "currency": "IDR",
       "kind": "expense",
       "name": "Food",
+      "reconciled_minor": "0",
       "ref": "<ref>"
     },
     {
@@ -15,6 +16,7 @@
       "kind": "expense",
       "name": "Groceries",
       "parent_ref": "<ref>",
+      "reconciled_minor": "0",
       "ref": "<ref>"
     },
     {
@@ -23,6 +25,7 @@
       "currency": "IDR",
       "kind": "expense",
       "name": "Unsorted",
+      "reconciled_minor": "0",
       "ref": "<ref>"
     }
   ],

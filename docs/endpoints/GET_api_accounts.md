@@ -33,9 +33,9 @@ None.
 
 ## Response
 
-`{"accounts":[{"ref":"<32 hex>","name":"Cash","kind":"asset","currency":"IDR","base_amount_minor":"-1500","parent_ref":"<32 hex>","icon":"<string>","archived":false}],"meta":{"limit":50,"has_more":false,"next_cursor":"<32 hex>"}}`
+`{"accounts":[{"ref":"<32 hex>","name":"Cash","kind":"asset","currency":"IDR","base_amount_minor":"-1500","reconciled_minor":"-500","parent_ref":"<32 hex>","icon":"<string>","archived":false}],"meta":{"limit":50,"has_more":false,"next_cursor":"<32 hex>"}}`
 
-`base_amount_minor` is a signed string of minor units in the base currency; negative means the account owes. `parent_ref` is the account this one rolls up into, omitted at the top of the tree. `icon` is the account's glyph, opaque to the API and omitted when unset. `meta` is the block every list route answers: `limit` is the clamped page size, `has_more` is exact (the store fetches `limit + 1`, the handler trims) and `next_cursor` is the `ref` of the last returned account, omitted whenever there is no next page (`has_more` false), including a short non-empty page.
+`base_amount_minor` is a signed string of minor units in the base currency; negative means the account owes. `reconciled_minor` is the part of that balance whose entries are ticked off against a statement (`reconciled_at` set, not reversed), derived on every read: `base_amount_minor - reconciled_minor` is what is still unaccounted for, and a tick never changes either figure. `parent_ref` is the account this one rolls up into, omitted at the top of the tree. `icon` is the account's glyph, opaque to the API and omitted when unset. `meta` is the block every list route answers: `limit` is the clamped page size, `has_more` is exact (the store fetches `limit + 1`, the handler trims) and `next_cursor` is the `ref` of the last returned account, omitted whenever there is no next page (`has_more` false), including a short non-empty page.
 
 ## Errors
 

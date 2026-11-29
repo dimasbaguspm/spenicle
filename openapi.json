@@ -152,6 +152,10 @@
             "pattern": "^[0-9a-f]{32}$",
             "type": "string"
           },
+          "reconciled_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
           "ref": {
             "pattern": "^[0-9a-f]{32}$",
             "type": "string"
@@ -805,6 +809,10 @@
           },
           "reconciled_at": {
             "format": "date-time",
+            "type": "string"
+          },
+          "reconciled_balance_minor": {
+            "pattern": "^[+-]?[0-9]+$",
             "type": "string"
           },
           "recurring_rule_ref": {

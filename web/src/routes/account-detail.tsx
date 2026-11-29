@@ -14,7 +14,7 @@ import { usePayees } from '@/hooks/queries/use-payees'
 import { useEntryMovements } from '@/hooks/use-entry-movements'
 import { useMoney } from '@/hooks/use-money'
 import { cn } from '@/lib/cn'
-import { formatMoney } from '@/lib/money'
+import { formatMoney, type MoneyScale } from '@/lib/money'
 import { absent } from '@/lib/text'
 import { accountIndex, EntryMovements } from '@/modules'
 
@@ -72,14 +72,20 @@ export function AccountDetailPage() {
         title={account?.name ?? absent}
         subtitle="Movements, and the balance the postings leave."
         action={
-          <div className="flex items-center gap-3">
-            <Text as="p" tone="figure" className="text-2xl">
-              {account === undefined
-                ? absent
-                : formatMoney(account.base_amount_minor, money.scale.units).toDisplay(
-                    money.scale.currency,
-                  )}
-            </Text>
+          <div className="flex flex-wrap items-end gap-4">
+            <Figure label="Book" minor={account?.base_amount_minor} scale={money.scale} />
+            <Figure label="Reconciled" minor={account?.reconciled_minor} scale={money.scale} />
+            <Figure
+              label="Unreconciled"
+              minor={
+                account === undefined
+                  ? undefined
+                  : (
+                      BigInt(account.base_amount_minor) - BigInt(account.reconciled_minor)
+                    ).toString()
+              }
+              scale={money.scale}
+            />
             <Link
               to="/manage/accounts/$ref/analytics"
               params={{ ref }}
@@ -210,6 +216,28 @@ export function AccountDetailPage() {
           </Text>
         </div>
       </Dialog>
+    </div>
+  )
+}
+
+/** One of the three balances an account answers with, in the same figure the register writes. */
+function Figure({
+  label,
+  minor,
+  scale,
+}: {
+  label: string
+  minor: string | undefined
+  scale: MoneyScale
+}) {
+  return (
+    <div className="space-y-0.5 text-right">
+      <Text as="p" tone="caption" className="text-text-faint">
+        {label}
+      </Text>
+      <Text as="p" tone="figure" className="text-base">
+        {minor === undefined ? absent : formatMoney(minor, scale.units).toDisplay(scale.currency)}
+      </Text>
     </div>
   )
 }

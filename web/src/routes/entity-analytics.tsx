@@ -1,6 +1,5 @@
 import { Link } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 import { buttonStyles } from '@/components/primitives/button'
 import { PageHeader } from '@/components/primitives/page-header'
@@ -12,6 +11,7 @@ import { useMeta } from '@/hooks/queries/use-meta'
 import { useMoney } from '@/hooks/use-money'
 import { cn } from '@/lib/cn'
 import { formatMoney, type MoneyScale } from '@/lib/money'
+import { flowFromMonths, YearFlow } from '@/modules/analytics'
 import { monthLabel, monthsBack } from '@/modules/month'
 
 export type AnalyticsScope = 'payee' | 'account' | 'category'
@@ -189,66 +189,12 @@ export function EntityAnalytics({
             {focused.isPending ? 'Reading the months.' : 'Nothing moved through this one yet.'}
           </Text>
         ) : (
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={points} margin={{ top: 8, right: 4, bottom: 0, left: 4 }} barGap={2}>
-                <CartesianGrid
-                  vertical={false}
-                  stroke="var(--color-border)"
-                  strokeDasharray="2 4"
-                />
-                <XAxis
-                  dataKey="label"
-                  axisLine={false}
-                  tickLine={false}
-                  tickMargin={10}
-                  interval="preserveStartEnd"
-                  tick={{ fill: 'var(--color-text-faint)', fontSize: 10 }}
-                />
-                <YAxis hide />
-                <Tooltip
-                  cursor={{ fill: 'var(--color-surface-sunken)' }}
-                  content={
-                    <EntityTooltip units={money.scale.units} currency={money.scale.currency} />
-                  }
-                />
-                <Bar dataKey="out" fill="var(--color-danger)" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="income" fill="var(--color-success)" radius={[3, 3, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          <YearFlow
+            months={flowFromMonths(months, money.scale, (month) => monthLabel(month))}
+            scale={money.scale}
+          />
         )}
       </Panel>
-    </div>
-  )
-}
-
-function EntityTooltip({
-  active,
-  payload,
-  units,
-  currency,
-}: {
-  active?: boolean | undefined
-  payload?: readonly { payload: Point }[] | undefined
-  units: number
-  currency: string
-}) {
-  const point = payload?.[0]?.payload
-
-  if (active !== true || point === undefined) {
-    return null
-  }
-
-  return (
-    <div className="border-border bg-surface-raised space-y-1 rounded-md border px-3 py-2 text-xs shadow-lg">
-      <p className="text-text font-medium">{point.label}</p>
-      <p className="text-text-muted">
-        out {formatMoney(point.outMinor, units).toDisplay(currency)}
-      </p>
-      <p className="text-text-muted">
-        in {formatMoney(point.incomeMinor, units).toDisplay(currency)}
-      </p>
     </div>
   )
 }

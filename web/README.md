@@ -283,8 +283,7 @@ a double entry look like a list.
 A payee, an account and a category each carry an **Analytics** action that opens its own page
 (`/manage/payees/$ref/analytics`, and the same for accounts and categories), where
 `GET /api/analytics/focus` answers that ref's months over the window the reader picks (`12m`, `24m`,
-`36m`, `60m`, in the URL): four figures, a Recharts pair of bars — brass out, jade in — with the exact
-figures in the tooltip, and one caption that states the change against the half of the window before
+`36m`, `60m`, in the URL): four figures, the same diverging `YearFlow` the whole-ledger screen draws — brass out, jade in — and one caption that states the change against the half of the window before
 this one. The breadcrumb reads `Manage / Payees / Analytics` and the title is the entity's own name,
 so the page is about the row, not about analytics. The whole-ledger screen keeps no focus parameter:
 a row's history is a page, not a mode.
@@ -308,7 +307,12 @@ account balance the batch leaves untouched. The answer is `POST /api/entries/rec
 `{refs, reconciled}`, one transaction that writes `reconciled_at` plus one journal row
 (`reconcile` / `unreconcile`) per row whose state actually moved; a row already in that state is
 accepted and changes nothing, so a batch can be replayed. The tick is a state on the row, not a
-posting, so it never disturbs a balance. Every list marks it (`ReconciledMark`) and narrows on it
+posting, so it never disturbs a balance. The account page answers three balances — **Book**, **Reconciled** and **Unreconciled**
+(`base_amount_minor`, `reconciled_minor`, and the difference, derived on every read) — and the
+register's balance column toggles between the book running total and the reconciled one, so an
+auditor can see where the gap opened without either column moving when a row is ticked.
+
+Every list marks it (`ReconciledMark`) and narrows on it
 (_Any entry_, _Reconciled only_, _Hide reconciled_), and `/settings/activity` filters the same two
 verbs. The entry page keeps the fact and offers no action.
 

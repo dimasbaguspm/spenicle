@@ -7,6 +7,7 @@
       "kind": "expense",
       "name": "Groceries",
       "parent_ref": "<ref>",
+      "reconciled_minor": "0",
       "ref": "<ref>"
     }
   ],
