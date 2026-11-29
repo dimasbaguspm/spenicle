@@ -98,8 +98,9 @@ entry it changed, same `ref`.
 ## Errors
 
 `404 not_found` (unknown entry or unknown `payee_ref`); `409 invalid_state` (already
-reversed, for both a second reverse and a correction; or `{"reconciled": true}` on a row of a
-reversal pair);
+reversed, for both a second reverse and a correction; a row that *is* a reversal, which is half of a
+pair and is neither reversed nor edited — change the entry it mirrors; or `{"reconciled": true}` on a
+row of a reversal pair);
 `422 invalid_request` (no action, more than one action, a `{ref}` or `payee_ref` that is not 32 hex);
 `422 postings_not_balanced` when the posting set does not sum to zero, `422 invalid_postings`,
 `422 unknown_currency`, `422 invalid_rate` from the ledger; `422 unsupported_patch` for

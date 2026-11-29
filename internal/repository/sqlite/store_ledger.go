@@ -978,6 +978,13 @@ func (s *Store) ReverseEntry(
 		return entity.Entry{}, fmt.Errorf("%w: entry %s", entity.ErrNotFound, ref)
 	}
 
+	if original.ReversalOfRef != "" {
+		return entity.Entry{}, fmt.Errorf(
+			"%w: entry %s is the reversal of %s, so reverse that entry instead",
+			entity.ErrInvalidState, ref, original.ReversalOfRef,
+		)
+	}
+
 	reversal, err := reversalOf(original, reason, at)
 	if err != nil {
 		return entity.Entry{}, err

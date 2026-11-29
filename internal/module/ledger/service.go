@@ -463,6 +463,13 @@ func (s *Service) Amend(ctx context.Context, ref string, in AmendInput) (entity.
 		note = *in.Note
 	}
 
+	if original.ReversalOfRef != "" {
+		return entity.Entry{}, fmt.Errorf(
+			"%w: entry %s is the reversal of %s, so change that entry instead",
+			entity.ErrInvalidState, ref, original.ReversalOfRef,
+		)
+	}
+
 	if in.PayeeRef != nil && *in.PayeeRef != "" {
 		if payeeErr := s.requirePayee(ctx, *in.PayeeRef); payeeErr != nil {
 			return entity.Entry{}, payeeErr
@@ -502,6 +509,13 @@ func (s *Service) Correct(ctx context.Context, ref string, in CorrectInput) (ent
 	note := original.Note
 	if in.Note != nil {
 		note = *in.Note
+	}
+
+	if original.ReversalOfRef != "" {
+		return entity.Entry{}, fmt.Errorf(
+			"%w: entry %s is the reversal of %s, so change that entry instead",
+			entity.ErrInvalidState, ref, original.ReversalOfRef,
+		)
 	}
 
 	nativeCurrency, baseCurrency, err := s.currencyPair(ctx, original.Currency)
