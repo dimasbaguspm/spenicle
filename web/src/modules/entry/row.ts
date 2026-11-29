@@ -17,10 +17,17 @@ export type EntryRow = {
   outgoing: boolean
   isReversed: boolean
   isReconciled: boolean
+  /** one side of a reversal pair: the book nets it to zero, so no statement can match it alone */
+  isPair: boolean
   /** the glyph the money account's kind wears, so a row reads before it is read */
   kind: string | undefined
   /** where it came from: manual, share, email, statement, recurring, adjustment */
   source: string
+}
+
+/** A reversal pair counts on neither side of the reconciled figures, so neither side is tickable. */
+export function isReversalPair(entry: Entry): boolean {
+  return entry.reversed_at !== undefined || (entry.reversal_of_ref ?? '') !== ''
 }
 
 /** the payee is what a reader recognises, the note is why: one line holds both when it has them. */
@@ -61,6 +68,7 @@ export function entryRow(entry: Entry, accounts: AccountIndex, scale: MoneyScale
     outgoing: figure.isNegative(),
     isReversed: entry.reversed_at !== undefined,
     isReconciled: entry.reconciled_at !== undefined,
+    isPair: isReversalPair(entry),
     kind: moneyAccount?.kind,
     source: entry.source,
   }

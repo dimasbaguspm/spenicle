@@ -4879,7 +4879,7 @@
     },
     "/api/entries/reconcile": {
       "post": {
-        "description": "One transaction for the whole batch: every entry whose state actually moved gets one journal row (`reconcile` or `unreconcile`), an entry already in the asked-for state changes nothing, and no posting or balance is touched.",
+        "description": "One transaction for the whole batch: every entry whose state actually moved gets one journal row (`reconcile` or `unreconcile`), an entry already in the asked-for state changes nothing, a ref that belongs to a reversal pair is refused when `reconciled` is `true`, and no posting or balance is touched.",
         "operationId": "postApiEntriesReconcile",
         "requestBody": {
           "content": {
@@ -4934,6 +4934,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid_state"
           },
           "422": {
             "content": {
@@ -5049,7 +5059,7 @@
         "x-spenicle-scope": "entries:read"
       },
       "patch": {
-        "description": "One body action per call: `reverse: true` writes the reversal (the original stays), `reconciled: true|false` ticks the entry off against the statement or takes the tick back (it moves no money and writes one journal row), `payee_ref` repoints, `occurred_on`, `note` and `postings` replace the entry in place.",
+        "description": "One body action per call: `reverse: true` writes the reversal (the original stays), `reconciled: true|false` ticks the entry off against the statement or takes the tick back (it moves no money and writes one journal row; a row of a reversal pair takes the tick back but is never ticked), `payee_ref` repoints, `occurred_on`, `note` and `postings` replace the entry in place.",
         "operationId": "patchApiEntriesByRef",
         "parameters": [
           {
@@ -5115,6 +5125,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
           },
           "422": {
             "content": {

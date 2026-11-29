@@ -172,7 +172,7 @@ func (s *Server) GetEntry(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary     Reverse an entry or correct it
-// @Description One body action per call: `reverse: true` writes the reversal (the original stays), `reconciled: true|false` ticks the entry off against the statement or takes the tick back (it moves no money and writes one journal row), `payee_ref` repoints, `occurred_on`, `note` and `postings` replace the entry in place.
+// @Description One body action per call: `reverse: true` writes the reversal (the original stays), `reconciled: true|false` ticks the entry off against the statement or takes the tick back (it moves no money and writes one journal row; a row of a reversal pair takes the tick back but is never ticked), `payee_ref` repoints, `occurred_on`, `note` and `postings` replace the entry in place.
 // @Tags        entries
 // @Accept      json
 // @Param       body body entryPatchRequest true "the request body"
@@ -182,6 +182,7 @@ func (s *Server) GetEntry(w http.ResponseWriter, r *http.Request) {
 // @Failure     401 {object} httpx.ErrorBody
 // @Failure     403 {object} httpx.ErrorBody
 // @Failure     404 {object} httpx.ErrorBody
+// @Failure     409 {object} httpx.ErrorBody
 // @Failure     422 {object} httpx.ErrorBody "invalid_request, invalid_postings, postings_not_balanced"
 // @Failure     500 {object} httpx.ErrorBody
 // @Router      /api/entries/{ref} [patch]
@@ -654,7 +655,7 @@ type reconcileResponse struct {
 }
 
 // @Summary     Tick a batch of entries off against the statement
-// @Description One transaction for the whole batch: every entry whose state actually moved gets one journal row (`reconcile` or `unreconcile`), an entry already in the asked-for state changes nothing, and no posting or balance is touched.
+// @Description One transaction for the whole batch: every entry whose state actually moved gets one journal row (`reconcile` or `unreconcile`), an entry already in the asked-for state changes nothing, a ref that belongs to a reversal pair is refused when `reconciled` is `true`, and no posting or balance is touched.
 // @Tags        entries
 // @Accept      json
 // @Param       body body reconcileRequest true "the refs and the state to set"
@@ -663,6 +664,7 @@ type reconcileResponse struct {
 // @Failure     401 {object} httpx.ErrorBody
 // @Failure     403 {object} httpx.ErrorBody
 // @Failure     404 {object} httpx.ErrorBody
+// @Failure     409 {object} httpx.ErrorBody "invalid_state"
 // @Failure     422 {object} httpx.ErrorBody
 // @Failure     500 {object} httpx.ErrorBody
 // @Router      /api/entries/reconcile [post]

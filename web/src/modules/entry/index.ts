@@ -13,7 +13,7 @@ export {
 } from './filters'
 export { EntryRegister } from './entry-register'
 export { EntryTicker } from './entry-ticker'
-export { entryRow, type EntryRow } from './row'
+export { entryRow, isReversalPair, type EntryRow } from './row'
 export { EntryForm, emptyEntryForm, entryResolver, type EntryFormValues } from './schema'
 export { EntryMovements, type EntryMovementView, type MovementsMode } from './entry-movements'
 export { EntrySource } from './entry-source'

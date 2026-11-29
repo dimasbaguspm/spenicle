@@ -25,8 +25,11 @@ reversed_at WHERE reversed_at IS NULL`, insert `audit_log` action `reverse`.
 
 `{"reconciled": true|false}` → `Module.Ledger.Reconcile` →
 `Repository.Sqlite.SetEntryReconciled`: `UPDATE entries SET reconciled_at`, one `audit_log` row with
-action `reconcile` or `unreconcile` and `{"reconciled": true|false}` as the payload. A reversed entry
-can be ticked too: reconciliation is bookkeeping about the statement, not about the postings.
+action `reconcile` or `unreconcile` and `{"reconciled": true|false}` as the payload. Ticking a row that
+belongs to a reversal pair is `409 invalid_state`: the pair nets to zero in the book and counts on
+neither side of the reconciled figures, so its tick would name a statement that can never match it.
+Unticking one is allowed, because a row can be reversed after it was reconciled and the stale tick
+has to be removable.
 
 `{"payee_ref": "…"}` → `Module.Ledger.UpdatePayee` → `Repository.Sqlite.UpdateEntryPayee`:
 resolve the payee through `PayeeSource.PayeeByRef`, `UPDATE entries SET payee_ref`,
@@ -84,7 +87,8 @@ correction answers the replacement (`source: "adjustment"`).
 ## Errors
 
 `404 not_found` (unknown entry or unknown `payee_ref`); `409 invalid_state` (already
-reversed, for both a second reverse and a correction); `422 invalid_request` (no action, more
+reversed, for both a second reverse and a correction; or `{"reconciled": true}` on a row of a
+reversal pair); `422 invalid_request` (no action, more
 than one action, a `{ref}` or `payee_ref` that is not 32 hex); `422 postings_not_balanced`
 when the posting set does not sum to zero, `422 invalid_postings`, `422 unknown_currency`,
 `422 invalid_rate` from the ledger; `422 unsupported_patch` for `{"reverse": false}`;

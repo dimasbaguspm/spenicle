@@ -7,7 +7,9 @@
 Ticks a batch of entries off against the statement in one transaction, or takes the ticks back. It
 is the batch form of `PATCH /api/entries/{ref}` with `{"reconciled": …}`: the same state, the same
 journal, one round trip. Reconciling an entry that is already reconciled is accepted and changes
-nothing, so a batch can be replayed without doubling its journal.
+nothing, so a batch can be replayed without doubling its journal. A row that belongs to a reversal
+pair is refused (`409 invalid_state`): the pair nets to zero in the book and counts on neither side
+of the reconciled figures, so a tick on it would be a state no statement can ever match.
 
 ## Upstream
 
@@ -43,8 +45,10 @@ reconciled answers `2`.
 ## Errors
 
 `404 not_found` when any ref names no entry, and the whole batch is refused: a partial batch would
-leave a reviewer unsure what happened. `422 invalid_request` for an empty list, more than 200 refs,
-or a ref that is not 32 lowercase hex.
+leave a reviewer unsure what happened. `409 invalid_state` when a ref belongs to a reversal pair and
+`reconciled` is `true`; unticking one is always allowed, because a row can carry a tick from before
+it was reversed and that tick has to be removable. `422 invalid_request` for an empty list, more
+than 200 refs, or a ref that is not 32 lowercase hex.
 
 ## Limitations
 
@@ -64,11 +68,14 @@ sequenceDiagram
     participant DB as SQLite
     U->>H: POST /api/entries/reconcile {refs, reconciled}
     H->>L: ReconcileMany(refs, reconciled)
-    L->>DB: BEGIN, SELECT ref/reconciled_at per ref
+    L->>DB: BEGIN, SELECT id/reconciled_at/reversed_at/reversal_of_ref per ref
     alt a ref is unknown
         DB-->>L: no row
         L-->>H: not_found
         H-->>U: 404, nothing written
+    else a ref is half of a reversal pair
+        L-->>H: invalid_state
+        H-->>U: 409, nothing written
     else every ref exists
         L->>DB: UPDATE the ones that differ, INSERT audit_log each
         L->>DB: COMMIT

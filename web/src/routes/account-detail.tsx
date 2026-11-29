@@ -15,7 +15,7 @@ import { useMoney } from '@/hooks/use-money'
 import { cn } from '@/lib/cn'
 import { formatMoney } from '@/lib/money'
 import { absent } from '@/lib/text'
-import { accountIndex, EntryMovements, ReconcileBox } from '@/modules'
+import { accountIndex, EntryMovements, isReversalPair, ReconcileBox } from '@/modules'
 
 /**
  * One account's movements, narrowed the way the register is narrowed: the account is pinned by
@@ -48,17 +48,19 @@ export function AccountDetailPage() {
   const [ask, setAsk] = useState<boolean>()
 
   const rows = movements.rows
-  const allSelected = rows.length > 0 && rows.every((entry) => selected.has(entry.ref))
+  const tickable = rows.filter((entry) => !isReversalPair(entry))
+  const allSelected = tickable.length > 0 && tickable.every((entry) => selected.has(entry.ref))
 
   const toggleAll = () => {
-    setSelected(allSelected ? new Set<string>() : new Set(rows.map((entry) => entry.ref)))
+    setSelected(allSelected ? new Set<string>() : new Set(tickable.map((entry) => entry.ref)))
   }
 
-  // the reconciled balance moves by the postings of the rows whose state actually changes
+  // the reconciled balance moves by the postings of the rows whose state actually changes; a
+  // reversal pair counts on neither side, so ticking one of its rows moves nothing
   const shift = (target: boolean): bigint => {
     let total = 0n
 
-    for (const entry of rows) {
+    for (const entry of tickable) {
       if (!selected.has(entry.ref) || (entry.reconciled_at !== undefined) === target) {
         continue
       }

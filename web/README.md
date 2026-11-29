@@ -300,16 +300,19 @@ offers exactly those, and `POST /api/setup` refuses a base the sheet cannot pric
 route crosses the same way, so `GET /api/rates?base=IDR&quote=USD` answers instead of `404`.
 
 **Reconcile** is the audit loop, and it lives where a statement is read: the account page's own
-register. Every row carries a tickbox (`ReconcileBox`, a pressed button inside the row's link, so a
-click never opens the entry) and the box **selects**: tick the rows a statement covers, then the
-batch bar offers _Reconcile_ or _Unreconcile_ once for the selection, and the dialog names the
+register. Every row that stands on its own carries a tickbox (`ReconcileBox`, a pressed button inside
+the row's link, so a click never opens the entry) and the box **selects**: tick the rows a statement
+covers, then the batch bar offers _Reconcile_ or _Unreconcile_ once for the selection, and the dialog
+names the account balance the batch leaves untouched. A row of a reversal pair carries no box at all,
+and select-all skips it, because the API refuses to tick one.
 account balance the batch leaves untouched. The answer is `POST /api/entries/reconcile` with
 `{refs, reconciled}`, one transaction that writes `reconciled_at` plus one journal row
 (`reconcile` / `unreconcile`) per row whose state actually moved; a row already in that state is
 accepted and changes nothing, so a batch can be replayed. The tick is a state on the row, not a
 posting, so it never disturbs a balance. A reversal pair is counted on neither side of the reconciled figures (`reversed_at IS NULL AND
 reversal_of_ref IS NULL`): the pair nets to zero in the book balance, so counting one row of it
-would invent a difference that no statement has. The account page leads with **one** balance and one
+would invent a difference that no statement has, and ticking one is `409 invalid_state` (the dialog
+never promises it, because the row offers no box). The account page leads with **one** balance and one
 caption under it: `9,810,000 reconciled,
 145,647,667 still to audit`. Three equal figures competed with each other, and a reader only needs
 the split of the number they already trust. The register's balance column toggles between the book

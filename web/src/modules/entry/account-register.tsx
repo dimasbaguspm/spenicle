@@ -11,7 +11,7 @@ import { kindIcon, type AccountIndex } from '@/modules/account'
 import { EntryAmount } from './entry-amount'
 import { EntrySource } from './entry-source'
 import { ReconcileBox, ReconciledMark } from './reconcile-box'
-import { entryRow } from './row'
+import { entryRow, isReversalPair } from './row'
 
 /** The category column earns its width on an account page; a category's own page would repeat it. */
 const withCategory = 'sm:grid-cols-[5.5rem_minmax(0,1fr)_8rem_7rem_8rem]'
@@ -45,8 +45,9 @@ export function AccountRegister({
   onSelectAll?: (() => void) | undefined
 }) {
   const selecting = selected !== undefined && onSelect !== undefined
+  const tickable = entries.filter((entry) => !isReversalPair(entry))
   const allSelected =
-    selecting && entries.length > 0 && entries.every((entry) => selected.has(entry.ref))
+    selecting && tickable.length > 0 && tickable.every((entry) => selected.has(entry.ref))
   const [column, setColumn] = useState<'book' | 'reconciled'>('book')
   const grid = selecting
     ? hideCategory
@@ -111,27 +112,24 @@ export function AccountRegister({
                 )}
               >
                 {selecting ? (
-                  <span className="row-span-2 flex items-center sm:row-span-1">
-                    <ReconcileBox
-                      reconciled={selected.has(row.ref)}
-                      onToggle={() => {
-                        onSelect(row.ref)
-                      }}
-                    />
-                  </span>
+                  row.isPair ? (
+                    <span className="row-span-2 sm:row-span-1" aria-hidden="true" />
+                  ) : (
+                    <span className="row-span-2 flex items-center sm:row-span-1">
+                      <ReconcileBox
+                        reconciled={selected.has(row.ref)}
+                        onToggle={() => {
+                          onSelect(row.ref)
+                        }}
+                      />
+                    </span>
+                  )
                 ) : null}
                 <span className="text-text order-1 flex min-w-0 items-center gap-1.5 sm:order-2">
                   <Icon as={kindIcon(row.kind)} size="xs" variant="muted" />
                   <EntrySource source={row.source} />
                   <span className="block truncate">{row.title}</span>
                   {row.isReconciled ? <ReconciledMark /> : null}
-                  <Text
-                    as="span"
-                    tone="caption"
-                    className="text-text-faint hidden tracking-[0.12em] uppercase sm:inline"
-                  >
-                    {row.kind}
-                  </Text>
                 </span>
                 <EntryAmount row={row} className="order-2 text-right sm:order-4" />
                 <span className="order-3 col-span-2 flex min-w-0 items-center gap-2 sm:contents">
