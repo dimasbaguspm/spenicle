@@ -45,8 +45,11 @@ One artifact: **the container image**, and a GitHub release whose notes are link
    |---|---|
    | `v0.2.0`, `0.2.0`, `sha-<sha7>`, `latest` | API + worker + the embedded SPA |
    | `server` | API + worker, no SPA bytes |
-   | `web` | the SPA on nginx, for a split deploy |
-   | `cli` | the binary with no supervisor |
+
+   `web` (the SPA on nginx) and `cli` (the binary with no supervisor) are still stages of the
+   Dockerfile and are built on request — `docker buildx bake --set group.default=web` or
+   `docker build --target cli .` — but they are not published per release: four images a tag is four
+   pushes for two artifacts almost nobody pulls, and building one from the tag is one command.
 
    Every tag is multi-arch (`linux/amd64`, `linux/arm64`). Whether the SPA is
    embedded is the `-tags web` build tag, chosen by the image target, never by an

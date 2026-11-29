@@ -37,7 +37,10 @@ export function LoginPage() {
     },
     onError: (error) => {
       // an instance claimed by an earlier build answers with its own code: the fix is the wizard
-      if (isApiError(error) && error.code === 'password_change_required') {
+      if (
+        isApiError(error) &&
+        (error.code === 'password_change_required' || error.code === 'setup_required')
+      ) {
         void navigate({ to: '/setup' })
       }
     },

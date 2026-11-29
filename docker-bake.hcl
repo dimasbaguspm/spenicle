@@ -61,26 +61,11 @@ target "server" {
   ]
 }
 
-# The SPA alone, on nginx, for a split deploy.
-target "web" {
-  inherits = ["common"]
-  target   = "web"
-  tags = [
-    "${REGISTRY}/${REPO}:web",
-    "${REGISTRY}/${REPO}:sha-${SHA7}-web",
-  ]
-}
-
-# The binary with no supervisor, for one-shot jobs.
-target "cli" {
-  inherits = ["common"]
-  target   = "cli"
-  tags = [
-    "${REGISTRY}/${REPO}:cli",
-    "${REGISTRY}/${REPO}:sha-${SHA7}-cli",
-  ]
-}
+# `web` (the SPA on nginx) and `cli` (the binary with no supervisor) are still stages of the
+# Dockerfile, and are built on request with `docker buildx bake --set group.default=web` or
+# `--target cli`. They are not published per release: four images per tag is four times the push
+# for two artifacts almost nobody pulls, and the ones who do can build them from the tag.
 
 group "default" {
-  targets = ["latest", "server", "web", "cli"]
+  targets = ["latest", "server"]
 }

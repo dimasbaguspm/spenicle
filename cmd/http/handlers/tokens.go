@@ -51,6 +51,7 @@ type tokenIssuedResponse struct {
 // @Success     201 {object} tokenIssuedResponse
 // @Failure     401 {object} httpx.ErrorBody
 // @Failure     403 {object} httpx.ErrorBody
+// @Failure     409 {object} httpx.ErrorBody "setup_required"
 // @Failure     422 {object} httpx.ErrorBody
 // @Failure     500 {object} httpx.ErrorBody
 // @Router      /api/tokens [post]

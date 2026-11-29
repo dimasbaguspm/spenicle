@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 
 	"github.com/dimasbaguspm/spenicle/internal/common/httpx"
@@ -78,6 +79,18 @@ func (s *Server) ChangePassword(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) issueToken(ctx context.Context, request tokenCreateRequest) (tokenIssuedResponse, error) {
+	// an instance with no password has nothing to sign in with: minting a token would hand out a
+	// credential that no claim was ever made against, so the client is sent to the wizard instead
+	current, err := s.deps.Settings.Load(ctx)
+	if err != nil {
+		return tokenIssuedResponse{}, err
+	}
+
+	if !current.HasPassword() {
+		return tokenIssuedResponse{}, fmt.Errorf(
+			"%w: claim the instance at /api/setup before signing in", entity.ErrSetupRequired)
+	}
+
 	token, plain, err := s.deps.Tokens.Create(ctx, tokens.CreateInput{
 		Name:      request.Name,
 		Scopes:    request.Scopes,

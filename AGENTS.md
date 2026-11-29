@@ -290,7 +290,8 @@ The base currency and the login password are **not** environment variables: they
 the sealed JSON row in `settings` (`entity.Settings`), owned by `module/settings`. The
 password is a PBKDF2-SHA256 hash inside that row and **does not exist until
 `POST /api/setup` sets it**: a fresh database boots open, with no generated password and
-no claim file, and `GET /api/bootstrap` publishes `claimable: true` so a client knows to
+no claim file, `POST /api/tokens` answers `409 setup_required` (a token would stand for a
+credential nobody set), and `GET /api/bootstrap` publishes `claimable: true` so a client knows to
 show the claim screen. `POST /api/setup` sets the password, chooses the base
 currency and optionally creates accounts with nonzero opening balances in one
 transaction. Completion locks the currency, even when the request carries no opening

@@ -488,6 +488,7 @@ var errorMappings = []errorMapping{ //nolint:gochecknoglobals // read-only table
 	{entity.ErrNotFound, http.StatusNotFound, "not_found"},
 	{entity.ErrDuplicate, http.StatusConflict, "duplicate"},
 	{entity.ErrArchived, http.StatusUnprocessableEntity, "archived"},
+	{entity.ErrSetupRequired, http.StatusConflict, "setup_required"},
 	{entity.ErrInvalidParent, http.StatusUnprocessableEntity, codeInvalidInput},
 	{entity.ErrUnknownCaptureKind, http.StatusUnprocessableEntity, "unknown_capture_kind"},
 	{entity.ErrInvalidSetup, http.StatusUnprocessableEntity, codeInvalidInput},

@@ -36,9 +36,10 @@ when set, and **`token`** — the plaintext, returned here and nowhere else, eve
 
 ## Errors
 
-`422 invalid_request` for an empty name, an empty scope list and an unknown scope (a typo is
-refused rather than stored), `400 invalid_json` for an unknown field, `403 forbidden` when a
-token tries it.
+`401 unauthorized` when the presented credential is not the instance password; `409 setup_required`
+when the instance has no password yet — there is nothing to sign in against, so the client is sent to
+`POST /api/setup` to claim it; `422 invalid_request` for an empty name, an unknown scope or a bad
+`expires_at`.
 
 ## Limitations
 
