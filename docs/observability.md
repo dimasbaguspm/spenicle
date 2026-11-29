@@ -7,7 +7,9 @@ names, and how a log line finds its span. The rules that bind a change live in
 ## Wiring
 
 `OTEL_EXPORTER_OTLP_ENDPOINT` is the only switch. Empty means every signal is a no-op, so
-development needs no collector. A bare host is **HTTPS**; write `http://` on purpose.
+development needs no collector. A port in the URL wins; without one `https://` keeps 443 and
+`http://` keeps the collector's 4318. Write the port when the collector listens on 4318, and
+`http://` on purpose.
 
 ```bash
 OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 ./spenicle http
@@ -93,6 +95,16 @@ exporter.
 One logger, `internal/common/logging`, levels fixed (no knob): `Debug` hot-loop detail, `Info`
 branch outcomes and lifecycle, `Warn` degraded-but-recovered, `Error` only when a request
 returns 5xx or work is dropped.
+
+With `OTEL_EXPORTER_OTLP_ENDPOINT` set, `internal/common/logging` fans every record out to stdout
+**and** to the collector (`/v1/logs`, OTel log SDK, batch processor, shut down with the rest), and
+`otelslog` attaches the trace and span ids from the context, so one line is joinable to its span
+without pasting a request id. The logger is built after `telemetry.Setup`, which is what tells it
+whether a collector exists; on a laptop the fan-out is the JSON handler alone.
+
+The endpoint takes any `host:port`, or a URL whose scheme decides the port: `https://collector` is
+443 (a proxy in front of the collector usually answers there), `http://collector` is the
+collector's 4318. A path is trimmed to its host.
 
 ```go
 logger := logging.New(telemetry.ComponentHTTP)

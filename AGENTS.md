@@ -277,7 +277,7 @@ stores and every timeout are constants in `internal/common/config/config.go`.
 | `OPENAI_API_KEY` | — | **reserved**: the OpenAI adapter exists but `config.SelectRail` never builds it, so extraction is SnapToJSON only; `ai_assistance` is still computed (`OpenAIKey && OpenAIHost && model set`) and served by `GET /api/settings` and `GET /api/meta` — what is inert is the chat rail, so no assistance is ever produced |
 | `OPENAI_MODEL` | `gpt-4o-mini` (`DefaultOpenAIModel`) | model the OpenAI adapter asks for; wired by tests only today |
 | `OPENAI_HOST` | — | base URL for the OpenAI adapter; empty keeps the SDK default (`DefaultOpenAIHost` documents it) |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | — | OTLP/HTTP collector; empty = tracing/metrics are no-ops |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | — | OTLP/HTTP collector for all three signals (spans, metrics, logs); empty = all three are no-ops. A port in the URL wins; without one `https://` means 443 and `http://` means the collector's 4318 |
 
 `APP_SECRET` is mandatory: `config.Load` fails without it, and `EnsureBaseline`
 fails when its fingerprint does not match `settings.secret_fingerprint`. There is no
@@ -636,8 +636,9 @@ git push origin v0.2.0
 
 ## Working with telemetry
 
-`OTEL_EXPORTER_OTLP_ENDPOINT` is OTLP/HTTP (port 4318). A bare host is treated as
-**HTTPS**; `http://` must be written on purpose. `ServiceName` is the only identity:
+`OTEL_EXPORTER_OTLP_ENDPOINT` is OTLP/HTTP, and a port in the URL wins: without one
+`https://` means 443 and `http://` means the collector's 4318. `http://` must be
+written on purpose. `ServiceName` is the only identity:
 it becomes `resource.service.name` and the tracer name, and each command sets its own
 before telemetry starts: `spenicle-http` in `cmd/http`, `spenicle-worker` in `cmd/worker` and
 `spenicle` for the hidden `all`. Each command owns its literal and passes it to

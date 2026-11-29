@@ -55,7 +55,6 @@ func Start(ctx context.Context, serviceName string) (*Process, error) {
 	cfg.ServiceName = serviceName
 
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo})))
-	logger := logging.New(telemetry.CurrentComponent())
 
 	stopTelemetry, err := telemetry.Setup(ctx, telemetry.Config{
 		ServiceName: cfg.ServiceName,
@@ -65,6 +64,9 @@ func Start(ctx context.Context, serviceName string) (*Process, error) {
 	if err != nil {
 		return nil, fmt.Errorf("telemetry: %w", err)
 	}
+
+	// after Setup, so the logger knows whether a collector is there to fan out to
+	logger := logging.New(telemetry.CurrentComponent())
 
 	process, err := boot(ctx, cfg, logger)
 	if err != nil {

@@ -12,13 +12,15 @@ naming rules are in [`docs/v2-design.md`](../../docs/v2-design.md).
 ## 1. Point it at a collector
 
 ```bash
-OTEL_EXPORTER_OTLP_ENDPOINT=https://otel.example.com:4318   # production
+OTEL_EXPORTER_OTLP_ENDPOINT=https://otel.example.com        # production, a proxy on 443
+OTEL_EXPORTER_OTLP_ENDPOINT=https://otel.example.com:4318   # production, TLS on the collector port
 OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318           # local, plaintext
 ```
 
-- **HTTPS is the default.** A bare host (`otel.example.com`) is treated as HTTPS on
-  port `4318`. `http://` has to be written on purpose — `ParseEndpoint` is the one
-  place that decides, and it is unit-tested.
+- **A port in the URL wins.** Without one the scheme decides: `https://otel.example.com`
+  is 443, `http://otel.example.com` is the collector's 4318, and a bare host is HTTPS.
+  `http://` has to be written on purpose — `ParseEndpoint` is the one place that
+  decides, and it is unit-tested. A TLS collector on 4318 needs the port written out.
 - A path is dropped; OTLP/HTTP endpoints are scheme + host + port.
 - Empty means the providers are never installed: zero overhead, which is why tests
   and `make dev` need no collector.

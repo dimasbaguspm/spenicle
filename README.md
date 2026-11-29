@@ -134,7 +134,7 @@ sudo chown -R 10001:10001 ./data
 | `OPENAI_API_KEY` | unset | **reserved**: extraction never uses it, because `config.SelectRail` never builds the OpenAI adapter |
 | `OPENAI_MODEL` | `gpt-4o-mini` | model the reserved OpenAI adapter asks for |
 | `OPENAI_HOST` | unset | base URL for the reserved OpenAI adapter; empty keeps the SDK default |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | OTLP/HTTP collector; HTTPS assumed, `http://` for plaintext |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | OTLP/HTTP collector for spans, metrics and logs; the URL's port wins, else 443 for `https://` and 4318 for `http://` |
 
 `APP_SECRET` is required: the process refuses to boot without it, and refuses to
 boot when it does not match the database it is opening. Generate one once and keep

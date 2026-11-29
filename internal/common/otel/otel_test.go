@@ -13,11 +13,12 @@ func TestParseEndpoint(t *testing.T) {
 		insecure bool
 	}{
 		"https with port":     {in: "https://otel.example.com:4318", host: "otel.example.com:4318"},
-		"https default port":  {in: "https://otel.example.com", host: "otel.example.com:4318"},
-		"bare host is secure": {in: "otel.example.com", host: "otel.example.com:4318"},
+		"https default port":  {in: "https://otel.example.com", host: "otel.example.com:443"},
+		"bare host is secure": {in: "otel.example.com", host: "otel.example.com:443"},
 		"bare host and port":  {in: "collector.internal:4317", host: "collector.internal:4317"},
 		"http is explicit":    {in: "http://localhost:4318", host: "localhost:4318", insecure: true},
-		"path is dropped":     {in: "https://otel.example.com/v1/traces", host: "otel.example.com:4318"},
+		"http default port":   {in: "http://localhost", host: "localhost:4318", insecure: true},
+		"path is dropped":     {in: "https://otel.example.com:4318/v1/traces", host: "otel.example.com:4318"},
 		"trailing slash":      {in: "https://otel.example.com:443/", host: "otel.example.com:443"},
 		"surrounding spaces":  {in: "  https://collector:4317  ", host: "collector:4317"},
 	}
