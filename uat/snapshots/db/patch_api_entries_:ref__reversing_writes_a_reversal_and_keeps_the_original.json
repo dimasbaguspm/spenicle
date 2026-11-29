@@ -89,7 +89,7 @@
       "from_json": null,
       "id": 5,
       "ref": "<ref>",
-      "to_json": "{\"reversal_of_ref\":\"<ref>\",\"reversal_entry_ref\":\"<ref>\"}"
+      "to_json": "{\"reversal_of_ref\":\"<ref>\",\"reversal_entry_ref\":\"<ref>\",\"reason\":\"duplicate of 811\"}"
     }
   ],
   "capture_payloads": [],

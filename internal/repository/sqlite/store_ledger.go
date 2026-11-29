@@ -1001,7 +1001,7 @@ func (s *Store) ReverseEntry(
 			return fmt.Errorf("%w: entry %s is already reversed", entity.ErrInvalidState, ref)
 		}
 
-		return insertReversal(ctx, tx, reversal)
+		return insertReversal(ctx, tx, reversal, reason)
 	})
 	if err != nil {
 		return entity.Entry{}, err
@@ -1010,7 +1010,7 @@ func (s *Store) ReverseEntry(
 	return s.reversalByReversalOfRef(ctx, original.Ref)
 }
 
-func insertReversal(ctx context.Context, tx *sql.Tx, reversal entity.Entry) error {
+func insertReversal(ctx context.Context, tx *sql.Tx, reversal entity.Entry, reason string) error {
 	if err := entity.CheckZeroSum(reversal.Postings); err != nil {
 		return err
 	}
@@ -1053,6 +1053,7 @@ func insertReversal(ctx context.Context, tx *sql.Tx, reversal entity.Entry) erro
 		To: entity.EntryReversed{
 			ReversalOfRef:    reversal.ReversalOfRef,
 			ReversalEntryRef: reversalRef,
+			Reason:           reason,
 		},
 	})
 }
@@ -1330,7 +1331,9 @@ func (s *Store) ReplaceEntry(
 		return entity.Entry{}, err
 	}
 
-	reversal, err := reversalOf(original, reason, at)
+	// the mirror is the same transaction negated, so it carries the entry's own note: `corrected
+	// <ref>` in a note column is machine text where a reader expects words. The reason is journaled.
+	reversal, err := reversalOf(original, original.Note, at)
 	if err != nil {
 		return entity.Entry{}, err
 	}
@@ -1340,7 +1343,7 @@ func (s *Store) ReplaceEntry(
 	replacement.CreatedAt = at
 
 	err = s.WithTx(ctx, func(ctx context.Context, tx *sql.Tx) error {
-		return writeReplacement(ctx, tx, original, replacement, reversal, at)
+		return writeReplacement(ctx, tx, original, replacement, reversal, reason, at)
 	})
 	if err != nil {
 		return entity.Entry{}, err
@@ -1378,6 +1381,7 @@ func writeReplacement(
 	ctx context.Context,
 	tx *sql.Tx,
 	original, replacement, reversal entity.Entry,
+	reason string,
 	at time.Time,
 ) error {
 	res, err := tx.ExecContext(ctx, `
@@ -1397,7 +1401,7 @@ func writeReplacement(
 		return fmt.Errorf("%w: entry %s is already reversed", entity.ErrInvalidState, original.Ref)
 	}
 
-	if revErr := insertReversal(ctx, tx, reversal); revErr != nil {
+	if revErr := insertReversal(ctx, tx, reversal, reason); revErr != nil {
 		return revErr
 	}
 

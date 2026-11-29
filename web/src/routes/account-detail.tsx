@@ -2,6 +2,7 @@ import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
 import { ChartLine, Pencil } from 'lucide-react'
 
+import type { Account } from '@/api/types'
 import { Button, buttonStyles } from '@/components/primitives/button'
 import { Dialog } from '@/components/primitives/dialog'
 import { PageHeader } from '@/components/primitives/page-header'
@@ -16,6 +17,20 @@ import { cn } from '@/lib/cn'
 import { formatMoney } from '@/lib/money'
 import { absent } from '@/lib/text'
 import { accountIndex, EntryMovements, isReversalPair, ReconcileBox } from '@/modules'
+
+/**
+ * The audit gap is a subtraction, and unmatched spending is negative, so the caption says which way
+ * the gap runs instead of printing a minus sign a reader has to decode: everything ticked but a few
+ * expenses is not "0 to audit", it is money the book holds that no statement has matched yet.
+ */
+function auditCaption(account: Account, units: number): string {
+  const gap = BigInt(account.base_amount_minor) - BigInt(account.reconciled_minor)
+  const figure = formatMoney((gap < 0n ? -gap : gap).toString(), units).toDisplay()
+  const reconciled = formatMoney(account.reconciled_minor, units).toDisplay()
+  const state = gap < 0n ? `${figure} ticked beyond the book` : `${figure} still to audit`
+
+  return `${reconciled} reconciled, ${state}`
+}
 
 /**
  * One account's movements, narrowed the way the register is narrowed: the account is pinned by
@@ -109,14 +124,7 @@ export function AccountDetailPage() {
                   )}
             </Text>
             <Text as="p" tone="caption" className="text-text-faint">
-              {account === undefined
-                ? absent
-                : `${formatMoney(account.reconciled_minor, money.scale.units).toDisplay()} reconciled, ${formatMoney(
-                    (
-                      BigInt(account.base_amount_minor) - BigInt(account.reconciled_minor)
-                    ).toString(),
-                    money.scale.units,
-                  ).toDisplay()} still to audit`}
+              {account === undefined ? absent : auditCaption(account, money.scale.units)}
             </Text>
             <div className="flex flex-wrap items-center gap-2 pt-0.5">
               <Link

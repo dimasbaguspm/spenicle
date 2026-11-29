@@ -66,7 +66,7 @@ is readable from either end.
 | `occurred_on` | date | part of an edit | the corrected date |
 | `note` | string | part of an edit | ≤ 2000; `""` clears it |
 | `postings` | array | part of an edit | ≥ 2, sums to zero; omit to leave the money where it is |
-| `reason` | string | no | the reversal's note |
+| `reason` | string | no | why it was reversed, journaled on the `reverse` row (never a visible note) |
 
 `reverse`, `reconciled` and an edit are mutually exclusive; the fields of one edit are not. An edit
 that sends the entry's own postings back (same accounts, same native amounts, and no `fx_rate` the
@@ -113,6 +113,10 @@ send, so a foreign entry corrected without an `fx_rate` takes that day's resolve
 postings match the entry's own keeps the stamped rates, because nothing is rebuilt. A correction on a
 reversed entry is `409`, and re-posting is the way forward. An in-place edit does not touch postings,
 so a foreign entry's base amount never moves with it.
+
+The mirror is the same transaction negated, so it carries the entry's own note: `corrected <ref>` in
+a note column is machine text where a reader expects words, and the reason belongs in the journal,
+where `GET /api/audit` answers it on the `reverse` row.
 
 The pair moves the links with it, in the same transaction: the replacement inherits
 `recurring_rule_ref`, a capture whose `resolved_entry_ref` named the original is repointed at the

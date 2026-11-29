@@ -59,6 +59,7 @@ type EntryReconciled struct {
 type EntryReversed struct {
 	ReversalOfRef    string `json:"reversal_of_ref"    validate:"required,ref"`
 	ReversalEntryRef string `json:"reversal_entry_ref" validate:"required,ref"`
+	Reason           string `json:"reason,omitempty"   validate:"omitempty,max=2000"`
 }
 
 // AccountChanged records a created or renamed account.
