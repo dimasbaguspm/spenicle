@@ -201,7 +201,9 @@ func (s *Store) CloseImportBatch(
 		}
 
 		if event.Kind != "" {
-			if insertErr := insertImportEventByRef(ctx, tx, event, ref); insertErr != nil {
+			event.BatchRef = ref
+
+			if _, insertErr := insertImportEvent(ctx, tx, event); insertErr != nil {
 				return insertErr
 			}
 		}
@@ -285,7 +287,9 @@ func (s *Store) EditImportRow(
 		}
 
 		for _, event := range events {
-			if insertErr := insertImportEventByRef(ctx, tx, event, ref); insertErr != nil {
+			event.BatchRef = ref
+
+			if _, insertErr := insertImportEvent(ctx, tx, event); insertErr != nil {
 				return insertErr
 			}
 		}
@@ -419,7 +423,9 @@ func (s *Store) DropImportBatch(ctx context.Context, ref string, event entity.Im
 
 		dropped = int(count)
 
-		if insertErr := insertImportEventByRef(ctx, tx, event, ref); insertErr != nil {
+		event.BatchRef = ref
+
+		if _, insertErr := insertImportEvent(ctx, tx, event); insertErr != nil {
 			return insertErr
 		}
 
@@ -682,29 +688,6 @@ func timestampOf(field, raw string) (*time.Time, error) {
 	}
 
 	return &parsed, nil
-}
-
-func insertImportEventByRef(
-	ctx context.Context,
-	tx *sql.Tx,
-	event entity.ImportEvent,
-	batchRef string,
-) error {
-	if _, err := tx.ExecContext(ctx, `
-		INSERT INTO import_events (ref, batch_ref, kind, row_index, payload_json, actor, at)
-		VALUES (?, ?, ?, ?, ?, ?, ?)`,
-		refOf(event),
-		batchRef,
-		event.Kind,
-		nullRowIndex(event.RowIndex),
-		nullString(event.Payload),
-		event.Actor,
-		event.At.UTC().Format(constant.TimestampLayout),
-	); err != nil {
-		return fmt.Errorf("insert import event: %w", err)
-	}
-
-	return nil
 }
 
 func scanImportEventRow(scanner interface{ Scan(dest ...any) error }) (entity.ImportEvent, error) {
