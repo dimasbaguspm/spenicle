@@ -247,36 +247,22 @@ func (s *Store) ExpiredExports(
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.ExpiredExports")
 	defer endSpan()
 
-	rows, err := s.db.QueryContext(ctx,
+	return scanRows(ctx, s.db, "expired exports",
 		`SELECT id, ref, file_hash FROM exports WHERE status = ? AND expires_at < ?
 		 ORDER BY expires_at ASC, id ASC LIMIT ?`,
-		constant.ExportStatusReady,
-		now.UTC().Format(constant.TimestampLayout),
-		clampLimit(limit),
+		[]any{
+			constant.ExportStatusReady,
+			now.UTC().Format(constant.TimestampLayout),
+			clampLimit(limit),
+		},
+		func(scanner interface{ Scan(dest ...any) error }) (entity.Export, error) {
+			job := entity.Export{Status: constant.ExportStatusReady}
+
+			err := scanner.Scan(&job.ID, &job.Ref, &job.FileHash)
+
+			return job, err
+		},
 	)
-	if err != nil {
-		return nil, fmt.Errorf("select expired exports: %w", err)
-	}
-
-	defer func() { _ = rows.Close() }()
-
-	var expired []entity.Export
-
-	for rows.Next() {
-		job := entity.Export{Status: constant.ExportStatusReady}
-
-		if err := rows.Scan(&job.ID, &job.Ref, &job.FileHash); err != nil {
-			return nil, fmt.Errorf("scan expired export: %w", err)
-		}
-
-		expired = append(expired, job)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate expired exports: %w", err)
-	}
-
-	return expired, nil
 }
 
 func (s *Store) ExpireExport(ctx context.Context, ref string, at time.Time) (bool, error) {
@@ -364,30 +350,14 @@ func (s *Store) exportByRef(ctx context.Context, ref string) (entity.Export, err
 }
 
 func (s *Store) exportRefs(ctx context.Context, query string, args ...any) ([]entity.Export, error) {
-	rows, err := s.db.QueryContext(ctx, query, args...)
-	if err != nil {
-		return nil, fmt.Errorf("select exports: %w", err)
-	}
+	return scanRows(ctx, s.db, "exports", query, args,
+		func(scanner interface{ Scan(dest ...any) error }) (entity.Export, error) {
+			var job entity.Export
 
-	defer func() { _ = rows.Close() }()
+			err := scanner.Scan(&job.ID, &job.Ref)
 
-	var out []entity.Export
-
-	for rows.Next() {
-		var job entity.Export
-
-		if err := rows.Scan(&job.ID, &job.Ref); err != nil {
-			return nil, fmt.Errorf("scan export ref: %w", err)
-		}
-
-		out = append(out, job)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate exports: %w", err)
-	}
-
-	return out, nil
+			return job, err
+		})
 }
 
 func execAffected(ctx context.Context, db *sql.DB, query string, args ...any) (bool, error) {

@@ -378,38 +378,24 @@ func (s *Store) ExpiredImportBatches(
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.ExpiredImportBatches")
 	defer endSpan()
 
-	rows, err := s.db.QueryContext(ctx,
+	return scanRows(ctx, s.db, "expired import batches",
 		`SELECT ref, file_hash, trace_parent FROM import_batches
 		 WHERE status = ? AND expires_at < ?
 		 ORDER BY expires_at ASC, id ASC
 		 LIMIT ?`,
-		constant.ImportStatusDraft,
-		now.UTC().Format(constant.TimestampLayout),
-		clampLimit(limit),
+		[]any{
+			constant.ImportStatusDraft,
+			now.UTC().Format(constant.TimestampLayout),
+			clampLimit(limit),
+		},
+		func(scanner interface{ Scan(dest ...any) error }) (entity.ImportBatch, error) {
+			var batch entity.ImportBatch
+
+			err := scanner.Scan(&batch.Ref, &batch.FileHash, &batch.TraceParent)
+
+			return batch, err
+		},
 	)
-	if err != nil {
-		return nil, fmt.Errorf("select expired import batches: %w", err)
-	}
-
-	defer func() { _ = rows.Close() }()
-
-	var expired []entity.ImportBatch
-
-	for rows.Next() {
-		var batch entity.ImportBatch
-
-		if err := rows.Scan(&batch.Ref, &batch.FileHash, &batch.TraceParent); err != nil {
-			return nil, fmt.Errorf("scan expired import batch: %w", err)
-		}
-
-		expired = append(expired, batch)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate expired import batches: %w", err)
-	}
-
-	return expired, nil
 }
 
 func (s *Store) DropImportBatch(ctx context.Context, ref string, event entity.ImportEvent) (int, error) {
@@ -933,37 +919,18 @@ func (s *Store) ExpiredImportUploads(
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.ExpiredImportUploads")
 	defer endSpan()
 
-	rows, err := s.db.QueryContext(ctx,
+	return scanRows(ctx, s.db, "expired import uploads",
 		`SELECT `+importUploadColumns+` FROM import_uploads
 		 WHERE status = ? AND updated_at < ?
 		 ORDER BY updated_at ASC, id ASC
 		 LIMIT ?`,
-		constant.ImportUploadStatusOpen,
-		before.UTC().Format(constant.TimestampLayout),
-		clampLimit(limit),
+		[]any{
+			constant.ImportUploadStatusOpen,
+			before.UTC().Format(constant.TimestampLayout),
+			clampLimit(limit),
+		},
+		scanImportUploadRow,
 	)
-	if err != nil {
-		return nil, fmt.Errorf("select expired import uploads: %w", err)
-	}
-
-	defer func() { _ = rows.Close() }()
-
-	out := make([]entity.ImportUpload, 0)
-
-	for rows.Next() {
-		upload, scanErr := scanImportUploadRow(rows)
-		if scanErr != nil {
-			return nil, scanErr
-		}
-
-		out = append(out, upload)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate import uploads: %w", err)
-	}
-
-	return out, nil
 }
 
 func (s *Store) DropImportUpload(ctx context.Context, ref string) (int, error) {
