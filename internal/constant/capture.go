@@ -1,5 +1,7 @@
 package constant
 
+import "time"
+
 const (
 	CaptureKindShare     = "share"
 	CaptureKindImage     = "image"
@@ -17,3 +19,8 @@ const (
 	CaptureStatusRejected   = "rejected"
 	CaptureStatusFailed     = "failed"
 )
+
+// ExtractionClaimStale is how long one process may hold a capture before another may
+// submit it again: a request that died between the claim and the rail must not park a
+// capture forever.
+const ExtractionClaimStale = 10 * time.Minute

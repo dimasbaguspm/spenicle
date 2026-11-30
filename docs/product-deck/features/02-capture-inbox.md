@@ -28,16 +28,24 @@ with a NUL byte (`\x00`); it is `UNIQUE` in the table, so the uniqueness is the 
 not a client check.
 
 `kind` is `share`, `image`, `email`, `statement`, `recurring` or `manual`. `raw_text` is
-capped at 8000 characters. Two things happen after the insert, and both are invisible to
-the caller:
+capped at 8000 characters. Three things happen before the response leaves, and the third
+is visible in it:
 
 1. the payload is sealed (AES-256-GCM, `v1:` envelope) before it touches a column;
-2. when SnapToJSON is configured, the rail reads it — the uploaded file, or the pasted
-   text as a `capture.txt` — and the row becomes `extracting` with a `job_ref`;
-   `retry` polls that job, the vendor's report lands in the sealed `draft_json` and the
-   row moves to `pending` (or `failed` with `extraction_error` when the submit or the
-   report was refused). SnapToJSON is the only production rail; OpenAI is wired only in
-   the UAT graph, so an instance without `SNAPTOJSON_API_KEY` keeps every capture manual.
+2. the row is inserted and the artifact written;
+3. when SnapToJSON is configured, the request itself submits the document — the uploaded
+   file, or the pasted text as a `capture.txt` — so the `202` already carries what the
+   rail said: `extracting` with a `job_ref`, or `pending` with the sealed `draft_json`
+   written when the rail answered in one call. A refused document comes back `pending` with
+   `extraction_error`. `retry` polls a `job_ref` the rail accepted.
+
+The insertion order is what makes the submit safe: the row goes `pending → extracting`
+through a compare-and-swap that only succeeds while the row has no `job_ref`, so the
+request and the worker's five-second sweep can never send the same document twice. A claim
+whose holder died before the rail answered is retried by that sweep once
+`ExtractionClaimStale` (10 minutes) has passed. SnapToJSON is the only production rail;
+OpenAI is not a fallback, so an instance without `SNAPTOJSON_API_KEY` keeps every capture
+manual and never claims one.
 
 Malformed JSON on `POST /api/captures` maps to `400 invalid_request`; unknown fields on
 `PATCH /api/captures/{ref}` map to `400 invalid_json`.
@@ -118,7 +126,9 @@ captured. Multipart receipt uploads are shipped in §2.1; IMAP attachments are a
 ```
 POST /api/captures        Handler.Captures.Create → Module.Captures.Create
                           → sealer.Seal(raw_text) → Repository.Sqlite.InsertCapture
-                          → Filestore.Put(bytes) → artifacts row → Captures.Extract (vendor)
+                          → Filestore.Put(bytes) → artifacts row
+                          → Sqlite.ClaimExtraction (pending → extracting, compare-and-swap)
+                          → Captures.Extract (vendor, in the request) → Sqlite.UpdateCaptureIfUnresolved
 GET  /api/captures        Handler.Captures.List   → Module.Captures.List (unseals payloads)
 PATCH/api/captures/{ref}  Handler.Captures.Patch  → Module.Captures.Approve
                           → entity.Capture.Transition (failed/extracting via pending)

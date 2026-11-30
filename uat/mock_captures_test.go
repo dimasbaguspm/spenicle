@@ -63,7 +63,9 @@ type fixedCurrency struct{ code string }
 
 func (f fixedCurrency) BaseCurrency(context.Context) (string, error) { return f.code, nil }
 
-func queuedCapture(t *testing.T, service *captures.Service) entity.Capture {
+// submittedCapture stores a document and lets the request submit it: the rail's answer is
+// already on the row by the time Create returns.
+func submittedCapture(t *testing.T, service *captures.Service) entity.Capture {
 	t.Helper()
 
 	capture, created, err := service.Create(t.Context(), captures.CreateInput{
@@ -82,32 +84,26 @@ func queuedCapture(t *testing.T, service *captures.Service) entity.Capture {
 		t.Fatal("first submit must be a create")
 	}
 
-	// the request stores and answers; the rail is the worker's
-	if capture.Status != constant.CaptureStatusPending {
-		t.Fatalf("status = %q, want pending out of the request", capture.Status)
+	if capture.Status != constant.CaptureStatusExtracting {
+		t.Fatalf("status = %q, want extracting out of the request", capture.Status)
 	}
 
-	if capture.JobRef != "" {
-		t.Fatalf("job_ref = %q, want none until the worker submits", capture.JobRef)
+	if capture.JobRef == "" {
+		t.Fatal("the request that stored the document stores the vendor's job_ref")
+	}
+
+	if capture.DraftJSON != "" {
+		t.Fatalf("draft_json = %q, want none while the vendor still runs", capture.DraftJSON)
 	}
 
 	return capture
 }
 
-func TestMockVendorSubmitsAPendingCapture(t *testing.T) {
+func TestMockVendorReadsTheCaptureInTheRequest(t *testing.T) {
 	service, store := newCaptures(t, requireMock(t)+mockSnaps)
 	ctx := t.Context()
 
-	capture := queuedCapture(t, service)
-
-	submitted, err := service.SubmitPending(ctx, 5)
-	if err != nil {
-		t.Fatalf("submit: %v", err)
-	}
-
-	if submitted.Submitted != 1 {
-		t.Fatalf("submitted = %d, want 1", submitted.Submitted)
-	}
+	capture := submittedCapture(t, service)
 
 	running, found, err := store.CaptureByRef(ctx, capture.Ref)
 	if err != nil || !found {
@@ -121,17 +117,23 @@ func TestMockVendorSubmitsAPendingCapture(t *testing.T) {
 	if running.JobRef == "" {
 		t.Fatal("a submitted capture stores the vendor's job_ref")
 	}
+
+	// the sweep has nothing left to submit: the request already claimed the row
+	swept, err := service.SubmitPending(ctx, 5)
+	if err != nil {
+		t.Fatalf("sweep: %v", err)
+	}
+
+	if swept.Submitted != 0 {
+		t.Fatalf("swept = %d, want 0 for a capture the request already sent", swept.Submitted)
+	}
 }
 
 func TestMockVendorSettlesASubmittedCapture(t *testing.T) {
 	service, _ := newCaptures(t, requireMock(t)+mockSnaps)
 	ctx := t.Context()
 
-	capture := queuedCapture(t, service)
-
-	if _, err := service.SubmitPending(ctx, 5); err != nil {
-		t.Fatalf("submit: %v", err)
-	}
+	capture := submittedCapture(t, service)
 
 	polled, err := service.PollExtracting(ctx, 5)
 	if err != nil {

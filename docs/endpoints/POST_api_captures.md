@@ -14,17 +14,23 @@ PWA share target, Shortcut, an agent dumping a receipt, the mailbox poller.
 ## Downstream
 
 `Module.Captures.Create`: dedupe key `sha256(kind|idempotency_key|artifact_hash|raw_text)`, seal
-the payload, store the artifact, insert the row and answer `201`. The rail is **not** called on this
-request: a vendor that takes fifteen seconds must not hold a person at their camera, so the answer
-comes back with `status: "pending"` and the worker does the reading.
+the payload, store the artifact, insert the row, **then submit the document to the rail before it
+answers** (`Module.Captures.SubmitNow`). The submission is a compare-and-swap — the row goes
+`pending → extracting` only if it still carries no `job_ref` — so the request and the worker's sweep
+can never send the same document twice.
 
-Every 5 seconds the worker submits any capture that carries an artifact and no `job_ref`; every 20
-seconds it polls the ones the rail accepted and writes the draft, `extraction_rail`,
-`extraction_model` or `extraction_error` when the answer lands. Submit is the faster cadence because
-that wait is a person watching the queue; a poll costs the vendor's rate limit. Both are separate
-from the hourly run, so a queued photo is read within seconds instead of waiting for the next
-housekeeping tick. SnapToJSON is the only rail; OpenAI is not a fallback, so an instance without the key
-keeps every capture manual (and the worker's pass finds nothing to claim).
+The wait is the vendor's, up to the rail's own timeout, and it buys the draft in the `202`: the
+screen that took the photo gets `status: "extracting"` plus a `job_ref`, or `status: "pending"` with
+`draft_json` already written when the rail answered in one call. A vendor failure writes
+`extraction_error` and leaves the row `pending`, so the next approve/reject sees what went wrong
+instead of a capture that vanished.
+
+The worker still sweeps, and that is what makes the submit safe to move: every 5 seconds it
+submits any capture that carries an artifact, no `job_ref` and no live claim — including one whose
+holder died between the swap and the rail, once `ExtractionClaimStale` (10 minutes) has passed — and
+every 20 seconds it polls the ones the rail accepted. SnapToJSON is the only rail; OpenAI is not a
+fallback, so an instance without the key keeps every capture manual (both paths find nothing to
+claim).
 
 ## Path / query params
 
@@ -42,8 +48,10 @@ None.
 
 ## Response
 
-`202` when the row is new — `status` `pending`, or `extracting` with a `job_ref` when the
-rail accepted the submit — and `200` on a dedupe replay of the same bytes.
+`202` when the row is new — `status` `pending`, or `extracting` with a `job_ref` when the rail
+accepted the submit, and `draft_json` beside it when the rail answered in the same call — and `200`
+on a dedupe replay of the same bytes. An instance with no rail always answers `pending` and no
+draft.
 
 ## Errors
 

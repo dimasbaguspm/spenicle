@@ -371,3 +371,198 @@ func TestInsertCaptureMapsUniquenessToDuplicate(t *testing.T) {
 		})
 	}
 }
+
+func TestClaimExtraction(t *testing.T) {
+	tests := []struct {
+		name      string
+		status    string
+		jobRef    string
+		unknown   bool
+		wantClaim bool
+		wantStat  string
+	}{
+		{
+			name:      "takes a pending capture and stamps it extracting",
+			status:    constant.CaptureStatusPending,
+			wantClaim: true,
+			wantStat:  constant.CaptureStatusExtracting,
+		},
+		{
+			name:     "refuses a capture the rail already accepted",
+			status:   constant.CaptureStatusPending,
+			jobRef:   "job-1",
+			wantStat: constant.CaptureStatusPending,
+		},
+		{
+			name:     "refuses a capture a human already resolved",
+			status:   constant.CaptureStatusApproved,
+			wantStat: constant.CaptureStatusApproved,
+		},
+		{
+			name:    "reports a ref the table does not carry",
+			status:  constant.CaptureStatusPending,
+			unknown: true,
+		},
+	}
+
+	for _, testCase := range tests {
+		t.Run(testCase.name, func(t *testing.T) {
+			store := newStore(t)
+			capture := seedCapture(t, store, testCase.status)
+			ref := seedJobRef(t, store, capture, testCase.jobRef)
+
+			if testCase.unknown {
+				ref = uuid.New()
+			}
+
+			claimExtraction(t, store, ref, capture, testCase)
+		})
+	}
+}
+
+func seedJobRef(t *testing.T, store *sqlite.Store, capture entity.Capture, jobRef string) string {
+	t.Helper()
+
+	if jobRef == "" {
+		return capture.Ref
+	}
+
+	capture.JobRef = jobRef
+	if _, err := store.UpdateCapture(t.Context(), capture); err != nil {
+		t.Fatalf("set job ref: %v", err)
+	}
+
+	return capture.Ref
+}
+
+func TestClaimExtractionTwiceLetsOneProcessIn(t *testing.T) {
+	store := newStore(t)
+	capture := seedCapture(t, store, constant.CaptureStatusPending)
+
+	_, first, err := store.ClaimExtraction(t.Context(), capture.Ref)
+	if err != nil || !first {
+		t.Fatalf("first claim: claimed=%v err=%v", first, err)
+	}
+
+	_, second, err := store.ClaimExtraction(t.Context(), capture.Ref)
+	if err != nil {
+		t.Fatalf("second claim: %v", err)
+	}
+
+	if second {
+		t.Fatal("a second process claimed a capture the first one already holds")
+	}
+}
+
+func claimExtraction(
+	t *testing.T,
+	store *sqlite.Store,
+	ref string,
+	capture entity.Capture,
+	testCase struct {
+		name      string
+		status    string
+		jobRef    string
+		unknown   bool
+		wantClaim bool
+		wantStat  string
+	},
+) {
+	t.Helper()
+
+	claimed, ok, err := store.ClaimExtraction(t.Context(), ref)
+	if err != nil {
+		t.Fatalf("claim: %v", err)
+	}
+
+	if ok != testCase.wantClaim {
+		t.Fatalf("claimed = %v, want %v", ok, testCase.wantClaim)
+	}
+
+	if testCase.unknown {
+		if claimed.Ref != "" {
+			t.Fatalf("claim of an unknown ref returned %q", claimed.Ref)
+		}
+
+		return
+	}
+
+	stored, found, err := store.CaptureByRef(t.Context(), capture.Ref)
+	if err != nil || !found {
+		t.Fatalf("read capture: found=%v err=%v", found, err)
+	}
+
+	if stored.Status != testCase.wantStat {
+		t.Fatalf("status = %q, want %q", stored.Status, testCase.wantStat)
+	}
+}
+
+func TestClaimExtractionsRetriesAClaimThatOutlivedTheWindow(t *testing.T) {
+	tests := []struct {
+		name   string
+		status string
+		jobRef string
+		age    time.Duration
+		want   int
+	}{
+		{
+			name:   "a claim whose holder died comes back to the sweep",
+			status: constant.CaptureStatusExtracting,
+			age:    2 * constant.ExtractionClaimStale,
+			want:   1,
+		},
+		{
+			name:   "a fresh claim is left to its holder",
+			status: constant.CaptureStatusExtracting,
+			age:    time.Minute,
+		},
+		{
+			name:   "a capture the rail already accepted is never resubmitted",
+			status: constant.CaptureStatusExtracting,
+			jobRef: "job-1",
+			age:    2 * constant.ExtractionClaimStale,
+		},
+		{
+			name:   "a resolved capture waits for a human, not the rail",
+			status: constant.CaptureStatusApproved,
+			age:    2 * constant.ExtractionClaimStale,
+		},
+	}
+
+	for _, testCase := range tests {
+		t.Run(testCase.name, func(t *testing.T) {
+			store := newStore(t)
+			ctx := t.Context()
+
+			capture, err := store.InsertCapture(ctx, entity.Capture{
+				Kind:       constant.CaptureKindManual,
+				Status:     testCase.status,
+				DedupeKey:  uuid.New(),
+				JobRef:     testCase.jobRef,
+				ReceivedAt: time.Now().UTC().Add(-testCase.age),
+			})
+			if err != nil {
+				t.Fatalf("insert capture: %v", err)
+			}
+
+			if _, err = store.InsertArtifact(ctx, entity.Artifact{
+				CaptureRef:  capture.Ref,
+				SHA256:      uuid.New(),
+				ContentType: "image/jpeg",
+				Filename:    "receipt.jpg",
+				CreatedAt:   time.Now().UTC(),
+			}); err != nil {
+				t.Fatalf("insert artifact: %v", err)
+			}
+
+			claimed, err := store.ClaimExtractions(ctx, 5)
+			if err != nil {
+				t.Fatalf("claim: %v", err)
+			}
+
+			if len(claimed) != testCase.want {
+				t.Fatalf("claimed %d captures, want %d", len(claimed), testCase.want)
+			}
+		})
+	}
+}

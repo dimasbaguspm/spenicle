@@ -78,12 +78,12 @@ Feature: POST /api/captures
       | telepathy | 422   | unknown_capture_kind |
       |           | 422   | unknown_capture_kind |
   @vendors
-  Scenario: SnapToJSON stores the file and answers before the rail is called
+  Scenario: SnapToJSON reads the file in the request that stores it
     Given the extraction rail is "snaptojson"
     And a running API
     When I send a POST to "/api/captures" with the artifact "receipt.jpg"
     Then the response status is 202
-    And the response JSON matches the snapshot "post_api_captures__snaptojson_stores_the_file_and_answers"
+    And the response JSON matches the snapshot "post_api_captures__snaptojson_reads_the_file_in_the_request"
     And the store holds:
       | table          | count |
       | captures       | 1     |
@@ -93,6 +93,7 @@ Feature: POST /api/captures
   @vendors
   Scenario: A capture the rail never saw cannot be polled
     Given the extraction rail is "snaptojson"
+    And the extraction vendor is down
     And a running API
     When I send a POST to "/api/captures" with the artifact "receipt.jpg"
     And the last ref is remembered as "capture"

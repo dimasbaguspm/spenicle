@@ -187,6 +187,7 @@ Feature: PATCH /api/captures/{{ref}}
   @vendors
   Scenario: A capture the rail never saw is not polled
     Given the extraction rail is "snaptojson"
+    And the extraction vendor is down
     And a running API
     When I send a POST to "/api/captures" with the artifact "receipt.jpg"
     Then the response status is 202

@@ -96,9 +96,7 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (entity.Capture, b
 		return entity.Capture{}, false, err
 	}
 
-	// the bytes are stored and the request is answered: the rail is slow, the camera is not, so the
-	// worker submits the artifact and writes the draft when the answer arrives
-	opened, err := s.open(ctx, stored)
+	opened, err := s.submitNow(ctx, stored)
 
 	return opened, true, err
 }
@@ -278,6 +276,39 @@ func (s *Service) Retry(ctx context.Context, ref string) (entity.Capture, error)
 
 func (s *Service) Enqueue(ctx context.Context, in EnqueueInput) (entity.Capture, bool, error) {
 	return enqueue(ctx, s.captures, s.sealer, s.clock, in)
+}
+
+// submitNow sends the document in the request that stored it, so the person reads the draft
+// instead of waiting for the worker's sweep. The claim is what keeps that sweep from sending the
+// same document twice, and an unanswered claim is what the sweep retries once the window passes.
+func (s *Service) submitNow(ctx context.Context, capture entity.Capture) (entity.Capture, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Captures.SubmitNow")
+	defer endSpan()
+
+	if s.extractor == nil {
+		return s.open(ctx, capture)
+	}
+
+	artifact, ok := s.pendingArtifact(ctx, capture)
+	if !ok {
+		return s.open(ctx, capture)
+	}
+
+	claimed, ok, err := s.captures.ClaimExtraction(ctx, capture.Ref)
+	if err != nil {
+		return entity.Capture{}, err
+	}
+
+	if !ok {
+		return s.open(ctx, capture)
+	}
+
+	settled, err := s.extract(ctx, claimed, artifact)
+	if err != nil {
+		return entity.Capture{}, err
+	}
+
+	return s.open(ctx, settled)
 }
 
 func (s *Service) pendingArtifact(

@@ -101,6 +101,7 @@ func (s *Service) extract(
 
 	report, err := s.extractor.Submit(ctx, *artifact)
 	if err != nil {
+		capture.Status = constant.CaptureStatusPending
 		capture.ExtractionRail = s.extractor.Rail()
 		capture.ExtractionModel = s.extractor.Model()
 		capture.ExtractionError = err.Error()

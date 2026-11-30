@@ -287,7 +287,7 @@ export interface paths {
     put?: never
     /**
      * Park something unconfirmed
-     * @description Writes no ledger entry: a capture is the two-second capture path. `202` when it is parked for extraction, `200` when `idempotency_key` replayed a stored capture.
+     * @description Writes no ledger entry: a capture is the two-second capture path. The document is submitted to the rail before the answer, so `202` carries `extracting` with a `job_ref`, or `pending` with `draft_json` when the rail read it in one call; `200` when `idempotency_key` replays a stored capture.
      */
     post: operations['postApiCaptures']
     delete?: never
@@ -1081,7 +1081,7 @@ export interface paths {
     }
     /**
      * The in-app settings the shell reads
-     * @description Carries the owner's display name, never the password hash or the secret. `extraction_enabled` and `ai_assistance` say which rails are wired.
+     * @description Carries the owner's display name, never the password hash or the secret. `extraction_enabled` says whether a rail is wired; `ai_assistance` is reserved and always false.
      */
     get: operations['getApiSettings']
     put?: never

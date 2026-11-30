@@ -29,7 +29,7 @@ Legend: **live** = shipped and covered by UAT, **partial** = some actions only,
 | 10 | `POST /api/entries` | live |
 | 11 | `PATCH /api/entries/{ref}` | live: `reverse` (writes the reversal) and `payee_ref` |
 | 12 | `GET /api/captures` | live (status filter, cursor, limit) |
-| 13 | `POST /api/captures` | live: JSON text or multipart `file`, submitted to SnapToJSON when configured |
+| 13 | `POST /api/captures` | live: JSON text or multipart `file`, submitted to SnapToJSON in the request when configured, swept by the worker otherwise |
 | 14 | `PATCH /api/captures/{ref}` | live: `approve`, `reject`, `retry`, `match`; an approved recurring capture resolves its rule from the sealed draft |
 | 21 | `GET /healthz` | live |
 | — | `GET /api/bootstrap` | live, public: `setup_completed` says whether the wizard still has to run, before a client holds a credential |

@@ -40,6 +40,7 @@ type Ledger interface {
 	) (entity.Entry, error)
 }
 
+//nolint:interfacebloat // one aggregate: the queue, its two claims, and the approval that resolves it
 type Captures interface {
 	InsertCapture(ctx context.Context, capture entity.Capture) (entity.Capture, error)
 	CaptureByDedupeKey(ctx context.Context, key string) (entity.Capture, bool, error)
@@ -49,6 +50,7 @@ type Captures interface {
 	UpdateCapture(ctx context.Context, capture entity.Capture) (entity.Capture, error)
 	UpdateCaptureIfUnresolved(ctx context.Context, capture entity.Capture) (entity.Capture, error)
 	Approve(ctx context.Context, capture entity.Capture, entry entity.Entry) (entity.Entry, error)
+	ClaimExtraction(ctx context.Context, ref string) (entity.Capture, bool, error)
 	ClaimExtractions(ctx context.Context, limit int) ([]entity.Capture, error)
 	ClaimPolls(ctx context.Context, limit int) ([]entity.Capture, error)
 }

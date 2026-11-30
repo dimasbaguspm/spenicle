@@ -420,18 +420,72 @@ func clampLimit(limit int) int {
 	}
 }
 
-// ClaimExtractions is the worker's queue: a capture that carries an artifact and has never been
-// submitted. The http process stores the bytes and answers; the extraction happens here, off the
-// request, so a slow vendor never holds a person at their camera.
+// ClaimExtraction takes one capture for submission before the rail is called, so the
+// request that stored the document and the worker's sweep cannot send it twice.
+func (s *Store) ClaimExtraction(ctx context.Context, ref string) (entity.Capture, bool, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.ClaimExtraction")
+	defer endSpan()
+
+	capture, found, err := s.CaptureByRef(ctx, ref)
+	if err != nil || !found {
+		return entity.Capture{}, false, err
+	}
+
+	claimed := false
+
+	changeErr := withAudit(ctx, s, func(ctx context.Context, tx *sql.Tx) (auditRecord, error) {
+		result, execErr := tx.ExecContext(ctx, `UPDATE captures SET status = ?
+			WHERE id = ? AND status = ? AND COALESCE(extraction_job_ref, '') = ''`,
+			constant.CaptureStatusExtracting, capture.ID, constant.CaptureStatusPending)
+		if execErr != nil {
+			return auditRecord{}, fmt.Errorf("claim capture: %w", execErr)
+		}
+
+		affected, affectedErr := result.RowsAffected()
+		if affectedErr != nil {
+			return auditRecord{}, fmt.Errorf("claim capture: %w", affectedErr)
+		}
+
+		claimed = affected == 1
+
+		return auditRecord{
+			Kind:   constant.AuditEntityCapture,
+			ID:     capture.ID,
+			Ref:    capture.Ref,
+			Action: constant.AuditActionUpdate,
+			To:     entity.CaptureChanged{Status: constant.CaptureStatusExtracting},
+		}, nil
+	})
+	if changeErr != nil {
+		return entity.Capture{}, false, changeErr
+	}
+
+	if !claimed {
+		return capture, false, nil
+	}
+
+	capture.Status = constant.CaptureStatusExtracting
+
+	return capture, true, nil
+}
+
+// ClaimExtractions is the worker's sweep: a capture that carries an artifact and has never been
+// submitted, plus one whose claim outlived the window, which is a request that died before the
+// rail answered.
 func (s *Store) ClaimExtractions(ctx context.Context, limit int) ([]entity.Capture, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.ClaimExtractions")
 	defer endSpan()
 
+	staleBefore := time.Now().UTC().Add(-constant.ExtractionClaimStale).Format(constant.TimestampLayout)
+
 	rows, err := s.db.QueryContext(ctx, `SELECT `+captureColumns+` FROM captures `+captureJoin+`
-		WHERE captures.status = ? AND COALESCE(captures.extraction_job_ref, '') = ''
+		WHERE COALESCE(captures.extraction_job_ref, '') = ''
+		  AND (captures.status = ?
+		       OR (captures.status = ? AND captures.received_at < ?))
 		  AND EXISTS (SELECT 1 FROM artifacts a
 		              WHERE a.capture_ref = captures.ref AND a.deleted_at IS NULL)
-		ORDER BY captures.id ASC LIMIT ?`, constant.CaptureStatusPending, clampLimit(limit))
+		ORDER BY captures.id ASC LIMIT ?`,
+		constant.CaptureStatusPending, constant.CaptureStatusExtracting, staleBefore, clampLimit(limit))
 	if err != nil {
 		return nil, fmt.Errorf("select captures to extract: %w", err)
 	}

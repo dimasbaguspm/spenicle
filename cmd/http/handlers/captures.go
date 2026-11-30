@@ -103,7 +103,7 @@ func (s *Server) ListCaptures(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary     Park something unconfirmed
-// @Description Writes no ledger entry: a capture is the two-second capture path. `202` when it is parked for extraction, `200` when `idempotency_key` replayed a stored capture.
+// @Description Writes no ledger entry: a capture is the two-second capture path. The document is submitted to the rail before the answer, so `202` carries `extracting` with a `job_ref`, or `pending` with `draft_json` when the rail read it in one call; `200` when `idempotency_key` replays a stored capture.
 // @Tags        captures
 // @Accept      json
 // @Produce     json
