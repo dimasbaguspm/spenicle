@@ -112,7 +112,7 @@ func (s *Store) ListRules(
 	builder.parentRef("r.account_ref", filter.AccountRef)
 
 	if !filter.IncludeArchived {
-		builder.null("r.archived_at", false)
+		builder.whereUnset("r.archived_at")
 	}
 
 	builder.after("r.id", "id", "categorization_rules", filter.Cursor)

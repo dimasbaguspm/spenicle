@@ -120,7 +120,7 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (entity.ImportBatc
 		draft, constant.ImportEventUploaded, nil, "",
 	))
 	if err != nil {
-		return s.raced(ctx, in, err)
+		return s.resolveRace(ctx, in, err)
 	}
 
 	return saved, true, nil
@@ -463,7 +463,7 @@ func (s *Service) resume(
 	return loaded, false, nil
 }
 
-func (s *Service) raced(
+func (s *Service) resolveRace(
 	ctx context.Context,
 	in CreateInput,
 	cause error,

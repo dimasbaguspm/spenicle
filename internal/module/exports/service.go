@@ -81,7 +81,7 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (entity.Export, bo
 		At:    now,
 	})
 	if err != nil {
-		return s.raced(ctx, in, err)
+		return s.resolveRace(ctx, in, err)
 	}
 
 	return queued, true, nil
@@ -368,7 +368,7 @@ func sameWindow(job entity.Export, fromOn, toOn *time.Time) bool {
 	return job.FromOn.Equal(*fromOn) && job.ToOn.Equal(*toOn)
 }
 
-func (s *Service) raced(
+func (s *Service) resolveRace(
 	ctx context.Context,
 	in CreateInput,
 	cause error,

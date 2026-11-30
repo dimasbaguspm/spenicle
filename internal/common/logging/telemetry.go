@@ -9,10 +9,10 @@ import (
 	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
 )
 
-// bridged sends every record to stdout and, when a collector is configured, to it as well: the line
+// bridge sends every record to stdout and, when a collector is configured, to it as well: the line
 // a person reads in `docker logs` is the line they search for in the backend, under the same trace.
 // Without an endpoint the fan-out is the handler itself, so nothing changes for a laptop.
-func bridged(handler slog.Handler, scope string) slog.Handler {
+func bridge(handler slog.Handler, scope string) slog.Handler {
 	if !telemetry.LogsEnabled() {
 		return handler
 	}

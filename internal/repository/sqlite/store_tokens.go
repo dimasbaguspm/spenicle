@@ -98,16 +98,16 @@ func (s *Store) ListTokens(ctx context.Context, filter entity.TokenFilter) ([]en
 
 	switch filter.Status {
 	case constant.TokenStatusActive:
-		builder.null("revoked_at", false)
+		builder.whereUnset("revoked_at")
 	case constant.TokenStatusRevoked:
-		builder.null("revoked_at", true)
+		builder.whereSet("revoked_at")
 	}
 
 	switch filter.Used {
 	case constant.TokenUsed:
-		builder.null("last_used_at", true)
+		builder.whereSet("last_used_at")
 	case constant.TokenUnused:
-		builder.null("last_used_at", false)
+		builder.whereUnset("last_used_at")
 	}
 
 	builder.before("api_tokens.id", "api_tokens", filter.Cursor)

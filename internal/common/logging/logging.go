@@ -28,7 +28,7 @@ type Logger struct {
 }
 
 func New(component string) *Logger {
-	return From(slog.New(bridged(slog.Default().Handler(), component)), component)
+	return From(slog.New(bridge(slog.Default().Handler(), component)), component)
 }
 
 func From(log *slog.Logger, component string) *Logger {

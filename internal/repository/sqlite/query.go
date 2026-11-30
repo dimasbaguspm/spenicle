@@ -143,21 +143,20 @@ func (q *listQuery) parentRef(column, ref string) {
 func (q *listQuery) nullFlag(column, want string) {
 	switch want {
 	case "true":
-		q.null(column, true)
+		q.whereSet(column)
 	case "false":
-		q.null(column, false)
+		q.whereUnset(column)
 	}
 }
 
-// null keeps or drops the rows where a nullable column is set: `true` means
-// "only the rows that have it", `false` means "only the rows that do not".
-func (q *listQuery) null(column string, set bool) {
-	switch {
-	case set:
-		q.where = append(q.where, column+` IS NOT NULL`)
-	case !set:
-		q.where = append(q.where, column+` IS NULL`)
-	}
+// whereSet keeps the rows where a nullable column has a value.
+func (q *listQuery) whereSet(column string) {
+	q.where = append(q.where, column+` IS NOT NULL`)
+}
+
+// whereUnset keeps the rows where a nullable column has none.
+func (q *listQuery) whereUnset(column string) {
+	q.where = append(q.where, column+` IS NULL`)
 }
 
 func toAny(values []string) []any {
