@@ -188,6 +188,7 @@ func (s *server) routes() routeGroups {
 	groups.public.route("", "GET /api/connections/google/callback", s.api.CompleteConnection)
 
 	// root credential only
+	s.authRoutes(&groups.public)
 	s.credentialRoutes(&groups.root)
 
 	// any credential carrying the scope
@@ -250,6 +251,14 @@ func (s *server) routes() routeGroups {
 	return groups
 }
 
+// authRoutes mount the two public halves of signing in: the exchange that mints a
+// session, and the sign-out that clears it. Sign-out is public so a client holding a
+// stale cookie can always clear it.
+func (s *server) authRoutes(public *routeGroup) {
+	public.route("", "POST /api/auth/sign-in", s.api.SignIn)
+	public.route("", "POST /api/auth/sign-out", s.api.SignOut)
+}
+
 // credentialRoutes mount the surface only the root credential may reach, so no token can
 // ever mint a second credential of any kind.
 func (s *server) credentialRoutes(group *routeGroup) {
@@ -259,6 +268,8 @@ func (s *server) credentialRoutes(group *routeGroup) {
 	group.route("", "GET /api/tokens", s.api.ListTokens)
 	group.route("", "POST /api/tokens", s.api.CreateToken)
 	group.route("", "POST /api/tokens/{ref}/revoke", s.api.RevokeToken)
+	group.route("", "GET /api/sessions", s.api.ListSessions)
+	group.route("", "POST /api/sessions/{ref}/revoke", s.api.RevokeSession)
 	group.route("", "GET /api/connections", s.api.GetConnection)
 	group.route("", "POST /api/connections/google", s.api.StartConnection)
 	group.route("", "POST /api/connections/{ref}/revoke", s.api.RevokeConnection)

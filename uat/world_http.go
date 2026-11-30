@@ -187,7 +187,19 @@ func (w *world) substituteRefs(text string) (string, error) {
 			strings.Join(missing, ", "))
 	}
 
-	return strings.ReplaceAll(out, "{{ref}}", w.lastRef), nil
+	out = strings.ReplaceAll(out, "{{ref}}", w.lastRef)
+
+	// {{origin}} is this instance's own origin: the CORS middleware answers only the
+	// host it is serving, so a test that wants a preflight has to name this one
+	return strings.ReplaceAll(out, "{{origin}}", w.origin()), nil
+}
+
+func (w *world) origin() string {
+	if w.server == nil {
+		return ""
+	}
+
+	return w.server.URL
 }
 
 func preview(body string) string {

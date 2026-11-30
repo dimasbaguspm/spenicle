@@ -15,11 +15,12 @@ instance is in before it asks for a password.
 
 ## Downstream
 
-`Module.Settings.Load` → the sealed `settings` row (its base currency, and whether a password
-is stored), `Repository.Sqlite.Setting` → the `setup_completed_at` and `worker_last_run_at`
-rows, and `Health.SchemaVersion` → the applied migration. `claimable` is the negation of that
-password check — the same predicate the identity middleware uses to decide whether the
-instance is still open. No account, no entry, no payee and no secret is read.
+`Module.Settings.Load` → the sealed `settings` row (its base currency), `Module.Auth.HasUser`
+→ whether the `users` row exists, `Repository.Sqlite.Setting` → the `setup_completed_at` and
+`worker_last_run_at` rows, and `Health.SchemaVersion` → the applied migration. `claimable` is
+the negation of that owner-row check — the same predicate the identity middleware uses to
+decide whether the instance is still open. No account, no entry, no payee and no secret is
+read.
 
 ## Path / query params
 
@@ -31,7 +32,7 @@ None.
 
 ## Response
 
-`{"setup_completed":false,"claimable":true,"base_currency":"IDR","timezone":"UTC","currencies":["AUD","BRL","CAD","CHF","CNY","EUR","GBP","IDR","JPY","USD"],"extraction_enabled":false,"ai_assistance":false,"version":"v1.4.0+3f9a1c2","started_at":"2026-02-14T09:00:00Z","schema_version":1,"worker_last_run_at":"2026-02-14T09:01:07Z","artifact_max_bytes":10485760}`
+`{"setup_completed":false,"claimable":true,"base_currency":"IDR","timezone":"UTC","currencies":["AUD","BRL","CAD","CHF","CNY","EUR","GBP","IDR","JPY","USD"],"extraction_enabled":false,"ai_assistance":false,"version":"v1.4.0+3f9a1c2","started_at":"2026-02-14T09:00:00Z","schema_version":2,"worker_last_run_at":"2026-02-14T09:01:07Z","artifact_max_bytes":10485760}`
 
 `artifact_max_bytes` is the ceiling this instance enforces on one capture file, straight from
 `APP_ARTIFACT_MAX_BYTES` (`10485760` by default). A client refuses an oversized photo with it instead

@@ -1,6 +1,5 @@
 import { api } from './client'
 import { apiError } from './error'
-import { token } from './token'
 import type { components, ExportJob, Fixed, Paged, Paths } from './types'
 
 type ExportsPage = Paths['/api/exports']['get']['responses'][200]['content']['application/json']
@@ -61,10 +60,7 @@ export async function listExportEvents(ref: string): Promise<ExportEventList> {
 
 /** The bytes are a route, and that route wants a header: the file is fetched, not linked. */
 export async function downloadExport(ref: string): Promise<Blob> {
-  const credential = token()
-  const response = await fetch(`/api/exports/${ref}/download`, {
-    headers: credential === undefined ? {} : { Authorization: `Bearer ${credential}` },
-  })
+  const response = await fetch(`/api/exports/${ref}/download`, {})
 
   if (!response.ok) {
     const payload: unknown = await response.json().catch(() => null)

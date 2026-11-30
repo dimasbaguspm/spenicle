@@ -305,10 +305,10 @@ digest of the credential (under `APP_SECRET`) in an HttpOnly `spenicle_session` 
 (`SameSite=Lax`, 90-day sliding expiry, rewritten at most every five minutes), and a
 password change rewrites the hash and revokes every session in the same transaction.
 `identify` in `cmd/http/handler.go` resolves a cookie or a `Authorization: Bearer <token>`
-header and nothing else. The routes that hand a session out (`/api/auth/sign-in`,
-`/api/auth/sign-out`, `/api/sessions`) are the next commit: until they land the browser
-still sends the password as a bearer token, and the middleware accepts it there so nothing
-breaks between the two.
+header and nothing else. `POST /api/auth/sign-in` mints the cookie, `POST /api/auth/sign-out`
+revokes one device, and `GET /api/sessions` with `POST /api/sessions/{ref}/revoke` is how the
+other devices are ended. The instance password still answers the header, so `curl` and a
+client that has not signed in are the owner without a session.
 
 Three routes are public and read no credential at all — `/healthz`, `/api/bootstrap` and
 the Google callback — which is why the shell can tell a fresh instance from a sign-in
@@ -714,9 +714,10 @@ layer-qualified (`Repository.Sqlite.InsertEntry`) and opened directly with
   `spenicle.db` re-opens it. `GET /api/bootstrap` reports `setup_completed: false` while
   the window is open.
 - Migrations are embedded and applied on boot (`internal/repository/sqlite/migrations`).
-  There is exactly one file, `0001_init.sql`, so `schema_version` is 1. The former
-  `0002`-`0006` changes were merged into it because no v2 release exists yet; a
-  pre-release database from the six-migration layout must be recreated. The `v0.0.x`
-  tags are the v1 tree (`apps/backend/`), so no v2 release exists yet. Once a v2
-  release exists, forwards only — never edit an applied migration, add the next
-  number. The splitter is naive: no `;` inside a migration comment.
+  Two files: `0001_init.sql` and `0002_users_and_sessions.sql`, so `schema_version` is 2.
+  `v1.0.0`-`v1.2.3` shipped `0001` alone, so those databases pick up `0002` on the next
+  boot and nothing else changes. **Forwards only from here** — every schema change is a new
+  numbered file, never an edit to one that has shipped. A database reporting a version this
+  build does not embed is refused at boot (`ErrUnsupportedSchema`), which is what stops a
+  downgrade from half-reading a newer schema. The splitter is naive: no `;` inside a
+  migration comment.

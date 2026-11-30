@@ -64,7 +64,8 @@ func sendWithRequestTable(
 		return ctx, err
 	}
 
-	// a query value is a placeholder like any other: `{{account:Cash}}` has to arrive expanded
+	// a header or query value is a placeholder like any other: `{{account:Cash}}` and
+	// `{{origin}}` have to arrive expanded
 	for key, values := range query {
 		for index, value := range values {
 			expanded, expandErr := w.expand(value)
@@ -76,6 +77,19 @@ func sendWithRequestTable(
 		}
 
 		query[key] = values
+	}
+
+	for key, values := range headers {
+		for index, value := range values {
+			expanded, expandErr := w.expand(value)
+			if expandErr != nil {
+				return ctx, expandErr
+			}
+
+			values[index] = expanded
+		}
+
+		headers[key] = values
 	}
 
 	body := w.pendingBody

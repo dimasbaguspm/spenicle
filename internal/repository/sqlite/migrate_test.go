@@ -21,12 +21,12 @@ func TestMigrateRefusesUnsupportedSchemaVersions(t *testing.T) {
 		wantMessage string
 	}{
 		{name: "fresh database"},
-		{name: "current version", versions: []int{1}},
+		{name: "a database one release behind", versions: []int{1}},
 		{
-			name:     "older version",
+			name:     "a database from the future",
 			versions: []int{6},
 			wantErr:  true,
-			wantMessage: "unsupported schema version 6: this build has schema version 1 " +
+			wantMessage: "unsupported schema version 6: this build has schema version 2 " +
 				"and does not upgrade an existing database",
 		},
 		{
@@ -106,8 +106,54 @@ func assertMigrationState(ctx context.Context, t *testing.T, db *sql.DB) {
 		t.Fatalf("read migration state: %v", err)
 	}
 
-	if version != 1 || applied != 1 {
-		t.Fatalf("migration state = %d/%d, want 1/1", version, applied)
+	if version != 2 || applied != 2 {
+		t.Fatalf("migration state = %d/%d, want 2/2", version, applied)
+	}
+}
+
+// TestMigrateUpgradesAReleasedDatabase replays the v1.2.3 shape: 0001 applied, no
+// users and no sessions. The next boot must add them instead of refusing, because
+// that database belongs to someone who already keeps their ledger in it.
+func TestMigrateUpgradesAReleasedDatabase(t *testing.T) {
+	ctx := t.Context()
+
+	db, err := sqlite.Open(ctx, sqlite.Config{Path: filepath.Join(t.TempDir(), "spenicle.db")})
+	if err != nil {
+		t.Fatalf("open: %v", err)
+	}
+
+	defer func() { _ = db.Close() }()
+
+	if migrateErr := sqlite.Migrate(ctx, db); migrateErr != nil {
+		t.Fatalf("migrate: %v", migrateErr)
+	}
+
+	for _, statement := range []string{
+		`DROP TABLE sessions`,
+		`DROP TABLE users`,
+		`DELETE FROM schema_migrations WHERE version = 2`,
+	} {
+		if _, execErr := db.ExecContext(ctx, statement); execErr != nil {
+			t.Fatalf("%s: %v", statement, execErr)
+		}
+	}
+
+	if err := sqlite.Migrate(ctx, db); err != nil {
+		t.Fatalf("migrate again: %v", err)
+	}
+
+	if version, applied, stateErr := migrateState(ctx, db); stateErr != nil || version != 2 ||
+		applied != 2 {
+		t.Fatalf("migration state = %d/%d, want 2/2: %v", version, applied, stateErr)
+	}
+
+	for _, table := range []string{"users", "sessions"} {
+		var exists bool
+		if queryErr := db.QueryRowContext(ctx,
+			`SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?)`,
+			table).Scan(&exists); queryErr != nil || !exists {
+			t.Fatalf("a released database must gain %q: exists=%v err=%v", table, exists, queryErr)
+		}
 	}
 }
 

@@ -65,7 +65,7 @@
       "from_json": null,
       "id": 3,
       "ref": "<ref>",
-      "to_json": "{\"service\":\"spenicle-http\",\"version\":\"uat\",\"schema_version\":1,\"started_at\":\"<timestamp>\"}"
+      "to_json": "{\"service\":\"spenicle-http\",\"version\":\"uat\",\"schema_version\":2,\"started_at\":\"<timestamp>\"}"
     },
     {
       "action": "create",

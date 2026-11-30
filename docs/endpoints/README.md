@@ -19,6 +19,10 @@ by hand, and change the page here when you change the block.
 | `POST` | `/api/connections/google` | store OAuth client credentials and start authorisation | [`POST_api_connections_google.md`](./POST_api_connections_google.md) |
 | `POST` | `/api/connections/{ref}/revoke` | disconnect the stored grant, keep the row | [`POST_api_connections_ref_revoke.md`](./POST_api_connections_ref_revoke.md) |
 | `GET` | `/api/bootstrap` | public mode: ledger opened, password still the generated one | [`GET_api_bootstrap.md`](./GET_api_bootstrap.md) |
+| `POST` | `/api/auth/sign-in` | exchange the instance password for a session cookie (public) | [`POST_api_auth_sign-in.md`](./POST_api_auth_sign-in.md) |
+| `POST` | `/api/auth/sign-out` | revoke this device's session and clear the cookie (public) | [`POST_api_auth_sign-out.md`](./POST_api_auth_sign-out.md) |
+| `GET` | `/api/sessions` | every device signed in, newest first | [`GET_api_sessions.md`](./GET_api_sessions.md) |
+| `POST` | `/api/sessions/{ref}/revoke` | sign one device out, keep its row | [`POST_api_sessions_ref_revoke.md`](./POST_api_sessions_ref_revoke.md) |
 | `GET` | `/healthz` | liveness, build and schema fingerprint | [`GET_healthz.md`](./GET_healthz.md) |
 | `POST` | `/api/password` | rotate the instance password, optionally minting a token | [`POST_api_password.md`](./POST_api_password.md) |
 | `GET` | `/api/settings` | the in-app settings the shell reads | [`GET_api_settings.md`](./GET_api_settings.md) |
@@ -81,12 +85,18 @@ by hand, and change the page here when you change the block.
 ## Credentials, in one place
 
 Every route sits in one of three groups, and no page repeats the shared answers. `public`
-needs no credential. `root` needs the instance password as `Authorization: Bearer
-<password>`; a token never reaches it. `scoped` needs a token carrying the scope declared
-on that route's own line in `cmd/http/handler.go` — a root credential may reach it too,
-a token without the scope is `403 forbidden`.
+needs no credential. `root` needs the owner: a session cookie, or the instance password as
+`Authorization: Bearer <password>`; a token never reaches it. `scoped` needs a token
+carrying the scope declared on that route's own line in `cmd/http/handler.go` — a session
+or the password may reach it too, a token without the scope is `403 forbidden`.
 
-- **Open mode.** A fresh database has no password: [`POST /api/setup`](./POST_api_setup.md)
+- **Two credential transports, no third.** A browser sends the `spenicle_session` cookie
+  that [`POST /api/auth/sign-in`](./POST_api_auth_sign-in.md) set — HttpOnly, `SameSite=Lax`,
+  90 days sliding, one row per device. A script sends `Authorization: Bearer <token>`. The
+  instance password also answers the header, because a client that holds it and has not
+  asked for a session yet is the owner all the same.
+
+- **Open mode.** A fresh database has no owner row: [`POST /api/setup`](./POST_api_setup.md)
   is what creates it. Until that call lands the instance is unprotected — every request
   is the root credential and every scope check passes — and
   [`GET /api/bootstrap`](./GET_api_bootstrap.md) answers `claimable: true` so a

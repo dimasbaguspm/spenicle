@@ -6,7 +6,6 @@ import { Button } from '@/components/primitives/button'
 import { Field } from '@/components/primitives/field'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel } from '@/components/primitives/panel'
-import { PasswordInput } from '@/components/primitives/password-input'
 import { Text } from '@/components/primitives/text'
 import { TextInput } from '@/components/primitives/text-input'
 import { useCreateToken, useRevokeToken, useTokenList } from '@/hooks/queries/use-tokens'
@@ -16,17 +15,15 @@ import { TokenList } from '@/modules'
 const crumbs = [{ label: 'Settings', to: '/settings' }, { label: 'API tokens' }] as const
 
 /**
- * A token is a named, scoped credential, and its plaintext exists exactly once. Minting is the one
- * call the instance password authorises, so the password field is part of the form and is never
- * stored: the header outranks the token this tab already holds.
+ * A token is a named, scoped credential, and its plaintext exists exactly once. Minting is a
+ * root-only call, and on this screen the session cookie is already that credential.
  */
 export function TokensPage() {
   const [name, setName] = useState('')
   const [scopes, setScopes] = useState('admin')
-  const [root, setRoot] = useState('')
   const [issued, setIssued] = useState<TokenIssued>()
 
-  const tokens = useTokenList(root)
+  const tokens = useTokenList()
   const revoke = useRevokeToken()
   const create = useCreateToken()
 
@@ -35,14 +32,11 @@ export function TokensPage() {
   const mint = useMutation({
     mutationFn: () =>
       create.mutateAsync({
-        body: {
-          name,
-          scopes: scopes
-            .split(',')
-            .map((scope) => scope.trim())
-            .filter((scope) => scope !== ''),
-        },
-        credential: root,
+        name,
+        scopes: scopes
+          .split(',')
+          .map((scope) => scope.trim())
+          .filter((scope) => scope !== ''),
       }),
     onSuccess: (token) => {
       setIssued(token)
@@ -113,25 +107,8 @@ export function TokensPage() {
                 }}
               />
             </Field>
-            <div className="sm:col-span-2">
-              <Field label="Password">
-                <PasswordInput
-                  name="root-password"
-                  autoComplete="current-password"
-                  value={root}
-                  onChange={(event) => {
-                    setRoot(event.target.value)
-                  }}
-                />
-              </Field>
-            </div>
             <div>
-              <Button
-                type="submit"
-                tone="quiet"
-                loading={mint.isPending}
-                disabled={name === '' || root === ''}
-              >
+              <Button type="submit" tone="quiet" loading={mint.isPending} disabled={name === ''}>
                 Mint token
               </Button>
             </div>

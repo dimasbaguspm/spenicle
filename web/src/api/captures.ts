@@ -1,6 +1,5 @@
 import { api } from './client'
 import { apiError } from './error'
-import { token } from './token'
 import type { Capture, CaptureApproval, CaptureReview, Paged, Paths } from './types'
 
 type CapturesPage = Paths['/api/captures']['get']['responses'][200]['content']['application/json']
@@ -59,10 +58,8 @@ export async function createCapture(input: CaptureUpload): Promise<Capture> {
     body.set('raw_text', input.rawText)
   }
 
-  const credential = token()
   const response = await fetch('/api/captures', {
     method: 'POST',
-    headers: credential === undefined ? {} : { Authorization: `Bearer ${credential}` },
     body,
   })
   const payload: unknown = await response.json().catch(() => null)
@@ -103,10 +100,7 @@ export type ArtifactFile = {
  * reach the screen as the API worded them.
  */
 export async function downloadArtifact(ref: string): Promise<ArtifactFile> {
-  const credential = token()
-  const response = await fetch(`/api/captures/${ref}/artifact`, {
-    headers: credential === undefined ? {} : { Authorization: `Bearer ${credential}` },
-  })
+  const response = await fetch(`/api/captures/${ref}/artifact`, {})
 
   if (!response.ok) {
     const payload: unknown = await response.json().catch(() => null)

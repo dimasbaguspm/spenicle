@@ -17,19 +17,17 @@ import {
 } from '@/api/intake'
 import { queryClient } from '@/api/query'
 
-/** Root-only every one of them: the instance password is what opens the mailbox settings. */
-export function useConnection(credential: string) {
+/** Root-only every one of them: the session cookie is what opens the mailbox settings. */
+export function useConnection() {
   return useQuery({
-    queryKey: ['connections', credential],
-    queryFn: () => getConnection(credential),
-    enabled: credential !== '',
+    queryKey: ['connections'],
+    queryFn: () => getConnection(),
   })
 }
 
 export function useStartConnection() {
   return useMutation({
-    mutationFn: ({ body, credential }: { body: ConnectionStartRequest; credential: string }) =>
-      startConnection(body, credential),
+    mutationFn: (body: ConnectionStartRequest) => startConnection(body),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['connections'] })
     },
@@ -38,26 +36,23 @@ export function useStartConnection() {
 
 export function useRevokeConnection() {
   return useMutation({
-    mutationFn: ({ ref, credential }: { ref: string; credential: string }) =>
-      revokeConnection(ref, credential),
+    mutationFn: (ref: string) => revokeConnection(ref),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['connections'] })
     },
   })
 }
 
-export function useIntakeConfig(credential: string) {
+export function useIntakeConfig() {
   return useQuery({
-    queryKey: ['intake', 'config', credential],
-    queryFn: () => getIntakeConfig(credential),
-    enabled: credential !== '',
+    queryKey: ['intake', 'config'],
+    queryFn: () => getIntakeConfig(),
   })
 }
 
 export function usePatchIntakeConfig() {
   return useMutation({
-    mutationFn: ({ body, credential }: { body: IntakeConfigPatch; credential: string }) =>
-      patchIntakeConfig(body, credential),
+    mutationFn: (body: IntakeConfigPatch) => patchIntakeConfig(body),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['intake'] })
     },
@@ -66,7 +61,7 @@ export function usePatchIntakeConfig() {
 
 export function useRunIntake() {
   return useMutation({
-    mutationFn: (credential: string) => runIntake(credential),
+    mutationFn: () => runIntake(),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['intake'] })
       await queryClient.invalidateQueries({ queryKey: ['captures'] })
@@ -74,18 +69,16 @@ export function useRunIntake() {
   })
 }
 
-export function useMessages(credential: string, filters: MessageFilters = {}) {
+export function useMessages(filters: MessageFilters = {}) {
   return useQuery({
-    queryKey: ['intake', 'messages', credential, filters],
-    queryFn: () => listMessages(filters, credential),
-    enabled: credential !== '',
+    queryKey: ['intake', 'messages', filters],
+    queryFn: () => listMessages(filters),
   })
 }
 
 export function useRefreshMessage() {
   return useMutation({
-    mutationFn: ({ ref, credential }: { ref: string; credential: string }) =>
-      refreshMessage(ref, credential),
+    mutationFn: (ref: string) => refreshMessage(ref),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['intake', 'messages'] })
     },

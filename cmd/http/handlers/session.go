@@ -3,11 +3,16 @@ package handlers
 import (
 	"context"
 	"fmt"
+	"net"
 	"net/http"
+	"strings"
 
 	"github.com/dimasbaguspm/spenicle/internal/common/httpx"
+	"github.com/dimasbaguspm/spenicle/internal/common/list"
 	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
+	"github.com/dimasbaguspm/spenicle/internal/constant"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
+	"github.com/dimasbaguspm/spenicle/internal/module/auth"
 	"github.com/dimasbaguspm/spenicle/internal/module/tokens"
 )
 
@@ -167,4 +172,215 @@ func toSettingsResponse(settings entity.Settings, extraction, ai bool) settingsR
 		ExtractionEnabled: extraction,
 		AIAssistance:      ai,
 	}
+}
+
+type signInRequest struct {
+	Password string `json:"password" validate:"required,min=1,max=200"`
+}
+
+type sessionResponse struct {
+	Ref        string `json:"ref"                  pattern:"^[0-9a-f]{32}$"`
+	UserAgent  string `json:"user_agent,omitempty"`
+	CreatedAt  string `format:"date-time"          json:"created_at"`
+	LastUsedAt string `format:"date-time"          json:"last_used_at,omitempty"`
+	ExpiresAt  string `format:"date-time"          json:"expires_at"`
+	RevokedAt  string `format:"date-time"          json:"revoked_at,omitempty"`
+}
+
+// @Summary     Exchange the instance password for a session cookie
+// @Description The only route that mints a session. The credential is returned in an `spenicle_session` cookie — HttpOnly, `SameSite=Lax`, `Secure` when the request arrived over TLS — and never in the body, so no script can read it. The password is not stored. Repeating the call signs this device in twice; each call is its own session row.
+// @Tags        auth
+// @Accept      json
+// @Param       body body signInRequest true "the request body"
+// @Produce     json
+// @Success     200 {object} sessionResponse
+// @Failure     401 {object} httpx.ErrorBody "invalid_password"
+// @Failure     409 {object} httpx.ErrorBody "setup_required"
+// @Failure     422 {object} httpx.ErrorBody
+// @Failure     500 {object} httpx.ErrorBody
+// @Router      /api/auth/sign-in [post]
+func (s *Server) SignIn(w http.ResponseWriter, r *http.Request) {
+	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.Auth.SignIn")
+	defer endSpan()
+
+	var request signInRequest
+	if !bindBody(w, r, s.deps.MaxBodyBytes, &request) {
+		return
+	}
+
+	claimed, err := s.deps.Auth.HasUser(ctx)
+	if err != nil {
+		s.writeClassified(ctx, w, err)
+
+		return
+	}
+
+	if !claimed {
+		s.writeClassified(ctx, w, entity.ErrSetupRequired)
+
+		return
+	}
+
+	session, credential, err := s.deps.Sessions.SignIn(ctx, request.Password, deviceOf(r))
+	if err != nil {
+		s.writeClassified(ctx, w, err)
+
+		return
+	}
+
+	setSessionCookie(w, r, credential)
+	httpx.WriteJSON(w, http.StatusOK, toSessionResponse(session))
+}
+
+// @Summary     Sign this device out
+// @Description Revokes the session behind the cookie and clears it. Public on purpose: a client holding a stale cookie must be able to clear it without first proving it still works.
+// @Tags        auth
+// @Success     204
+// @Failure     500 {object} httpx.ErrorBody
+// @Router      /api/auth/sign-out [post]
+func (s *Server) SignOut(w http.ResponseWriter, r *http.Request) {
+	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.Auth.SignOut")
+	defer endSpan()
+
+	if cookie, err := r.Cookie(auth.CookieName); err == nil {
+		session, found, verifyErr := s.deps.Sessions.Verify(ctx, cookie.Value)
+		if verifyErr != nil {
+			s.writeClassified(ctx, w, verifyErr)
+
+			return
+		}
+
+		if found {
+			if _, revokeErr := s.deps.Sessions.Revoke(ctx, session.Ref); revokeErr != nil {
+				s.writeClassified(ctx, w, revokeErr)
+
+				return
+			}
+		}
+	}
+
+	clearSessionCookie(w, r)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// @Summary     Every device signed in to this instance
+// @Description Newest first, revoked rows included: a sign-out stamps `revoked_at` and keeps the row for the journal.
+// @Tags        sessions
+// @Produce     json
+// @Success     200 {object} object{sessions=[]sessionResponse,meta=list.Meta}
+// @Failure     401 {object} httpx.ErrorBody
+// @Failure     403 {object} httpx.ErrorBody
+// @Failure     500 {object} httpx.ErrorBody
+// @Router      /api/sessions [get]
+func (s *Server) ListSessions(w http.ResponseWriter, r *http.Request) {
+	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.Sessions.List")
+	defer endSpan()
+
+	stored, err := s.deps.Sessions.List(ctx)
+	if err != nil {
+		s.writeClassified(ctx, w, err)
+
+		return
+	}
+
+	rows := make([]sessionResponse, 0, len(stored))
+
+	for _, session := range stored {
+		rows = append(rows, toSessionResponse(session))
+	}
+
+	// no limit and no cursor: a device list is as long as the devices, so `meta` says what
+	// was answered instead of offering a cursor this route cannot follow
+	list.Write(w, "sessions", rows, list.Meta{Limit: len(rows)})
+}
+
+// @Summary     Sign one device out
+// @Description Revoking your own session is how a client signs out everywhere it is not: the cookie stops verifying on the next request.
+// @Tags        sessions
+// @Produce     json
+// @Param       ref path string true "session ref"
+// @Success     200 {object} sessionResponse
+// @Failure     401 {object} httpx.ErrorBody
+// @Failure     403 {object} httpx.ErrorBody
+// @Failure     404 {object} httpx.ErrorBody
+// @Failure     500 {object} httpx.ErrorBody
+// @Router      /api/sessions/{ref}/revoke [post]
+func (s *Server) RevokeSession(w http.ResponseWriter, r *http.Request) {
+	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.Sessions.Revoke")
+	defer endSpan()
+
+	var path pathRefRequest
+	if err := bindPath(r, &path); err != nil {
+		writeInvalid(w, err)
+
+		return
+	}
+
+	session, err := s.deps.Sessions.Revoke(ctx, path.Ref)
+	if err != nil {
+		s.writeClassified(ctx, w, err)
+
+		return
+	}
+
+	httpx.WriteJSON(w, http.StatusOK, toSessionResponse(session))
+}
+
+func toSessionResponse(session entity.Session) sessionResponse {
+	out := sessionResponse{
+		Ref:       session.Ref,
+		UserAgent: session.UserAgent,
+		CreatedAt: session.CreatedAt.Format(constant.TimestampLayout),
+		ExpiresAt: session.ExpiresAt.Format(constant.TimestampLayout),
+	}
+
+	if session.LastUsedAt != nil {
+		out.LastUsedAt = session.LastUsedAt.Format(constant.TimestampLayout)
+	}
+
+	if session.RevokedAt != nil {
+		out.RevokedAt = session.RevokedAt.Format(constant.TimestampLayout)
+	}
+
+	return out
+}
+
+func deviceOf(r *http.Request) auth.Device {
+	host := r.RemoteAddr
+	if split, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
+		host = split
+	}
+
+	return auth.Device{UserAgent: r.UserAgent(), IP: host}
+}
+
+func setSessionCookie(w http.ResponseWriter, r *http.Request, credential string) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     auth.CookieName,
+		Value:    credential,
+		Path:     "/",
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+		Secure:   secureRequest(r),
+		MaxAge:   int(auth.SessionTTL.Seconds()),
+	})
+}
+
+func clearSessionCookie(w http.ResponseWriter, r *http.Request) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     auth.CookieName,
+		Value:    "",
+		Path:     "/",
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+		Secure:   secureRequest(r),
+		MaxAge:   -1,
+	})
+}
+
+// secureRequest answers whether the client reached this instance over TLS, directly
+// or through the reverse proxy a self-hoster puts in front of it. Marking the cookie
+// Secure on a plain-HTTP LAN instance would make it unreadable and lock them out.
+func secureRequest(r *http.Request) bool {
+	return r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
 }

@@ -4,6163 +4,6458 @@
  */
 
 export interface paths {
-  '/api/accounts': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Every account with the balance the ledger implies
-     * @description Balances are in the account's own currency, `base_amount_minor` in the base currency. Filters widen: a `* list` parameter takes comma-separated values.
-     */
-    get: operations['getApiAccounts']
-    put?: never
-    /**
-     * Create an account or a category
-     * @description `kind` decides what it is: asset, liability, equity, expense or income. A missing `currency` inherits the base currency; a `parent_ref` must name an existing account.
-     */
-    post: operations['postApiAccounts']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/accounts/merge': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Fold one account into another
-     * @description Folds one account into another without touching the ledger: every reference the next write would read — `payees.default_account_ref`, `payees.default_category_ref`, `categorization_rules.account_ref`, `recurring_rules.account_ref`, `recurring_rules.category_ref`, a draft `import_rows` ref and a child account's `parent_ref` — is repointed at the survivor, then the source is archived. Postings keep their own ref, so the ledger and every reconciled figure read exactly as before. Both rows are journaled with action `merge` (`{into_ref, rows}`). Refused when the two rows are the same, when either is archived, or when the kinds differ.
-     */
-    post: operations['postApiAccountsMerge']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/accounts/{ref}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    /**
-     * Rename, re-icon, reparent or archive an account
-     * @description Send absolute values only; an omitted field is left alone. Archiving is `archived: true` and never deletes the row.
-     */
-    patch: operations['patchApiAccountsByRef']
-    trace?: never
-  }
-  '/api/analytics/categories': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Spend per category for a range
-     * @description `rollup=parent` rolls a child category into its parent. `bucket=month` answers `bucketedCategoryAnalyticsResponse` instead, one series per category.
-     */
-    get: operations['getApiAnalyticsCategories']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/analytics/custom': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Save a named analytics view
-     * @description A saved view is a name, a namespace and a chart kind; running it reuses the analytics routes.
-     */
-    post: operations['postApiAnalyticsCustom']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/analytics/custom/{ref}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Run a saved view over a window
-     * @description Answers the namespace's own shape: `months` for the monthly namespace, `categories` for the category one.
-     */
-    get: operations['getApiAnalyticsCustomByRef']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    /**
-     * Rename or re-chart a saved view
-     * @description Absolute values only; the namespace is fixed once saved.
-     */
-    patch: operations['patchApiAnalyticsCustomByRef']
-    trace?: never
-  }
-  '/api/analytics/focus': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * One payee or one account, month by month
-     * @description The months a single payee or account moved money in, which is what a detail page compares against its own past. Every entry the ref touches is read: the postings on that account, or the category side of the entries paid to that payee.
-     */
-    get: operations['getApiAnalyticsFocus']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/analytics/months': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Spend and income per calendar month
-     * @description Every month in the window is present, including the empty ones. Money is minor units as strings.
-     */
-    get: operations['getApiAnalyticsMonths']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/analytics/overview': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * The whole brief in one read
-     * @description Twelve months in one round trip: the month series, the category roots and payees on both sides of the ledger, the money accounts and two stats. Every part is also readable route by route; this is the one call the screen makes.
-     */
-    get: operations['getApiAnalyticsOverview']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/audit': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * The journal: what changed, who changed it
-     * @description Append-only and newest first. `payload` carries the recorded shape of the change; a ref is never resolved to a name.
-     */
-    get: operations['getApiAudit']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/bootstrap': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Public boot state: has this instance been claimed yet?
-     * @description The one read a client needs before it holds a credential. `setup_completed` reports the `POST /api/setup` marker itself: false means the setup never finished, true means it did. `claimable` answers the question a client actually acts on — can this instance still be claimed? — and it is false the moment a password is stored, because that is when the identity middleware stops treating every request as the root credential. It also carries the boot state `/healthz` used to publish: `version`, `started_at`, `schema_version` and the worker's `worker_last_run_at`. `currencies` is what the stored sheet carries, so a client can offer the base currencies this build can actually price before it holds a credential. `artifact_max_bytes` is the upload ceiling this instance enforces for one capture file, so a client can refuse an oversized photo before sending it. No account, no amount and no secret is read; the sealed secret's fingerprint is a credential-owned fact and lives in `GET /api/meta`.
-     */
-    get: operations['getApiBootstrap']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/captures': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * The review queue
-     * @description Pending first. A capture is unconfirmed by definition: only an approval writes an entry.
-     */
-    get: operations['getApiCaptures']
-    put?: never
-    /**
-     * Park something unconfirmed
-     * @description Writes no ledger entry: a capture is the two-second capture path. `202` when it is parked for extraction, `200` when `idempotency_key` replayed a stored capture.
-     */
-    post: operations['postApiCaptures']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/captures/{ref}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    /**
-     * Approve, reject, retry or match a capture
-     * @description `action` picks the branch: `approve` posts a balanced entry and answers `201` with the entry beside the capture, `reject` closes it, `retry` re-runs extraction, `match` links it to an entry that already exists.
-     */
-    patch: operations['patchApiCapturesByRef']
-    trace?: never
-  }
-  '/api/captures/{ref}/artifact': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Download the document behind a capture
-     * @description The bytes are gzipped when compressible and encrypted under `APP_SECRET`; the row is metadata, the file is the document. `410` once the retention sweep reclaimed it.
-     */
-    get: operations['getApiCapturesByRefArtifact']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/categorization/rules': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * The deterministic category rules, oldest first
-     * @description A rule maps a pattern, a field and a match kind to one category; the highest priority wins.
-     */
-    get: operations['getApiCategorizationRules']
-    put?: never
-    /**
-     * Teach one rule: a pattern, a field and a category
-     * @description The category must exist and be an expense or income account. Rules are deterministic: the same input always suggests the same category.
-     */
-    post: operations['postApiCategorizationRules']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/categorization/rules/{ref}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    /**
-     * Repoint, reprioritise or archive a rule
-     * @description Absolute values only. Archiving keeps the row and its journal entry.
-     */
-    patch: operations['patchApiCategorizationRulesByRef']
-    trace?: never
-  }
-  '/api/categorization/suggest': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * The category this payee or text would get, and why
-     * @description `tier` says which layer answered: an explicit rule, the payee default, or the fallback category.
-     */
-    get: operations['getApiCategorizationSuggest']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/connections': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * The current Google mailbox connection, or `disconnected`
-     * @description Answers `disconnected` when no grant is stored; the secrets never leave the sealed row.
-     */
-    get: operations['getApiConnections']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/connections/google': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Store OAuth client credentials and start authorisation
-     * @description Writes the client id and secret into the sealed row and answers the URL the browser must visit. The secret is never echoed back.
-     */
-    post: operations['postApiConnectionsGoogle']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/connections/google/callback': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Finish the Google grant from the browser redirect
-     * @description Public route: the browser arrives here with `code` and `state`, not with a credential. An unknown or replayed `state` is refused.
-     */
-    get: operations['getApiConnectionsGoogleCallback']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/connections/{ref}/revoke': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Disconnect the stored grant, keep the row
-     * @description Marks the connection revoked; a capture that already arrived keeps its evidence.
-     */
-    post: operations['postApiConnectionsByRefRevoke']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/dashboard': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * The landing tiles in one response
-     * @description One round trip for the screen: the window totals, the month series, the pending capture count and the biggest category.
-     */
-    get: operations['getApiDashboard']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/entries': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * List the ledger, newest first
-     * @description Filters widen the result: every `* list` parameter takes one value or many, comma-separated. `amount_min` and `amount_max` compare the absolute base-currency posting amount. A `limit` above 200 is refused, never clamped.
-     */
-    get: operations['getApiEntries']
-    put?: never
-    /**
-     * Post one balanced entry
-     * @description The only way money enters the ledger. Native and base sums must both be zero; a posting without `fx_rate` is converted with the resolved rate, and the result is rounded once, half away from zero. Replaying `idempotency_key` returns the stored entry with `200` instead of posting a second one.
-     */
-    post: operations['postApiEntries']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/entries/reconcile': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Tick a batch of entries off against the statement
-     * @description One transaction for the whole batch: every entry whose state actually moved gets one journal row (`reconcile` or `unreconcile`), an entry already in the asked-for state changes nothing, a ref that belongs to a reversal pair is refused when `reconciled` is `true`, and no posting or balance is touched.
-     */
-    post: operations['postApiEntriesReconcile']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/entries/{ref}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * One entry with its postings
-     * @description A reversed entry still answers and carries `reversed_at`; the reversal is a separate entry.
-     */
-    get: operations['getApiEntriesByRef']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    /**
-     * Reverse an entry or correct it
-     * @description One body action per call: `reverse: true` writes the reversal (the original stays), `reconciled: true|false` ticks the entry off against the statement or takes the tick back (it moves no money and writes one journal row; a row of a reversal pair takes the tick back but is never ticked), and an **edit** carries any of `payee_ref`, `occurred_on`, `note` and `postings` together. An edit whose postings match the entry's own is written in place (`update`); one that moves money is a correction: the original is reversed, a replacement is posted, and a reconciled entry is `409` until its tick is taken back.
-     */
-    patch: operations['patchApiEntriesByRef']
-    trace?: never
-  }
-  '/api/exports': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Every export job, newest first
-     * @description The way a client watches the queue; `format` and `status` narrow the listing.
-     */
-    get: operations['getApiExports']
-    put?: never
-    /**
-     * Queue a ledger export
-     * @description A job, not a request: this answers `201` with a queued row and the worker renders it. A `idempotency_key` replay answers `200` with the same job; the same key and another `format` is `409 export_conflict`.
-     */
-    post: operations['postApiExports']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/exports/{ref}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * One export job and its progress
-     * @description A `ready` job past retention answers `410 gone` from the download route; the row stays.
-     */
-    get: operations['getApiExportsByRef']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/exports/{ref}/download': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Stream the rendered document
-     * @description One JSON document, or a zip of CSV sheets plus `summary.json` and `manifest.json`. The download is recorded as an event; a `ready` job past retention is `410 gone` and a blob already swept is not an error.
-     */
-    get: operations['getApiExportsByRefDownload']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/exports/{ref}/events': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * The append-only log of one export job
-     * @description `queued`, `resumed`, `started`, `completed`, `failed`, `downloaded`, `expired`, `swept`; the actor says whether the user or the worker wrote it.
-     */
-    get: operations['getApiExportsByRefEvents']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/imports': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Every statement batch, newest first
-     * @description A draft holds its rows for 24h past the last edit; a committed or rejected batch keeps its evidence forever.
-     */
-    get: operations['getApiImports']
-    put?: never
-    /**
-     * Upload a CSV statement as a reviewable draft
-     * @description Two-phase: this route writes a draft and nothing reaches the ledger until `PATCH /api/imports/{ref}` commits it. Send the whole file, or a chunk per call with `chunk_index` and `chunk_total`; the last chunk assembles the draft. The same `idempotency_key` with the same bytes resumes the draft (`200`), with different bytes it is `409 import_conflict`.
-     */
-    post: operations['postApiImports']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/imports/{ref}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * One batch with its rows
-     * @description Each row carries its own clash verdict: `already_imported`, `duplicate`, `possible_duplicate` or `invalid_row`.
-     */
-    get: operations['getApiImportsByRef']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    /**
-     * Commit the draft or reject it, one body action
-     * @description `commit` posts the accepted rows, each under `import:<file_hash>:<row_index>`, which makes a replay a no-op. `reject` closes the draft and keeps the evidence.
-     */
-    patch: operations['patchApiImportsByRef']
-    trace?: never
-  }
-  '/api/imports/{ref}/events': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * The append-only log of one batch
-     * @description `uploaded`, `resumed`, `conflict_refused`, `row_edited`, `row_accepted`, `row_skipped`, `committed`, `rejected`, `expired`; the actor says whether the user or the worker wrote it.
-     */
-    get: operations['getApiImportsByRefEvents']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/imports/{ref}/rows/{index}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    /**
-     * Edit, accept or skip one drafted row
-     * @description Absolute values only, so a retry changes nothing. An edit extends the draft's `expires_at` and records the edited fields; a row edit while `committing` is `409 import_committing`.
-     */
-    patch: operations['patchApiImportsByRefRowsByIndex']
-    trace?: never
-  }
-  '/api/intake': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * The intake configuration, never its secrets
-     * @description Whether polling is on and which senders are allowed; the mailbox credentials stay sealed.
-     */
-    get: operations['getApiIntake']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    /**
-     * Turn polling on, set the sender allowlist
-     * @description Absolute values only: the whole allowlist is replaced. The worker polls on its next run.
-     */
-    patch: operations['patchApiIntake']
-    trace?: never
-  }
-  '/api/intake/messages': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Every message seen by intake
-     * @description Newest first, one row per observed message, each carrying the capture it produced.
-     */
-    get: operations['getApiIntakeMessages']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/intake/messages/{ref}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * One observed message and the capture it produced
-     * @description The handle and message id are kept as evidence; the body is not stored here.
-     */
-    get: operations['getApiIntakeMessagesByRef']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/intake/messages/{ref}/refresh': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Re-read one message from the provider
-     * @description Re-runs the sync for one handle; a superseded message stays in the listing.
-     */
-    post: operations['postApiIntakeMessagesByRefRefresh']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/intake/run': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Poll the mailbox now
-     * @description Same path the worker runs. Every message either becomes a capture or is recorded with its skip reason; nothing is posted to the ledger.
-     */
-    post: operations['postApiIntakeRun']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/meta': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Bootstrap payload: settings, accounts, payees, recurring rules, currencies
-     * @description Everything the shell needs before its first screen, in one response.
-     */
-    get: operations['getApiMeta']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/password': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Replace the instance password
-     * @description Root credential only. The old password must match; the new one is at least 12 characters and is stored as a PBKDF2 hash inside the sealed settings row. An optional `token` mints the browser credential in the same call; like `POST /api/tokens`, the plaintext exists exactly once, in this response.
-     */
-    post: operations['postApiPassword']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/payees': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Every payee with its default accounts
-     * @description Newest first, paged by cursor.
-     */
-    get: operations['getApiPayees']
-    put?: never
-    /**
-     * Create a payee with optional defaults
-     * @description The default account and category prefill a capture approval; both must name an existing row.
-     */
-    post: operations['postApiPayees']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/payees/merge': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Fold one payee into another
-     * @description Folds one payee into another without touching the entries already written with the source: `recurring_rules.payee_ref` and a draft `import_rows.payee_ref` are repointed at the survivor, the source is archived, and both rows are journaled with action `merge`. Entries keep the payee they were written with, so the ledger and its history are unchanged.
-     */
-    post: operations['postApiPayeesMerge']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/payees/{ref}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    /**
-     * Rename, re-default or archive a payee
-     * @description Absolute values only; `archived: true` hides the payee from a prefill without deleting it.
-     */
-    patch: operations['patchApiPayeesByRef']
-    trace?: never
-  }
-  '/api/rates': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * The cached ECB reference rate for one day
-     * @description Answers from the in-memory cache, then the stored sheet for that exact day, then the nearest earlier day, then a cross rate through EUR. `on` defaults to today in `APP_TIMEZONE`.
-     */
-    get: operations['getApiRates']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/rates/sheet': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Every pair one stored sheet carries
-     * @description Answers the sheet of the day asked for, or of the nearest earlier day that has one, with the days a sheet exists for. Every row is the instance base currency against one quote, crossed through the published EUR legs. `on` defaults to today in `APP_TIMEZONE`; `on_date` is empty when nothing is stored yet.
-     */
-    get: operations['getApiRatesSheet']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/recurring': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Every recurring rule, soonest due first
-     * @description `state` narrows to active or paused rules; a `* list` parameter widens with comma-separated values.
-     */
-    get: operations['getApiRecurring']
-    put?: never
-    /**
-     * Create a recurring rule
-     * @description The worker queues a capture for each due rule and never posts an entry: an approval still writes the ledger.
-     */
-    post: operations['postApiRecurring']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/recurring/{ref}': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    /**
-     * Steer a recurring rule
-     * @description Absolute values only. Pausing is `state: paused`; the row and its journal entries stay.
-     */
-    patch: operations['patchApiRecurringByRef']
-    trace?: never
-  }
-  '/api/settings': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * The in-app settings the shell reads
-     * @description Never carries the password hash or the secret. `extraction_enabled` and `ai_assistance` say which rails are wired.
-     */
-    get: operations['getApiSettings']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    /**
-     * Discover that no setting is patchable
-     * @description The base currency and the timezone are fixed at the first boot: this route answers `422 empty_patch` and changes nothing.
-     */
-    patch: operations['patchApiSettings']
-    trace?: never
-  }
-  '/api/setup': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Claim the instance: set the password, choose the base currency, post the opening balances
-     * @description Completes once, and it is the only write a fresh instance accepts: until it lands there is no password, so every request is the root credential. It sets the PBKDF2 hash, locks the base currency and every opening balance, and posts each opening balance as one balanced entry against an `Opening balance` equity account.
-     */
-    post: operations['postApiSetup']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/tokens': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Every issued token, never its secret
-     * @description Newest first. `status` and `used` narrow the listing; the preview is the only thing that identifies a token.
-     */
-    get: operations['getApiTokens']
-    put?: never
-    /**
-     * Mint a scoped, non-root credential
-     * @description The plaintext exists exactly once, in this response. Only its HMAC digest and a masked preview are stored; the scopes decide which scoped routes it answers.
-     */
-    post: operations['postApiTokens']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/tokens/{ref}/revoke': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Revoke a token; the row stays
-     * @description `revoked_at` stamps the row, the credential stops authenticating immediately, and the journal keeps the entry.
-     */
-    post: operations['postApiTokensByRefRevoke']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/healthz': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Liveness: ping the store, name the build
-     * @description A probe, not a dashboard: `status` is `ok` while the store answers, and `version` is `<tag>+<sha7>` (or `dev`). Everything else this route used to publish — the schema version, the boot time, the worker heartbeat, the currency and the timezone — is boot state, and boot state lives in `GET /api/bootstrap`; the sealed secret's fingerprint is a credential-owned fact and lives in `GET /api/meta`. Public route: no credential is read.
-     */
-    get: operations['getHealthz']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
+    "/api/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every account with the balance the ledger implies
+         * @description Balances are in the account's own currency, `base_amount_minor` in the base currency. Filters widen: a `* list` parameter takes comma-separated values.
+         */
+        get: operations["getApiAccounts"];
+        put?: never;
+        /**
+         * Create an account or a category
+         * @description `kind` decides what it is: asset, liability, equity, expense or income. A missing `currency` inherits the base currency; a `parent_ref` must name an existing account.
+         */
+        post: operations["postApiAccounts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fold one account into another
+         * @description Folds one account into another without touching the ledger: every reference the next write would read — `payees.default_account_ref`, `payees.default_category_ref`, `categorization_rules.account_ref`, `recurring_rules.account_ref`, `recurring_rules.category_ref`, a draft `import_rows` ref and a child account's `parent_ref` — is repointed at the survivor, then the source is archived. Postings keep their own ref, so the ledger and every reconciled figure read exactly as before. Both rows are journaled with action `merge` (`{into_ref, rows}`). Refused when the two rows are the same, when either is archived, or when the kinds differ.
+         */
+        post: operations["postApiAccountsMerge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/accounts/{ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename, re-icon, reparent or archive an account
+         * @description Send absolute values only; an omitted field is left alone. Archiving is `archived: true` and never deletes the row.
+         */
+        patch: operations["patchApiAccountsByRef"];
+        trace?: never;
+    };
+    "/api/analytics/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Spend per category for a range
+         * @description `rollup=parent` rolls a child category into its parent. `bucket=month` answers `bucketedCategoryAnalyticsResponse` instead, one series per category.
+         */
+        get: operations["getApiAnalyticsCategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/analytics/custom": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save a named analytics view
+         * @description A saved view is a name, a namespace and a chart kind; running it reuses the analytics routes.
+         */
+        post: operations["postApiAnalyticsCustom"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/analytics/custom/{ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Run a saved view over a window
+         * @description Answers the namespace's own shape: `months` for the monthly namespace, `categories` for the category one.
+         */
+        get: operations["getApiAnalyticsCustomByRef"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename or re-chart a saved view
+         * @description Absolute values only; the namespace is fixed once saved.
+         */
+        patch: operations["patchApiAnalyticsCustomByRef"];
+        trace?: never;
+    };
+    "/api/analytics/focus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One payee or one account, month by month
+         * @description The months a single payee or account moved money in, which is what a detail page compares against its own past. Every entry the ref touches is read: the postings on that account, or the category side of the entries paid to that payee.
+         */
+        get: operations["getApiAnalyticsFocus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/analytics/months": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Spend and income per calendar month
+         * @description Every month in the window is present, including the empty ones. Money is minor units as strings.
+         */
+        get: operations["getApiAnalyticsMonths"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/analytics/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The whole brief in one read
+         * @description Twelve months in one round trip: the month series, the category roots and payees on both sides of the ledger, the money accounts and two stats. Every part is also readable route by route; this is the one call the screen makes.
+         */
+        get: operations["getApiAnalyticsOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The journal: what changed, who changed it
+         * @description Append-only and newest first. `payload` carries the recorded shape of the change; a ref is never resolved to a name.
+         */
+        get: operations["getApiAudit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Exchange the instance password for a session cookie
+         * @description The only route that mints a session. The credential is returned in an `spenicle_session` cookie — HttpOnly, `SameSite=Lax`, `Secure` when the request arrived over TLS — and never in the body, so no script can read it. The password is not stored. Repeating the call signs this device in twice; each call is its own session row.
+         */
+        post: operations["postApiAuthSign-in"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/sign-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign this device out
+         * @description Revokes the session behind the cookie and clears it. Public on purpose: a client holding a stale cookie must be able to clear it without first proving it still works.
+         */
+        post: operations["postApiAuthSign-out"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bootstrap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public boot state: has this instance been claimed yet?
+         * @description The one read a client needs before it holds a credential. `setup_completed` reports the `POST /api/setup` marker itself: false means the setup never finished, true means it did. `claimable` answers the question a client actually acts on — can this instance still be claimed? — and it is false the moment the owner row exists, because that is when the identity middleware stops treating every request as the root credential. It also carries the boot state `/healthz` used to publish: `version`, `started_at`, `schema_version` and the worker's `worker_last_run_at`. `currencies` is what the stored sheet carries, so a client can offer the base currencies this build can actually price before it holds a credential. `artifact_max_bytes` is the upload ceiling this instance enforces for one capture file, so a client can refuse an oversized photo before sending it. No account, no amount and no secret is read; the sealed secret's fingerprint is a credential-owned fact and lives in `GET /api/meta`.
+         */
+        get: operations["getApiBootstrap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/captures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The review queue
+         * @description Pending first. A capture is unconfirmed by definition: only an approval writes an entry.
+         */
+        get: operations["getApiCaptures"];
+        put?: never;
+        /**
+         * Park something unconfirmed
+         * @description Writes no ledger entry: a capture is the two-second capture path. `202` when it is parked for extraction, `200` when `idempotency_key` replayed a stored capture.
+         */
+        post: operations["postApiCaptures"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/captures/{ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Approve, reject, retry or match a capture
+         * @description `action` picks the branch: `approve` posts a balanced entry and answers `201` with the entry beside the capture, `reject` closes it, `retry` re-runs extraction, `match` links it to an entry that already exists.
+         */
+        patch: operations["patchApiCapturesByRef"];
+        trace?: never;
+    };
+    "/api/captures/{ref}/artifact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download the document behind a capture
+         * @description The bytes are gzipped when compressible and encrypted under `APP_SECRET`; the row is metadata, the file is the document. `410` once the retention sweep reclaimed it.
+         */
+        get: operations["getApiCapturesByRefArtifact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/categorization/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The deterministic category rules, oldest first
+         * @description A rule maps a pattern, a field and a match kind to one category; the highest priority wins.
+         */
+        get: operations["getApiCategorizationRules"];
+        put?: never;
+        /**
+         * Teach one rule: a pattern, a field and a category
+         * @description The category must exist and be an expense or income account. Rules are deterministic: the same input always suggests the same category.
+         */
+        post: operations["postApiCategorizationRules"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/categorization/rules/{ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Repoint, reprioritise or archive a rule
+         * @description Absolute values only. Archiving keeps the row and its journal entry.
+         */
+        patch: operations["patchApiCategorizationRulesByRef"];
+        trace?: never;
+    };
+    "/api/categorization/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The category this payee or text would get, and why
+         * @description `tier` says which layer answered: an explicit rule, the payee default, or the fallback category.
+         */
+        get: operations["getApiCategorizationSuggest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The current Google mailbox connection, or `disconnected`
+         * @description Answers `disconnected` when no grant is stored; the secrets never leave the sealed row.
+         */
+        get: operations["getApiConnections"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connections/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Store OAuth client credentials and start authorisation
+         * @description Writes the client id and secret into the sealed row and answers the URL the browser must visit. The secret is never echoed back.
+         */
+        post: operations["postApiConnectionsGoogle"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connections/google/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Finish the Google grant from the browser redirect
+         * @description Public route: the browser arrives here with `code` and `state`, not with a credential. An unknown or replayed `state` is refused.
+         */
+        get: operations["getApiConnectionsGoogleCallback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/connections/{ref}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Disconnect the stored grant, keep the row
+         * @description Marks the connection revoked; a capture that already arrived keeps its evidence.
+         */
+        post: operations["postApiConnectionsByRefRevoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The landing tiles in one response
+         * @description One round trip for the screen: the window totals, the month series, the pending capture count and the biggest category.
+         */
+        get: operations["getApiDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the ledger, newest first
+         * @description Filters widen the result: every `* list` parameter takes one value or many, comma-separated. `amount_min` and `amount_max` compare the absolute base-currency posting amount. A `limit` above 200 is refused, never clamped.
+         */
+        get: operations["getApiEntries"];
+        put?: never;
+        /**
+         * Post one balanced entry
+         * @description The only way money enters the ledger. Native and base sums must both be zero; a posting without `fx_rate` is converted with the resolved rate, and the result is rounded once, half away from zero. Replaying `idempotency_key` returns the stored entry with `200` instead of posting a second one.
+         */
+        post: operations["postApiEntries"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/entries/reconcile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Tick a batch of entries off against the statement
+         * @description One transaction for the whole batch: every entry whose state actually moved gets one journal row (`reconcile` or `unreconcile`), an entry already in the asked-for state changes nothing, a ref that belongs to a reversal pair is refused when `reconciled` is `true`, and no posting or balance is touched.
+         */
+        post: operations["postApiEntriesReconcile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/entries/{ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One entry with its postings
+         * @description A reversed entry still answers and carries `reversed_at`; the reversal is a separate entry.
+         */
+        get: operations["getApiEntriesByRef"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Reverse an entry or correct it
+         * @description One body action per call: `reverse: true` writes the reversal (the original stays), `reconciled: true|false` ticks the entry off against the statement or takes the tick back (it moves no money and writes one journal row; a row of a reversal pair takes the tick back but is never ticked), and an **edit** carries any of `payee_ref`, `occurred_on`, `note` and `postings` together. An edit whose postings match the entry's own is written in place (`update`); one that moves money is a correction: the original is reversed, a replacement is posted, and a reconciled entry is `409` until its tick is taken back.
+         */
+        patch: operations["patchApiEntriesByRef"];
+        trace?: never;
+    };
+    "/api/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every export job, newest first
+         * @description The way a client watches the queue; `format` and `status` narrow the listing.
+         */
+        get: operations["getApiExports"];
+        put?: never;
+        /**
+         * Queue a ledger export
+         * @description A job, not a request: this answers `201` with a queued row and the worker renders it. A `idempotency_key` replay answers `200` with the same job; the same key and another `format` is `409 export_conflict`.
+         */
+        post: operations["postApiExports"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exports/{ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One export job and its progress
+         * @description A `ready` job past retention answers `410 gone` from the download route; the row stays.
+         */
+        get: operations["getApiExportsByRef"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exports/{ref}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stream the rendered document
+         * @description One JSON document, or a zip of CSV sheets plus `summary.json` and `manifest.json`. The download is recorded as an event; a `ready` job past retention is `410 gone` and a blob already swept is not an error.
+         */
+        get: operations["getApiExportsByRefDownload"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/exports/{ref}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The append-only log of one export job
+         * @description `queued`, `resumed`, `started`, `completed`, `failed`, `downloaded`, `expired`, `swept`; the actor says whether the user or the worker wrote it.
+         */
+        get: operations["getApiExportsByRefEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every statement batch, newest first
+         * @description A draft holds its rows for 24h past the last edit; a committed or rejected batch keeps its evidence forever.
+         */
+        get: operations["getApiImports"];
+        put?: never;
+        /**
+         * Upload a CSV statement as a reviewable draft
+         * @description Two-phase: this route writes a draft and nothing reaches the ledger until `PATCH /api/imports/{ref}` commits it. Send the whole file, or a chunk per call with `chunk_index` and `chunk_total`; the last chunk assembles the draft. The same `idempotency_key` with the same bytes resumes the draft (`200`), with different bytes it is `409 import_conflict`.
+         */
+        post: operations["postApiImports"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/imports/{ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One batch with its rows
+         * @description Each row carries its own clash verdict: `already_imported`, `duplicate`, `possible_duplicate` or `invalid_row`.
+         */
+        get: operations["getApiImportsByRef"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Commit the draft or reject it, one body action
+         * @description `commit` posts the accepted rows, each under `import:<file_hash>:<row_index>`, which makes a replay a no-op. `reject` closes the draft and keeps the evidence.
+         */
+        patch: operations["patchApiImportsByRef"];
+        trace?: never;
+    };
+    "/api/imports/{ref}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The append-only log of one batch
+         * @description `uploaded`, `resumed`, `conflict_refused`, `row_edited`, `row_accepted`, `row_skipped`, `committed`, `rejected`, `expired`; the actor says whether the user or the worker wrote it.
+         */
+        get: operations["getApiImportsByRefEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/imports/{ref}/rows/{index}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit, accept or skip one drafted row
+         * @description Absolute values only, so a retry changes nothing. An edit extends the draft's `expires_at` and records the edited fields; a row edit while `committing` is `409 import_committing`.
+         */
+        patch: operations["patchApiImportsByRefRowsByIndex"];
+        trace?: never;
+    };
+    "/api/intake": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The intake configuration, never its secrets
+         * @description Whether polling is on and which senders are allowed; the mailbox credentials stay sealed.
+         */
+        get: operations["getApiIntake"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Turn polling on, set the sender allowlist
+         * @description Absolute values only: the whole allowlist is replaced. The worker polls on its next run.
+         */
+        patch: operations["patchApiIntake"];
+        trace?: never;
+    };
+    "/api/intake/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every message seen by intake
+         * @description Newest first, one row per observed message, each carrying the capture it produced.
+         */
+        get: operations["getApiIntakeMessages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intake/messages/{ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One observed message and the capture it produced
+         * @description The handle and message id are kept as evidence; the body is not stored here.
+         */
+        get: operations["getApiIntakeMessagesByRef"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intake/messages/{ref}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Re-read one message from the provider
+         * @description Re-runs the sync for one handle; a superseded message stays in the listing.
+         */
+        post: operations["postApiIntakeMessagesByRefRefresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intake/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Poll the mailbox now
+         * @description Same path the worker runs. Every message either becomes a capture or is recorded with its skip reason; nothing is posted to the ledger.
+         */
+        post: operations["postApiIntakeRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/meta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Bootstrap payload: settings, accounts, payees, recurring rules, currencies
+         * @description Everything the shell needs before its first screen, in one response.
+         */
+        get: operations["getApiMeta"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replace the instance password
+         * @description Root credential only. The old password must match; the new one is at least 12 characters and is stored as a PBKDF2 hash inside the sealed settings row. An optional `token` mints the browser credential in the same call; like `POST /api/tokens`, the plaintext exists exactly once, in this response.
+         */
+        post: operations["postApiPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every payee with its default accounts
+         * @description Newest first, paged by cursor.
+         */
+        get: operations["getApiPayees"];
+        put?: never;
+        /**
+         * Create a payee with optional defaults
+         * @description The default account and category prefill a capture approval; both must name an existing row.
+         */
+        post: operations["postApiPayees"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payees/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fold one payee into another
+         * @description Folds one payee into another without touching the entries already written with the source: `recurring_rules.payee_ref` and a draft `import_rows.payee_ref` are repointed at the survivor, the source is archived, and both rows are journaled with action `merge`. Entries keep the payee they were written with, so the ledger and its history are unchanged.
+         */
+        post: operations["postApiPayeesMerge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payees/{ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Rename, re-default or archive a payee
+         * @description Absolute values only; `archived: true` hides the payee from a prefill without deleting it.
+         */
+        patch: operations["patchApiPayeesByRef"];
+        trace?: never;
+    };
+    "/api/rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The cached ECB reference rate for one day
+         * @description Answers from the in-memory cache, then the stored sheet for that exact day, then the nearest earlier day, then a cross rate through EUR. `on` defaults to today in `APP_TIMEZONE`.
+         */
+        get: operations["getApiRates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rates/sheet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every pair one stored sheet carries
+         * @description Answers the sheet of the day asked for, or of the nearest earlier day that has one, with the days a sheet exists for. Every row is the instance base currency against one quote, crossed through the published EUR legs. `on` defaults to today in `APP_TIMEZONE`; `on_date` is empty when nothing is stored yet.
+         */
+        get: operations["getApiRatesSheet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recurring": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every recurring rule, soonest due first
+         * @description `state` narrows to active or paused rules; a `* list` parameter widens with comma-separated values.
+         */
+        get: operations["getApiRecurring"];
+        put?: never;
+        /**
+         * Create a recurring rule
+         * @description The worker queues a capture for each due rule and never posts an entry: an approval still writes the ledger.
+         */
+        post: operations["postApiRecurring"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recurring/{ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Steer a recurring rule
+         * @description Absolute values only. Pausing is `state: paused`; the row and its journal entries stay.
+         */
+        patch: operations["patchApiRecurringByRef"];
+        trace?: never;
+    };
+    "/api/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every device signed in to this instance
+         * @description Newest first, revoked rows included: a sign-out stamps `revoked_at` and keeps the row for the journal.
+         */
+        get: operations["getApiSessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sessions/{ref}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign one device out
+         * @description Revoking your own session is how a client signs out everywhere it is not: the cookie stops verifying on the next request.
+         */
+        post: operations["postApiSessionsByRefRevoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The in-app settings the shell reads
+         * @description Never carries the password hash or the secret. `extraction_enabled` and `ai_assistance` say which rails are wired.
+         */
+        get: operations["getApiSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Discover that no setting is patchable
+         * @description The base currency and the timezone are fixed at the first boot: this route answers `422 empty_patch` and changes nothing.
+         */
+        patch: operations["patchApiSettings"];
+        trace?: never;
+    };
+    "/api/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Claim the instance: set the password, choose the base currency, post the opening balances
+         * @description Completes once, and it is the only write a fresh instance accepts: until it lands there is no password, so every request is the root credential. It sets the PBKDF2 hash, locks the base currency and every opening balance, and posts each opening balance as one balanced entry against an `Opening balance` equity account.
+         */
+        post: operations["postApiSetup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every issued token, never its secret
+         * @description Newest first. `status` and `used` narrow the listing; the preview is the only thing that identifies a token.
+         */
+        get: operations["getApiTokens"];
+        put?: never;
+        /**
+         * Mint a scoped, non-root credential
+         * @description The plaintext exists exactly once, in this response. Only its HMAC digest and a masked preview are stored; the scopes decide which scoped routes it answers.
+         */
+        post: operations["postApiTokens"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/tokens/{ref}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke a token; the row stays
+         * @description `revoked_at` stamps the row, the credential stops authenticating immediately, and the journal keeps the entry.
+         */
+        post: operations["postApiTokensByRefRevoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/healthz": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Liveness: ping the store, name the build
+         * @description A probe, not a dashboard: `status` is `ok` while the store answers, and `version` is `<tag>+<sha7>` (or `dev`). Everything else this route used to publish — the schema version, the boot time, the worker heartbeat, the currency and the timezone — is boot state, and boot state lives in `GET /api/bootstrap`; the sealed secret's fingerprint is a credential-owned fact and lives in `GET /api/meta`. Public route: no credential is read.
+         */
+        get: operations["getHealthz"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
-export type webhooks = Record<string, never>
+export type webhooks = Record<string, never>;
 export interface components {
-  schemas: {
-    ErrorBody: {
-      error?: components['schemas']['ErrorDetail']
-    }
-    ErrorDetail: {
-      code?: string
-      message?: string
-      trace_id?: string
-    }
-    accountCreateRequest: {
-      currency?: string
-      kind: string
-      name: string
-      parent_ref?: string
-    }
-    accountDetailResponse: {
-      archived?: boolean
-      currency?: string
-      icon?: string
-      kind?: string
-      name?: string
-      parent_ref?: string
-      ref?: string
-    }
-    accountFlowResponse: {
-      account_name?: string
-      account_ref?: string
-      inflow_minor?: string
-      kind?: string
-      net_minor?: string
-      outflow_minor?: string
-    }
-    accountPatchRequest: {
-      archived?: boolean
-      icon?: string
-      name?: string
-      parent_ref?: string
-    }
-    accountResponse: {
-      archived?: boolean
-      base_amount_minor?: string
-      currency?: string
-      icon?: string
-      kind?: string
-      name?: string
-      parent_ref?: string
-      reconciled_minor?: string
-      ref?: string
-    }
-    accountSummary: {
-      /** @enum {string} */
-      kind?: 'asset' | 'liability' | 'equity' | 'expense' | 'income'
-      name?: string
-      ref?: string
-    }
-    analyticsOverviewResponse: {
-      accounts?: components['schemas']['accountFlowResponse'][]
-      categories?: components['schemas']['categoryTotalResponse'][]
-      /** Format: date */
-      from?: string
-      income_categories?: components['schemas']['categoryTotalResponse'][]
-      income_payees?: components['schemas']['payeeTotalResponse'][]
-      months?: components['schemas']['monthTotalResponse'][]
-      payees?: components['schemas']['payeeTotalResponse'][]
-      stats?: components['schemas']['analyticsStatsResponse']
-      /** Format: date */
-      to?: string
-    }
-    analyticsStatsResponse: {
-      /** Format: date */
-      busiest_on?: string
-      busiest_spend_minor?: string
-      entries?: number
-    }
-    auditResponse: {
-      action?: string
-      actor_kind?: string
-      actor_ref?: string
-      /** Format: date-time */
-      at?: string
-      entity_kind?: string
-      entity_ref?: string
-      from?: Record<string, never>
-      ref?: string
-      to?: Record<string, never>
-    }
-    bootstrapResponse: {
-      ai_assistance?: boolean
-      /** @description the upload ceiling this instance enforces, so a client can refuse a file before sending it */
-      artifact_max_bytes?: number
-      base_currency?: string
-      claimable?: boolean
-      currencies?: string[]
-      extraction_enabled?: boolean
-      schema_version?: number
-      setup_completed?: boolean
-      /** Format: date-time */
-      started_at?: string
-      timezone?: string
-      version?: string
-      /** Format: date-time */
-      worker_last_run_at?: string
-    }
-    captureApprovedResponse: {
-      capture?: components['schemas']['captureResponse']
-      entry?: components['schemas']['entryResponse']
-    }
-    capturePatchRequest: {
-      action: string
-      currency?: string
-      entry_ref?: string
-      learn?: boolean
-      note?: string
-      /** Format: date */
-      occurred_on?: string
-      payee_ref?: string
-      postings?: components['schemas']['postingRequest'][]
-      reason?: string
-    }
-    captureRequest: {
-      group_label?: string
-      idempotency_key?: string
-      kind?: string
-      raw_text?: string
-    }
-    captureResponse: {
-      draft_json?: string
-      extraction_error?: string
-      extraction_model?: string
-      extraction_rail?: string
-      job_ref?: string
-      kind?: string
-      raw_text?: string
-      /** Format: date-time */
-      received_at?: string
-      ref?: string
-      resolution_note?: string
-      /** Format: date-time */
-      resolved_at?: string
-      resolved_entry_ref?: string
-      status?: string
-      suggested_category_ref?: string
-    }
-    categoryAnalyticsResponse: {
-      categories?: components['schemas']['categoryTotalResponse'][]
-      /** Format: date */
-      from?: string
-      kind?: string
-      /** Format: date */
-      to?: string
-    }
-    categoryTotalResponse: {
-      account_name?: string
-      account_ref?: string
-      amount_minor?: string
-      /** Format: date */
-      first_occurred_on?: string
-      /** Format: date */
-      last_occurred_on?: string
-    }
-    connectionResponse: {
-      /** Format: date-time */
-      access_expires_at?: string
-      account?: string
-      /** Format: date-time */
-      last_refreshed_at?: string
-      provider?: string
-      ref?: string
-      /** Format: date-time */
-      revoked_at?: string
-      scopes?: string[]
-      status?: string
-    }
-    connectionStartRequest: {
-      client_id: string
-      client_secret: string
-      redirect_url: string
-    }
-    connectionStartResponse: {
-      authorize_url?: string
-      state?: string
-    }
-    currencyResponse: {
-      code?: string
-      minor_units?: number
-      symbol?: string
-    }
-    customQueryCreateRequest: {
-      /** @enum {string} */
-      chart: 'bar' | 'line' | 'pie'
-      name: string
-      /** @enum {string} */
-      namespace: 'months' | 'categories'
-    }
-    customQueryPatchRequest: {
-      /** @enum {string} */
-      chart?: 'bar' | 'line' | 'pie'
-      name?: string
-    }
-    customQueryResponse: {
-      chart?: string
-      /** Format: date-time */
-      created_at?: string
-      name?: string
-      namespace?: string
-      ref?: string
-    }
-    customQueryRunResponse: {
-      categories?: components['schemas']['categoryTotalResponse'][]
-      /** Format: date */
-      from?: string
-      months?: components['schemas']['monthTotalResponse'][]
-      query?: components['schemas']['customQueryResponse']
-      /** Format: date */
-      to?: string
-    }
-    dashboardResponse: {
-      base_currency?: string
-      /** Format: date */
-      from?: string
-      income_minor?: string
-      month?: string
-      months?: components['schemas']['monthTotalResponse'][]
-      net_minor?: string
-      pending_captures?: number
-      spend_minor?: string
-      /** Format: date */
-      to?: string
-      top_category?: components['schemas']['topCategoryResponse']
-    }
-    entryPatchRequest: {
-      note?: string
-      /** Format: date */
-      occurred_on?: string
-      payee_ref?: string
-      postings?: components['schemas']['postingRequest'][]
-      reason?: string
-      reconciled?: boolean
-      reverse?: boolean
-    }
-    entryResponse: {
-      currency?: string
-      idempotency_key?: string
-      note?: string
-      /** Format: date */
-      occurred_on?: string
-      payee?: components['schemas']['payeeSummary']
-      postings?: components['schemas']['postingResponse'][]
-      /** Format: date-time */
-      reconciled_at?: string
-      reconciled_balance_minor?: string
-      recurring_rule_ref?: string
-      ref?: string
-      reversal_of_ref?: string
-      /** Format: date-time */
-      reversed_at?: string
-      reversed_by_ref?: string
-      running_balance_minor?: string
-      /** @enum {string} */
-      source?: 'manual' | 'share' | 'email' | 'statement' | 'recurring' | 'adjustment'
-    }
-    exportCreateRequest: {
-      /** @enum {string} */
-      format?: 'json' | 'csv'
-      /** Format: date */
-      from?: string
-      idempotency_key?: string
-      /** Format: date */
-      to?: string
-    }
-    exportEventResponse: {
-      actor?: string
-      /** Format: date-time */
-      at?: string
-      kind?: string
-      payload?: Record<string, never>
-      ref?: string
-    }
-    exportResponse: {
-      bytes?: number
-      counts?: {
-        [key: string]: number
-      }
-      /** Format: date-time */
-      created_at?: string
-      error_message?: string
-      /** Format: date-time */
-      expires_at?: string
-      /** Format: date-time */
-      finished_at?: string
-      format?: string
-      /** Format: date */
-      from?: string
-      idempotency_key?: string
-      ref?: string
-      schema_version?: number
-      /** Format: date-time */
-      started_at?: string
-      status?: string
-      /** Format: date */
-      to?: string
-    }
-    focusResponse: {
-      income_minor?: string
-      months?: components['schemas']['monthTotalResponse'][]
-      net_minor?: string
-      ref?: string
-      spend_minor?: string
-    }
-    healthResponse: {
-      status?: string
-      version?: string
-    }
-    importBatchResponse: {
-      /** Format: date-time */
-      committed_at?: string
-      /** Format: date-time */
-      created_at?: string
-      currency?: string
-      /** Format: date-time */
-      expires_at?: string
-      file_hash?: string
-      filename?: string
-      idempotency_key?: string
-      ref?: string
-      /** Format: date-time */
-      rejected_at?: string
-      rows?: components['schemas']['importRowResponse'][]
-      rows_total?: number
-      status?: string
-    }
-    importChunkResponse: {
-      chunk_total?: number
-      idempotency_key?: string
-      received_bytes?: string
-      received_chunks?: number
-      ref?: string
-    }
-    importEventResponse: {
-      actor?: string
-      /** Format: date-time */
-      at?: string
-      kind?: string
-      payload?: Record<string, never>
-      ref?: string
-      row_index?: number
-    }
-    importReviewRequest: {
-      /** @enum {string} */
-      action: 'commit' | 'reject'
-      reason?: string
-    }
-    importRowPatchRequest: {
-      amount_minor?: string
-      category_ref?: string
-      description?: string
-      /** Format: date */
-      occurred_on?: string
-      payee_ref?: string
-      status?: string
-    }
-    importRowResponse: {
-      account_ref?: string
-      amount_minor?: string
-      category_ref?: string
-      clash_entry_ref?: string
-      clash_kind?: string
-      description?: string
-      /** Format: date */
-      occurred_on?: string
-      payee_ref?: string
-      ref?: string
-      row_index?: number
-      status?: string
-      suggested_category_ref?: string
-    }
-    intakeConfigRequest: {
-      allowlist?: string[]
-      enabled?: boolean
-    }
-    intakeConfigResponse: {
-      allowlist?: string[]
-      enabled?: boolean
-    }
-    intakeResultResponse: {
-      created?: number
-      failed?: number
-      skipped?: number
-      unchanged?: number
-    }
-    mailMessageResponse: {
-      capture_ref?: string
-      handle?: string
-      /** Format: date-time */
-      last_synced_at?: string
-      message_id_header?: string
-      /** Format: date-time */
-      observed_at?: string
-      provider_revision?: string
-      /** Format: date-time */
-      received_at?: string
-      ref?: string
-      skip_reason?: string
-      source?: string
-      status?: string
-      superseded_by?: string
-      thread_ref?: string
-    }
-    mergeRequest: {
-      /** @example 01a2236dbe097ea99121ca1189f8b0c3 */
-      from_ref: string
-      /** @example 01a2236dfb0b7dfe94cf16f616a37dbf */
-      to_ref: string
-    }
-    mergeResponse: {
-      from_ref?: string
-      moved?: number
-      to_ref?: string
-    }
-    metaResponse: {
-      accounts?: components['schemas']['accountResponse'][]
-      app_secret?: string
-      currencies?: components['schemas']['currencyResponse'][]
-      payees?: components['schemas']['payeeResponse'][]
-      recurring?: components['schemas']['recurringResponse'][]
-      settings?: components['schemas']['settingsResponse']
-    }
-    monthTotalResponse: {
-      income_minor?: string
-      month?: string
-      net_minor?: string
-      spend_minor?: string
-    }
-    monthlyAnalyticsResponse: {
-      /** Format: date */
-      from?: string
-      months?: components['schemas']['monthTotalResponse'][]
-      /** Format: date */
-      to?: string
-    }
-    passwordChangeRequest: {
-      current_password: string
-      new_password: string
-      token?: components['schemas']['tokenCreateRequest']
-    }
-    passwordChangeResponse: {
-      ai_assistance?: boolean
-      base_currency?: string
-      extraction_enabled?: boolean
-      timezone?: string
-      token?: components['schemas']['tokenIssuedResponse']
-    }
-    payeeCreateRequest: {
-      default_account_ref?: string
-      default_category_ref?: string
-      name: string
-    }
-    payeePatchRequest: {
-      archived?: boolean
-      default_account_ref?: string
-      default_category_ref?: string
-      name?: string
-    }
-    payeeResponse: {
-      archived?: boolean
-      /** Format: date-time */
-      created_at?: string
-      default_account_ref?: string
-      default_category_ref?: string
-      name?: string
-      ref?: string
-    }
-    payeeSummary: {
-      name?: string
-      ref?: string
-    }
-    payeeTotalResponse: {
-      amount_minor?: string
-      payee_name?: string
-      payee_ref?: string
-    }
-    postEntryRequest: {
-      currency: string
-      idempotency_key?: string
-      note?: string
-      /** Format: date */
-      occurred_on: string
-      payee_ref?: string
-      postings: components['schemas']['postingRequest'][]
-      /** @enum {string} */
-      source?: 'manual' | 'share' | 'email' | 'statement' | 'recurring' | 'adjustment'
-    }
-    postingRequest: {
-      account_ref: string
-      amount_minor: string
-      fx_rate?: string
-      /** Format: date */
-      fx_rate_date?: string
-    }
-    postingResponse: {
-      account?: components['schemas']['accountSummary']
-      account_ref?: string
-      amount_minor?: string
-      base_amount_minor?: string
-      fx_rate?: string
-      /** @enum {string} */
-      fx_source?: 'identity' | 'manual' | 'ecb' | 'cached'
-    }
-    rateResponse: {
-      base?: string
-      /** Format: date-time */
-      fetched_at?: string
-      /** Format: date */
-      on_date?: string
-      quote?: string
-      rate?: string
-      ref?: string
-      source?: string
-    }
-    rateSheetResponse: {
-      days?: string[]
-      /** Format: date */
-      on_date?: string
-      rates?: components['schemas']['rateResponse'][]
-    }
-    reconcileRequest: {
-      reconciled?: boolean
-      refs: string[]
-    }
-    reconcileResponse: {
-      reconciled?: boolean
-      updated?: number
-    }
-    recurringCreateRequest: {
-      account_ref: string
-      amount_minor?: string
-      business_day_shift?: string
-      cadence: string
-      category_ref?: string
-      currency: string
-      day_of_month?: number
-      /** Format: date */
-      ends_on?: string
-      interval_n?: number
-      /** Format: date */
-      next_due_on: string
-      occurrences?: number
-      payee_ref: string
-      total_minor?: string
-    }
-    recurringPatchRequest: {
-      amount_minor?: string
-      cadence?: string
-      day_of_month?: number
-      /** Format: date */
-      ends_on?: string
-      interval_n?: number
-      /** Format: date */
-      next_due_on?: string
-      occurrences?: number
-      state?: string
-      total_minor?: string
-    }
-    recurringResponse: {
-      account_ref?: string
-      amount_minor?: string
-      business_day_shift?: string
-      cadence?: string
-      category_ref?: string
-      /** Format: date-time */
-      created_at?: string
-      currency?: string
-      day_of_month?: number
-      /** Format: date */
-      ends_on?: string
-      interval_n?: number
-      /** Format: date */
-      next_due_on?: string
-      occurrences?: number
-      occurrences_done?: number
-      origin?: string
-      payee_ref?: string
-      ref?: string
-      state?: string
-      total_minor?: string
-    }
-    ruleCreateRequest: {
-      category_ref: string
-      field: string
-      match_kind: string
-      pattern: string
-      priority?: number
-    }
-    rulePatchRequest: {
-      archived?: boolean
-      category_ref?: string
-      pattern?: string
-      priority?: number
-    }
-    ruleResponse: {
-      archived?: boolean
-      category_ref?: string
-      /** Format: date-time */
-      created_at?: string
-      field?: string
-      match_kind?: string
-      pattern?: string
-      priority?: number
-      ref?: string
-    }
-    settingsPatchRequest: Record<string, never>
-    settingsResponse: {
-      ai_assistance?: boolean
-      base_currency?: string
-      extraction_enabled?: boolean
-      timezone?: string
-    }
-    setupAccountRequest: {
-      kind: string
-      name: string
-      opening_balance_minor: string
-    }
-    setupRequest: {
-      accounts?: components['schemas']['setupAccountRequest'][]
-      base_currency?: string
-      password?: string
-    }
-    suggestResponse: {
-      account_name?: string
-      account_ref?: string
-      rule_ref?: string
-      tier?: string
-      why?: string
-    }
-    tokenCreateRequest: {
-      /** Format: date-time */
-      expires_at?: string
-      name: string
-      scopes: string[]
-    }
-    tokenIssuedResponse: {
-      /** Format: date-time */
-      created_at?: string
-      /** Format: date-time */
-      expires_at?: string
-      /** Format: date-time */
-      last_used_at?: string
-      name?: string
-      preview?: string
-      ref?: string
-      /** Format: date-time */
-      revoked_at?: string
-      scopes?: string[]
-      token?: string
-    }
-    tokenResponse: {
-      /** Format: date-time */
-      created_at?: string
-      /** Format: date-time */
-      expires_at?: string
-      /** Format: date-time */
-      last_used_at?: string
-      name?: string
-      preview?: string
-      ref?: string
-      /** Format: date-time */
-      revoked_at?: string
-      scopes?: string[]
-    }
-    topCategoryResponse: {
-      account_name?: string
-      account_ref?: string
-      amount_minor?: string
-    }
-  }
-  responses: never
-  parameters: never
-  requestBodies: never
-  headers: never
-  pathItems: never
+    schemas: {
+        ErrorBody: {
+            error?: components["schemas"]["ErrorDetail"];
+        };
+        ErrorDetail: {
+            code?: string;
+            message?: string;
+            trace_id?: string;
+        };
+        Meta: {
+            has_more?: boolean;
+            limit?: number;
+            next_cursor?: string;
+        };
+        accountCreateRequest: {
+            currency?: string;
+            kind: string;
+            name: string;
+            parent_ref?: string;
+        };
+        accountDetailResponse: {
+            archived?: boolean;
+            currency?: string;
+            icon?: string;
+            kind?: string;
+            name?: string;
+            parent_ref?: string;
+            ref?: string;
+        };
+        accountFlowResponse: {
+            account_name?: string;
+            account_ref?: string;
+            inflow_minor?: string;
+            kind?: string;
+            net_minor?: string;
+            outflow_minor?: string;
+        };
+        accountPatchRequest: {
+            archived?: boolean;
+            icon?: string;
+            name?: string;
+            parent_ref?: string;
+        };
+        accountResponse: {
+            archived?: boolean;
+            base_amount_minor?: string;
+            currency?: string;
+            icon?: string;
+            kind?: string;
+            name?: string;
+            parent_ref?: string;
+            reconciled_minor?: string;
+            ref?: string;
+        };
+        accountSummary: {
+            /** @enum {string} */
+            kind?: "asset" | "liability" | "equity" | "expense" | "income";
+            name?: string;
+            ref?: string;
+        };
+        analyticsOverviewResponse: {
+            accounts?: components["schemas"]["accountFlowResponse"][];
+            categories?: components["schemas"]["categoryTotalResponse"][];
+            /** Format: date */
+            from?: string;
+            income_categories?: components["schemas"]["categoryTotalResponse"][];
+            income_payees?: components["schemas"]["payeeTotalResponse"][];
+            months?: components["schemas"]["monthTotalResponse"][];
+            payees?: components["schemas"]["payeeTotalResponse"][];
+            stats?: components["schemas"]["analyticsStatsResponse"];
+            /** Format: date */
+            to?: string;
+        };
+        analyticsStatsResponse: {
+            /** Format: date */
+            busiest_on?: string;
+            busiest_spend_minor?: string;
+            entries?: number;
+        };
+        auditResponse: {
+            action?: string;
+            actor_kind?: string;
+            actor_ref?: string;
+            /** Format: date-time */
+            at?: string;
+            entity_kind?: string;
+            entity_ref?: string;
+            from?: Record<string, never>;
+            ref?: string;
+            to?: Record<string, never>;
+        };
+        bootstrapResponse: {
+            ai_assistance?: boolean;
+            /** @description the upload ceiling this instance enforces, so a client can refuse a file before sending it */
+            artifact_max_bytes?: number;
+            base_currency?: string;
+            claimable?: boolean;
+            currencies?: string[];
+            extraction_enabled?: boolean;
+            schema_version?: number;
+            setup_completed?: boolean;
+            /** Format: date-time */
+            started_at?: string;
+            timezone?: string;
+            version?: string;
+            /** Format: date-time */
+            worker_last_run_at?: string;
+        };
+        captureApprovedResponse: {
+            capture?: components["schemas"]["captureResponse"];
+            entry?: components["schemas"]["entryResponse"];
+        };
+        capturePatchRequest: {
+            action: string;
+            currency?: string;
+            entry_ref?: string;
+            learn?: boolean;
+            note?: string;
+            /** Format: date */
+            occurred_on?: string;
+            payee_ref?: string;
+            postings?: components["schemas"]["postingRequest"][];
+            reason?: string;
+        };
+        captureRequest: {
+            group_label?: string;
+            idempotency_key?: string;
+            kind?: string;
+            raw_text?: string;
+        };
+        captureResponse: {
+            draft_json?: string;
+            extraction_error?: string;
+            extraction_model?: string;
+            extraction_rail?: string;
+            job_ref?: string;
+            kind?: string;
+            raw_text?: string;
+            /** Format: date-time */
+            received_at?: string;
+            ref?: string;
+            resolution_note?: string;
+            /** Format: date-time */
+            resolved_at?: string;
+            resolved_entry_ref?: string;
+            status?: string;
+            suggested_category_ref?: string;
+        };
+        categoryAnalyticsResponse: {
+            categories?: components["schemas"]["categoryTotalResponse"][];
+            /** Format: date */
+            from?: string;
+            kind?: string;
+            /** Format: date */
+            to?: string;
+        };
+        categoryTotalResponse: {
+            account_name?: string;
+            account_ref?: string;
+            amount_minor?: string;
+            /** Format: date */
+            first_occurred_on?: string;
+            /** Format: date */
+            last_occurred_on?: string;
+        };
+        connectionResponse: {
+            /** Format: date-time */
+            access_expires_at?: string;
+            account?: string;
+            /** Format: date-time */
+            last_refreshed_at?: string;
+            provider?: string;
+            ref?: string;
+            /** Format: date-time */
+            revoked_at?: string;
+            scopes?: string[];
+            status?: string;
+        };
+        connectionStartRequest: {
+            client_id: string;
+            client_secret: string;
+            redirect_url: string;
+        };
+        connectionStartResponse: {
+            authorize_url?: string;
+            state?: string;
+        };
+        currencyResponse: {
+            code?: string;
+            minor_units?: number;
+            symbol?: string;
+        };
+        customQueryCreateRequest: {
+            /** @enum {string} */
+            chart: "bar" | "line" | "pie";
+            name: string;
+            /** @enum {string} */
+            namespace: "months" | "categories";
+        };
+        customQueryPatchRequest: {
+            /** @enum {string} */
+            chart?: "bar" | "line" | "pie";
+            name?: string;
+        };
+        customQueryResponse: {
+            chart?: string;
+            /** Format: date-time */
+            created_at?: string;
+            name?: string;
+            namespace?: string;
+            ref?: string;
+        };
+        customQueryRunResponse: {
+            categories?: components["schemas"]["categoryTotalResponse"][];
+            /** Format: date */
+            from?: string;
+            months?: components["schemas"]["monthTotalResponse"][];
+            query?: components["schemas"]["customQueryResponse"];
+            /** Format: date */
+            to?: string;
+        };
+        dashboardResponse: {
+            base_currency?: string;
+            /** Format: date */
+            from?: string;
+            income_minor?: string;
+            month?: string;
+            months?: components["schemas"]["monthTotalResponse"][];
+            net_minor?: string;
+            pending_captures?: number;
+            spend_minor?: string;
+            /** Format: date */
+            to?: string;
+            top_category?: components["schemas"]["topCategoryResponse"];
+        };
+        entryPatchRequest: {
+            note?: string;
+            /** Format: date */
+            occurred_on?: string;
+            payee_ref?: string;
+            postings?: components["schemas"]["postingRequest"][];
+            reason?: string;
+            reconciled?: boolean;
+            reverse?: boolean;
+        };
+        entryResponse: {
+            currency?: string;
+            idempotency_key?: string;
+            note?: string;
+            /** Format: date */
+            occurred_on?: string;
+            payee?: components["schemas"]["payeeSummary"];
+            postings?: components["schemas"]["postingResponse"][];
+            /** Format: date-time */
+            reconciled_at?: string;
+            reconciled_balance_minor?: string;
+            recurring_rule_ref?: string;
+            ref?: string;
+            reversal_of_ref?: string;
+            /** Format: date-time */
+            reversed_at?: string;
+            reversed_by_ref?: string;
+            running_balance_minor?: string;
+            /** @enum {string} */
+            source?: "manual" | "share" | "email" | "statement" | "recurring" | "adjustment";
+        };
+        exportCreateRequest: {
+            /** @enum {string} */
+            format?: "json" | "csv";
+            /** Format: date */
+            from?: string;
+            idempotency_key?: string;
+            /** Format: date */
+            to?: string;
+        };
+        exportEventResponse: {
+            actor?: string;
+            /** Format: date-time */
+            at?: string;
+            kind?: string;
+            payload?: Record<string, never>;
+            ref?: string;
+        };
+        exportResponse: {
+            bytes?: number;
+            counts?: {
+                [key: string]: number;
+            };
+            /** Format: date-time */
+            created_at?: string;
+            error_message?: string;
+            /** Format: date-time */
+            expires_at?: string;
+            /** Format: date-time */
+            finished_at?: string;
+            format?: string;
+            /** Format: date */
+            from?: string;
+            idempotency_key?: string;
+            ref?: string;
+            schema_version?: number;
+            /** Format: date-time */
+            started_at?: string;
+            status?: string;
+            /** Format: date */
+            to?: string;
+        };
+        focusResponse: {
+            income_minor?: string;
+            months?: components["schemas"]["monthTotalResponse"][];
+            net_minor?: string;
+            ref?: string;
+            spend_minor?: string;
+        };
+        healthResponse: {
+            status?: string;
+            version?: string;
+        };
+        importBatchResponse: {
+            /** Format: date-time */
+            committed_at?: string;
+            /** Format: date-time */
+            created_at?: string;
+            currency?: string;
+            /** Format: date-time */
+            expires_at?: string;
+            file_hash?: string;
+            filename?: string;
+            idempotency_key?: string;
+            ref?: string;
+            /** Format: date-time */
+            rejected_at?: string;
+            rows?: components["schemas"]["importRowResponse"][];
+            rows_total?: number;
+            status?: string;
+        };
+        importChunkResponse: {
+            chunk_total?: number;
+            idempotency_key?: string;
+            received_bytes?: string;
+            received_chunks?: number;
+            ref?: string;
+        };
+        importEventResponse: {
+            actor?: string;
+            /** Format: date-time */
+            at?: string;
+            kind?: string;
+            payload?: Record<string, never>;
+            ref?: string;
+            row_index?: number;
+        };
+        importReviewRequest: {
+            /** @enum {string} */
+            action: "commit" | "reject";
+            reason?: string;
+        };
+        importRowPatchRequest: {
+            amount_minor?: string;
+            category_ref?: string;
+            description?: string;
+            /** Format: date */
+            occurred_on?: string;
+            payee_ref?: string;
+            status?: string;
+        };
+        importRowResponse: {
+            account_ref?: string;
+            amount_minor?: string;
+            category_ref?: string;
+            clash_entry_ref?: string;
+            clash_kind?: string;
+            description?: string;
+            /** Format: date */
+            occurred_on?: string;
+            payee_ref?: string;
+            ref?: string;
+            row_index?: number;
+            status?: string;
+            suggested_category_ref?: string;
+        };
+        intakeConfigRequest: {
+            allowlist?: string[];
+            enabled?: boolean;
+        };
+        intakeConfigResponse: {
+            allowlist?: string[];
+            enabled?: boolean;
+        };
+        intakeResultResponse: {
+            created?: number;
+            failed?: number;
+            skipped?: number;
+            unchanged?: number;
+        };
+        mailMessageResponse: {
+            capture_ref?: string;
+            handle?: string;
+            /** Format: date-time */
+            last_synced_at?: string;
+            message_id_header?: string;
+            /** Format: date-time */
+            observed_at?: string;
+            provider_revision?: string;
+            /** Format: date-time */
+            received_at?: string;
+            ref?: string;
+            skip_reason?: string;
+            source?: string;
+            status?: string;
+            superseded_by?: string;
+            thread_ref?: string;
+        };
+        mergeRequest: {
+            /** @example 01a2236dbe097ea99121ca1189f8b0c3 */
+            from_ref: string;
+            /** @example 01a2236dfb0b7dfe94cf16f616a37dbf */
+            to_ref: string;
+        };
+        mergeResponse: {
+            from_ref?: string;
+            moved?: number;
+            to_ref?: string;
+        };
+        metaResponse: {
+            accounts?: components["schemas"]["accountResponse"][];
+            app_secret?: string;
+            currencies?: components["schemas"]["currencyResponse"][];
+            payees?: components["schemas"]["payeeResponse"][];
+            recurring?: components["schemas"]["recurringResponse"][];
+            settings?: components["schemas"]["settingsResponse"];
+        };
+        monthTotalResponse: {
+            income_minor?: string;
+            month?: string;
+            net_minor?: string;
+            spend_minor?: string;
+        };
+        monthlyAnalyticsResponse: {
+            /** Format: date */
+            from?: string;
+            months?: components["schemas"]["monthTotalResponse"][];
+            /** Format: date */
+            to?: string;
+        };
+        passwordChangeRequest: {
+            current_password: string;
+            new_password: string;
+            token?: components["schemas"]["tokenCreateRequest"];
+        };
+        passwordChangeResponse: {
+            ai_assistance?: boolean;
+            base_currency?: string;
+            extraction_enabled?: boolean;
+            timezone?: string;
+            token?: components["schemas"]["tokenIssuedResponse"];
+        };
+        payeeCreateRequest: {
+            default_account_ref?: string;
+            default_category_ref?: string;
+            name: string;
+        };
+        payeePatchRequest: {
+            archived?: boolean;
+            default_account_ref?: string;
+            default_category_ref?: string;
+            name?: string;
+        };
+        payeeResponse: {
+            archived?: boolean;
+            /** Format: date-time */
+            created_at?: string;
+            default_account_ref?: string;
+            default_category_ref?: string;
+            name?: string;
+            ref?: string;
+        };
+        payeeSummary: {
+            name?: string;
+            ref?: string;
+        };
+        payeeTotalResponse: {
+            amount_minor?: string;
+            payee_name?: string;
+            payee_ref?: string;
+        };
+        postEntryRequest: {
+            currency: string;
+            idempotency_key?: string;
+            note?: string;
+            /** Format: date */
+            occurred_on: string;
+            payee_ref?: string;
+            postings: components["schemas"]["postingRequest"][];
+            /** @enum {string} */
+            source?: "manual" | "share" | "email" | "statement" | "recurring" | "adjustment";
+        };
+        postingRequest: {
+            account_ref: string;
+            amount_minor: string;
+            fx_rate?: string;
+            /** Format: date */
+            fx_rate_date?: string;
+        };
+        postingResponse: {
+            account?: components["schemas"]["accountSummary"];
+            account_ref?: string;
+            amount_minor?: string;
+            base_amount_minor?: string;
+            fx_rate?: string;
+            /** @enum {string} */
+            fx_source?: "identity" | "manual" | "ecb" | "cached";
+        };
+        rateResponse: {
+            base?: string;
+            /** Format: date-time */
+            fetched_at?: string;
+            /** Format: date */
+            on_date?: string;
+            quote?: string;
+            rate?: string;
+            ref?: string;
+            source?: string;
+        };
+        rateSheetResponse: {
+            days?: string[];
+            /** Format: date */
+            on_date?: string;
+            rates?: components["schemas"]["rateResponse"][];
+        };
+        reconcileRequest: {
+            reconciled?: boolean;
+            refs: string[];
+        };
+        reconcileResponse: {
+            reconciled?: boolean;
+            updated?: number;
+        };
+        recurringCreateRequest: {
+            account_ref: string;
+            amount_minor?: string;
+            business_day_shift?: string;
+            cadence: string;
+            category_ref?: string;
+            currency: string;
+            day_of_month?: number;
+            /** Format: date */
+            ends_on?: string;
+            interval_n?: number;
+            /** Format: date */
+            next_due_on: string;
+            occurrences?: number;
+            payee_ref: string;
+            total_minor?: string;
+        };
+        recurringPatchRequest: {
+            amount_minor?: string;
+            cadence?: string;
+            day_of_month?: number;
+            /** Format: date */
+            ends_on?: string;
+            interval_n?: number;
+            /** Format: date */
+            next_due_on?: string;
+            occurrences?: number;
+            state?: string;
+            total_minor?: string;
+        };
+        recurringResponse: {
+            account_ref?: string;
+            amount_minor?: string;
+            business_day_shift?: string;
+            cadence?: string;
+            category_ref?: string;
+            /** Format: date-time */
+            created_at?: string;
+            currency?: string;
+            day_of_month?: number;
+            /** Format: date */
+            ends_on?: string;
+            interval_n?: number;
+            /** Format: date */
+            next_due_on?: string;
+            occurrences?: number;
+            occurrences_done?: number;
+            origin?: string;
+            payee_ref?: string;
+            ref?: string;
+            state?: string;
+            total_minor?: string;
+        };
+        ruleCreateRequest: {
+            category_ref: string;
+            field: string;
+            match_kind: string;
+            pattern: string;
+            priority?: number;
+        };
+        rulePatchRequest: {
+            archived?: boolean;
+            category_ref?: string;
+            pattern?: string;
+            priority?: number;
+        };
+        ruleResponse: {
+            archived?: boolean;
+            category_ref?: string;
+            /** Format: date-time */
+            created_at?: string;
+            field?: string;
+            match_kind?: string;
+            pattern?: string;
+            priority?: number;
+            ref?: string;
+        };
+        sessionResponse: {
+            /** Format: date-time */
+            created_at?: string;
+            /** Format: date-time */
+            expires_at?: string;
+            /** Format: date-time */
+            last_used_at?: string;
+            ref?: string;
+            /** Format: date-time */
+            revoked_at?: string;
+            user_agent?: string;
+        };
+        settingsPatchRequest: Record<string, never>;
+        settingsResponse: {
+            ai_assistance?: boolean;
+            base_currency?: string;
+            extraction_enabled?: boolean;
+            timezone?: string;
+        };
+        setupAccountRequest: {
+            kind: string;
+            name: string;
+            opening_balance_minor: string;
+        };
+        setupRequest: {
+            accounts?: components["schemas"]["setupAccountRequest"][];
+            base_currency?: string;
+            password?: string;
+        };
+        signInRequest: {
+            password: string;
+        };
+        suggestResponse: {
+            account_name?: string;
+            account_ref?: string;
+            rule_ref?: string;
+            tier?: string;
+            why?: string;
+        };
+        tokenCreateRequest: {
+            /** Format: date-time */
+            expires_at?: string;
+            name: string;
+            scopes: string[];
+        };
+        tokenIssuedResponse: {
+            /** Format: date-time */
+            created_at?: string;
+            /** Format: date-time */
+            expires_at?: string;
+            /** Format: date-time */
+            last_used_at?: string;
+            name?: string;
+            preview?: string;
+            ref?: string;
+            /** Format: date-time */
+            revoked_at?: string;
+            scopes?: string[];
+            token?: string;
+        };
+        tokenResponse: {
+            /** Format: date-time */
+            created_at?: string;
+            /** Format: date-time */
+            expires_at?: string;
+            /** Format: date-time */
+            last_used_at?: string;
+            name?: string;
+            preview?: string;
+            ref?: string;
+            /** Format: date-time */
+            revoked_at?: string;
+            scopes?: string[];
+        };
+        topCategoryResponse: {
+            account_name?: string;
+            account_ref?: string;
+            amount_minor?: string;
+        };
+    };
+    responses: never;
+    parameters: never;
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
 }
-export type $defs = Record<string, never>
+export type $defs = Record<string, never>;
 export interface operations {
-  getApiAccounts: {
-    parameters: {
-      query?: {
-        /** @description substring of the name */
-        query?: string
-        /** @description account refs, comma-separated */
-        refs?: string
-        /** @description ISO 4217 */
-        currency?: string
-        /** @description asset, liability, equity, expense, income */
-        kind?: string
-        /** @description children of this account */
-        parent_ref?: string
-        /** @description true only archived, false only live */
-        archived?: string
-        /** @description return accounts after this ref */
-        cursor?: string
-        /** @description max 200, default 50 */
-        limit?: number
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            accounts?: components['schemas']['accountResponse'][]
-            has_more?: boolean
-            limit?: number
-            next_cursor?: string
-          }
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  postApiAccounts: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** @description the request body */
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['accountCreateRequest']
-      }
-    }
-    responses: {
-      /** @description Created */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['accountDetailResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description unknown_currency, unknown_reference */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  postApiAccountsMerge: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** @description the source and the survivor */
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['mergeRequest']
-      }
-    }
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['mergeResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description invalid_state */
-      409: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  patchApiAccountsByRef: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description 32 lowercase hex ref */
-        ref: string
-      }
-      cookie?: never
-    }
-    /** @description the request body */
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['accountPatchRequest']
-      }
-    }
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['accountDetailResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiAnalyticsCategories: {
-    parameters: {
-      query?: {
-        /** @description window start */
-        from?: string
-        /** @description window end */
-        to?: string
-        /** @description expense or income */
-        kind?: string
-        /** @description parent to roll children up */
-        rollup?: string
-        /** @description month for a per-month series */
-        bucket?: string
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['categoryAnalyticsResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  postApiAnalyticsCustom: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** @description the request body */
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['customQueryCreateRequest']
-      }
-    }
-    responses: {
-      /** @description Created */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['customQueryResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiAnalyticsCustomByRef: {
-    parameters: {
-      query?: {
-        /** @description window start */
-        from?: string
-        /** @description window end */
-        to?: string
-      }
-      header?: never
-      path: {
-        /** @description saved view ref */
-        ref: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['customQueryRunResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  patchApiAnalyticsCustomByRef: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description saved view ref */
-        ref: string
-      }
-      cookie?: never
-    }
-    /** @description the request body */
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['customQueryPatchRequest']
-      }
-    }
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['customQueryResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiAnalyticsFocus: {
-    parameters: {
-      query: {
-        /** @description a payee or account ref */
-        ref: string
-        /** @description window start, RFC3339 or date */
-        from?: string
-        /** @description window end */
-        to?: string
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['focusResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiAnalyticsMonths: {
-    parameters: {
-      query?: {
-        /** @description window start, RFC3339 or date */
-        from?: string
-        /** @description window end */
-        to?: string
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['monthlyAnalyticsResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiAnalyticsOverview: {
-    parameters: {
-      query?: {
-        /** @description window start, RFC3339 or date */
-        from?: string
-        /** @description window end */
-        to?: string
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['analyticsOverviewResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiAudit: {
-    parameters: {
-      query?: {
-        /** @description the table kind */
-        entity_kind?: string
-        /** @description one row's ref */
-        entity_ref?: string
-        /** @description created, updated, reversed, revoked and friends */
-        action?: string
-        /** @description user or worker */
-        actor_kind?: string
-        /** @description window start */
-        from?: string
-        /** @description window end */
-        to?: string
-        /** @description return rows after this ref */
-        cursor?: string
-        /** @description max 200, default 50 */
-        limit?: number
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            audit?: components['schemas']['auditResponse'][]
-            has_more?: boolean
-            limit?: number
-            next_cursor?: string
-          }
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiBootstrap: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['bootstrapResponse']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiCaptures: {
-    parameters: {
-      query?: {
-        /** @description pending, approved or rejected */
-        status?: string
-        /** @description capture refs, comma-separated */
-        refs?: string
-        /** @description return captures after this ref */
-        cursor?: string
-        /** @description max 200, default 50 */
-        limit?: number
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            captures?: components['schemas']['captureResponse'][]
-            has_more?: boolean
-            limit?: number
-            next_cursor?: string
-          }
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  postApiCaptures: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** @description the capture to park */
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['captureRequest']
-      }
-    }
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['captureResponse']
-        }
-      }
-      /** @description Accepted */
-      202: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['captureResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  patchApiCapturesByRef: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description capture ref */
-        ref: string
-      }
-      cookie?: never
-    }
-    /** @description the request body */
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['capturePatchRequest']
-      }
-    }
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['captureResponse']
-        }
-      }
-      /** @description Created */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['captureApprovedResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiCapturesByRefArtifact: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description capture ref */
-        ref: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/octet-stream': Record<string, never>
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/octet-stream': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/octet-stream': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/octet-stream': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description the artifact was reclaimed */
-      410: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/octet-stream': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/octet-stream': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiCategorizationRules: {
-    parameters: {
-      query?: {
-        /** @description true to include archived rules */
-        include_archived?: string
-        /** @description rules for one account */
-        account_ref?: string
-        /** @description return rules after this ref */
-        cursor?: string
-        /** @description max 200, default 50 */
-        limit?: number
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            has_more?: boolean
-            limit?: number
-            next_cursor?: string
-            rules?: components['schemas']['ruleResponse'][]
-          }
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  postApiCategorizationRules: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** @description the request body */
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['ruleCreateRequest']
-      }
-    }
-    responses: {
-      /** @description Created */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ruleResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  patchApiCategorizationRulesByRef: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description rule ref */
-        ref: string
-      }
-      cookie?: never
-    }
-    /** @description the request body */
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['rulePatchRequest']
-      }
-    }
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ruleResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiCategorizationSuggest: {
-    parameters: {
-      query?: {
-        /** @description the payee to look up */
-        payee_ref?: string
-        /** @description free text to match, max 200 */
-        text?: string
-        /** @description expense or income */
-        kind?: string
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['suggestResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiConnections: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['connectionResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  postApiConnectionsGoogle: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** @description the request body */
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['connectionStartRequest']
-      }
-    }
-    responses: {
-      /** @description Created */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['connectionStartResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiConnectionsGoogleCallback: {
-    parameters: {
-      query: {
-        /** @description the grant code */
-        code: string
-        /** @description the state issued at start */
-        state: string
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['connectionResponse']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  postApiConnectionsByRefRevoke: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description connection ref */
-        ref: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['connectionResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiDashboard: {
-    parameters: {
-      query: {
-        /** @description window start */
-        from: string
-        /** @description window end */
-        to: string
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['dashboardResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiEntries: {
-    parameters: {
-      query?: {
-        /** @description occurred_on >= from; YYYY-MM-DD or YYYY-MM-DDTHH:MM in APP_TIMEZONE */
-        from?: string
-        /** @description occurred_on <= to; a bare date covers the whole day */
-        to?: string
-        /** @description account refs, comma-separated */
-        account_ref?: string
-        /** @description payee refs, comma-separated */
-        payee_ref?: string
-        /** @description entry sources, comma-separated */
-        source?: string
-        /** @description ISO 4217 of the entry */
-        currency?: string
-        /** @description substring of the note or of the payee name */
-        query?: string
-        /** @description entry refs, comma-separated */
-        refs?: string
-        /** @description true only reversed entries, false only live ones, absent both */
-        reversed?: string
-        /** @description true only reconciled entries, false only unreconciled ones, absent both */
-        reconciled?: string
-        /** @description smallest absolute posting amount to match */
-        amount_min?: string
-        /** @description largest absolute posting amount to match */
-        amount_max?: string
-        /** @description return entries older than the entry with that ref */
-        cursor?: string
-        /** @description true (with exactly one account_ref) adds each entry's running_balance_minor */
-        with_balance?: string
-        /** @description page size */
-        limit?: number
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            entries?: components['schemas']['entryResponse'][]
-            has_more?: boolean
-            limit?: number
-            next_cursor?: string
-          }
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  postApiEntries: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** @description the request body | the entry to post */
-    requestBody: {
-      content: {
-        'application/json':
-          | components['schemas']['postEntryRequest']
-          | components['schemas']['postEntryRequest']
-      }
-    }
-    responses: {
-      /** @description the idempotency_key replayed a stored entry */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['entryResponse']
-        }
-      }
-      /** @description Created */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['entryResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description unknown payee_ref */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description postings_not_balanced, invalid_postings, unknown_currency, invalid_rate */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  postApiEntriesReconcile: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** @description the refs and the state to set */
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['reconcileRequest']
-      }
-    }
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['reconcileResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description invalid_state */
-      409: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiEntriesByRef: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description entry ref */
-        ref: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['entryResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  patchApiEntriesByRef: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description entry ref */
-        ref: string
-      }
-      cookie?: never
-    }
-    /** @description the request body */
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['entryPatchRequest']
-      }
-    }
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['entryResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Conflict */
-      409: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description invalid_request, invalid_postings, postings_not_balanced */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiExports: {
-    parameters: {
-      query?: {
-        /** @description queued, running, ready, failed or expired */
-        status?: string
-        /** @description json or csv */
-        format?: string
-        /** @description return jobs after this ref */
-        cursor?: string
-        /** @description max 200, default 50 */
-        limit?: number
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            exports?: components['schemas']['exportResponse'][]
-            has_more?: boolean
-            limit?: number
-            next_cursor?: string
-          }
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  postApiExports: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** @description the request body */
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['exportCreateRequest']
-      }
-    }
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['exportResponse']
-        }
-      }
-      /** @description Created */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['exportResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description export_conflict */
-      409: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiExportsByRef: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description export ref */
-        ref: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['exportResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiExportsByRefDownload: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description export ref */
-        ref: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/octet-stream': Record<string, never>
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/octet-stream': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/octet-stream': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/octet-stream': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description the blob expired */
-      410: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/octet-stream': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/octet-stream': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/octet-stream': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiExportsByRefEvents: {
-    parameters: {
-      query?: {
-        /** @description return events after this ref */
-        cursor?: string
-        /** @description max 200, default 50 */
-        limit?: number
-      }
-      header?: never
-      path: {
-        /** @description export ref */
-        ref: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            events?: components['schemas']['exportEventResponse'][]
-            has_more?: boolean
-            limit?: number
-            next_cursor?: string
-          }
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiImports: {
-    parameters: {
-      query?: {
-        /** @description draft, committing, committed or rejected */
-        status?: string
-        /** @description return batches after this ref */
-        cursor?: string
-        /** @description max 200, default 50 */
-        limit?: number
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            has_more?: boolean
-            imports?: components['schemas']['importBatchResponse'][]
-            limit?: number
-            next_cursor?: string
-          }
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  postApiImports: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** @description the CSV statement */
-    requestBody: {
-      content: {
-        'multipart/form-data': {
-          /** @description the account every row is posted against */
-          account_ref?: string
-          /** @description 0-based chunk position */
-          chunk_index?: number
-          /** @description chunk count */
-          chunk_total?: number
-          /**
-           * Format: binary
-           * @description the CSV statement
-           */
-          file: string
-          /** @description resume key, max 64 */
-          idempotency_key?: string
-        }
-      }
-    }
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['importBatchResponse']
-        }
-      }
-      /** @description Created */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['importBatchResponse']
-        }
-      }
-      /** @description Accepted */
-      202: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['importChunkResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description import_conflict */
-      409: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiImportsByRef: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description batch ref */
-        ref: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['importBatchResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  patchApiImportsByRef: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description batch ref */
-        ref: string
-      }
-      cookie?: never
-    }
-    /** @description the request body */
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['importReviewRequest']
-      }
-    }
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['importBatchResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description import_closed, import_committing */
-      409: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiImportsByRefEvents: {
-    parameters: {
-      query?: {
-        /** @description return events after this ref */
-        cursor?: string
-        /** @description max 200, default 50 */
-        limit?: number
-      }
-      header?: never
-      path: {
-        /** @description batch ref */
-        ref: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            events?: components['schemas']['importEventResponse'][]
-            has_more?: boolean
-            limit?: number
-            next_cursor?: string
-          }
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  patchApiImportsByRefRowsByIndex: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description batch ref */
-        ref: string
-        /** @description 0-based row position */
-        index: number
-      }
-      cookie?: never
-    }
-    /** @description the request body */
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['importRowPatchRequest']
-      }
-    }
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['importBatchResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description import_closed, import_committing */
-      409: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiIntake: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['intakeConfigResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  patchApiIntake: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** @description the request body */
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['intakeConfigRequest']
-      }
-    }
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['intakeConfigResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiIntakeMessages: {
-    parameters: {
-      query?: {
-        /** @description captured, skipped, failed or gone */
-        status?: string
-        /** @description imap or gmail */
-        source?: string
-        /** @description return messages after this ref */
-        cursor?: string
-        /** @description max 200, default 50 */
-        limit?: number
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            has_more?: boolean
-            limit?: number
-            messages?: components['schemas']['mailMessageResponse'][]
-            next_cursor?: string
-          }
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiIntakeMessagesByRef: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description message ref */
-        ref: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['mailMessageResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  postApiIntakeMessagesByRefRefresh: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description message ref */
-        ref: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['mailMessageResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  postApiIntakeRun: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['intakeResultResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiMeta: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['metaResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  postApiPassword: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** @description the request body */
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['passwordChangeRequest']
-      }
-    }
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['passwordChangeResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiPayees: {
-    parameters: {
-      query?: {
-        /** @description substring of the name */
-        query?: string
-        /** @description payee refs, comma-separated */
-        refs?: string
-        /** @description true only archived, false only live */
-        archived?: string
-        /** @description return payees after this ref */
-        cursor?: string
-        /** @description max 200, default 50 */
-        limit?: number
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            has_more?: boolean
-            limit?: number
-            next_cursor?: string
-            payees?: components['schemas']['payeeResponse'][]
-          }
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  postApiPayees: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** @description the request body */
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['payeeCreateRequest']
-      }
-    }
-    responses: {
-      /** @description Created */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['payeeResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description unknown_reference */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  postApiPayeesMerge: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** @description the source and the survivor */
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['mergeRequest']
-      }
-    }
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['mergeResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description invalid_state */
-      409: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  patchApiPayeesByRef: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description 32 lowercase hex ref */
-        ref: string
-      }
-      cookie?: never
-    }
-    /** @description the request body */
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['payeePatchRequest']
-      }
-    }
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['payeeResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiRates: {
-    parameters: {
-      query: {
-        /** @description ISO 4217 */
-        base: string
-        /** @description ISO 4217 */
-        quote: string
-        /** @description the day to price, default today */
-        on?: string
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['rateResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description no rate for that pair */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiRatesSheet: {
-    parameters: {
-      query?: {
-        /** @description the day to read, default today */
-        on?: string
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['rateSheetResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiRecurring: {
-    parameters: {
-      query?: {
-        /** @description substring of the payee name */
-        query?: string
-        /** @description rule refs, comma-separated */
-        refs?: string
-        /** @description active or paused */
-        state?: string
-        /** @description the rule interval kind */
-        cadence?: string
-        /** @description return rules after this ref */
-        cursor?: string
-        /** @description max 200, default 50 */
-        limit?: number
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            has_more?: boolean
-            limit?: number
-            next_cursor?: string
-            recurring?: components['schemas']['recurringResponse'][]
-          }
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  postApiRecurring: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** @description the request body */
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['recurringCreateRequest']
-      }
-    }
-    responses: {
-      /** @description Created */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['recurringResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description unknown_reference */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  patchApiRecurringByRef: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description rule ref */
-        ref: string
-      }
-      cookie?: never
-    }
-    /** @description the request body */
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['recurringPatchRequest']
-      }
-    }
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['recurringResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiSettings: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['settingsResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  patchApiSettings: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** @description the request body */
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['settingsPatchRequest']
-      }
-    }
-    responses: {
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description empty_patch */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  postApiSetup: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** @description the request body */
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['setupRequest']
-      }
-    }
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['settingsResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description empty_setup, unknown_currency, unsupported_currency, weak_password */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiTokens: {
-    parameters: {
-      query?: {
-        /** @description active or revoked */
-        status?: string
-        /** @description used or never */
-        used?: string
-        /** @description return tokens after this ref */
-        cursor?: string
-        /** @description max 200, default 50 */
-        limit?: number
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': {
-            has_more?: boolean
-            limit?: number
-            next_cursor?: string
-            tokens?: components['schemas']['tokenResponse'][]
-          }
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  postApiTokens: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** @description the request body */
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['tokenCreateRequest']
-      }
-    }
-    responses: {
-      /** @description Created */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['tokenIssuedResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description setup_required */
-      409: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  postApiTokensByRefRevoke: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description token ref */
-        ref: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['tokenResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Not Found */
-      404: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getHealthz: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['healthResponse']
-        }
-      }
-      /** @description Service Unavailable */
-      503: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
+    getApiAccounts: {
+        parameters: {
+            query?: {
+                /** @description substring of the name */
+                query?: string;
+                /** @description account refs, comma-separated */
+                refs?: string;
+                /** @description ISO 4217 */
+                currency?: string;
+                /** @description asset, liability, equity, expense, income */
+                kind?: string;
+                /** @description children of this account */
+                parent_ref?: string;
+                /** @description true only archived, false only live */
+                archived?: string;
+                /** @description return accounts after this ref */
+                cursor?: string;
+                /** @description max 200, default 50 */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        accounts?: components["schemas"]["accountResponse"][];
+                        has_more?: boolean;
+                        limit?: number;
+                        next_cursor?: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    postApiAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description the request body */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["accountCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["accountDetailResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description unknown_currency, unknown_reference */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    postApiAccountsMerge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description the source and the survivor */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["mergeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["mergeResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description invalid_state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    patchApiAccountsByRef: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 32 lowercase hex ref */
+                ref: string;
+            };
+            cookie?: never;
+        };
+        /** @description the request body */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["accountPatchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["accountDetailResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getApiAnalyticsCategories: {
+        parameters: {
+            query?: {
+                /** @description window start */
+                from?: string;
+                /** @description window end */
+                to?: string;
+                /** @description expense or income */
+                kind?: string;
+                /** @description parent to roll children up */
+                rollup?: string;
+                /** @description month for a per-month series */
+                bucket?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["categoryAnalyticsResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    postApiAnalyticsCustom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description the request body */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["customQueryCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["customQueryResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getApiAnalyticsCustomByRef: {
+        parameters: {
+            query?: {
+                /** @description window start */
+                from?: string;
+                /** @description window end */
+                to?: string;
+            };
+            header?: never;
+            path: {
+                /** @description saved view ref */
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["customQueryRunResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    patchApiAnalyticsCustomByRef: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description saved view ref */
+                ref: string;
+            };
+            cookie?: never;
+        };
+        /** @description the request body */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["customQueryPatchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["customQueryResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getApiAnalyticsFocus: {
+        parameters: {
+            query: {
+                /** @description a payee or account ref */
+                ref: string;
+                /** @description window start, RFC3339 or date */
+                from?: string;
+                /** @description window end */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["focusResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getApiAnalyticsMonths: {
+        parameters: {
+            query?: {
+                /** @description window start, RFC3339 or date */
+                from?: string;
+                /** @description window end */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["monthlyAnalyticsResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getApiAnalyticsOverview: {
+        parameters: {
+            query?: {
+                /** @description window start, RFC3339 or date */
+                from?: string;
+                /** @description window end */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["analyticsOverviewResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getApiAudit: {
+        parameters: {
+            query?: {
+                /** @description the table kind */
+                entity_kind?: string;
+                /** @description one row's ref */
+                entity_ref?: string;
+                /** @description created, updated, reversed, revoked and friends */
+                action?: string;
+                /** @description user or worker */
+                actor_kind?: string;
+                /** @description window start */
+                from?: string;
+                /** @description window end */
+                to?: string;
+                /** @description return rows after this ref */
+                cursor?: string;
+                /** @description max 200, default 50 */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        audit?: components["schemas"]["auditResponse"][];
+                        has_more?: boolean;
+                        limit?: number;
+                        next_cursor?: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    "postApiAuthSign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description the request body */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["signInRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["sessionResponse"];
+                };
+            };
+            /** @description invalid_password */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description setup_required */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    "postApiAuthSign-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getApiBootstrap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["bootstrapResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getApiCaptures: {
+        parameters: {
+            query?: {
+                /** @description pending, approved or rejected */
+                status?: string;
+                /** @description capture refs, comma-separated */
+                refs?: string;
+                /** @description return captures after this ref */
+                cursor?: string;
+                /** @description max 200, default 50 */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        captures?: components["schemas"]["captureResponse"][];
+                        has_more?: boolean;
+                        limit?: number;
+                        next_cursor?: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    postApiCaptures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description the capture to park */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["captureRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["captureResponse"];
+                };
+            };
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["captureResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    patchApiCapturesByRef: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description capture ref */
+                ref: string;
+            };
+            cookie?: never;
+        };
+        /** @description the request body */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["capturePatchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["captureResponse"];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["captureApprovedResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getApiCapturesByRefArtifact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description capture ref */
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": Record<string, never>;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description the artifact was reclaimed */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getApiCategorizationRules: {
+        parameters: {
+            query?: {
+                /** @description true to include archived rules */
+                include_archived?: string;
+                /** @description rules for one account */
+                account_ref?: string;
+                /** @description return rules after this ref */
+                cursor?: string;
+                /** @description max 200, default 50 */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        has_more?: boolean;
+                        limit?: number;
+                        next_cursor?: string;
+                        rules?: components["schemas"]["ruleResponse"][];
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    postApiCategorizationRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description the request body */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ruleCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ruleResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    patchApiCategorizationRulesByRef: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description rule ref */
+                ref: string;
+            };
+            cookie?: never;
+        };
+        /** @description the request body */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["rulePatchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ruleResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getApiCategorizationSuggest: {
+        parameters: {
+            query?: {
+                /** @description the payee to look up */
+                payee_ref?: string;
+                /** @description free text to match, max 200 */
+                text?: string;
+                /** @description expense or income */
+                kind?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["suggestResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getApiConnections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["connectionResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    postApiConnectionsGoogle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description the request body */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["connectionStartRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["connectionStartResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getApiConnectionsGoogleCallback: {
+        parameters: {
+            query: {
+                /** @description the grant code */
+                code: string;
+                /** @description the state issued at start */
+                state: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["connectionResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    postApiConnectionsByRefRevoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description connection ref */
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["connectionResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getApiDashboard: {
+        parameters: {
+            query: {
+                /** @description window start */
+                from: string;
+                /** @description window end */
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["dashboardResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getApiEntries: {
+        parameters: {
+            query?: {
+                /** @description occurred_on >= from; YYYY-MM-DD or YYYY-MM-DDTHH:MM in APP_TIMEZONE */
+                from?: string;
+                /** @description occurred_on <= to; a bare date covers the whole day */
+                to?: string;
+                /** @description account refs, comma-separated */
+                account_ref?: string;
+                /** @description payee refs, comma-separated */
+                payee_ref?: string;
+                /** @description entry sources, comma-separated */
+                source?: string;
+                /** @description ISO 4217 of the entry */
+                currency?: string;
+                /** @description substring of the note or of the payee name */
+                query?: string;
+                /** @description entry refs, comma-separated */
+                refs?: string;
+                /** @description true only reversed entries, false only live ones, absent both */
+                reversed?: string;
+                /** @description true only reconciled entries, false only unreconciled ones, absent both */
+                reconciled?: string;
+                /** @description smallest absolute posting amount to match */
+                amount_min?: string;
+                /** @description largest absolute posting amount to match */
+                amount_max?: string;
+                /** @description return entries older than the entry with that ref */
+                cursor?: string;
+                /** @description true (with exactly one account_ref) adds each entry's running_balance_minor */
+                with_balance?: string;
+                /** @description page size */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        entries?: components["schemas"]["entryResponse"][];
+                        has_more?: boolean;
+                        limit?: number;
+                        next_cursor?: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    postApiEntries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description the request body | the entry to post */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["postEntryRequest"] | components["schemas"]["postEntryRequest"];
+            };
+        };
+        responses: {
+            /** @description the idempotency_key replayed a stored entry */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["entryResponse"];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["entryResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description unknown payee_ref */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description postings_not_balanced, invalid_postings, unknown_currency, invalid_rate */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    postApiEntriesReconcile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description the refs and the state to set */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["reconcileRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["reconcileResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description invalid_state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getApiEntriesByRef: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description entry ref */
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["entryResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    patchApiEntriesByRef: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description entry ref */
+                ref: string;
+            };
+            cookie?: never;
+        };
+        /** @description the request body */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["entryPatchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["entryResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description invalid_request, invalid_postings, postings_not_balanced */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getApiExports: {
+        parameters: {
+            query?: {
+                /** @description queued, running, ready, failed or expired */
+                status?: string;
+                /** @description json or csv */
+                format?: string;
+                /** @description return jobs after this ref */
+                cursor?: string;
+                /** @description max 200, default 50 */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        exports?: components["schemas"]["exportResponse"][];
+                        has_more?: boolean;
+                        limit?: number;
+                        next_cursor?: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    postApiExports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description the request body */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["exportCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["exportResponse"];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["exportResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description export_conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getApiExportsByRef: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description export ref */
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["exportResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getApiExportsByRefDownload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description export ref */
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": Record<string, never>;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description the blob expired */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getApiExportsByRefEvents: {
+        parameters: {
+            query?: {
+                /** @description return events after this ref */
+                cursor?: string;
+                /** @description max 200, default 50 */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description export ref */
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        events?: components["schemas"]["exportEventResponse"][];
+                        has_more?: boolean;
+                        limit?: number;
+                        next_cursor?: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getApiImports: {
+        parameters: {
+            query?: {
+                /** @description draft, committing, committed or rejected */
+                status?: string;
+                /** @description return batches after this ref */
+                cursor?: string;
+                /** @description max 200, default 50 */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        has_more?: boolean;
+                        imports?: components["schemas"]["importBatchResponse"][];
+                        limit?: number;
+                        next_cursor?: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    postApiImports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description the CSV statement */
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** @description the account every row is posted against */
+                    account_ref?: string;
+                    /** @description 0-based chunk position */
+                    chunk_index?: number;
+                    /** @description chunk count */
+                    chunk_total?: number;
+                    /**
+                     * Format: binary
+                     * @description the CSV statement
+                     */
+                    file: string;
+                    /** @description resume key, max 64 */
+                    idempotency_key?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["importBatchResponse"];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["importBatchResponse"];
+                };
+            };
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["importChunkResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description import_conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getApiImportsByRef: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description batch ref */
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["importBatchResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    patchApiImportsByRef: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description batch ref */
+                ref: string;
+            };
+            cookie?: never;
+        };
+        /** @description the request body */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["importReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["importBatchResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description import_closed, import_committing */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getApiImportsByRefEvents: {
+        parameters: {
+            query?: {
+                /** @description return events after this ref */
+                cursor?: string;
+                /** @description max 200, default 50 */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description batch ref */
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        events?: components["schemas"]["importEventResponse"][];
+                        has_more?: boolean;
+                        limit?: number;
+                        next_cursor?: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    patchApiImportsByRefRowsByIndex: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description batch ref */
+                ref: string;
+                /** @description 0-based row position */
+                index: number;
+            };
+            cookie?: never;
+        };
+        /** @description the request body */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["importRowPatchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["importBatchResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description import_closed, import_committing */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getApiIntake: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["intakeConfigResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    patchApiIntake: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description the request body */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["intakeConfigRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["intakeConfigResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getApiIntakeMessages: {
+        parameters: {
+            query?: {
+                /** @description captured, skipped, failed or gone */
+                status?: string;
+                /** @description imap or gmail */
+                source?: string;
+                /** @description return messages after this ref */
+                cursor?: string;
+                /** @description max 200, default 50 */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        has_more?: boolean;
+                        limit?: number;
+                        messages?: components["schemas"]["mailMessageResponse"][];
+                        next_cursor?: string;
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getApiIntakeMessagesByRef: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description message ref */
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["mailMessageResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    postApiIntakeMessagesByRefRefresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description message ref */
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["mailMessageResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    postApiIntakeRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["intakeResultResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getApiMeta: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["metaResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    postApiPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description the request body */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["passwordChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["passwordChangeResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getApiPayees: {
+        parameters: {
+            query?: {
+                /** @description substring of the name */
+                query?: string;
+                /** @description payee refs, comma-separated */
+                refs?: string;
+                /** @description true only archived, false only live */
+                archived?: string;
+                /** @description return payees after this ref */
+                cursor?: string;
+                /** @description max 200, default 50 */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        has_more?: boolean;
+                        limit?: number;
+                        next_cursor?: string;
+                        payees?: components["schemas"]["payeeResponse"][];
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    postApiPayees: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description the request body */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["payeeCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payeeResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description unknown_reference */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    postApiPayeesMerge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description the source and the survivor */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["mergeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["mergeResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description invalid_state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    patchApiPayeesByRef: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 32 lowercase hex ref */
+                ref: string;
+            };
+            cookie?: never;
+        };
+        /** @description the request body */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["payeePatchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["payeeResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getApiRates: {
+        parameters: {
+            query: {
+                /** @description ISO 4217 */
+                base: string;
+                /** @description ISO 4217 */
+                quote: string;
+                /** @description the day to price, default today */
+                on?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["rateResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description no rate for that pair */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getApiRatesSheet: {
+        parameters: {
+            query?: {
+                /** @description the day to read, default today */
+                on?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["rateSheetResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getApiRecurring: {
+        parameters: {
+            query?: {
+                /** @description substring of the payee name */
+                query?: string;
+                /** @description rule refs, comma-separated */
+                refs?: string;
+                /** @description active or paused */
+                state?: string;
+                /** @description the rule interval kind */
+                cadence?: string;
+                /** @description return rules after this ref */
+                cursor?: string;
+                /** @description max 200, default 50 */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        has_more?: boolean;
+                        limit?: number;
+                        next_cursor?: string;
+                        recurring?: components["schemas"]["recurringResponse"][];
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    postApiRecurring: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description the request body */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["recurringCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["recurringResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description unknown_reference */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    patchApiRecurringByRef: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description rule ref */
+                ref: string;
+            };
+            cookie?: never;
+        };
+        /** @description the request body */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["recurringPatchRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["recurringResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getApiSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        meta?: components["schemas"]["Meta"];
+                        sessions?: components["schemas"]["sessionResponse"][];
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    postApiSessionsByRefRevoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description session ref */
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["sessionResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getApiSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["settingsResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    patchApiSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description the request body */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["settingsPatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description empty_patch */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    postApiSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description the request body */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["setupRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["settingsResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description empty_setup, unknown_currency, unsupported_currency, weak_password */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getApiTokens: {
+        parameters: {
+            query?: {
+                /** @description active or revoked */
+                status?: string;
+                /** @description used or never */
+                used?: string;
+                /** @description return tokens after this ref */
+                cursor?: string;
+                /** @description max 200, default 50 */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        has_more?: boolean;
+                        limit?: number;
+                        next_cursor?: string;
+                        tokens?: components["schemas"]["tokenResponse"][];
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    postApiTokens: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description the request body */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["tokenCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["tokenIssuedResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description setup_required */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    postApiTokensByRefRevoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description token ref */
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["tokenResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    getHealthz: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["healthResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
 }

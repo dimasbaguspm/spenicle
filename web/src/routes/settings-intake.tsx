@@ -28,12 +28,10 @@ const crumbs = [{ label: 'Settings', to: '/settings' }, { label: 'Mailbox' }] as
 
 /**
  * The mailbox, in one place: the Google grant, whether intake polls it, which senders may become
- * captures, and the mails it has already seen. Every route behind this page is root-only, so the
- * instance password is the key and it is never stored.
+ * captures, and the mails it has already seen. Every route behind this page is root-only, and the
+ * session cookie already is that credential.
  */
 export function MailboxPage() {
-  const [root, setRoot] = useState('')
-
   return (
     <div className="space-y-6">
       <PageHeader
@@ -42,43 +40,15 @@ export function MailboxPage() {
         subtitle="The Google grant, what intake polls, and the mail it has seen."
       />
 
-      <Panel>
-        <section className="space-y-4 p-5 sm:p-6">
-          <Text as="p" tone="section">
-            Password
-          </Text>
-          <Field label="Instance password">
-            <PasswordInput
-              name="root-password"
-              autoComplete="current-password"
-              value={root}
-              onChange={(event) => {
-                setRoot(event.target.value)
-              }}
-            />
-          </Field>
-        </section>
-      </Panel>
-
-      {root === '' ? (
-        <Panel>
-          <div className="p-5 sm:p-6">
-            <Text as="p" tone="muted">
-              Enter the instance password to read the connection and the intake settings.
-            </Text>
-          </div>
-        </Panel>
-      ) : (
-        <Mailbox root={root} />
-      )}
+      <Mailbox />
     </div>
   )
 }
 
-function Mailbox({ root }: { root: string }) {
-  const connection = useConnection(root)
-  const config = useIntakeConfig(root)
-  const messages = useMessages(root, { limit: 50 })
+function Mailbox() {
+  const connection = useConnection()
+  const config = useIntakeConfig()
+  const messages = useMessages({ limit: 50 })
   const start = useStartConnection()
   const revoke = useRevokeConnection()
   const patch = usePatchIntakeConfig()
@@ -138,12 +108,9 @@ function Mailbox({ root }: { root: string }) {
                 event.preventDefault()
                 start.mutate(
                   {
-                    body: {
-                      client_id: clientId,
-                      client_secret: clientSecret,
-                      redirect_url: redirectUrl,
-                    },
-                    credential: root,
+                    client_id: clientId,
+                    client_secret: clientSecret,
+                    redirect_url: redirectUrl,
                   },
                   {
                     onSuccess: (answer) => {
@@ -194,7 +161,7 @@ function Mailbox({ root }: { root: string }) {
               loading={revoke.isPending}
               onClick={() => {
                 if (connection.data?.ref !== undefined) {
-                  revoke.mutate({ ref: connection.data.ref, credential: root })
+                  revoke.mutate(connection.data.ref)
                 }
               }}
             >
@@ -258,7 +225,7 @@ function Mailbox({ root }: { root: string }) {
               tone="quiet"
               loading={patch.isPending}
               onClick={() => {
-                patch.mutate({ body: { enabled, allowlist }, credential: root })
+                patch.mutate({ enabled, allowlist })
               }}
             >
               Save
@@ -267,7 +234,7 @@ function Mailbox({ root }: { root: string }) {
               loading={run.isPending}
               disabled={!connected}
               onClick={() => {
-                run.mutate(root)
+                run.mutate()
               }}
             >
               Poll now
@@ -309,7 +276,7 @@ function Mailbox({ root }: { root: string }) {
             <MessageList
               messages={rows}
               onRefresh={(ref) => {
-                refresh.mutate({ ref, credential: root })
+                refresh.mutate(ref)
               }}
             />
           )}

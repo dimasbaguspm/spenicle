@@ -65,9 +65,11 @@ function DeskHeader() {
   const navigate = useNavigate()
 
   const leave = () => {
-    signOut()
-    queryClient.clear()
-    void navigate({ to: '/' })
+    // the row is revoked server-side; a failed call still clears this shell
+    void signOut().finally(() => {
+      queryClient.clear()
+      void navigate({ to: '/' })
+    })
   }
 
   return (

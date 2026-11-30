@@ -3,7 +3,7 @@ import { useRouterState } from '@tanstack/react-router'
 import { PrivateShell } from '@/components/layouts/private-shell'
 import { UpdatePrompt } from '@/components/layouts/update-prompt'
 import { PublicShell } from '@/components/layouts/public-shell'
-import { hasToken } from '@/api/token'
+import { hasSession } from '@/api/session'
 
 /** The two screens a visitor without a credential is allowed to see. */
 const openPaths = new Set(['/', '/setup'])
@@ -14,7 +14,7 @@ const openPaths = new Set(['/', '/setup'])
  */
 export function AppShell() {
   const path = useRouterState({ select: (state) => state.location.pathname })
-  const signedIn = hasToken() && !openPaths.has(path)
+  const signedIn = hasSession() && !openPaths.has(path)
 
   return (
     <>

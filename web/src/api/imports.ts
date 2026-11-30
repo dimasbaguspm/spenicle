@@ -1,6 +1,5 @@
 import { api } from './client'
 import { apiError } from './error'
-import { token } from './token'
 import type {
   ImportBatch,
   ImportDetail,
@@ -105,10 +104,8 @@ export async function createImport(input: ImportUpload): Promise<ImportDetail> {
     body.set('account_ref', input.accountRef)
   }
 
-  const credential = token()
   const response = await fetch('/api/imports', {
     method: 'POST',
-    headers: credential === undefined ? {} : { Authorization: `Bearer ${credential}` },
     body,
   })
   const payload: unknown = await response.json().catch(() => null)

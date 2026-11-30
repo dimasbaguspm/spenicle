@@ -4,13 +4,9 @@ import { queryClient } from '@/api/query'
 import { createToken, listTokens, revokeToken } from '@/api/tokens'
 import type { TokenCreate } from '@/api/types'
 
-/** Reading the token list is root-only, so the instance password is what opens it. */
-export function useTokenList(credential: string) {
-  return useQuery({
-    queryKey: ['tokens', credential],
-    queryFn: () => listTokens(credential),
-    enabled: credential !== '',
-  })
+/** Reading the token list is root-only: the session cookie is what opens it. */
+export function useTokenList() {
+  return useQuery({ queryKey: ['tokens'], queryFn: () => listTokens() })
 }
 
 export function useRevokeToken() {
@@ -22,14 +18,9 @@ export function useRevokeToken() {
   })
 }
 
-type CreateTokenVars = {
-  body: TokenCreate
-  credential: string
-}
-
 export function useCreateToken() {
   return useMutation({
-    mutationFn: ({ body, credential }: CreateTokenVars) => createToken(body, credential),
+    mutationFn: (body: TokenCreate) => createToken(body),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['tokens'] })
     },

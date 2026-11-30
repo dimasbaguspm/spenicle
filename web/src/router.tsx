@@ -6,7 +6,7 @@ import {
   redirect,
 } from '@tanstack/react-router'
 
-import { hasToken } from '@/api/token'
+import { hasSession } from '@/api/session'
 import { entrySearch } from '@/modules'
 import { AppShell } from '@/components/layouts/app-shell'
 import { AccountAnalyticsPage } from '@/routes/account-analytics'
@@ -75,12 +75,12 @@ const rootRoute = createRootRoute({
   component: AppShell,
   beforeLoad: ({ location }) => {
     // the guard lives in the router, not in each screen
-    if (!hasToken() && !openPaths.has(location.pathname)) {
+    if (!hasSession() && !openPaths.has(location.pathname)) {
       throw redirect({ to: '/' })
     }
 
     // a credential already in hand has nothing to do on the sign-in screen
-    if (hasToken() && location.pathname === '/') {
+    if (hasSession() && location.pathname === '/') {
       throw redirect({ to: '/dashboard' })
     }
   },

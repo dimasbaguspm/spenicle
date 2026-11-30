@@ -25,6 +25,8 @@ Append a row per check; never rewrite a past one.
 
 | 2026-11-30T11:55Z | uncommitted (the auth foundation in this change) | `main` | Dimas Mukti (PI-Desktop agent) | `users`/`sessions` in the canonical DDL, the `password_hash` leaving `app_settings`, the Auth table in `v2-api` and the credential paragraph in `AGENTS.md`; the sign-in routes are not wired yet and both pages say so | **GO** |
 
+| 2026-11-30T13:20Z | uncommitted (the cookie sign-in pass in this change) | `main` | Dimas Mukti (PI-Desktop agent) | four new pages (`POST /api/auth/sign-in`, `POST /api/auth/sign-out`, `GET /api/sessions`, `POST /api/sessions/{ref}/revoke`) and their index rows, the rewritten credential sections in `docs/endpoints/README.md`, `v2-api` and the deck, the schema_version 1→2 bumps, and `openapi.json` against the 74 routes the tree serves; `TestSpecMatchesRoutes` and `TestFeatures` hold both directions | **GO** |
+
 ## What a check covers
 
 1. **Routes, one by one.** The 61 patterns in `cmd/http/handler.go` (`routes` and

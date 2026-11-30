@@ -13,11 +13,11 @@ Feature: GET /healthz
     Given a running API
     When I send an OPTIONS to "/healthz" with headers/query:
       | type   | key                            | value                      |
-      | header | Origin                         | https://app.example.com    |
+      | header | Origin                         | {{origin}}                 |
       | header | Access-Control-Request-Method  | GET                        |
       | header | Access-Control-Request-Headers | authorization,content-type |
     Then the response status is 204
-    And the response header "Access-Control-Allow-Origin" is "https://app.example.com"
+    And the response header "Access-Control-Allow-Origin" is "{{origin}}"
     And the response header "Access-Control-Allow-Methods" contains "GET"
     And the response header "Access-Control-Allow-Headers" contains "Authorization"
     And the response header "Access-Control-Expose-Headers" contains "Content-Disposition"
@@ -28,11 +28,21 @@ Feature: GET /healthz
     And a running API
     When I send an OPTIONS to "/healthz" with headers/query:
       | type   | key                            | value                      |
-      | header | Origin                         | https://app.example.com    |
+      | header | Origin                         | {{origin}}                 |
       | header | Access-Control-Request-Method  | GET                        |
       | header | Access-Control-Request-Headers | authorization,content-type |
     Then the response status is 204
-    And the response header "Access-Control-Allow-Origin" is "https://app.example.com"
+    And the response header "Access-Control-Allow-Origin" is "{{origin}}"
+
+  Scenario: A preflight from another host is answered without CORS headers
+    Given a running API
+    When I send an OPTIONS to "/healthz" with headers/query:
+      | type   | key                           | value                   |
+      | header | Origin                        | https://evil.example.com |
+      | header | Access-Control-Request-Method | GET                     |
+    Then the response status is 204
+    And the response header "Access-Control-Allow-Origin" is ""
+    And the response header "Access-Control-Allow-Methods" is ""
 
   Scenario: Every response carries a request id a client can quote
     Given a running API

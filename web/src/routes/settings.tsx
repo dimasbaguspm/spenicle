@@ -49,7 +49,7 @@ export function SettingsPage() {
     {
       to: '/settings/password',
       label: 'Password',
-      caption: 'The root credential. Rotating it leaves every token alone.',
+      caption: 'The root credential. Rotating it signs every device out.',
       count: '',
     },
     {
@@ -103,15 +103,17 @@ export function SettingsPage() {
               Session
             </Text>
             <Text as="p" tone="muted" className="text-sm">
-              Signing out drops this tab's token. The API tokens keep working.
+              Signing out ends this device's session. The other devices and the API tokens keep
+              working.
             </Text>
           </div>
           <Button
             tone="danger"
             size="sm"
             onClick={() => {
-              signOut()
-              void navigate({ to: '/' })
+              void signOut().finally(() => {
+                void navigate({ to: '/' })
+              })
             }}
           >
             Sign out

@@ -60,13 +60,15 @@ Read this once; the feature pages only mention the deviations.
 Authorization: Bearer <credential>
 ```
 
-There is no cookie, no session, no exchange route. The credential is either **the
-instance password** (the root credential, answers every route) or **an API token**
-(answers only the routes whose scope it carries). A missing or wrong credential is
-`401 unauthorized`; a token reaching a route outside its scopes is `403 forbidden`
-and the message names the route and the scope it wants.
+The credential is either **a session** — the `spenicle_session` cookie a browser earns
+once from `POST /api/auth/sign-in` with the instance password, one row per device, 90 days
+sliding — or **an API token** (answers only the routes whose scope it carries). The
+instance password also answers the `Authorization` header, so `curl` and a client that has
+not signed in are the owner too. A missing or wrong credential is `401 unauthorized`; a
+token reaching a route outside its scopes is `403 forbidden` and the message names the
+route and the scope it wants.
 
-**Open mode:** a fresh database has no password — `POST /api/setup` is what creates
+**Open mode:** a fresh database has no owner row — `POST /api/setup` is what creates
 one — so until that call lands every request is treated as root. A client must treat
 `GET /api/bootstrap` → `setup_completed: false` as "show the claim screen before
 anything else", and an operator must claim the instance before publishing the port.

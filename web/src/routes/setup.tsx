@@ -23,7 +23,7 @@ const currencyCode = /^[A-Z]{3}$/
  * currency the ledger will be kept in, and optionally one account to start from.
  *
  * `GET /api/bootstrap` is the whole input: the one read that needs no credential. Nothing here
- * reads `/api/meta` — that route sits behind a token, and a moment before the claim there is none.
+ * reads `/api/meta` — that route sits behind a credential, and a moment before the claim there is none.
  */
 export function SetupPage() {
   const navigate = useNavigate()
@@ -37,21 +37,14 @@ export function SetupPage() {
     mutationFn: async () => {
       await openLedger({ password, base_currency: currency })
 
-      // the instance is closed now, so the browser still needs a credential of its own
-      const { data, error, response } = await api.POST('/api/tokens', {
-        headers: { Authorization: `Bearer ${password}` },
-        body: { name: 'spenicle web', scopes: ['admin'] },
-      })
+      // the instance is closed now, so this browser signs itself in with what it just chose
+      const { error, response } = await api.POST('/api/auth/sign-in', { body: { password } })
 
       if (error !== undefined) {
         throw apiError(response.status, error)
       }
 
-      if (data.token === undefined) {
-        throw new Error('the API issued no token')
-      }
-
-      auth.signIn(data.token)
+      auth.signIn()
     },
     onSuccess: () => {
       void navigate({ to: '/welcome' })

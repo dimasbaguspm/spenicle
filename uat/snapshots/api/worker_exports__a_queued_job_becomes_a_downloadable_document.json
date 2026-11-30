@@ -17,7 +17,7 @@
   "format": "json",
   "idempotency_key": "export-1",
   "ref": "<ref>",
-  "schema_version": 1,
+  "schema_version": 2,
   "started_at": "<timestamp>",
   "status": "ready"
 }

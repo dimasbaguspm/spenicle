@@ -29,6 +29,10 @@ func responseHeaderIs(ctx context.Context, name, want string) (context.Context, 
 		return ctx, err
 	}
 
+	if expanded, expandErr := w.expand(want); expandErr == nil {
+		want = expanded
+	}
+
 	got := w.header.Get(name)
 	if got != want {
 		return ctx, fmt.Errorf("header %s is %q, want %q", name, got, want)

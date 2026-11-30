@@ -7,6 +7,8 @@ import (
 )
 
 func TestCORS(t *testing.T) {
+	const host = "ledger.example.com"
+
 	tests := []struct {
 		name          string
 		origin        string
@@ -16,23 +18,35 @@ func TestCORS(t *testing.T) {
 		wantNextCalls int
 	}{
 		{
-			name:       "preflight allows a browser origin",
-			origin:     "https://app.example.com",
+			name:       "preflight from this host is allowed",
+			origin:     "https://" + host,
 			method:     http.MethodOptions,
 			wantStatus: http.StatusNoContent,
-			wantOrigin: "https://app.example.com",
+			wantOrigin: "https://" + host,
 		},
 		{
-			name:          "actual request reaches the handler",
-			origin:        "http://localhost:3000",
+			name:          "actual request from this host reaches the handler",
+			origin:        "http://" + host,
 			method:        http.MethodGet,
 			wantStatus:    http.StatusOK,
-			wantOrigin:    "http://localhost:3000",
+			wantOrigin:    "http://" + host,
 			wantNextCalls: 1,
 		},
 		{
+			name:       "another host is refused",
+			origin:     "https://evil.example.com",
+			method:     http.MethodOptions,
+			wantStatus: http.StatusNoContent,
+		},
+		{
+			name:       "a sandboxed origin is refused",
+			origin:     "null",
+			method:     http.MethodOptions,
+			wantStatus: http.StatusNoContent,
+		},
+		{
 			name:       "origin with a path is refused",
-			origin:     "https://app.example.com/path",
+			origin:     "https://" + host + "/path",
 			method:     http.MethodOptions,
 			wantStatus: http.StatusNoContent,
 		},
@@ -52,6 +66,8 @@ func TestCORS(t *testing.T) {
 				w.WriteHeader(http.StatusOK)
 			})
 			request := httptest.NewRequestWithContext(t.Context(), tc.method, "/healthz", nil)
+			request.Host = host
+
 			if tc.origin != "" {
 				request.Header.Set("Origin", tc.origin)
 			}

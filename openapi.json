@@ -23,6 +23,20 @@
         },
         "type": "object"
       },
+      "Meta": {
+        "properties": {
+          "has_more": {
+            "type": "boolean"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "next_cursor": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "accountCreateRequest": {
         "properties": {
           "currency": {
@@ -1994,6 +2008,34 @@
         },
         "type": "object"
       },
+      "sessionResponse": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "last_used_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "ref": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "revoked_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "user_agent": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "settingsPatchRequest": {
         "type": "object"
       },
@@ -2058,6 +2100,19 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "signInRequest": {
+        "properties": {
+          "password": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "password"
+        ],
         "type": "object"
       },
       "suggestResponse": {
@@ -3477,6 +3532,112 @@
         ],
         "x-spenicle-group": "scoped",
         "x-spenicle-scope": "audit:read"
+      }
+    },
+    "/api/auth/sign-in": {
+      "post": {
+        "description": "The only route that mints a session. The credential is returned in an `spenicle_session` cookie — HttpOnly, `SameSite=Lax`, `Secure` when the request arrived over TLS — and never in the body, so no script can read it. The password is not stored. Repeating the call signs this device in twice; each call is its own session row.",
+        "operationId": "postApiAuthSign-in",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/signInRequest",
+                "description": "the request body",
+                "summary": "body"
+              }
+            }
+          },
+          "description": "the request body",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/sessionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid_password"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "setup_required"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [],
+        "summary": "Exchange the instance password for a session cookie",
+        "tags": [
+          "auth"
+        ],
+        "x-spenicle-group": "public",
+        "x-spenicle-scope": ""
+      }
+    },
+    "/api/auth/sign-out": {
+      "post": {
+        "description": "Revokes the session behind the cookie and clears it. Public on purpose: a client holding a stale cookie must be able to clear it without first proving it still works.",
+        "operationId": "postApiAuthSign-out",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [],
+        "summary": "Sign this device out",
+        "tags": [
+          "auth"
+        ],
+        "x-spenicle-group": "public",
+        "x-spenicle-scope": ""
       }
     },
     "/api/bootstrap": {
@@ -8053,6 +8214,156 @@
         ],
         "x-spenicle-group": "scoped",
         "x-spenicle-scope": "recurring:write"
+      }
+    },
+    "/api/sessions": {
+      "get": {
+        "description": "Newest first, revoked rows included: a sign-out stamps `revoked_at` and keeps the row for the journal.",
+        "operationId": "getApiSessions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    },
+                    "sessions": {
+                      "items": {
+                        "$ref": "#/components/schemas/sessionResponse"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Every device signed in to this instance",
+        "tags": [
+          "sessions"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
+      }
+    },
+    "/api/sessions/{ref}/revoke": {
+      "post": {
+        "description": "Revoking your own session is how a client signs out everywhere it is not: the cookie stops verifying on the next request.",
+        "operationId": "postApiSessionsByRefRevoke",
+        "parameters": [
+          {
+            "description": "session ref",
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/sessionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Sign one device out",
+        "tags": [
+          "sessions"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
       }
     },
     "/api/settings": {

@@ -20,7 +20,7 @@ func CORS() Middleware {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			origin := r.Header.Get("Origin")
-			if validOrigin(origin) {
+			if sameOrigin(origin, r.Host) {
 				w.Header().Add("Vary", "Origin")
 				w.Header().Set("Access-Control-Allow-Origin", origin)
 				w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PATCH, OPTIONS")
@@ -40,15 +40,19 @@ func CORS() Middleware {
 	}
 }
 
-func validOrigin(origin string) bool {
-	if origin == "null" {
-		return true
+// sameOrigin is deliberately all-or-nothing: the SPA is served by this process on
+// this host, so a browser has no legitimate reason to call it from anywhere else.
+// Reflecting an arbitrary Origin used to be harmless with a bearer header; with a
+// session cookie it would be a cross-site write, so the host has to match exactly.
+func sameOrigin(origin, host string) bool {
+	if origin == "" {
+		return false
 	}
 
 	parsed, err := url.Parse(origin)
 
 	return err == nil && (parsed.Scheme == "http" || parsed.Scheme == "https") &&
-		parsed.Host != "" && parsed.User == nil && parsed.Path == "" &&
+		parsed.Host == host && parsed.User == nil && parsed.Path == "" &&
 		parsed.RawQuery == "" && parsed.Fragment == ""
 }
 

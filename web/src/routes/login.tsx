@@ -13,8 +13,8 @@ import { Text } from '@/components/primitives/text'
 import { useApp, useAuth } from '@/providers'
 
 /**
- * The password never leaves this form: it is exchanged for a scoped token, and only the token is
- * kept. A leaked browser credential is therefore revocable, not root.
+ * The password never leaves this form: it is exchanged for a session cookie the shell cannot read,
+ * and one row per device means signing out here leaves the phone signed in.
  */
 export function LoginPage() {
   const navigate = useNavigate()
@@ -24,9 +24,8 @@ export function LoginPage() {
 
   const signIn = useMutation({
     mutationFn: async (secret: string) => {
-      const { data, error, response } = await api.POST('/api/tokens', {
-        headers: { Authorization: `Bearer ${secret}` },
-        body: { name: 'spenicle web', scopes: ['admin'] },
+      const { data, error, response } = await api.POST('/api/auth/sign-in', {
+        body: { password: secret },
       })
 
       if (error !== undefined) {
@@ -44,12 +43,8 @@ export function LoginPage() {
         void navigate({ to: '/setup' })
       }
     },
-    onSuccess: (issued) => {
-      if (issued.token === undefined) {
-        throw new Error('the API issued no token')
-      }
-
-      auth.signIn(issued.token)
+    onSuccess: () => {
+      auth.signIn()
       void navigate({ to: '/dashboard' })
     },
   })
@@ -57,7 +52,7 @@ export function LoginPage() {
   return (
     <Gate
       title="Sign in"
-      description="One password opens this instance. It buys a scoped token for this tab and is never stored, so signing out is enough to end the session."
+      description="One password opens this instance. It buys a session cookie this tab cannot read, and signing out ends it on this device only."
       aside={
         <dl className="text-text-muted grid max-w-xs grid-cols-2 gap-3 text-xs">
           <Fact label="Currency" value={bootstrap.base_currency} />

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/http/cookiejar"
 	"net/http/httptest"
 	"path/filepath"
 	"time"
@@ -45,6 +46,14 @@ const (
 	faultDown   faultType = "down"
 	faultBroken faultType = "broken"
 )
+
+// openServer starts the API and gives its client a cookie jar: a session is a
+// cookie, and a scenario signs in once rather than repeating the password.
+func (w *world) openServer(deps handlers.Deps) {
+	w.server = httptest.NewServer(httpcmd.New(deps))
+
+	w.server.Client().Jar, _ = cookiejar.New(nil)
+}
 
 func (w *world) seedUser(ctx context.Context, store *sqlite.Store, sealer *seal.AES) error {
 	if w.password == "" {
@@ -171,7 +180,7 @@ func (w *world) boot(ctx context.Context) error {
 		return fmt.Errorf("record system start: %w", err)
 	}
 
-	w.server = httptest.NewServer(httpcmd.New(handlers.Deps{
+	w.openServer(handlers.Deps{
 		Ledger:   ledgerService,
 		Captures: queue,
 		Intake:   intake.New(store, queue, store, sealer, fakeMailbox{}),
@@ -212,7 +221,7 @@ func (w *world) boot(ctx context.Context) error {
 		ExtractionEnabled: w.rail != "",
 		AIAssistance:      false,
 		Logger:            logging.From(slog.New(w.logs), telemetry.ComponentHTTP),
-	}))
+	})
 
 	return nil
 }

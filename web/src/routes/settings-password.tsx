@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { queryClient } from '@/api/query'
+import { clearSession } from '@/api/session'
 import { changePassword } from '@/api/settings'
 import { Button } from '@/components/primitives/button'
 import { Field } from '@/components/primitives/field'
@@ -14,8 +15,9 @@ import { Text } from '@/components/primitives/text'
 const crumbs = [{ label: 'Settings', to: '/settings' }, { label: 'Password' }] as const
 
 /**
- * Rotating the root credential. Every token minted from the old password keeps working, because a
- * token is its own credential; only the password itself changes.
+ * Rotating the root credential. Minted tokens keep working, because a token is its own credential;
+ * every session does not, because a password that opens the door also closes it. This device is
+ * signed out with the rest, so the guard sends it back to the sign-in screen.
  */
 export function PasswordPage() {
   const [current, setCurrent] = useState('')
@@ -26,6 +28,8 @@ export function PasswordPage() {
     onSuccess: async () => {
       setCurrent('')
       setNext('')
+      // this session was just revoked with every other one
+      clearSession()
       await queryClient.invalidateQueries({ queryKey: ['settings'] })
     },
   })
@@ -35,7 +39,7 @@ export function PasswordPage() {
       <PageHeader
         items={crumbs}
         title="The root credential"
-        subtitle="Rotating it leaves every token working."
+        subtitle="Rotating it signs every device out and leaves the API tokens working."
       />
 
       <Panel>

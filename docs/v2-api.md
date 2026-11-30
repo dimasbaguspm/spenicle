@@ -36,7 +36,7 @@ Legend: **live** = shipped and covered by UAT, **partial** = some actions only,
 | 22 | `POST/GET /api/exports`, `GET /api/exports/{ref}`, `GET /api/exports/{ref}/events`, `GET /api/exports/{ref}/download` | live: the worker renders a job into one JSON document or a zip of CSV sheets plus `summary.json` and `manifest.json`, an append-only event log records every step, idempotent by `idempotency_key` |
 | 25 | `POST/GET /api/imports`, `GET /api/imports/{ref}`, `PATCH /api/imports/{ref}/rows/{index}`, `PATCH /api/imports/{ref}`, `GET /api/imports/{ref}/events` | live: a CSV statement drafts rows, one review action (`commit` or `reject`) closes it, an append-only event log records every step, idempotent by `idempotency_key` |
 | 1 | `POST /api/setup` | live: chooses the base currency once and optionally posts opening balances before setup completes |
-| 2 | `POST /api/password` | live: password rotation; the password itself is the root credential, and an optional `token` body mints the browser credential in the same call |
+| 2 | `POST /api/password` | live: password rotation; it rewrites the hash in `users` and revokes every session in the same transaction, and an optional `token` body still mints a scoped token in the same call |
 | 4 | `GET/PATCH /api/settings` | `GET` is live; `PATCH` accepts no field yet — `base_currency` is not patchable |
 | 5, 6 | accounts create/patch | live |
 | 7, 8 | payees | live |
@@ -56,8 +56,8 @@ Legend: **live** = shipped and covered by UAT, **partial** = some actions only,
 | `extractions` table | `capture_payloads`, one sealed child row per capture | the capture keeps its state, the vendor payload stays 1:1 and never widens the queue row |
 | `currencies` table | embedded ISO 4217 list | static data belongs in the binary |
 | `periods`, `closed_periods`, `month_closes` | none | each attempt at a lock or snapshot got deleted; the ledger is the truth |
-| 28 endpoints | 59 live routes | actions moved into the body, and more surfaces were added |
-| session-only auth | one `Authorization: Bearer` header, root credential **or** scoped API token | no cookie, no second transport |
+| 28 endpoints | 74 live routes | actions moved into the body, and more surfaces were added |
+| token-only auth | a session cookie for the browser, `Authorization: Bearer` for a script; the instance password still answers the header | two transports, no third |
 | plaintext captures and artifacts | sealed with `APP_SECRET` | bank emails and receipts are the sensitive part |
 | `/api/v2/...` | `/api/...` | no version prefix |
 
@@ -123,14 +123,19 @@ Consequences, stated plainly:
 | credential | used by | transport |
 | --- | --- | --- |
 | the instance password (root) | a client, `curl`, a browser before it holds a session | `Authorization: Bearer <password>`; skipped while no owner row exists (open mode) |
-| a session (root) | the browser, once the sign-in routes land | the `spenicle_session` cookie, HttpOnly, `SameSite=Lax`, one row per device, 90 days sliding; the identity middleware verifies it by digest |
+| a session (root) | the browser | the `spenicle_session` cookie that `POST /api/auth/sign-in` sets: HttpOnly, `SameSite=Lax`, `Secure` over TLS, one row per device, 90 days sliding and rewritten at most every five minutes; the identity middleware verifies it by digest |
 | API token | agents, scripts, cron | the `Authorization` header; the token store decides its scopes |
 
 The password hash lives in `users`, not in the sealed settings row, and a session row keeps
 only an HMAC of the credential the browser holds. `POST /api/password` rotates the password
 and revokes every session in one transaction, so a leaked password cannot keep a device
-signed in. The middleware resolves the cookie and the header; the routes that set the
-cookie are not wired yet, so a browser still sends the password in the header.
+signed in. `POST /api/auth/sign-out` ends one device; `GET /api/sessions` lists them and
+`POST /api/sessions/{ref}/revoke` ends the one named.
+
+An instance claimed by an older build keeps its password: on the first boot after the
+upgrade `Module.Settings.MigratePassword` reads the hash out of the sealed settings blob and
+rewrites that row without it, then `Module.Auth.AdoptLegacyPassword` writes the owner row
+with the hash verbatim. Both are idempotent and keyed on `users` being empty.
 
 Scopes: `entries:read|write`, `captures:read|write`, `accounts:read|write`, `payees:read|write`,
 `recurring:read|write`, `imports:read|write`, `exports:read|write`, `analytics:read|write`,
@@ -148,9 +153,9 @@ its currency lock and opening entries are irreversible and no token can perform 
 
 Each endpoint declares its route scope when it is registered (`groups.scoped.route(scope, pattern, handler)` in `cmd/http/handler.go`); a subset returns
 `403 forbidden`. `admin` and `*` cover every scoped route. Routes with **no** scope live in
-their own mux that only the root credential reaches — `/api/setup`, `/api/tokens*`,
+their own mux that only the owner reaches — `/api/setup`, `/api/tokens*`, `/api/sessions*`,
 `/api/password`, `PATCH /api/settings` and the connection/intake routes — so a token can
-never mint another token or lock the currency. The typical capture agent token is
+never mint another token, end a session or lock the currency. The typical capture agent token is
 `captures:write` + `dashboard:read`: it can dump receipts and read the dashboard, but cannot
 approve them without `entries:write`.
 
@@ -170,7 +175,7 @@ entry stays), and the credential answers `401 unauthorized` at once.
 | month close | no lock and no snapshot: the diff is computed from the ledger on every read |
 | concurrency | SQLite `BEGIN IMMEDIATE` for writes, WAL for readers |
 | deprecated verbs | approve/reject/retry/reverse/detect are **body actions** on `PATCH` |
-| browser clients | `OPTIONS` preflight is answered with `204` before auth; valid `http(s)` and `null` origins are reflected with `Vary: Origin`, `GET, POST, PATCH, OPTIONS` and `Authorization, Content-Type` are allowed, `Content-Disposition` is exposed, and no cookie is set |
+| browser clients | `OPTIONS` preflight is answered with `204` before auth; only an `Origin` whose host is the host this process is serving is echoed, with `Vary: Origin`, `GET, POST, PATCH, OPTIONS` and `Authorization, Content-Type` allowed and `Content-Disposition` exposed. Any other origin gets no CORS headers at all: with a session cookie in play, reflecting an arbitrary origin would be a cross-site write |
 
 ---
 
@@ -473,6 +478,10 @@ because the provider redirects a browser there; the signed `state` is its capabi
 | --- | --- | --- | --- |
 | GET | `/healthz` | public | liveness, build, schema and worker heartbeat |
 | GET | `/api/connections/google/callback` | public, signed `state` | finish a Google authorisation |
+| POST | `/api/auth/sign-in` | public | exchange the password for a session cookie |
+| POST | `/api/auth/sign-out` | public | revoke this device's session, clear the cookie |
+| GET | `/api/sessions` | root only | every device signed in, newest first |
+| POST | `/api/sessions/{ref}/revoke` | root only | sign one device out |
 | POST | `/api/setup` | root only | one-shot base currency and optional opening balances |
 | POST | `/api/password` | root only | rotate the instance password |
 | PATCH | `/api/settings` | root only | no field is accepted yet |

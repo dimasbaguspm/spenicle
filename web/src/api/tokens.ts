@@ -6,10 +6,8 @@ type TokensBody = Paths['/api/tokens']['get']['responses'][200]['content']['appl
 
 export type TokenList = Paged<TokensBody, 'tokens', Token>
 
-export async function listTokens(credential = ''): Promise<TokenList> {
-  const { data, error, response } = await api.GET('/api/tokens', {
-    headers: credential === '' ? {} : { Authorization: `Bearer ${credential}` },
-  })
+export async function listTokens(): Promise<TokenList> {
+  const { data, error, response } = await api.GET('/api/tokens')
   if (error !== undefined) {
     throw apiError(response.status, error)
   }
@@ -29,14 +27,11 @@ export async function revokeToken(ref: string): Promise<Token> {
 }
 
 /**
- * Minting a token is the one call the instance password authorises, so the credential is an
- * argument and its header outranks the stored one. The plaintext comes back exactly once.
+ * Minting a token needs the root credential, which is the session cookie. The plaintext comes
+ * back exactly once, in this response.
  */
-export async function createToken(body: TokenCreate, credential: string): Promise<TokenIssued> {
-  const { data, error, response } = await api.POST('/api/tokens', {
-    headers: { Authorization: `Bearer ${credential}` },
-    body,
-  })
+export async function createToken(body: TokenCreate): Promise<TokenIssued> {
+  const { data, error, response } = await api.POST('/api/tokens', { body })
   if (error !== undefined) {
     throw apiError(response.status, error)
   }

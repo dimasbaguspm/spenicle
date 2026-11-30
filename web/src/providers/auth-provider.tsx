@@ -1,14 +1,16 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 
-import { clearToken, setToken, token as storedToken } from '@/api/token'
+import { api } from '@/api/client'
+import { apiError } from '@/api/error'
+import { clearSession, hasSession, markSession } from '@/api/session'
 
 type AuthState = {
-  /** the scoped credential this tab holds, or none */
-  token: string | undefined
+  /** whether the last answer from the API was "you are signed in"; the cookie itself is unreadable */
   isAuthenticated: boolean
-  /** keep the token the API just issued; the password itself is never stored */
-  signIn: (credential: string) => void
-  signOut: () => void
+  /** the API has just set the session cookie; this only remembers the answer */
+  signIn: () => void
+  /** revoke this device's session and forget the answer */
+  signOut: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthState | undefined>(undefined)
@@ -24,25 +26,32 @@ export function useAuth(): AuthState {
 }
 
 /**
- * The browser's credential, in one place: `sessionStorage` behind `api/token.ts` is the store,
- * this is the React view of it. Only the scoped token lives here — never the instance password.
+ * The browser's credential is a cookie the shell cannot read, so this is only the shell's belief
+ * about it: set after a sign-in the API accepted, cleared by any `401` and by signing out.
  */
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [token, setCredential] = useState(() => storedToken())
+  const [signedIn, setSignedIn] = useState(() => hasSession())
 
-  const signIn = useCallback((credential: string) => {
-    setToken(credential)
-    setCredential(credential)
+  const signIn = useCallback(() => {
+    markSession()
+    setSignedIn(true)
   }, [])
 
-  const signOut = useCallback(() => {
-    clearToken()
-    setCredential(undefined)
+  const signOut = useCallback(async () => {
+    const { error, response } = await api.POST('/api/auth/sign-out')
+
+    // a session that is already gone is still signed out
+    if (error !== undefined && response.status !== 401) {
+      throw apiError(response.status, error)
+    }
+
+    clearSession()
+    setSignedIn(false)
   }, [])
 
   const value = useMemo(
-    () => ({ token, isAuthenticated: token !== undefined, signIn, signOut }),
-    [token, signIn, signOut],
+    () => ({ isAuthenticated: signedIn, signIn, signOut }),
+    [signedIn, signIn, signOut],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
