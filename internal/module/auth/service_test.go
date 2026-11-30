@@ -230,7 +230,7 @@ func TestRevokeEndsOneDevice(t *testing.T) {
 		t.Fatalf("revoking an unknown session must answer ErrNotFound, got %v", unknownErr)
 	}
 
-	sessions, err := service.List(t.Context())
+	sessions, err := service.List(t.Context(), entity.SessionFilter{})
 	if err != nil {
 		t.Fatalf("list: %v", err)
 	}
@@ -334,5 +334,57 @@ func TestAdoptLegacyPasswordKeepsTheOldPasswordWorking(t *testing.T) {
 	if _, authErr := service.Authenticate(t.Context(), "another-password-456"); !errors.Is(
 		authErr, entity.ErrPasswordMismatch) {
 		t.Fatalf("the second hash must not be adopted, got %v", authErr)
+	}
+}
+
+func TestListPagesWithACursor(t *testing.T) {
+	service, _ := newService(t)
+	seed(t, service)
+
+	refs := make([]string, 0, 3)
+
+	for range 3 {
+		session, _, err := service.Issue(t.Context(), auth.Device{})
+		if err != nil {
+			t.Fatalf("issue: %v", err)
+		}
+
+		refs = append(refs, session.Ref)
+	}
+
+	// newest first, and one row past the limit on purpose: that is how the handler learns
+	// there is another page, so the store answers limit+1 and `list.Paginate` trims it
+	tests := []struct {
+		name   string
+		filter entity.SessionFilter
+		want   []string
+	}{
+		{name: "the first page", filter: entity.SessionFilter{Limit: 2}, want: []string{refs[2], refs[1], refs[0]}},
+		{name: "one row a page", filter: entity.SessionFilter{Limit: 1}, want: []string{refs[2], refs[1]}},
+		{
+			name:   "after the second row",
+			filter: entity.SessionFilter{Cursor: refs[1], Limit: 2},
+			want:   []string{refs[0]},
+		},
+		{name: "past the last row", filter: entity.SessionFilter{Cursor: refs[0], Limit: 2}},
+	}
+
+	for _, testCase := range tests {
+		t.Run(testCase.name, func(t *testing.T) {
+			sessions, err := service.List(t.Context(), testCase.filter)
+			if err != nil {
+				t.Fatalf("list: %v", err)
+			}
+
+			if len(sessions) != len(testCase.want) {
+				t.Fatalf("got %d sessions, want %d", len(sessions), len(testCase.want))
+			}
+
+			for index, session := range sessions {
+				if session.Ref != testCase.want[index] {
+					t.Fatalf("row %d = %q, want %q", index, session.Ref, testCase.want[index])
+				}
+			}
+		})
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"regexp"
@@ -19,6 +20,34 @@ func responseStatusIs(ctx context.Context, want int) (context.Context, error) {
 	if w.status != want {
 		return ctx, fmt.Errorf("status is %d, want %d (body: %s)", w.status, want, string(w.body))
 	}
+
+	return ctx, nil
+}
+
+// theFirstSessionRefIsRemembered takes the cursor from the page that was just read, so a
+// paging scenario never has to guess which device the previous POST happened to name.
+func theFirstSessionRefIsRemembered(ctx context.Context) (context.Context, error) {
+	w, err := worldFrom(ctx)
+	if err != nil {
+		return ctx, err
+	}
+
+	var page struct {
+		Sessions []struct {
+			Ref string `json:"ref"`
+		} `json:"sessions"`
+	}
+
+	if unmarshalErr := json.Unmarshal(w.body, &page); unmarshalErr != nil {
+		return ctx, fmt.Errorf("the session page is not JSON (%q): %w",
+			preview(string(w.body)), unmarshalErr)
+	}
+
+	if len(page.Sessions) == 0 {
+		return ctx, errors.New("the session page is empty")
+	}
+
+	w.lastRef = page.Sessions[0].Ref
 
 	return ctx, nil
 }

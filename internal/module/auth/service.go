@@ -233,11 +233,14 @@ func (s *Service) Verify(ctx context.Context, credential string) (entity.Session
 	return session, true, nil
 }
 
-func (s *Service) List(ctx context.Context) ([]entity.Session, error) {
+func (s *Service) List(
+	ctx context.Context,
+	filter entity.SessionFilter,
+) ([]entity.Session, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Auth.List")
 	defer endSpan()
 
-	return s.store.ListSessions(ctx)
+	return s.store.ListSessions(ctx, filter)
 }
 
 func (s *Service) Revoke(ctx context.Context, ref string) (entity.Session, error) {

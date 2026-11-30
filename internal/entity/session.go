@@ -19,6 +19,13 @@ type Session struct {
 	RevokedAt      *time.Time
 }
 
+// SessionFilter narrows the listing the way every other list route does: the limit is a
+// page size and the cursor is the ref of the last row of the previous page.
+type SessionFilter struct {
+	Cursor string
+	Limit  int
+}
+
 func (s Session) Active(now time.Time) bool {
 	if s.RevokedAt != nil {
 		return false

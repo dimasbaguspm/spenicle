@@ -8220,6 +8220,24 @@
       "get": {
         "description": "Newest first, revoked rows included: a sign-out stamps `revoked_at` and keeps the row for the journal.",
         "operationId": "getApiSessions",
+        "parameters": [
+          {
+            "description": "return sessions after this ref",
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "max 200, default 50",
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -8261,6 +8279,16 @@
               }
             },
             "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
           },
           "500": {
             "content": {

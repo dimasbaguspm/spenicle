@@ -32,7 +32,7 @@ type Store interface {
 	SetUserPassword(ctx context.Context, hash entity.PasswordHash, at time.Time) (entity.User, error)
 	InsertSession(ctx context.Context, session entity.Session) (entity.Session, error)
 	SessionByDigest(ctx context.Context, digest string) (entity.Session, bool, error)
-	ListSessions(ctx context.Context) ([]entity.Session, error)
+	ListSessions(ctx context.Context, filter entity.SessionFilter) ([]entity.Session, error)
 	TouchSession(ctx context.Context, ref string, at, expiresAt time.Time) error
 	RevokeSession(ctx context.Context, ref string, at time.Time) (entity.Session, bool, error)
 	RevokeSessions(ctx context.Context, userRef string, at time.Time) (int, error)
@@ -68,7 +68,7 @@ type Sessions interface {
 	SignIn(ctx context.Context, password string, device Device) (entity.Session, string, error)
 	Issue(ctx context.Context, device Device) (entity.Session, string, error)
 	Verify(ctx context.Context, credential string) (entity.Session, bool, error)
-	List(ctx context.Context) ([]entity.Session, error)
+	List(ctx context.Context, filter entity.SessionFilter) ([]entity.Session, error)
 	Revoke(ctx context.Context, ref string) (entity.Session, error)
 	RevokeAll(ctx context.Context) (int, error)
 }

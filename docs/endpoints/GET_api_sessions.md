@@ -21,9 +21,13 @@ The sessions screen in settings.
 
 ## Path / query params
 
-None. There is no `limit` and no `cursor`: the list is every row, and `meta.limit` reports
-how many were answered (`has_more` is always false). A single-user instance has as many
-sessions as it has devices.
+| name | type | required | notes |
+| --- | --- | --- | --- |
+| `cursor` | string | no | the `ref` of the last row of the previous page; 32 lowercase hex, anything else is `422` |
+| `limit` | int | no | 0–200, default 50; `0` means the default |
+
+Newest first, keyed on the row id: a page continues strictly after the cursor row, so a
+sign-out between two pages cannot make a row repeat or disappear.
 
 ## Body
 
@@ -42,7 +46,7 @@ None.
       "expires_at": "2026-05-15T18:22:04Z"
     }
   ],
-  "meta": { "limit": 1, "has_more": false }
+  "meta": { "limit": 50, "has_more": false }
 }
 ```
 
@@ -51,12 +55,14 @@ session has been used for the first time.
 
 ## Errors
 
-`401 unauthorized`, `403 forbidden`, `500 internal_error`.
+`401 unauthorized`, `403 forbidden`, `422 invalid_request` (a malformed `cursor` or a
+`limit` outside 0–200), `500 internal_error`.
 
 ## Limitations
 
-Newest first by row id, not by `last_used_at`: the id is the ordering key and is stable.
-No paging: the whole list comes back, which is what a device list can afford.
+Newest first by row id, not by `last_used_at`: the id is the ordering key and is stable, so a
+cursor survives a request rewriting `last_used_at` in between. There is no filter on status:
+a revoked row is listed, because the sign-out is a fact worth reading.
 A revoked row is kept forever, like every other row in this database, so the listing grows
 with devices rather than with time.
 

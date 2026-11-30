@@ -5963,7 +5963,12 @@ export interface operations {
     };
     getApiSessions: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description return sessions after this ref */
+                cursor?: string;
+                /** @description max 200, default 50 */
+                limit?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -5993,6 +5998,15 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

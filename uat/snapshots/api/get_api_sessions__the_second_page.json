@@ -1,0 +1,14 @@
+{
+  "meta": {
+    "has_more": false,
+    "limit": 1
+  },
+  "sessions": [
+    {
+      "created_at": "<timestamp>",
+      "expires_at": "<timestamp>",
+      "ref": "<ref>",
+      "user_agent": "Go-http-client/1.1"
+    }
+  ]
+}

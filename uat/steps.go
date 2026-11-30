@@ -64,6 +64,7 @@ func RegisterSteps(sc *godog.ScenarioContext, options Options) {
 	sc.Step(`^the recurring worker reports "(\d+)" (queued|skipped|failed)$`, theRecurringWorkerReports)
 	sc.Step(`^the recurring draft field "([^"]*)" is "([^"]*)"$`, theRecurringDraftFieldIs)
 	sc.Step(`^the first capture ref is remembered$`, theFirstCaptureRefIsRemembered)
+	sc.Step(`^the first session ref is remembered$`, theFirstSessionRefIsRemembered)
 	sc.Step(`^the recurring worker runs$`, theRecurringWorkerRuns)
 	sc.Step(`^the store holds:$`, theStoreHolds)
 	sc.Step(`^I complete the google authorisation with the code "([^"]*)"$`, iCompleteTheGoogleAuthorisation)

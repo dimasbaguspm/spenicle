@@ -87,34 +87,21 @@ func (s *Store) SessionByDigest(
 	return session, true, nil
 }
 
-func (s *Store) ListSessions(ctx context.Context) ([]entity.Session, error) {
+func (s *Store) ListSessions(
+	ctx context.Context,
+	filter entity.SessionFilter,
+) ([]entity.Session, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.ListSessions")
 	defer endSpan()
 
-	rows, err := s.db.QueryContext(ctx,
-		`SELECT `+sessionColumns+` FROM sessions ORDER BY id DESC`)
-	if err != nil {
-		return nil, fmt.Errorf("list sessions: %w", err)
-	}
+	builder := newList("sessions", sessionColumns)
 
-	defer func() { _ = rows.Close() }()
+	builder.before("sessions.id", "sessions", filter.Cursor)
+	builder.orderBy("sessions.id DESC")
 
-	sessions := make([]entity.Session, 0)
+	query, args := builder.page(clampLimit(filter.Limit))
 
-	for rows.Next() {
-		session, scanErr := scanSessionRow(rows)
-		if scanErr != nil {
-			return nil, fmt.Errorf("scan session: %w", scanErr)
-		}
-
-		sessions = append(sessions, session)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("list sessions: %w", err)
-	}
-
-	return sessions, nil
+	return scanRows(ctx, s.db, "sessions", query, args, scanSessionRow)
 }
 
 // TouchSession records the last time a device was seen and slides its expiry. It

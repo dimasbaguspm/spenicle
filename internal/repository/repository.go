@@ -115,7 +115,7 @@ type Users interface {
 type Sessions interface {
 	InsertSession(ctx context.Context, session entity.Session) (entity.Session, error)
 	SessionByDigest(ctx context.Context, digest string) (entity.Session, bool, error)
-	ListSessions(ctx context.Context) ([]entity.Session, error)
+	ListSessions(ctx context.Context, filter entity.SessionFilter) ([]entity.Session, error)
 	TouchSession(ctx context.Context, ref string, at time.Time) error
 	RevokeSession(ctx context.Context, ref string, at time.Time) (entity.Session, bool, error)
 	RevokeSessions(ctx context.Context, userRef string, at time.Time) (int, error)

@@ -91,3 +91,29 @@ Feature: POST /api/auth/sign-in
     When I send a GET to "/api/sessions"
     Then the response status is 200
     And the response JSON matches the snapshot "get_api_sessions__two_devices"
+
+  Scenario: The cursor pages back through the devices
+    Given the instance password is "uat-password-1234"
+    And a running API
+    When I send a POST to "/api/auth/sign-in" with:
+      """json
+      {"password":"uat-password-1234"}
+      """
+    Then the response status is 200
+    When I send a POST to "/api/auth/sign-in" with:
+      """json
+      {"password":"uat-password-1234"}
+      """
+    Then the response status is 200
+    When I send a GET to "/api/sessions" with headers/query:
+      | type  | key   | value |
+      | query | limit | 1     |
+    Then the response status is 200
+    And the response JSON matches the snapshot "get_api_sessions__the_first_page"
+    And the first session ref is remembered
+    When I send a GET to "/api/sessions" with headers/query:
+      | type  | key    | value      |
+      | query | limit  | 1          |
+      | query | cursor | {{ref}}    |
+    Then the response status is 200
+    And the response JSON matches the snapshot "get_api_sessions__the_second_page"

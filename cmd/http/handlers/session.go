@@ -178,6 +178,11 @@ type signInRequest struct {
 	Password string `json:"password" validate:"required,min=1,max=200"`
 }
 
+type sessionListQuery struct {
+	Cursor string `query:"cursor" validate:"omitempty,ref"`
+	Limit  int64  `query:"limit"  validate:"omitempty,gte=0,lte=200"`
+}
+
 type sessionResponse struct {
 	Ref        string `json:"ref"                  pattern:"^[0-9a-f]{32}$"`
 	UserAgent  string `json:"user_agent,omitempty"`
@@ -267,16 +272,29 @@ func (s *Server) SignOut(w http.ResponseWriter, r *http.Request) {
 // @Description Newest first, revoked rows included: a sign-out stamps `revoked_at` and keeps the row for the journal.
 // @Tags        sessions
 // @Produce     json
+// @Param       cursor query string false "return sessions after this ref"
+// @Param       limit query int false "max 200, default 50"
 // @Success     200 {object} object{sessions=[]sessionResponse,meta=list.Meta}
 // @Failure     401 {object} httpx.ErrorBody
 // @Failure     403 {object} httpx.ErrorBody
+// @Failure     422 {object} httpx.ErrorBody
 // @Failure     500 {object} httpx.ErrorBody
 // @Router      /api/sessions [get]
 func (s *Server) ListSessions(w http.ResponseWriter, r *http.Request) {
 	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.Sessions.List")
 	defer endSpan()
 
-	stored, err := s.deps.Sessions.List(ctx)
+	var query sessionListQuery
+	if err := bindQuery(r, &query); err != nil {
+		writeInvalid(w, err)
+
+		return
+	}
+
+	stored, err := s.deps.Sessions.List(ctx, entity.SessionFilter{
+		Cursor: query.Cursor,
+		Limit:  list.ClampLimit(query.Limit),
+	})
 	if err != nil {
 		s.writeClassified(ctx, w, err)
 
@@ -289,9 +307,9 @@ func (s *Server) ListSessions(w http.ResponseWriter, r *http.Request) {
 		rows = append(rows, toSessionResponse(session))
 	}
 
-	// no limit and no cursor: a device list is as long as the devices, so `meta` says what
-	// was answered instead of offering a cursor this route cannot follow
-	list.Write(w, "sessions", rows, list.Meta{Limit: len(rows)})
+	page, meta := list.Paginate(rows, list.ClampLimit(query.Limit),
+		func(row sessionResponse) string { return row.Ref })
+	list.Write(w, "sessions", page, meta)
 }
 
 // @Summary     Sign one device out
