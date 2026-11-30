@@ -105,7 +105,7 @@ type world struct {
 	exportFiles    *filestore.Store
 	parts          *filestore.Parts
 	location       *time.Location
-	sealer         seal.Sealer
+	sealer         *seal.AES
 	commitChunk    int
 	exports        exports.Contract
 	exportDeps     export.Deps
@@ -157,9 +157,14 @@ func (l *logSink) failure() string {
 	return ""
 }
 
+// defaultPassword is the owner UAT boots with. There is no open mode, so a scenario that
+// wants to be someone has to be someone; setting a different password is still allowed.
+const defaultPassword = "uat-password-1234"
+
 func newWorld(options Options) *world {
 	return &world{
 		baseCurrency: "IDR",
+		password:     defaultPassword,
 		accounts:     map[string]string{},
 		refs:         map[string]string{},
 		options:      options,

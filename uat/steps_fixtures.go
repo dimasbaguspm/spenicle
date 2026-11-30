@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
+	"net/http/cookiejar"
 	"strconv"
 	"strings"
 
@@ -38,7 +40,15 @@ func iSignInWithTheInstancePassword(ctx context.Context) (context.Context, error
 		return ctx, errors.New(`no instance password: add the step "the instance password is ..." first`)
 	}
 
-	w.credential = w.password
+	// signing in is the exchange, not a header: the session cookie is the credential
+	if err := w.signIn(ctx); err != nil {
+		return ctx, err
+	}
+
+	if w.status != http.StatusOK {
+		return ctx, fmt.Errorf("sign in answered %d: %s", w.status, preview(string(w.body)))
+	}
+
 	w.rootCredential = w.password
 
 	return ctx, nil
@@ -71,6 +81,24 @@ func theIssuedTokenIsTheBearer(ctx context.Context) (context.Context, error) {
 	return ctx, nil
 }
 
+// theSessionIsCleared forgets the cookie, so the next request is a stranger's: there is
+// no open mode to fall back on.
+func theSessionIsCleared(ctx context.Context) (context.Context, error) {
+	w, err := worldFrom(ctx)
+	if err != nil {
+		return ctx, err
+	}
+
+	if w.server == nil {
+		return ctx, errors.New(`no running API: add the step "a running API" first`)
+	}
+
+	w.credential = ""
+	w.server.Client().Jar, _ = cookiejar.New(nil)
+
+	return ctx, nil
+}
+
 func theSameTokenIsTheBearerAgain(ctx context.Context) (context.Context, error) {
 	w, err := worldFrom(ctx)
 	if err != nil {
@@ -92,7 +120,8 @@ func theRootCredentialOnly(ctx context.Context) (context.Context, error) {
 		return ctx, err
 	}
 
-	w.credential = w.rootCredential
+	// drop the token: the browser's session cookie is the root credential again
+	w.credential = ""
 
 	return ctx, nil
 }

@@ -32,7 +32,7 @@ func TestCompleteSetupWritesBalancesAndLocksTheLedger(t *testing.T) {
 		{Name: "Cash", Kind: constant.AccountKindAsset, AmountMinor: 125_000},
 		{Name: "Card", Kind: constant.AccountKindLiability, AmountMinor: -50_000},
 	})
-	if err := store.CompleteSetup(ctx, setup, "old-settings", "new-settings", password); err != nil {
+	if err := store.CompleteSetup(ctx, setup, "old-settings", "new-settings", "Ucup", password); err != nil {
 		t.Fatalf("complete setup: %v", err)
 	}
 
@@ -41,7 +41,7 @@ func TestCompleteSetupWritesBalancesAndLocksTheLedger(t *testing.T) {
 	assertOpeningBalances(t, store, accounts)
 	assertSetupSettings(t, store)
 
-	if err := store.CompleteSetup(ctx, setup, "new-settings", "other-settings", password); !errors.Is(err, entity.ErrBaseCurrencyLocked) {
+	if err := store.CompleteSetup(ctx, setup, "new-settings", "other-settings", "Ucup", password); !errors.Is(err, entity.ErrBaseCurrencyLocked) {
 		t.Fatalf("second setup error = %v, want ErrBaseCurrencyLocked", err)
 	}
 }
@@ -189,7 +189,7 @@ func assertSetupConflict(t *testing.T, store *sqlite.Store, setup entity.Setup, 
 	t.Helper()
 
 	ctx := t.Context()
-	if err := store.CompleteSetup(ctx, setup, expected, "new-settings", password); !errors.Is(err, wantErr) {
+	if err := store.CompleteSetup(ctx, setup, expected, "new-settings", "Ucup", password); !errors.Is(err, wantErr) {
 		t.Fatalf("error = %v, want %v", err, wantErr)
 	}
 
@@ -211,5 +211,51 @@ func assertSetupRolledBack(t *testing.T, store *sqlite.Store) {
 
 	if value, found, err := store.Setting(ctx, constant.SettingAppSettings); err != nil || !found || value != "old-settings" {
 		t.Fatalf("settings after rollback: found=%v value=%q err=%v", found, value, err)
+	}
+}
+
+func TestCompleteSetupRenamesTheOwnerItInherits(t *testing.T) {
+	store := newStore(t)
+	ctx := t.Context()
+
+	generated, err := entity.NewPasswordHash("generated-password-1")
+	if err != nil {
+		t.Fatalf("hash: %v", err)
+	}
+
+	if _, createErr := store.CreateUser(ctx, entity.User{PasswordHash: generated}); createErr != nil {
+		t.Fatalf("create the boot owner: %v", createErr)
+	}
+
+	chosen, err := entity.NewPasswordHash("chosen-password-123")
+	if err != nil {
+		t.Fatalf("hash: %v", err)
+	}
+
+	setup := entity.Setup{BaseCurrency: "IDR", OccurredOn: time.Date(2026, 2, 14, 0, 0, 0, 0, time.UTC)}
+	if setupErr := store.CompleteSetup(ctx, setup, "", "sealed", "Ucup", chosen); setupErr != nil {
+		t.Fatalf("setup: %v", setupErr)
+	}
+
+	user, found, err := store.User(ctx)
+	if err != nil || !found {
+		t.Fatalf("user: found=%v err=%v", found, err)
+	}
+
+	if user.Name != "Ucup" {
+		t.Fatalf("name = %q, want Ucup", user.Name)
+	}
+
+	if user.PasswordHash != chosen {
+		t.Fatal("the chosen password must replace the generated one")
+	}
+
+	if err := user.PasswordHash.Verify("generated-password-1"); !errors.Is(
+		err, entity.ErrPasswordMismatch) {
+		t.Fatalf("the printed password must stop working, got %v", err)
+	}
+
+	if err := user.PasswordHash.Verify("chosen-password-123"); err != nil {
+		t.Fatalf("the chosen password must work: %v", err)
 	}
 }

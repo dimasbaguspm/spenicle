@@ -3,6 +3,7 @@
     {
       "action": "create",
       "actor_kind": "user",
+      "actor_ref": "<ref>",
       "at": "<timestamp>",
       "entity_kind": "ledger_entry",
       "entity_ref": "<ref>",
@@ -17,6 +18,7 @@
     {
       "action": "create",
       "actor_kind": "user",
+      "actor_ref": "<ref>",
       "at": "<timestamp>",
       "entity_kind": "payee",
       "entity_ref": "<ref>",
@@ -26,16 +28,38 @@
       }
     },
     {
+      "action": "sign_in",
+      "actor_kind": "user",
+      "at": "<timestamp>",
+      "entity_kind": "session",
+      "entity_ref": "<ref>",
+      "ref": "<ref>",
+      "to": {
+        "user_agent": "Go-http-client/1.1"
+      }
+    },
+    {
       "action": "start",
       "actor_kind": "system",
       "at": "<timestamp>",
       "entity_kind": "system",
       "ref": "<ref>",
       "to": {
-        "schema_version": 2,
+        "schema_version": 3,
         "service": "spenicle-http",
         "started_at": "<timestamp>",
         "version": "<version>"
+      }
+    },
+    {
+      "action": "create",
+      "actor_kind": "system",
+      "at": "<timestamp>",
+      "entity_kind": "user",
+      "entity_ref": "<ref>",
+      "ref": "<ref>",
+      "to": {
+        "password_changed_at": "<timestamp>"
       }
     },
     {

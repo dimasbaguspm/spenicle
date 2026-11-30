@@ -25,14 +25,22 @@ Feature: POST /api/auth/sign-in
     Then the response status is 401
     And the response JSON matches the snapshot "post_api_auth_sign_in__a_wrong_password"
 
-  Scenario: A fresh instance has nothing to sign in with
+  Scenario: A bearer outranks the session cookie
     Given a running API
-    When I send a POST to "/api/auth/sign-in" with:
-      """json
-      {"password":"uat-password-1234"}
-      """
-    Then the response status is 409
-    And the response JSON matches the snapshot "post_api_auth_sign_in__a_fresh_instance"
+    When I send a GET to "/api/entries" with headers/query:
+      | type   | key           | value          |
+      | header | Authorization | Bearer nothing |
+    Then the response status is 401
+    And the response JSON matches the snapshot "post_api_auth_sign_in__a_bearer_outranks_the_cookie"
+
+  Scenario: The session alone reaches the ledger
+    Given a running API
+    When the browser session is cleared
+    And I send a GET to "/api/entries"
+    Then the response status is 401
+    When I sign in with the instance password
+    And I send a GET to "/api/entries"
+    Then the response status is 200
 
   Scenario Outline: A malformed request is refused before the password is read
     Given the instance password is "uat-password-1234"

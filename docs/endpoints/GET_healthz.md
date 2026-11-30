@@ -1,6 +1,6 @@
 # GET /healthz
 
-**Auth.** None: the route answers without a credential.
+**Auth.** A session cookie (the browser, which is the root credential) or `Authorization: Bearer <token>` carrying this route's scope; a token missing it is `403 forbidden`. A request with no credential, or one that does not verify, is `401 unauthorized`. There is no open mode: the boot writes the owner row before this route answers anything.
 
 ## Purpose
 

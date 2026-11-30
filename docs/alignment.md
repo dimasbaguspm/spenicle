@@ -27,6 +27,8 @@ Append a row per check; never rewrite a past one.
 
 | 2026-11-30T13:20Z | uncommitted (the cookie sign-in pass in this change) | `main` | Dimas Mukti (PI-Desktop agent) | four new pages (`POST /api/auth/sign-in`, `POST /api/auth/sign-out`, `GET /api/sessions`, `POST /api/sessions/{ref}/revoke`) and their index rows, the rewritten credential sections in `docs/endpoints/README.md`, `v2-api` and the deck, the schema_version 1→2 bumps, and `openapi.json` against the 74 routes the tree serves; `TestSpecMatchesRoutes` and `TestFeatures` hold both directions | **GO** |
 
+| 2026-11-30T15:05Z | uncommitted (the no-open-mode pass in this change) | `main` | Dimas Mukti (PI-Desktop agent) | the `claimable` field and every open-mode sentence in `docs/`, `README.md` and `AGENTS.md`; the 70 `**Auth.**` lines rewritten to the two-transport model; `users.name`, `POST /api/setup`'s `name`, `PATCH /api/settings` as a rename, the 0003 migration and `schema_version: 3` | **GO** |
+
 ## What a check covers
 
 1. **Routes, one by one.** The 61 patterns in `cmd/http/handler.go` (`routes` and

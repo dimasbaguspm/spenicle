@@ -28,10 +28,13 @@ type passwordChangeResponse struct {
 	Token *tokenIssuedResponse `json:"token,omitempty"`
 }
 
-type settingsPatchRequest struct{}
+type settingsPatchRequest struct {
+	Name string `json:"name" validate:"omitempty,min=1,max=80"`
+}
 
 type settingsResponse struct {
-	BaseCurrency      string `json:"base_currency"      maxLength:"3" minLength:"3"`
+	Name              string `json:"name"               maxLength:"80" minLength:"1"`
+	BaseCurrency      string `json:"base_currency"      maxLength:"3"  minLength:"3"`
 	Timezone          string `json:"timezone"`
 	ExtractionEnabled bool   `json:"extraction_enabled"`
 	AIAssistance      bool   `json:"ai_assistance"`
@@ -71,8 +74,16 @@ func (s *Server) ChangePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	named, _, err := s.deps.Auth.User(ctx)
+	if err != nil {
+		s.writeClassified(ctx, w, err)
+
+		return
+	}
+
 	response := passwordChangeResponse{
-		settingsResponse: toSettingsResponse(settings, s.deps.ExtractionEnabled, s.deps.AIAssistance),
+		settingsResponse: toSettingsResponse(settings, named.Name,
+			s.deps.ExtractionEnabled, s.deps.AIAssistance),
 	}
 
 	if request.Token != nil {
@@ -92,6 +103,8 @@ func (s *Server) ChangePassword(w http.ResponseWriter, r *http.Request) {
 func (s *Server) issueToken(ctx context.Context, request tokenCreateRequest) (tokenIssuedResponse, error) {
 	// an instance with no owner row has nothing to sign in with: minting a token would hand out a
 	// credential that no claim was ever made against, so the client is sent to the wizard instead
+	// the boot generates an owner row and prints its password, so there is always one;
+	// a missing row means the database was replaced under a running process
 	claimed, err := s.deps.Auth.HasUser(ctx)
 	if err != nil {
 		return tokenIssuedResponse{}, err
@@ -99,7 +112,7 @@ func (s *Server) issueToken(ctx context.Context, request tokenCreateRequest) (to
 
 	if !claimed {
 		return tokenIssuedResponse{}, fmt.Errorf(
-			"%w: claim the instance at /api/setup before signing in", entity.ErrSetupRequired)
+			"%w: this instance has no owner row; check the boot log", entity.ErrSetupRequired)
 	}
 
 	token, plain, err := s.deps.Tokens.Create(ctx, tokens.CreateInput{
@@ -114,19 +127,20 @@ func (s *Server) issueToken(ctx context.Context, request tokenCreateRequest) (to
 	return tokenIssuedResponse{tokenResponse: toTokenResponse(token), Token: plain}, nil
 }
 
-// @Summary     Discover that no setting is patchable
-// @Description The base currency and the timezone are fixed at the first boot: this route answers `422 empty_patch` and changes nothing.
+// @Summary     Rename the owner
+// @Description The one patchable field. The name is decorative — it labels the ledger and nothing else — so it is not a credential change: no session is revoked. The base currency and the timezone stay fixed at the first boot, and a body that asks for them, or for nothing at all, is `422 empty_patch`.
 // @Tags        settings
 // @Accept      json
 // @Param       body body settingsPatchRequest true "the request body"
 // @Produce     json
+// @Success     200 {object} settingsResponse
 // @Failure     401 {object} httpx.ErrorBody
 // @Failure     403 {object} httpx.ErrorBody
 // @Failure     422 {object} httpx.ErrorBody "empty_patch"
 // @Failure     500 {object} httpx.ErrorBody
 // @Router      /api/settings [patch]
 func (s *Server) PatchSettings(w http.ResponseWriter, r *http.Request) {
-	_, endSpan := telemetry.StartSpan(r.Context(), "Handler.Settings.Patch")
+	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.Settings.Patch")
 	defer endSpan()
 
 	var request settingsPatchRequest
@@ -134,11 +148,30 @@ func (s *Server) PatchSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	httpx.WriteError(w, http.StatusUnprocessableEntity, "empty_patch", "nothing to change")
+	if strings.TrimSpace(request.Name) == "" {
+		httpx.WriteError(w, http.StatusUnprocessableEntity, "empty_patch", "nothing to change")
+
+		return
+	}
+
+	if _, err := s.deps.Auth.SetName(ctx, request.Name); err != nil {
+		s.writeClassified(ctx, w, err)
+
+		return
+	}
+
+	settings, err := s.deps.Settings.Load(ctx)
+	if err != nil {
+		s.writeClassified(ctx, w, err)
+
+		return
+	}
+
+	s.writeSettings(ctx, w, settings)
 }
 
 // @Summary     The in-app settings the shell reads
-// @Description Never carries the password hash or the secret. `extraction_enabled` and `ai_assistance` say which rails are wired.
+// @Description Carries the owner's display name, never the password hash or the secret. `extraction_enabled` and `ai_assistance` say which rails are wired.
 // @Tags        settings
 // @Produce     json
 // @Success     200 {object} settingsResponse
@@ -157,16 +190,24 @@ func (s *Server) GetSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	s.writeSettings(w, settings)
+	s.writeSettings(ctx, w, settings)
 }
 
-func (s *Server) writeSettings(w http.ResponseWriter, settings entity.Settings) {
+func (s *Server) writeSettings(ctx context.Context, w http.ResponseWriter, settings entity.Settings) {
+	owner, _, err := s.deps.Auth.User(ctx)
+	if err != nil {
+		s.writeClassified(ctx, w, err)
+
+		return
+	}
+
 	httpx.WriteJSON(w, http.StatusOK,
-		toSettingsResponse(settings, s.deps.ExtractionEnabled, s.deps.AIAssistance))
+		toSettingsResponse(settings, owner.Name, s.deps.ExtractionEnabled, s.deps.AIAssistance))
 }
 
-func toSettingsResponse(settings entity.Settings, extraction, ai bool) settingsResponse {
+func toSettingsResponse(settings entity.Settings, name string, extraction, ai bool) settingsResponse {
 	return settingsResponse{
+		Name:              name,
 		BaseCurrency:      settings.BaseCurrency,
 		Timezone:          settings.Timezone,
 		ExtractionEnabled: extraction,
@@ -210,19 +251,6 @@ func (s *Server) SignIn(w http.ResponseWriter, r *http.Request) {
 
 	var request signInRequest
 	if !bindBody(w, r, s.deps.MaxBodyBytes, &request) {
-		return
-	}
-
-	claimed, err := s.deps.Auth.HasUser(ctx)
-	if err != nil {
-		s.writeClassified(ctx, w, err)
-
-		return
-	}
-
-	if !claimed {
-		s.writeClassified(ctx, w, entity.ErrSetupRequired)
-
 		return
 	}
 

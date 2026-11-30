@@ -3,6 +3,7 @@
     {
       "action": "create",
       "actor_kind": "user",
+      "actor_ref": "<ref>",
       "at": "<timestamp>",
       "entity_kind": "ledger_entry",
       "entity_ref": "<ref>",

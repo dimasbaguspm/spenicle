@@ -1,6 +1,6 @@
 # GET /api/audit
 
-**Auth.** `Authorization: Bearer <credential>`: the root credential, or a token carrying `audit:read`.
+**Auth.** **The root credential only** — a session cookie or none. This route lives in the root-only group, so `Authorization: Bearer <token>` is `403 forbidden` ("this route needs the root credential"), even with `admin` or `*`. A request with no credential is `401 unauthorized`; there is no open mode to pass it through.
 
 ## Purpose
 

@@ -68,8 +68,8 @@ const entityRangeSearch = (
   return range === undefined ? {} : { range }
 }
 
-/** The two screens a visitor without a credential is allowed to see. */
-const openPaths = new Set(['/', '/setup'])
+/** The one screen a visitor without a session is allowed to see. */
+const openPaths = new Set(['/'])
 
 const rootRoute = createRootRoute({
   component: AppShell,

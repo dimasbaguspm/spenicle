@@ -13,7 +13,7 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/entity"
 )
 
-const userColumns = `id, ref, password_hash, password_changed_at, created_at`
+const userColumns = `id, ref, name, password_hash, password_changed_at, created_at`
 
 func (s *Store) User(ctx context.Context) (entity.User, bool, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.User")
@@ -51,9 +51,10 @@ func (s *Store) CreateUser(ctx context.Context, user entity.User) (entity.User, 
 
 	err := s.WithTx(ctx, func(ctx context.Context, tx *sql.Tx) error {
 		res, execErr := tx.ExecContext(ctx, `
-			INSERT INTO users (ref, password_hash, password_changed_at, created_at)
-			VALUES (?, ?, ?, ?)`,
+			INSERT INTO users (ref, name, password_hash, password_changed_at, created_at)
+			VALUES (?, ?, ?, ?, ?)`,
 			user.Ref,
+			user.Name,
 			string(user.PasswordHash),
 			user.PasswordChangedAt.Format(constant.TimestampLayout),
 			user.CreatedAt.Format(constant.TimestampLayout),
@@ -129,6 +130,44 @@ func (s *Store) SetUserPassword(
 	return user, nil
 }
 
+func (s *Store) SetUserName(ctx context.Context, name, _ string) (entity.User, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.SetUserName")
+	defer endSpan()
+
+	user, found, err := s.User(ctx)
+	if err != nil {
+		return entity.User{}, err
+	}
+
+	if !found {
+		return entity.User{}, fmt.Errorf("%w: no user to name", entity.ErrNotFound)
+	}
+
+	err = s.WithTx(ctx, func(ctx context.Context, tx *sql.Tx) error {
+		if _, execErr := tx.ExecContext(ctx,
+			`UPDATE users SET name = ? WHERE ref = ?`, name, user.Ref,
+		); execErr != nil {
+			return fmt.Errorf("set user name: %w", execErr)
+		}
+
+		return appendAudit(ctx, tx, auditRecord{
+			Kind:   constant.AuditEntityUser,
+			ID:     user.ID,
+			Ref:    user.Ref,
+			Action: constant.AuditActionUpdate,
+			From:   entity.UserNamed{Name: user.Name},
+			To:     entity.UserNamed{Name: name},
+		})
+	})
+	if err != nil {
+		return entity.User{}, err
+	}
+
+	user.Name = name
+
+	return user, nil
+}
+
 func scanUserRow(scanner interface{ Scan(dest ...any) error }) (entity.User, error) {
 	var (
 		user       entity.User
@@ -137,7 +176,8 @@ func scanUserRow(scanner interface{ Scan(dest ...any) error }) (entity.User, err
 		createdRaw string
 	)
 
-	if err := scanner.Scan(&user.ID, &user.Ref, &hash, &changedRaw, &createdRaw); err != nil {
+	if err := scanner.Scan(&user.ID, &user.Ref, &user.Name, &hash, &changedRaw,
+		&createdRaw); err != nil {
 		return entity.User{}, err
 	}
 

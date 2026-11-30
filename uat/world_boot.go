@@ -2,9 +2,11 @@ package uat
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
 	"path/filepath"
@@ -223,7 +225,22 @@ func (w *world) boot(ctx context.Context) error {
 		Logger:            logging.From(slog.New(w.logs), telemetry.ComponentHTTP),
 	})
 
-	return nil
+	return w.signIn(ctx)
+}
+
+// signIn gives the scenario a session: the harness holds a cookie jar, so every later
+// request is the owner without repeating the password. There is no open mode to lean on.
+func (w *world) signIn(ctx context.Context) error {
+	if w.password == "" {
+		return nil
+	}
+
+	body, err := json.Marshal(map[string]string{"password": w.password})
+	if err != nil {
+		return fmt.Errorf("sign in body: %w", err)
+	}
+
+	return w.call(ctx, http.MethodPost, "/api/auth/sign-in", body, nil, nil)
 }
 
 func (w *world) foundation(ctx context.Context) (bootFoundation, error) {

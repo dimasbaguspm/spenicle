@@ -32,7 +32,7 @@ Legend: **live** = shipped and covered by UAT, **partial** = some actions only,
 | 13 | `POST /api/captures` | live: JSON text or multipart `file`, submitted to SnapToJSON when configured |
 | 14 | `PATCH /api/captures/{ref}` | live: `approve`, `reject`, `retry`, `match`; an approved recurring capture resolves its rule from the sealed draft |
 | 21 | `GET /healthz` | live |
-| — | `GET /api/bootstrap` | live, public: `claimable` picks the claim screen or the sign-in screen before a client holds a credential, and `setup_completed` is the marker beside it |
+| — | `GET /api/bootstrap` | live, public: `setup_completed` says whether the wizard still has to run, before a client holds a credential |
 | 22 | `POST/GET /api/exports`, `GET /api/exports/{ref}`, `GET /api/exports/{ref}/events`, `GET /api/exports/{ref}/download` | live: the worker renders a job into one JSON document or a zip of CSV sheets plus `summary.json` and `manifest.json`, an append-only event log records every step, idempotent by `idempotency_key` |
 | 25 | `POST/GET /api/imports`, `GET /api/imports/{ref}`, `PATCH /api/imports/{ref}/rows/{index}`, `PATCH /api/imports/{ref}`, `GET /api/imports/{ref}/events` | live: a CSV statement drafts rows, one review action (`commit` or `reject`) closes it, an append-only event log records every step, idempotent by `idempotency_key` |
 | 1 | `POST /api/setup` | live: chooses the base currency once and optionally posts opening balances before setup completes |
@@ -122,7 +122,7 @@ Consequences, stated plainly:
 
 | credential | used by | transport |
 | --- | --- | --- |
-| the instance password (root) | a client, `curl`, a browser before it holds a session | `Authorization: Bearer <password>`; skipped while no owner row exists (open mode) |
+| a first-boot password | nobody but the operator, once | printed to the process log by the boot that generates it; signs in through `POST /api/auth/sign-in` and is replaced by `POST /api/setup`, never sent as a header |
 | a session (root) | the browser | the `spenicle_session` cookie that `POST /api/auth/sign-in` sets: HttpOnly, `SameSite=Lax`, `Secure` over TLS, one row per device, 90 days sliding and rewritten at most every five minutes; the identity middleware verifies it by digest |
 | API token | agents, scripts, cron | the `Authorization` header; the token store decides its scopes |
 
@@ -204,11 +204,14 @@ adapter is reserved for a future chat rail and does not run extraction today.
 ## 1.2 `users`
 
 The owner row. One per instance, never deleted, and the only place a password hash lives.
+The first boot writes it with a generated password printed once; the onboarding wizard
+renames it and replaces the hash in place — it never inserts a second row.
 
 | column | type | notes |
 | --- | --- | --- |
 | `id` | INTEGER PK | |
 | `ref` | TEXT UNIQUE | dashless UUID |
+| `name` | TEXT | the owner's display name, 1–80 characters; decorative, identifies nobody, and the only field `PATCH /api/settings` accepts |
 | `password_hash` | TEXT | self-describing `pbkdf2-sha256$600000$salt$key`; changing the password rewrites it and revokes every session in the same transaction |
 | `password_changed_at` | TEXT | |
 | `created_at` | TEXT | |
@@ -629,11 +632,11 @@ sequenceDiagram
   "currencies": [{ "code":"IDR", "minor_units":0, "symbol":"Rp" }] }
 ```
 
-The settings block is shared with `GET /api/settings`. Whether the instance has been
-claimed at all is not a setting: `GET /api/bootstrap` carries `setup_completed` (the setup
-marker) and `claimable` (no password stored yet) before any credential exists. A client
-chooses the claim screen on `claimable`, so an instance claimed by an earlier build — a
-password, no marker — offers the sign-in screen rather than a form the API would refuse. It also
+The settings block is shared with `GET /api/settings` and carries the owner's display name.
+Whether onboarding finished is not a setting: `GET /api/bootstrap` carries `setup_completed`
+(the setup marker) before any credential exists. There is no `claimable` — the first boot
+writes the owner row with a generated password it prints once, so there is no window in which
+a reachable instance answers without a credential. It also
 carries `currencies`: the codes the stored ECB sheet can price, which is exactly the set
 `POST /api/setup` accepts as `base_currency` (`422 unsupported_currency` otherwise), and an empty
 array when no sheet is stored yet. Every account, payee and recurring

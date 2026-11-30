@@ -19,7 +19,7 @@ type Contract interface {
 	MigratePassword(ctx context.Context) (entity.PasswordHash, bool, error)
 	Setup(
 		ctx context.Context,
-		password, code string,
+		name, password, code string,
 		accounts []entity.OpeningAccount,
 	) (entity.Settings, error)
 }

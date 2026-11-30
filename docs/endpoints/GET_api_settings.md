@@ -1,10 +1,10 @@
 # GET /api/settings
 
-**Auth.** `Authorization: Bearer <credential>`: the instance password, or a token carrying this route's scope. Open mode passes everything through; with a password set, a missing or wrong credential is `401 unauthorized`, and a token without the scope is `403 forbidden`.
+**Auth.** A session cookie (the browser, which is the root credential) or `Authorization: Bearer <token>` carrying this route's scope; a token missing it is `403 forbidden`. A request with no credential, or one that does not verify, is `401 unauthorized`. There is no open mode: the boot writes the owner row before this route answers anything.
 
 ## Purpose
 
-What the shell reads instead of environment variables.
+What the shell reads instead of environment variables, and the owner's display name.
 
 ## Upstream
 
@@ -12,7 +12,8 @@ Settings screen; anything that needs to know whether extraction is on.
 
 ## Downstream
 
-`Module.Settings.Load` → `settings` row.
+`Module.Settings.Load` → the sealed `settings` row, `Module.Auth.User` → the owner's name
+from `users`.
 
 ## Path / query params
 
@@ -24,7 +25,7 @@ None.
 
 ## Response
 
-`{"base_currency":"IDR","timezone":"UTC","extraction_enabled":false,"ai_assistance":false}`
+`{"name":"Ucup","base_currency":"IDR","timezone":"UTC","extraction_enabled":false,"ai_assistance":false}`
 
 ## Errors
 
@@ -32,8 +33,9 @@ None.
 
 ## Limitations
 
-`extraction_enabled` reflects whether `SNAPTOJSON_API_KEY` is set at
-boot; `ai_assistance` reflects whether `OPENAI_HOST`, `OPENAI_API_KEY` and
+`name` is the only field [`PATCH /api/settings`](./PATCH_api_settings.md) accepts, and it is
+decorative: it appears in no credential and in no journal key. `extraction_enabled` reflects
+whether `SNAPTOJSON_API_KEY` is set at boot; `ai_assistance` reflects whether `OPENAI_HOST`, `OPENAI_API_KEY` and
 `OPENAI_MODEL` are all set. Neither is editable through the API yet, and the two are
 independent: a SnapToJSON deployment reports `extraction_enabled: true` with
 `ai_assistance: false`. OpenAI is reserved for a future chat endpoint and does not run

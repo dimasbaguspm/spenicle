@@ -45,7 +45,9 @@ export function LoginPage() {
     },
     onSuccess: () => {
       auth.signIn()
-      void navigate({ to: '/dashboard' })
+
+      // an instance that has not finished onboarding has nothing to show yet
+      void navigate({ to: bootstrap.setup_completed ? '/dashboard' : '/setup' })
     },
   })
 
@@ -91,18 +93,18 @@ export function LoginPage() {
       </form>
 
       <Text as="p" tone="caption" className="mt-5 block text-center">
-        {bootstrap.claimable ? (
+        {bootstrap.setup_completed || !auth.isAuthenticated ? (
+          'The ledger is local. Nothing leaves this container.'
+        ) : (
           <>
-            This instance has never been set up.{' '}
+            This ledger has not been opened yet.{' '}
             <Link
               to="/setup"
               className="text-text decoration-border hover:text-accent underline underline-offset-4"
             >
-              Claim it
+              Finish setting it up
             </Link>
           </>
-        ) : (
-          'The ledger is local. Nothing leaves this container.'
         )}
       </Text>
     </Gate>

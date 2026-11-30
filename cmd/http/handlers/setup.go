@@ -18,13 +18,14 @@ type setupAccountRequest struct {
 }
 
 type setupRequest struct {
+	Name         string                `json:"name"          maxLength:"80"                    minLength:"1"  validate:"required,min=1,max=80"`
 	Password     string                `json:"password"      maxLength:"200"                   minLength:"12"`
 	BaseCurrency string                `json:"base_currency" maxLength:"3"                     minLength:"3"  validate:"omitempty,currency"`
 	Accounts     []setupAccountRequest `json:"accounts"      validate:"omitempty,max=100,dive"`
 }
 
-// @Summary     Claim the instance: set the password, choose the base currency, post the opening balances
-// @Description Completes once, and it is the only write a fresh instance accepts: until it lands there is no password, so every request is the root credential. It sets the PBKDF2 hash, locks the base currency and every opening balance, and posts each opening balance as one balanced entry against an `Opening balance` equity account.
+// @Summary     Finish onboarding: name the owner, set the password, choose the base currency, post the opening balances
+// @Description Root only, and it completes once. It names the owner and sets their PBKDF2 hash, locks the base currency and every opening balance, and posts each opening balance as one balanced entry against an `Opening balance` equity account. A second call is `409 base_currency_locked`. The password it sets replaces the one the process generated at first boot and printed once.
 // @Tags        settings
 // @Accept      json
 // @Param       body body setupRequest true "the request body"
@@ -81,12 +82,13 @@ func (s *Server) Setup(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
-	settings, err := s.deps.Settings.Setup(ctx, request.Password, request.BaseCurrency, accounts)
+	settings, err := s.deps.Settings.Setup(ctx, request.Name, request.Password,
+		request.BaseCurrency, accounts)
 	if err != nil {
 		s.writeClassified(ctx, w, err)
 
 		return
 	}
 
-	s.writeSettings(w, settings)
+	s.writeSettings(ctx, w, settings)
 }

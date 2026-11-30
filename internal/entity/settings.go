@@ -16,6 +16,8 @@ var (
 	ErrSetupConflict      = errors.New("setup changed while it was being saved")
 	ErrTimezoneSetOnce    = errors.New("timezone is set once")
 	ErrTimezoneRequired   = errors.New("timezone is required")
+	ErrNameRequired       = errors.New("a name is 1 to 80 characters")
+	ErrNameTooLong        = errors.New("a name is at most 80 characters")
 )
 
 type Settings struct {

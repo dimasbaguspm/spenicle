@@ -260,8 +260,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Public boot state: has this instance been claimed yet?
-         * @description The one read a client needs before it holds a credential. `setup_completed` reports the `POST /api/setup` marker itself: false means the setup never finished, true means it did. `claimable` answers the question a client actually acts on — can this instance still be claimed? — and it is false the moment the owner row exists, because that is when the identity middleware stops treating every request as the root credential. It also carries the boot state `/healthz` used to publish: `version`, `started_at`, `schema_version` and the worker's `worker_last_run_at`. `currencies` is what the stored sheet carries, so a client can offer the base currencies this build can actually price before it holds a credential. `artifact_max_bytes` is the upload ceiling this instance enforces for one capture file, so a client can refuse an oversized photo before sending it. No account, no amount and no secret is read; the sealed secret's fingerprint is a credential-owned fact and lives in `GET /api/meta`.
+         * Public boot state: has onboarding finished?
+         * @description The one read a client needs before it holds a credential, and the only fact it carries that decides a screen: `setup_completed` reports the `POST /api/setup` marker, so false means sign in and finish the wizard, true means the ledger is open. There is no "claimable": an instance is protected from the first boot, with the password it generated and printed once, so this route never says whether someone may walk in. It also carries the boot state `/healthz` publishes — `version`, `started_at`, `schema_version` and the worker's `worker_last_run_at` — plus the upload ceiling, so a client can price what it can send. No account, no amount and no secret is read.
          */
         get: operations["getApiBootstrap"];
         put?: never;
@@ -1081,7 +1081,7 @@ export interface paths {
         };
         /**
          * The in-app settings the shell reads
-         * @description Never carries the password hash or the secret. `extraction_enabled` and `ai_assistance` say which rails are wired.
+         * @description Carries the owner's display name, never the password hash or the secret. `extraction_enabled` and `ai_assistance` say which rails are wired.
          */
         get: operations["getApiSettings"];
         put?: never;
@@ -1090,8 +1090,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Discover that no setting is patchable
-         * @description The base currency and the timezone are fixed at the first boot: this route answers `422 empty_patch` and changes nothing.
+         * Rename the owner
+         * @description The one patchable field. The name is decorative — it labels the ledger and nothing else — so it is not a credential change: no session is revoked. The base currency and the timezone stay fixed at the first boot, and a body that asks for them, or for nothing at all, is `422 empty_patch`.
          */
         patch: operations["patchApiSettings"];
         trace?: never;
@@ -1106,8 +1106,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Claim the instance: set the password, choose the base currency, post the opening balances
-         * @description Completes once, and it is the only write a fresh instance accepts: until it lands there is no password, so every request is the root credential. It sets the PBKDF2 hash, locks the base currency and every opening balance, and posts each opening balance as one balanced entry against an `Opening balance` equity account.
+         * Finish onboarding: name the owner, set the password, choose the base currency, post the opening balances
+         * @description Root only, and it completes once. It names the owner and sets their PBKDF2 hash, locks the base currency and every opening balance, and posts each opening balance as one balanced entry against an `Opening balance` equity account. A second call is `409 base_currency_locked`. The password it sets replaces the one the process generated at first boot and printed once.
          */
         post: operations["postApiSetup"];
         delete?: never;
@@ -1279,7 +1279,6 @@ export interface components {
             /** @description the upload ceiling this instance enforces, so a client can refuse a file before sending it */
             artifact_max_bytes?: number;
             base_currency?: string;
-            claimable?: boolean;
             currencies?: string[];
             extraction_enabled?: boolean;
             schema_version?: number;
@@ -1637,6 +1636,7 @@ export interface components {
             ai_assistance?: boolean;
             base_currency?: string;
             extraction_enabled?: boolean;
+            name?: string;
             timezone?: string;
             token?: components["schemas"]["tokenIssuedResponse"];
         };
@@ -1810,11 +1810,14 @@ export interface components {
             revoked_at?: string;
             user_agent?: string;
         };
-        settingsPatchRequest: Record<string, never>;
+        settingsPatchRequest: {
+            name?: string;
+        };
         settingsResponse: {
             ai_assistance?: boolean;
             base_currency?: string;
             extraction_enabled?: boolean;
+            name?: string;
             timezone?: string;
         };
         setupAccountRequest: {
@@ -1825,6 +1828,7 @@ export interface components {
         setupRequest: {
             accounts?: components["schemas"]["setupAccountRequest"][];
             base_currency?: string;
+            name: string;
             password?: string;
         };
         signInRequest: {
@@ -6145,6 +6149,15 @@ export interface operations {
             };
         };
         responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["settingsResponse"];
+                };
+            };
             /** @description Unauthorized */
             401: {
                 headers: {

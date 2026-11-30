@@ -22,7 +22,7 @@ func TestCapabilitiesAreIndependent(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			appSettings := entity.Settings{BaseCurrency: "IDR", Timezone: "UTC"}
 
-			payload := toSettingsResponse(appSettings, testCase.extraction, testCase.ai)
+			payload := toSettingsResponse(appSettings, "Ucup", testCase.extraction, testCase.ai)
 			if payload.ExtractionEnabled != testCase.extraction {
 				t.Fatalf("extraction_enabled = %v, want %v", payload.ExtractionEnabled, testCase.extraction)
 			}

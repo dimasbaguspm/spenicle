@@ -90,6 +90,7 @@ type System interface {
 		ctx context.Context,
 		setup entity.Setup,
 		expectedSettings, settingsValue string,
+		name string,
 		password entity.PasswordHash,
 	) error
 }
@@ -110,6 +111,7 @@ type Users interface {
 	User(ctx context.Context) (entity.User, bool, error)
 	CreateUser(ctx context.Context, user entity.User) (entity.User, error)
 	SetUserPassword(ctx context.Context, hash entity.PasswordHash, at time.Time) (entity.User, error)
+	SetUserName(ctx context.Context, name, at string) (entity.User, error)
 }
 
 type Sessions interface {

@@ -21,7 +21,7 @@ import (
 
 const appSecret = "trace-secret-0123456789"
 
-func newServer(t *testing.T) http.Handler {
+func newServer(t *testing.T) (http.Handler, string) {
 	t.Helper()
 
 	ctx := t.Context()
@@ -56,14 +56,25 @@ func newServer(t *testing.T) http.Handler {
 		t.Fatalf("settings: %v", settingsErr)
 	}
 
+	authService := auth.New(store, sealer, clock.System{})
+
+	if _, _, userErr := authService.EnsureUser(ctx, "trace-password-1234"); userErr != nil {
+		t.Fatalf("seed owner: %v", userErr)
+	}
+
+	_, credential, err := authService.Issue(ctx, auth.Device{UserAgent: "trace-test"})
+	if err != nil {
+		t.Fatalf("issue session: %v", err)
+	}
+
 	return httpcmd.New(handlers.Deps{
-		Auth:     auth.New(store, sealer, clock.System{}),
-		Sessions: auth.New(store, sealer, clock.System{}),
+		Auth:     authService,
+		Sessions: authService,
 		Ledger:   ledger.New(store, store, store, settingsService, nil, clock.System{}),
 		Accounts: store,
 		Payees:   store,
 		Settings: settingsService,
-	})
+	}), credential
 }
 
 func spansByName(recorded []sdktrace.ReadOnlySpan) map[string]sdktrace.ReadOnlySpan {
@@ -128,7 +139,7 @@ func hasAttribute(span sdktrace.ReadOnlySpan, key, value string) bool {
 func TestRequestSpanTree(t *testing.T) {
 	telemetry.SetIdentity("spenicle-http", "test", telemetry.ComponentHTTP)
 
-	server := newServer(t)
+	server, credential := newServer(t)
 
 	tests := []struct {
 		name  string
@@ -155,8 +166,11 @@ func TestRequestSpanTree(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			recorder := telemetry.RecordSpans()
 
+			request := httptest.NewRequest(http.MethodGet, test.path, http.NoBody)
+			request.AddCookie(&http.Cookie{Name: auth.CookieName, Value: credential})
+
 			response := httptest.NewRecorder()
-			server.ServeHTTP(response, httptest.NewRequest(http.MethodGet, test.path, http.NoBody))
+			server.ServeHTTP(response, request)
 
 			if response.Code != http.StatusOK {
 				t.Fatalf("status = %d, want %d: %s", response.Code, http.StatusOK, response.Body.String())

@@ -146,11 +146,15 @@ func (s *Service) MigratePassword(ctx context.Context) (entity.PasswordHash, boo
 
 func (s *Service) Setup(
 	ctx context.Context,
-	password, code string,
+	name, password, code string,
 	accounts []entity.OpeningAccount,
 ) (entity.Settings, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Settings.Setup")
 	defer endSpan()
+
+	if err := entity.ValidateName(name); err != nil {
+		return entity.Settings{}, err
+	}
 
 	hash, err := entity.NewPasswordHash(strings.TrimSpace(password))
 	if err != nil {
@@ -187,7 +191,8 @@ func (s *Service) Setup(
 		return entity.Settings{}, err
 	}
 
-	if err := s.store.CompleteSetup(ctx, setup, expectedSettings, sealed, hash); err != nil {
+	if err := s.store.CompleteSetup(ctx, setup, expectedSettings, sealed,
+		strings.TrimSpace(name), hash); err != nil {
 		return entity.Settings{}, err
 	}
 

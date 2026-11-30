@@ -1,11 +1,12 @@
 # POST /api/setup
 
-**Auth.** Root only: the instance password, or nothing at all while the instance is open. A fresh database has **no password** — this route is what creates it — so the first call needs no header. Once a password is set, a missing or wrong credential is `401 unauthorized`, and a token is `403 forbidden` ("this route needs the root credential"), even with `admin` or `*`.
+**Auth.** **The root credential only** — a session cookie or none. This route lives in the root-only group, so `Authorization: Bearer <token>` is `403 forbidden` ("this route needs the root credential"), even with `admin` or `*`. A request with no credential is `401 unauthorized`; there is no open mode to pass it through.
 
 ## Purpose
 
-Claim the instance: set its password, choose the base currency and optionally seed
-accounts with opening balances. The password hash, the currency, the accounts, the
+Finish onboarding: name the owner, replace the password the boot printed with the owner's
+own, choose the base currency and optionally seed accounts with opening balances. The name,
+the password hash, the currency, the accounts, the
 balanced entries, the settings and the completion marker commit together, so a
 half-claimed instance cannot exist; a second call is `409 base_currency_locked` even
 when the first call created no entries.
@@ -28,7 +29,8 @@ None.
 
 | field | type | required | notes |
 | --- | --- | --- | --- |
-| `password` | string | yes | 12–200 characters, trimmed; becomes the root credential as a PBKDF2 hash inside the sealed settings row |
+| `name` | string | yes | 1–80 characters, trimmed; the owner's display name, shown by the shell and used to identify nobody |
+| `password` | string | yes | 12–200 characters, trimmed; replaces the generated password in the `users` row as a PBKDF2 hash |
 | `base_currency` | string | yes | ISO 4217, case-insensitive; `empty_setup` when absent |
 | `accounts` | array | no | at most 100 opening accounts |
 | `accounts[].name` | string | yes | trimmed, ≤ 80 characters; unique per `kind` in the request |
@@ -42,14 +44,18 @@ Opening entries are dated today in `APP_TIMEZONE`; the client cannot backdate th
 
 ## Response
 
-**200** `{"base_currency":"USD","timezone":"UTC","extraction_enabled":false,"ai_assistance":false}`
+**200** `{"name":"Ucup","base_currency":"USD","timezone":"UTC","extraction_enabled":false,"ai_assistance":false}`
 
-The response carries no credential: the caller sends the password it just chose as its
-next `Authorization: Bearer`, or exchanges it for a token at [`POST /api/tokens`](./POST_api_tokens.md).
+The response carries no credential, and the caller does not need one: it called this route
+with a session, and that session survives the password change — the row it points at is
+renamed, not replaced. Every *other* session of that owner keeps working too, because this
+is the one place a password changes without a revoke; [`POST /api/password`](./POST_api_password.md)
+is the one that ends them all.
 
 ## Errors
 
-`422 weak_password` when the password is absent, under 12 characters or over 200;
+`422 weak_password` when the password is under 12 characters or over 200, and for a `name`
+that is absent or over 80 characters;
 `422 empty_setup` when `base_currency` is absent; `422 unsupported_currency` when the stored
 sheet carries no rate for that code, so the ledger could not price a foreign entry at all (the
 check passes when the sheet is empty, because a boot without network must not lock a household
@@ -62,11 +68,15 @@ the request was being saved.
 
 ## Limitations
 
-**A fresh instance is open until this call lands.** There is no generated password and
-no claim file: `GET /api/bootstrap` answers `setup_completed: false`, and every request
-is the root credential until the first setup sets one. Start the container on a network
-you trust, or complete this call before exposing the port — that window is the price of
-never having a password nobody chose.
+**There is no open window before this call lands.** The first boot writes the owner row with
+a password it generates and prints once, so this route is reachable only by whoever holds
+that password and a session from it. `GET /api/bootstrap` answers `setup_completed: false`
+until this call finishes, which is what sends the client here.
+
+The row is renamed and re-hashed in place: a second `users` row is never inserted, because
+two of them would leave the printed password working forever. Lose the printed password
+before this call and the only way back is a fresh database, which costs the sealed receipts
+— so finish the wizard before exposing the port.
 
 Accounts are optional: currency-only setup remains valid and still locks the ledger.
 Each requested account receives one `adjustment` entry with two postings, against the

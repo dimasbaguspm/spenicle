@@ -2,5 +2,6 @@
   "ai_assistance": false,
   "base_currency": "USD",
   "extraction_enabled": false,
+  "name": "Ucup",
   "timezone": "UTC"
 }

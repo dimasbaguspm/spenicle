@@ -1,6 +1,0 @@
-{
-  "error": {
-    "code": "setup_required",
-    "message": "this instance has no password yet"
-  }
-}

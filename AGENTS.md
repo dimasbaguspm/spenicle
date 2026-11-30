@@ -286,29 +286,35 @@ a fresh database (delete `spenicle.db`; the next boot migrates and seeds it). Th
 sealed capture payloads are unrecoverable without the old key; the ledger is
 plaintext and survives either way.
 
-The base currency and the login password are **not** environment variables: they are
-the sealed JSON row in `settings` (`entity.Settings`), owned by `module/settings`. The
-password is a PBKDF2-SHA256 hash inside that row and **does not exist until
-`POST /api/setup` sets it**: a fresh database boots open, with no generated password and
-no claim file, `POST /api/tokens` answers `409 setup_required` (a token would stand for a
-credential nobody set), and `GET /api/bootstrap` publishes `claimable: true` so a client knows to
-show the claim screen. `POST /api/setup` sets the password, chooses the base
-currency and optionally creates accounts with nonzero opening balances in one
-transaction. Completion locks the currency, even when the request carries no opening
-accounts; a legacy database with entries is already locked. The open window is a
-documented tradeoff: a container on a reachable port can be claimed by whoever gets
-there first, so claim it before exposing the port.
+The base currency is **not** an environment variable: it is the sealed JSON row in
+`settings` (`entity.Settings`), owned by `module/settings`. It is chosen once, by
+`POST /api/setup`, which locks it even when the request carries no opening accounts; a
+legacy database with entries is already locked.
+
+**There is no open mode.** The first boot writes the owner row with a password it
+generates, and prints it **once** — to the process log, at `warn`, with the owner ref
+beside it (`ensureOwner` in `internal/common/config/process.go`). That line is the only
+place the plaintext exists. From that moment a reachable container answers nothing without
+a credential: sign in with the printed password, and the onboarding wizard replaces it with
+the owner's own, in the same transaction that locks the base currency and posts the opening
+balances. A boot that already has an owner row prints nothing. Lose the printed password
+before finishing onboarding and the only way back is a fresh database — which costs the
+sealed receipts, so finish the wizard. `GET /api/bootstrap` publishes `setup_completed`
+and nothing about who may walk in.
 
 **The password lives in `users`, a signed-in device in `sessions`.** `module/auth` owns
 both: the owner row carries the PBKDF2 hash, one `sessions` row per device carries an HMAC
 digest of the credential (under `APP_SECRET`) in an HttpOnly `spenicle_session` cookie
 (`SameSite=Lax`, 90-day sliding expiry, rewritten at most every five minutes), and a
 password change rewrites the hash and revokes every session in the same transaction.
-`identify` in `cmd/http/handler.go` resolves a cookie or a `Authorization: Bearer <token>`
-header and nothing else. `POST /api/auth/sign-in` mints the cookie, `POST /api/auth/sign-out`
-revokes one device, and `GET /api/sessions` with `POST /api/sessions/{ref}/revoke` is how the
-other devices are ended. The instance password still answers the header, so `curl` and a
-client that has not signed in are the owner without a session.
+`identify` in `cmd/http/handler.go` resolves exactly two credentials and no third: an
+`Authorization: Bearer` header, which is an agent's API token and reaches only the scoped
+routes it names, and the `spenicle_session` cookie, which is the browser and is the root
+credential. **An explicit header outranks the cookie**: a request that names a token is
+judged on that token, so a revoked one is refused instead of quietly falling back. The
+instance password is never a header — it only ever buys a session at
+`POST /api/auth/sign-in`. `POST /api/auth/sign-out` revokes one device, and `GET /api/sessions`
+with `POST /api/sessions/{ref}/revoke` is how the others are ended.
 
 Three routes are public and read no credential at all — `/healthz`, `/api/bootstrap` and
 the Google callback — which is why the shell can tell a fresh instance from a sign-in
@@ -318,8 +324,9 @@ An instance claimed by an older build keeps its password: `settings.MigratePassw
 reads the hash out of the sealed settings blob and rewrites that row without it, then
 `auth.AdoptLegacyPassword` writes the owner row with the hash verbatim. Both are
 idempotent and keyed on the owner row being empty, so a restored database migrates
-instead of locking you out. A boot with no password and no legacy hash still leaves the
-owner row unwritten, which is what keeps `claimable` true.
+instead of locking you out — `ensureOwner` only generates a password when both come back
+empty. `POST /api/setup` renames that row and replaces its hash in one update; it never
+inserts a second one, because two owner rows would leave the printed password working.
 
 Everything else is a token — a named, scoped, non-root credential (`module/tokens`).
 Only the HMAC digest of the plaintext under `APP_SECRET` (`sealer.Digest`) is stored,
@@ -392,13 +399,13 @@ chain nobody can predict. A new knob means a new constant and field in those two
 nothing else; removing one means deleting the constant, the read and the field.
 
 `GET /api/bootstrap` is the other public read, and the one a client uses before it holds a
-credential: `setup_completed` (the setup marker), `claimable` (no password stored yet, so the
-instance can still be claimed), `base_currency`, `timezone`, `artifact_max_bytes` (the upload
-ceiling, so a client refuses an oversized photo before sending it), the capability flags and the boot
+credential: `setup_completed` (the setup marker, which is what sends a client to the
+onboarding wizard), `base_currency`, `timezone`, `artifact_max_bytes` (the upload ceiling, so
+a client refuses an oversized photo before sending it), the capability flags and the boot
 state — `version` (`<tag>+<sha7>`), `started_at`, `schema_version` and `worker_last_run_at`
-(RFC3339, empty until the worker finishes a run). No account and no secret. That is how the
-SPA's `/setup` route decides between the claim wizard and the sign-in screen, and how a
-running container proves it is the build you think it is.
+(RFC3339, empty until the worker finishes a run). No account, no secret and no hint about
+whether the instance has an owner: it always does. That is how a running container proves it
+is the build you think it is.
 
 `/healthz` is a probe and nothing else: `status` and `version`. `200` means the store answered
 its ping, `503` means it did not. Everything else it used to publish moved to `/api/bootstrap`,
@@ -563,11 +570,17 @@ SnapToJSON only today. A new dependency needs a reason in the MR, not a `go get`
   `internal error`, plus `the failure is logged`, `the store holds:` for row counts,
   `the journal holds N "<entity_kind>" rows` when a raw total would count the rows the
   boot itself seeds, and `the account "Cash" exists as "asset"` for seeds.
-- Authentication: the suite runs in open mode by default — no password is seeded, so every
-  request passes. `the instance password is "..."` seeds one *before* boot, `I sign in with
-  the instance password` stores the credential the world then sends, `the issued token is the
-  bearer credential` swaps in the token from the last response, and `only the root credential
-  is used` drops it again. That is the whole harness for scope tests.
+- Authentication: there is no open mode, so the harness boots with an owner —
+  `w.password` defaults to `defaultPassword` in `uat/world.go`, and the boot signs in
+  through the real `POST /api/auth/sign-in`, which leaves the session cookie in the world's
+  `cookiejar`. Every later request is the owner without repeating the password.
+  `the instance password is "..."` picks a different one *before* boot, `I sign in with the
+  instance password` signs in again, `the issued token is the bearer credential` puts a
+  token in the `Authorization` header — which outranks the cookie, so a revoked one is
+  refused while the session is still valid — and `only the root credential is used` drops it
+  so the cookie answers. `the browser session is cleared` empties the jar, which is how a
+  scenario plays a stranger. `the database is cleared` re-seeds the owner and signs in again
+  for the same reason.
 - `boot.feature` covers the process, not a route: an unusable database path and a
   database whose migration cannot run must stop the boot (`I boot the API`, `the boot
   fails`, `the boot failure mentions "..."`) instead of serving a half-ready API.
@@ -701,12 +714,12 @@ layer-qualified (`Repository.Sqlite.InsertEntry`) and opened directly with
   rebuilds the SPA and starts a new instance; `make check-fresh` is the assertion, not the
   browser. Two data directories on one port is the same trap with a different cwd, which is
   why `make stop` prints where the process it killed was running.
-- A database created by an earlier build of this tree is not migrated into the new setup
-  flow: it still carries a password and no `setup_completed_at`, so `/api/bootstrap` answers
-  `setup_completed: false` with `claimable: false` — the marker never landed, but the open
-  window is closed, and every route wants that old password. The SPA reads `claimable`, so it
-  shows the sign-in screen instead of a claim form the API refuses with `401`. If nobody
-  remembers that password, delete `spenicle.db` and claim the fresh instance; there is no v2
+- A database created by an earlier build of this tree still carries a password and no
+  `setup_completed_at`, so `/api/bootstrap` answers `setup_completed: false`: the SPA shows
+  the wizard, and `POST /api/setup` answers `409` if the marker really did land. The password
+  it keeps is the one it was claimed with — `MigratePassword` plus `AdoptLegacyPassword` move
+  it verbatim — so sign in with that. If nobody remembers it, delete `spenicle.db` and claim
+  the fresh instance; there is no v2
   release to migrate.
 - A fresh database has no password, which means the API is open until `POST /api/setup`
   lands: every request is the root credential. That is the one window a self-hoster has to

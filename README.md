@@ -70,8 +70,9 @@ Missing a day costs nothing, because nothing was required.
 - **Analytics** over months, years, categories and payees, plus saved charts.
 - **Nothing is deleted.** Entries are reversed, captures rejected, accounts archived, and
   every state change appends to a journal you can read from the UI.
-- **One credential model.** The instance password is the root credential; named, scoped
-  tokens with a masked preview let an agent or a script work without it.
+- **Two credentials, two audiences.** A browser signs in once and holds an HttpOnly session
+  cookie for ninety days; an agent carries a named, scoped token with a masked preview. The
+  password is only ever exchanged for one of them, never sent as a header.
 - **One binary, two supervised processes**: `spenicle http` listens, `spenicle worker`
   stages, renders, polls and prunes. One SQLite file, WAL, one writer at a time.
 
@@ -176,7 +177,7 @@ another token. `GET /api/bootstrap` and `/healthz` are the only public reads.
 mise install          # go, golangci-lint, lefthook, node and pnpm
 make dev              # API + worker in one process, SPA on :8080, db in ./data
 make dev-web          # SPA with HMR on :5173, proxying /api to :8080
-make fresh            # stop, delete ./data, rebuild the SPA, start unclaimed
+make fresh            # stop, delete ./data, rebuild the SPA, boot a fresh instance
 ```
 
 `make dev` keeps one secret per checkout in `.dev-secret` (gitignored) so the existing

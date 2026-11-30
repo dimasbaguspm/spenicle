@@ -11,8 +11,19 @@ Feature: POST /api/password
       """
     Then the response status is 200
     And the response JSON matches the snapshot "post_api_password__changing_the_instance_password_succeeds"
+    When the browser session is cleared
+    And I send a GET to "/api/meta"
+    Then the response status is 401
     When the bearer credential is "chosen-pass-456"
     And I send a GET to "/api/meta"
+    Then the response status is 401
+    When the bearer credential is ""
+    And I send a POST to "/api/auth/sign-in" with:
+      """json
+      {"password":"chosen-pass-456"}
+      """
+    Then the response status is 200
+    When I send a GET to "/api/meta"
     Then the response status is 200
 
   Scenario: The change mints the browser credential in the same call

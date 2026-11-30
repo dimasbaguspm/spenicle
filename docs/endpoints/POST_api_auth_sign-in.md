@@ -1,6 +1,6 @@
 # POST /api/auth/sign-in
 
-**Auth.** **Public** — this is the one route that needs no credential, because it is how a
+**Auth.** A session cookie (the browser, which is the root credential) or `Authorization: Bearer <token>` carrying this route's scope; a token missing it is `403 forbidden`. A request with no credential, or one that does not verify, is `401 unauthorized`. There is no open mode: the boot writes the owner row before this route answers anything.
 client earns one. It is `public`, so a token or a session reaching it changes nothing.
 
 ## Purpose
@@ -11,9 +11,8 @@ and can be signed out one at a time.
 
 ## Upstream
 
-The sign-in screen. It is also what the setup wizard calls right after
-[`POST /api/setup`](./POST_api_setup.md), so the browser that claimed the instance is
-already signed in.
+The sign-in screen. It is also how the operator reaches the onboarding wizard the first
+time: the boot printed a password once, and this is the only route that accepts it.
 
 ## Downstream
 
@@ -46,9 +45,10 @@ The credential is **never** in the body:
 
 ## Errors
 
-`401 invalid_password` (wrong password); `409 setup_required` (no owner row yet: the
-instance is unclaimed, so `POST /api/setup` is the screen to show);
-`422 invalid_request` (missing or empty `password`); `400 invalid_json`.
+`401 invalid_password` (wrong password); `422 invalid_request` (missing or empty `password`);
+`400 invalid_json`. There is no `409` here: the boot always writes an owner row, so there is
+always a password to check against. `409 setup_required` on other routes only fires when that
+row is missing anyway, which means the database was replaced under a running process.
 
 ## Limitations
 
@@ -71,21 +71,15 @@ sequenceDiagram
     participant A as Auth module
     participant DB as SQLite
     UI->>H: POST /api/auth/sign-in {password}
-    H->>A: HasUser()
-    alt no owner row
-        A-->>H: none
-        H-->>UI: 409 setup_required
-    else claimed
-        H->>A: SignIn(password, device)
-        A->>DB: SELECT users
-        A->>A: verify PBKDF2 (600k rounds)
-        alt wrong password
-            A-->>H: password does not match
-            H-->>UI: 401 invalid_password
-        else ok
-            A->>DB: INSERT sessions (digest, expires_at) + audit sign_in
-            A-->>H: session, plaintext credential
-            H-->>UI: 200 session + Set-Cookie
-        end
+    H->>A: SignIn(password, device)
+    A->>DB: SELECT users
+    A->>A: verify PBKDF2 (600k rounds)
+    alt wrong password
+        A-->>H: password does not match
+        H-->>UI: 401 invalid_password
+    else ok
+        A->>DB: INSERT sessions (digest, expires_at) + audit sign_in
+        A-->>H: session, plaintext credential
+        H-->>UI: 200 session + Set-Cookie
     end
 ```

@@ -10,6 +10,12 @@
       "last_used_at": "<timestamp>",
       "ref": "<ref>",
       "user_agent": "Go-http-client/1.1"
+    },
+    {
+      "created_at": "<timestamp>",
+      "expires_at": "<timestamp>",
+      "ref": "<ref>",
+      "user_agent": "Go-http-client/1.1"
     }
   ]
 }

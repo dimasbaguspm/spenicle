@@ -85,23 +85,27 @@ by hand, and change the page here when you change the block.
 ## Credentials, in one place
 
 Every route sits in one of three groups, and no page repeats the shared answers. `public`
-needs no credential. `root` needs the owner: a session cookie, or the instance password as
-`Authorization: Bearer <password>`; a token never reaches it. `scoped` needs a token
-carrying the scope declared on that route's own line in `cmd/http/handler.go` — a session
-or the password may reach it too, a token without the scope is `403 forbidden`.
+needs no credential. `root` needs the owner — a session cookie; a token never reaches it.
+`scoped` needs a token carrying the scope declared on that route's own line in
+`cmd/http/handler.go`; a session reaches it too, a token without the scope is `403`.
 
-- **Two credential transports, no third.** A browser sends the `spenicle_session` cookie
-  that [`POST /api/auth/sign-in`](./POST_api_auth_sign-in.md) set — HttpOnly, `SameSite=Lax`,
-  90 days sliding, one row per device. A script sends `Authorization: Bearer <token>`. The
-  instance password also answers the header, because a client that holds it and has not
-  asked for a session yet is the owner all the same.
-
-- **Open mode.** A fresh database has no owner row: [`POST /api/setup`](./POST_api_setup.md)
-  is what creates it. Until that call lands the instance is unprotected — every request
-  is the root credential and every scope check passes — and
-  [`GET /api/bootstrap`](./GET_api_bootstrap.md) answers `claimable: true` so a
-  client knows to show the claim screen. Claim it before exposing the port.
-- **Two refusals, in order.** No header at all is `401 unauthorized`; a credential that
+- **The cookie.** A browser sends the `spenicle_session` cookie that
+  [`POST /api/auth/sign-in`](./POST_api_auth_sign-in.md) set — HttpOnly, `SameSite=Lax`,
+  `Secure` over TLS, 90 days sliding, one row per device. It never travels in a header and
+  no script can read it.
+- **No open mode.** The first boot writes the owner row with a password it generates and
+  prints **once**, to the process log. There is no window in which a reachable instance
+  answers without a credential: sign in with the printed password, and
+  [`POST /api/setup`](./POST_api_setup.md) replaces it with yours while it locks the base
+  currency and posts the opening balances. Lose the printed password and you are not
+  locked out for long — delete the database and boot again — but the sealed receipts go
+  with it.
+- **Two transports, two audiences.** A browser sends the `spenicle_session` cookie and is
+  the root credential. An agent sends `Authorization: Bearer <token>` and reaches only the
+  scoped routes its token names. An explicit header outranks the cookie: a request that
+  names a token is judged on that token, so a revoked one is refused instead of quietly
+  falling back to the browser's session.
+- **Two refusals, in order.** No credential at all is `401 unauthorized`; a credential that
   exists but lacks the group or the scope is `403 forbidden`.
 
 Every route answers as a span named `Handler.<Group>.<Action>` under the request's

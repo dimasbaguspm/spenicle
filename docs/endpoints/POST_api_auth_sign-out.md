@@ -1,6 +1,6 @@
 # POST /api/auth/sign-out
 
-**Auth.** **Public.** It has to be: a client holding a cookie that already stopped verifying
+**Auth.** A session cookie (the browser, which is the root credential) or `Authorization: Bearer <token>` carrying this route's scope; a token missing it is `403 forbidden`. A request with no credential, or one that does not verify, is `401 unauthorized`. There is no open mode: the boot writes the owner row before this route answers anything.
 must still be able to clear it. The route carries no authority of its own — it can only
 end the session the request itself presents.
 

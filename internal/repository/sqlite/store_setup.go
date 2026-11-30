@@ -17,6 +17,7 @@ func (s *Store) CompleteSetup(
 	ctx context.Context,
 	setup entity.Setup,
 	expectedSettings, settingsValue string,
+	name string,
 	password entity.PasswordHash,
 ) error {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.CompleteSetup")
@@ -46,7 +47,7 @@ func (s *Store) CompleteSetup(
 			return err
 		}
 
-		if err := createSetupUser(ctx, tx, password, now); err != nil {
+		if err := writeSetupUser(ctx, tx, name, password, now); err != nil {
 			return err
 		}
 
@@ -86,13 +87,62 @@ func setupAccounts(ctx context.Context, tx *sql.Tx, setup entity.Setup, now time
 
 // createSetupUser writes the owner row in the same transaction as the settings it
 // signs in to, so a setup that fails leaves neither a password nor a currency.
-func createSetupUser(ctx context.Context, tx *sql.Tx, hash entity.PasswordHash, now time.Time) error {
+// writeSetupUser renames the owner the boot generated and replaces the password it printed.
+// It is an update, never an insert: one instance has one owner, and the row already exists by
+// the time onboarding runs — a second row would leave the printed password working forever.
+func writeSetupUser(
+	ctx context.Context,
+	tx *sql.Tx,
+	name string,
+	hash entity.PasswordHash,
+	now time.Time,
+) error {
+	var (
+		id  int64
+		ref string
+	)
+
+	err := tx.QueryRowContext(ctx, `SELECT id, ref FROM users ORDER BY id LIMIT 1`).
+		Scan(&id, &ref)
+	if errors.Is(err, sql.ErrNoRows) {
+		return writeFirstUser(ctx, tx, name, hash, now)
+	}
+
+	if err != nil {
+		return fmt.Errorf("find the setup user: %w", err)
+	}
+
+	stamp := now.Format(constant.TimestampLayout)
+
+	if _, err := tx.ExecContext(ctx, `
+		UPDATE users SET name = ?, password_hash = ?, password_changed_at = ? WHERE id = ?`,
+		name, string(hash), stamp, id); err != nil {
+		return fmt.Errorf("update setup user: %w", err)
+	}
+
+	return appendAudit(ctx, tx, auditRecord{
+		Kind:   constant.AuditEntityUser,
+		ID:     id,
+		Ref:    ref,
+		Action: constant.AuditActionPassword,
+		To:     entity.UserChanged{PasswordChangedAt: stamp},
+	})
+}
+
+func writeFirstUser(
+	ctx context.Context,
+	tx *sql.Tx,
+	name string,
+	hash entity.PasswordHash,
+	now time.Time,
+) error {
 	ref := uuid.New()
+	stamp := now.Format(constant.TimestampLayout)
 
 	res, err := tx.ExecContext(ctx, `
-		INSERT INTO users (ref, password_hash, password_changed_at, created_at)
-		VALUES (?, ?, ?, ?)`,
-		ref, string(hash), now.Format(constant.TimestampLayout), now.Format(constant.TimestampLayout))
+		INSERT INTO users (ref, name, password_hash, password_changed_at, created_at)
+		VALUES (?, ?, ?, ?, ?)`,
+		ref, name, string(hash), stamp, stamp)
 	if err != nil {
 		return fmt.Errorf("create setup user: %w", uniqueViolation(err))
 	}
@@ -107,9 +157,7 @@ func createSetupUser(ctx context.Context, tx *sql.Tx, hash entity.PasswordHash, 
 		ID:     id,
 		Ref:    ref,
 		Action: constant.AuditActionCreate,
-		To: entity.UserChanged{
-			PasswordChangedAt: now.Format(constant.TimestampLayout),
-		},
+		To:     entity.UserChanged{PasswordChangedAt: stamp},
 	})
 }
 

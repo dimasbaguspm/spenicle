@@ -1,18 +1,19 @@
 Feature: POST /api/setup
   One file per route: every scenario here calls POST /api/setup.
 
-  Scenario: A fresh instance is open until the setup closes it
+  Scenario: A stranger is refused, before onboarding and after it
     Given a running API
-    When I send a GET to "/api/entries"
-    Then the response status is 200
-    When I send a POST to "/api/setup" with:
+    When the browser session is cleared
+    And I send a GET to "/api/entries"
+    Then the response status is 401
+    When I sign in with the instance password
+    And I send a POST to "/api/setup" with:
       """json
-      {"password":"chosen-password-123","base_currency":"IDR"}
+      {"name":"Ucup","password":"chosen-password-123","base_currency":"IDR"}
       """
     Then the response status is 200
-    When I send a GET to "/api/entries" with headers/query:
-      | type   | key           | value          |
-      | header | Authorization | Bearer nothing |
+    When the browser session is cleared
+    And I send a GET to "/api/entries"
     Then the response status is 401
     And the response JSON matches the snapshot "post_api_setup__a_claimed_instance_refuses_a_stranger"
 
@@ -20,7 +21,7 @@ Feature: POST /api/setup
     Given a running API
     When I send a POST to "/api/setup" with:
       """json
-      {"password":"chosen-password-123","base_currency":"usd"}
+      {"name":"Ucup","password":"chosen-password-123","base_currency":"usd"}
       """
     Then the response status is 200
     And the response JSON matches the snapshot "post_api_setup__the_base_currency_is_chosen_before_the_first_entry"
@@ -41,7 +42,7 @@ Feature: POST /api/setup
     Given a running API
     When I send a POST to "/api/setup" with:
       """json
-      {"password":"short","base_currency":"usd"}
+      {"name":"Ucup","password":"short","base_currency":"usd"}
       """
     Then the response status is 422
     And the response JSON matches the snapshot "post_api_setup__a_weak_password_is_refused"
@@ -50,7 +51,7 @@ Feature: POST /api/setup
     Given a running API
     When I send a POST to "/api/setup" with:
       """json
-      {"password":"chosen-password-123"}
+      {"name":"Ucup","password":"chosen-password-123"}
       """
     Then the response status is 422
     And the response JSON matches the snapshot "post_api_setup__a_currency_less_setup_is_refused"
@@ -66,7 +67,7 @@ Feature: POST /api/setup
       | header | Content-Type | application/json |
     And the request body is:
       """json
-      {"password":"chosen-password-123","base_currency":"USD"}
+      {"name":"Ucup","password":"chosen-password-123","base_currency":"USD"}
       """
     When I send a POST to "/api/setup" with headers/query:
       | type   | key          | value            |
@@ -79,7 +80,7 @@ Feature: POST /api/setup
     Given a running API
     When I send a POST to "/api/setup" with:
       """json
-      {"password":"chosen-password-123","base_currency":"USD","accounts":[{"name":"Cash","kind":"asset","opening_balance_minor":"125000"},{"name":"Card","kind":"liability","opening_balance_minor":"-50000"}]}
+      {"name":"Ucup","password":"chosen-password-123","base_currency":"USD","accounts":[{"name":"Cash","kind":"asset","opening_balance_minor":"125000"},{"name":"Card","kind":"liability","opening_balance_minor":"-50000"}]}
       """
     Then the response status is 200
     And the response JSON matches the snapshot "post_api_setup__opening_balances_create_a_locked_ledger_in_one_write"
@@ -98,13 +99,12 @@ Feature: POST /api/setup
     Given a running API
     When I send a POST to "/api/setup" with:
       """json
-      {"password":"chosen-password-123","base_currency":"USD"}
+      {"name":"Ucup","password":"chosen-password-123","base_currency":"USD"}
       """
     Then the response status is 200
-    When the bearer credential is "chosen-password-123"
-    And the request body is:
+    When the request body is:
       """json
-      {"password":"chosen-password-123","base_currency":"EUR"}
+      {"name":"Ucup","password":"chosen-password-123","base_currency":"EUR"}
       """
     When I send a POST to "/api/setup" with headers/query:
       | type   | key          | value            |
@@ -116,7 +116,7 @@ Feature: POST /api/setup
     Given a running API
     When I send a POST to "/api/setup" with:
       """json
-      {"password":"chosen-password-123","base_currency":"USD","accounts":<accounts>}
+      {"name":"Ucup","password":"chosen-password-123","base_currency":"USD","accounts":<accounts>}
       """
     Then the response status is 422
     And the response JSON matches the snapshot "post_api_setup__invalid_opening_account_<name>"
@@ -143,7 +143,7 @@ Feature: POST /api/setup
       | header | Content-Type | application/json |
     And the request body is:
       """json
-      {"password":"chosen-password-123","base_currency":"USD","accounts":[{"name":"New bank","kind":"asset","opening_balance_minor":"100"},{"name":"Cash","kind":"asset","opening_balance_minor":"200"}]}
+      {"name":"Ucup","password":"chosen-password-123","base_currency":"USD","accounts":[{"name":"New bank","kind":"asset","opening_balance_minor":"100"},{"name":"Cash","kind":"asset","opening_balance_minor":"200"}]}
       """
     When I send a POST to "/api/setup" with headers/query:
       | type   | key          | value            |
@@ -160,7 +160,7 @@ Feature: POST /api/setup
     Given a running API
     When I send a POST to "/api/setup" with:
       """json
-      {"password":"chosen-password-123","base_currency":"GBP"}
+      {"name":"Ucup","password":"chosen-password-123","base_currency":"GBP"}
       """
     Then the response status is 422
     And the response JSON matches the snapshot "post_api_setup__a_base_currency_the_sheet_cannot_price_is_refused"

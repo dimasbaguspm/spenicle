@@ -18,7 +18,7 @@ Feature: GET /api/bootstrap
     Given a running API
     When I send a POST to "/api/setup" with:
       """json
-      {"password":"chosen-password-123","base_currency":"usd"}
+      {"name":"Ucup","password":"chosen-password-123","base_currency":"usd"}
       """
     Then the response status is 200
     When I send a GET to "/api/bootstrap"

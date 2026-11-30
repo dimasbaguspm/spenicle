@@ -1,6 +1,6 @@
 # GET /api/meta
 
-**Auth.** `Authorization: Bearer <credential>`: the instance password, or a token carrying all four scopes for the embedded collections: `settings:read`, `accounts:read`, `payees:read` and `recurring:read`. Open mode passes everything through; with a password set, a missing or wrong credential is `401 unauthorized`, and a token missing any required scope is `403 forbidden` before any collection is read.
+**Auth.** A session cookie (the browser, which is the root credential) or `Authorization: Bearer <token>` carrying this route's scope; a token missing it is `403 forbidden`. A request with no credential, or one that does not verify, is `401 unauthorized`. There is no open mode: the boot writes the owner row before this route answers anything.
 A fresh instance answers this route without a credential, because none exists yet; once setup has set one, the root credential (or a token with the four read scopes) is required.
 
 ## Purpose

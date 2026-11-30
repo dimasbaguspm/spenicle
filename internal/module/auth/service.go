@@ -4,10 +4,12 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"strings"
 
 	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
+	"github.com/dimasbaguspm/spenicle/internal/constant"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
 )
 
@@ -79,6 +81,14 @@ func (s *Service) EnsureUser(ctx context.Context, password string) (entity.User,
 	}
 
 	created, err := s.create(ctx, trimmed)
+	if errors.Is(err, entity.ErrDuplicate) {
+		// the other supervised process booted at the same time and won the write; its
+		// password is the one printed, so this process adopts the row it found
+		winner, _, readErr := s.store.User(ctx)
+
+		return winner, false, readErr
+	}
+
 	if err != nil {
 		return entity.User{}, false, err
 	}
@@ -115,6 +125,32 @@ func (s *Service) AdoptLegacyPassword(
 	}
 
 	return user, true, nil
+}
+
+func (s *Service) User(ctx context.Context) (entity.User, bool, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Auth.User")
+	defer endSpan()
+
+	return s.store.User(ctx)
+}
+
+// SetName renames the owner. The name identifies nobody, so it is not a credential
+// change: no session is revoked and nothing is re-hashed.
+func (s *Service) SetName(ctx context.Context, name string) (entity.User, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Auth.SetName")
+	defer endSpan()
+
+	if err := entity.ValidateName(name); err != nil {
+		return entity.User{}, err
+	}
+
+	user, err := s.store.SetUserName(ctx, strings.TrimSpace(name),
+		s.clock.Now().Format(constant.TimestampLayout))
+	if err != nil {
+		return entity.User{}, err
+	}
+
+	return user, nil
 }
 
 func (s *Service) SetPassword(ctx context.Context, current, next string) (entity.User, error) {

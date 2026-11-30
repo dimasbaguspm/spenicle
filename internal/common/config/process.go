@@ -2,6 +2,7 @@ package config
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -117,6 +118,67 @@ func (p *Process) recordStart(ctx context.Context, service string) error {
 	return nil
 }
 
+// ensureOwner writes the owner row the first time this process boots. The password it
+// generates is printed exactly once and nowhere else: it is what the operator signs in
+// with to reach the onboarding wizard, which replaces it. There is no open window before
+// it, so a reachable instance is never authenticated by default.
+func ensureOwner(
+	ctx context.Context,
+	store *sqlite.Store,
+	sealer seal.Sealer,
+	logger *logging.Logger,
+) error {
+	service := auth.New(store, sealer, clock.System{})
+
+	_, found, err := service.User(ctx)
+	if err != nil {
+		return fmt.Errorf("owner: %w", err)
+	}
+
+	if found {
+		return nil
+	}
+
+	generated, err := generatedPassword()
+	if err != nil {
+		return err
+	}
+
+	user, _, err := service.EnsureUser(ctx, generated)
+	if err != nil {
+		return fmt.Errorf("generate the first password: %w", err)
+	}
+
+	logger.Warn(ctx, "this instance has no owner yet: sign in with the generated password "+
+		"and replace it in the onboarding wizard",
+		slog.String("owner_ref", user.Ref),
+		slog.String("password", generated))
+
+	return nil
+}
+
+// generatedPassword reads from the OS entropy pool and spells the bytes in a base32
+// alphabet without look-alikes, so the one line an operator copies cannot be mistyped.
+func generatedPassword() (string, error) {
+	const (
+		secretBytes = 20
+		alphabet    = "abcdefghjkmnpqrstuvwxyz23456789"
+	)
+
+	buf := make([]byte, secretBytes)
+	if _, err := rand.Read(buf); err != nil {
+		return "", fmt.Errorf("first password entropy: %w", err)
+	}
+
+	out := make([]byte, secretBytes)
+
+	for index, value := range buf {
+		out[index] = alphabet[int(value)%len(alphabet)]
+	}
+
+	return string(out), nil
+}
+
 func boot(ctx context.Context, cfg entity.AppConfig, logger *logging.Logger) (*Process, error) {
 	store, err := openStore(ctx, cfg)
 	if err != nil {
@@ -133,6 +195,11 @@ func boot(ctx context.Context, cfg entity.AppConfig, logger *logging.Logger) (*P
 	if err != nil {
 		_ = store.Close(ctx)
 		return nil, err
+	}
+
+	if ownerErr := ensureOwner(ctx, store, sealer, logger); ownerErr != nil {
+		_ = store.Close(ctx)
+		return nil, ownerErr
 	}
 
 	location, err := time.LoadLocation(appSettings.Timezone)

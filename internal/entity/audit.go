@@ -117,6 +117,12 @@ type UserChanged struct {
 	PasswordChangedAt string `json:"password_changed_at" validate:"required,timestamp"`
 }
 
+// UserNamed records a display name. It identifies nobody, which is why it is its own
+// fact and not part of UserChanged.
+type UserNamed struct {
+	Name string `json:"name" validate:"required,min=1,max=80"`
+}
+
 // SessionChanged records one device signing in or out.
 type SessionChanged struct {
 	UserAgent string `json:"user_agent,omitempty" validate:"omitempty,max=512"`

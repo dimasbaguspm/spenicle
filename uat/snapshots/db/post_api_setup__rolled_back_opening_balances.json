@@ -56,6 +56,18 @@
       "to_json": "{\"key\":\"app_settings\"}"
     },
     {
+      "action": "create",
+      "actor_kind": "system",
+      "actor_ref": null,
+      "at": "<timestamp>",
+      "entity_kind": "user",
+      "entity_ref": "<ref>",
+      "from_json": null,
+      "id": 3,
+      "ref": "<ref>",
+      "to_json": "{\"password_changed_at\":\"<timestamp>\"}"
+    },
+    {
       "action": "start",
       "actor_kind": "system",
       "actor_ref": null,
@@ -63,19 +75,31 @@
       "entity_kind": "system",
       "entity_ref": null,
       "from_json": null,
-      "id": 3,
+      "id": 4,
       "ref": "<ref>",
-      "to_json": "{\"service\":\"spenicle-http\",\"version\":\"uat\",\"schema_version\":2,\"started_at\":\"<timestamp>\"}"
+      "to_json": "{\"service\":\"spenicle-http\",\"version\":\"uat\",\"schema_version\":3,\"started_at\":\"<timestamp>\"}"
+    },
+    {
+      "action": "sign_in",
+      "actor_kind": "user",
+      "actor_ref": null,
+      "at": "<timestamp>",
+      "entity_kind": "session",
+      "entity_ref": "<ref>",
+      "from_json": null,
+      "id": 5,
+      "ref": "<ref>",
+      "to_json": "{\"user_agent\":\"Go-http-client/1.1\"}"
     },
     {
       "action": "update",
       "actor_kind": "user",
-      "actor_ref": null,
+      "actor_ref": "<ref>",
       "at": "<timestamp>",
       "entity_kind": "account",
       "entity_ref": "<ref>",
       "from_json": null,
-      "id": 4,
+      "id": 6,
       "ref": "<ref>",
       "to_json": "{\"name\":\"Cash\",\"archived_at\":\"<timestamp>\"}"
     }

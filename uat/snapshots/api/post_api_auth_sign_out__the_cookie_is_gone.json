@@ -1,6 +1,6 @@
 {
   "error": {
     "code": "unauthorized",
-    "message": "send Authorization: Bearer <credential>"
+    "message": "sign in, or send Authorization: Bearer <token>"
   }
 }

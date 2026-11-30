@@ -1,10 +1,10 @@
 # POST /api/password
 
-**Auth.** **The instance password only** — this is a root-only route, so a token is `403 forbidden` ("this route needs the root credential"), even with `admin` or `*`. Open mode passes everything through; with a password set, a missing or wrong credential is `401 unauthorized`.
+**Auth.** **The root credential only** — a session cookie or none. This route lives in the root-only group, so `Authorization: Bearer <token>` is `403 forbidden` ("this route needs the root credential"), even with `admin` or `*`. A request with no credential is `401 unauthorized`; there is no open mode to pass it through.
 ## Purpose
 
-Rotate the instance password. Optionally mint the browser credential in the same call,
-so a client that just signed in does not need a second request.
+Rotate the instance password. Every session dies with it, so the client signs in again;
+an optional `token` in the body mints an API token in the same call.
 
 ## Upstream
 
@@ -42,14 +42,15 @@ value passes but trims below 12; `400 invalid_json`.
 
 ## Limitations
 
-No history, no reuse check, no "sign out other devices" — the root credential is derived
-from the password hash, so every existing credential dies at once. Without `token` the
-response carries no credential, so a client sends the new password as the Bearer
-credential on the next request; with `token` it gets a revocable one instead and never
-stores the password.
+No history and no reuse check. The change revokes **every** session in the same
+transaction, including the one that made the call, so the client signs in again with the
+new password — that is the point, not a side effect. Bearer tokens are untouched: a token is
+its own credential and is revoked from its own route. Without `token` the response carries
+no credential; with `token` the client gets a replacement API token instead.
 
-A fresh instance has no password: this route answers `401 invalid_password` until
-[`POST /api/setup`](./POST_api_setup.md) has set one.
+A fresh instance answers to the password its boot printed until
+[`POST /api/setup`](./POST_api_setup.md) replaces it; after that this route is the way to
+rotate it, and it is the onboarding wizard's last write.
 
 
 

@@ -242,7 +242,7 @@ func TestSetupPersistsCurrencyAndOpeningEntries(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			service, store := newSetupService(t)
-			got, err := service.Setup(t.Context(), "chosen-password-123", "usd", test.accounts)
+			got, err := service.Setup(t.Context(), "Ucup", "chosen-password-123", "usd", test.accounts)
 			if !errors.Is(err, test.wantErr) {
 				t.Fatalf("setup error = %v, want %v", err, test.wantErr)
 			}
@@ -303,7 +303,7 @@ func assertSetupCurrencyLocked(t *testing.T, service *settings.Service, got enti
 		t.Fatalf("stored currency = %q err=%v", stored.BaseCurrency, err)
 	}
 
-	if _, err := service.Setup(t.Context(), "chosen-password-123", "EUR", nil); !errors.Is(err, entity.ErrBaseCurrencyLocked) {
+	if _, err := service.Setup(t.Context(), "Ucup", "chosen-password-123", "EUR", nil); !errors.Is(err, entity.ErrBaseCurrencyLocked) {
 		t.Fatalf("second setup error = %v, want ErrBaseCurrencyLocked", err)
 	}
 }
@@ -321,7 +321,7 @@ func TestSetupDatesOpeningEntriesInTheConfiguredTimezone(t *testing.T) {
 	}
 
 	before := time.Now().In(location).Format(constant.DateLayout)
-	if _, setupErr := service.Setup(ctx, "chosen-password-123", "IDR", []entity.OpeningAccount{
+	if _, setupErr := service.Setup(ctx, "Ucup", "chosen-password-123", "IDR", []entity.OpeningAccount{
 		{Name: "Cash", Kind: constant.AccountKindAsset, AmountMinor: 100_000},
 	}); setupErr != nil {
 		t.Fatalf("setup: %v", setupErr)

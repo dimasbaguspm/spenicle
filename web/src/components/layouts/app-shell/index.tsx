@@ -5,8 +5,8 @@ import { UpdatePrompt } from '@/components/layouts/update-prompt'
 import { PublicShell } from '@/components/layouts/public-shell'
 import { hasSession } from '@/api/session'
 
-/** The two screens a visitor without a credential is allowed to see. */
-const openPaths = new Set(['/', '/setup'])
+/** The one screen a visitor without a session is allowed to see. */
+const openPaths = new Set(['/'])
 
 /**
  * Two shells, one switch: a signed-out visitor gets the claim or sign-in plate and nothing else,

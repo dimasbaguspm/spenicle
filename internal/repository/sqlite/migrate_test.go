@@ -21,12 +21,14 @@ func TestMigrateRefusesUnsupportedSchemaVersions(t *testing.T) {
 		wantMessage string
 	}{
 		{name: "fresh database"},
+		// a released database records 0001 only: the later files build on the tables they
+		// create, so the versions after it must still run in order
 		{name: "a database one release behind", versions: []int{1}},
 		{
 			name:     "a database from the future",
 			versions: []int{6},
 			wantErr:  true,
-			wantMessage: "unsupported schema version 6: this build has schema version 2 " +
+			wantMessage: "unsupported schema version 6: this build has schema version 3 " +
 				"and does not upgrade an existing database",
 		},
 		{
@@ -106,8 +108,8 @@ func assertMigrationState(ctx context.Context, t *testing.T, db *sql.DB) {
 		t.Fatalf("read migration state: %v", err)
 	}
 
-	if version != 2 || applied != 2 {
-		t.Fatalf("migration state = %d/%d, want 2/2", version, applied)
+	if version != 3 || applied != 3 {
+		t.Fatalf("migration state = %d/%d, want 3/3", version, applied)
 	}
 }
 
@@ -131,7 +133,7 @@ func TestMigrateUpgradesAReleasedDatabase(t *testing.T) {
 	for _, statement := range []string{
 		`DROP TABLE sessions`,
 		`DROP TABLE users`,
-		`DELETE FROM schema_migrations WHERE version = 2`,
+		`DELETE FROM schema_migrations WHERE version >= 2`,
 	} {
 		if _, execErr := db.ExecContext(ctx, statement); execErr != nil {
 			t.Fatalf("%s: %v", statement, execErr)
@@ -142,9 +144,9 @@ func TestMigrateUpgradesAReleasedDatabase(t *testing.T) {
 		t.Fatalf("migrate again: %v", err)
 	}
 
-	if version, applied, stateErr := migrateState(ctx, db); stateErr != nil || version != 2 ||
-		applied != 2 {
-		t.Fatalf("migration state = %d/%d, want 2/2: %v", version, applied, stateErr)
+	if version, applied, stateErr := migrateState(ctx, db); stateErr != nil || version != 3 ||
+		applied != 3 {
+		t.Fatalf("migration state = %d/%d, want 3/3: %v", version, applied, stateErr)
 	}
 
 	for _, table := range []string{"users", "sessions"} {

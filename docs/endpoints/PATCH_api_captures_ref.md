@@ -1,6 +1,6 @@
 # PATCH /api/captures/{ref}
 
-**Auth.** `Authorization: Bearer <credential>`: the instance password, or a token carrying `captures:write` plus the scope for the action. `approve` also needs `entries:write` for the entry it posts, and `payees:write` when `payee_ref` enables learning; `match` also needs `entries:read` for the entry it reads. `reject` and `retry` need only `captures:write`. Open mode passes everything through; with a password set, a missing or wrong credential is `401 unauthorized`, and a missing action scope is `403 forbidden` before the downstream call.
+**Auth.** A session cookie (the browser, which is the root credential) or `Authorization: Bearer <token>` carrying this route's scope; a token missing it is `403 forbidden`. A request with no credential, or one that does not verify, is `401 unauthorized`. There is no open mode: the boot writes the owner row before this route answers anything.
 
 ## Purpose
 
