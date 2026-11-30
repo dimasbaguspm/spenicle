@@ -35,6 +35,8 @@ Append a row per check; never rewrite a past one.
 
 | 2026-11-30T19:05Z | uncommitted (the reserved-rail removal in this change) | `main` | Dimas Mukti (PI-Desktop agent) | the three `OPENAI_*` variables out of `README.md`, `AGENTS.md`, `.env.example`, `v2-api` and the deck; `ai_assistance` still published by `GET /api/settings` and `GET /api/meta` and documented as reserved; `openapi.json` differs only in that one sentence | **GO** |
 
+| 2026-11-30T20:15Z | uncommitted (the deck and boot-state read-through in this change) | `main` | Dimas Mukti (PI-Desktop agent) | `docs/product-deck/` read against the two-transport credential model, `GET /api/bootstrap` against `GET /healthz`, the capture submit path, and the three migrations: F1's `claimable`/open-mode section, the deck's "the password answers the header" line, `worker_last_run_at` on `/healthz`, `/api/settings`' unknown-field status, `v2-api` §1.16 and §3.20, and `AGENTS.md`'s known traps | **GO** |
+
 ## What a check covers
 
 1. **Routes, one by one.** The table in `cmd/http/routes/` against

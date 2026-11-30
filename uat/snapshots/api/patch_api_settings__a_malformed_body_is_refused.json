@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "invalid_json",
+    "message": "json: cannot unmarshal number into Go struct field settingsPatchRequest.name of type string"
+  }
+}

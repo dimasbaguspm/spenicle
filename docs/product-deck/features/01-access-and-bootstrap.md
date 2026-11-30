@@ -1,7 +1,7 @@
 # F1 — Open the instance, then keep it closed
 
 **Status** partial (bootstrap, the public boot probe and tokens live; OAuth state is stateless HMAC+TTL with no replay guard) · **Client** first-run wizard, sign-in screen, token screen, audit drawer
-**Routes** `GET /healthz` · `GET /api/bootstrap` · `POST /api/setup` · `GET /api/settings` · `GET /api/meta` · `POST /api/password` · `POST /api/tokens` · `GET /api/tokens` · `POST /api/tokens/{ref}/revoke` · `GET /api/audit` · `GET /api/connections` · `POST /api/connections/google` · `GET /api/connections/google/callback` · `POST /api/connections/{ref}/revoke`
+**Routes** `GET /healthz` · `GET /api/bootstrap` · `POST /api/auth/sign-in` · `POST /api/auth/sign-out` · `GET /api/sessions` · `POST /api/sessions/{ref}/revoke` · `POST /api/setup` · `GET /api/settings` · `GET /api/meta` · `POST /api/password` · `POST /api/tokens` · `GET /api/tokens` · `POST /api/tokens/{ref}/revoke` · `GET /api/audit` · `GET /api/connections` · `POST /api/connections/google` · `GET /api/connections/google/callback` · `POST /api/connections/{ref}/revoke`
 
 ## 1. The job the user has
 
@@ -16,29 +16,34 @@ still has a credential?" and "who reversed that entry?".
 | # | call | why it cannot be skipped |
 | --- | --- | --- |
 | 1 | `GET /healthz` | proves the process booted, migrated, and which build this is |
-| 2 | `GET /api/bootstrap` | public, no credential: `claimable` says whether this is a claim screen or a sign-in screen (`setup_completed` is the marker beside it, and the two differ on a database claimed by an earlier build). A fresh database has **no password** — the boot generates nothing to find |
-| 3 | `GET /api/meta` | reachable without a credential while the instance is open — open mode treats every request as root — but the claim form does not need it: it takes an ISO code, prefilled from the `base_currency` that `/api/bootstrap` already published |
-| 4 | `POST /api/setup {"password":"…","base_currency":"IDR","accounts":[…]}` | the one write that closes the instance and opens the ledger: the password hash, the currency lock and the optional opening balances commit in one transaction. Optional opening balances post atomically; `200` returns the settings payload |
-| 5 | `POST /api/tokens {"name":"spenicle web","scopes":["admin"]}` | the instance has a password now, so the browser exchanges it — once — for a revocable token and never keeps the password |
-| 6 | `GET /api/settings` | confirms `base_currency` and `timezone`; whether the instance is claimed lives in `/api/bootstrap`, not here |
+| 2 | `GET /api/bootstrap` | public, no credential: `setup_completed` is the only decision the shell makes before it holds anything — `false` sends it to the wizard at `/setup`, `true` sends it to the sign-in screen. Beside it: `base_currency`, `timezone`, `artifact_max_bytes`, the `currencies` list, the two capability flags and the boot state. It publishes nothing about who may walk in, because nobody may |
+| 3 | `POST /api/auth/sign-in {"password":"…"}` | the plaintext password is the one the first boot printed, once, at `warn`, with the owner ref. Sign-in answers the device's own credential — an HttpOnly `spenicle_session` cookie (`SameSite=Lax`, 90-day sliding expiry, rewritten at most every five minutes) — and a session row per device |
+| 4 | `POST /api/setup {"name":"…","password":"…","base_currency":"IDR","accounts":[…]}` | root-only, and the one write the wizard makes: it renames the owner row, replaces its hash, locks the currency and posts the optional opening balances in one transaction. `200` returns the settings payload |
+| 5 | `GET /api/settings` | confirms the owner `name`, `base_currency` and `timezone`; whether onboarding finished lives in `/api/bootstrap`, not here |
+| 6 | `POST /api/tokens {"name":"iphone-shortcut","scopes":["captures:write"]}` | this is an **agent's** credential, not the browser's: the shell keeps its session cookie and never holds a token |
 
-Step 2 is the only decision the shell has to make before it holds anything: a claimed
-instance shows the sign-in screen, an unclaimed one shows the claim form.
+Step 2 is the only decision the shell has to make before it holds anything: an instance
+whose onboarding finished shows the sign-in screen, a fresh one shows the wizard.
 
-**The tradeoff, stated once.** While `claimable` is true the instance is open:
-every request is the root credential. There is no generated password and no claim file,
-so a container started on a reachable port can be claimed by whoever gets there first.
-Start it on a trusted network, or claim it before exposing the port; the alternative —
-a password nobody chose, printed into a log or a volume — is a credential that can be
-lost and a gate that blocks the very call that would fix it.
+**The tradeoff, stated once.** A fresh database is not open, but its password is not the
+user's yet: the first boot writes the owner row with a generated password and prints it
+**once**, to the process log at `warn`, with the owner ref beside it. That line is the
+only place the plaintext exists. Sign in with it and the wizard replaces it with one the
+user chose, in the same transaction that locks the base currency and posts the opening
+balances. A boot that already has an owner row prints nothing. Lose the printed password
+before finishing the wizard and the way back is a fresh database — which costs the sealed
+receipts, so finish onboarding first.
 
 Step 4 is root-only: no token can lock the base currency or post an opening balance, and
 a legacy database that already has entries answers `409 base_currency_locked`, so the
-claim form goes straight to the sign-in screen.
+wizard goes straight to the sign-in screen.
 
-Step 5 is why the password is typed once: the token is scoped and revocable, the password
-is not. `POST /api/password` rotates the password later, optionally minting a fresh token
-in the same call.
+Step 3 is why the password is typed once per device: the session is revocable on its own
+(`GET /api/sessions`, `POST /api/sessions/{ref}/revoke`), the password is not, and
+`POST /api/password` rewrites the hash and revokes every session in the same
+transaction. An explicit `Authorization: Bearer` outranks the cookie, so a request that
+names a token is judged on that token instead of quietly falling back — which is what
+makes a revoked token answer `401` while the browser is still signed in.
 
 ### 2.2 Issue a credential for an agent
 
@@ -101,13 +106,14 @@ GET /api/audit      Handler.Audit.List  → Repository.Sqlite.ListAudit
   changing the secret is refused at boot (`settings.secret_fingerprint` mismatch), so
   the API can never serve a half-decrypted instance.
 - **Nothing is a stored fact twice.** `base_currency` is here, `timezone` is here, the
-  worker heartbeat (`worker_last_run_at`) is here — `/healthz` reads them, it does not
-  cache them.
-- **The password is the root credential.** `module/settings.Root` verifies the PBKDF2
-  hash (600k rounds). The decoded settings row and the verified digest are cached in
-  this process for one hour, and setup or password rotation invalidates both at once;
-  the digest key includes the stored hash, so the old credential cannot survive a
-  rotation, and the first verify after a restart is the slow one.
+  worker heartbeat (`worker_last_run_at`) is here — `GET /api/bootstrap` publishes them,
+  it does not cache them.
+- **The session cookie is the root credential.** `module/auth` verifies the password
+  (PBKDF2, 600k rounds) once, at sign-in, and issues a `sessions` row per device; the
+  cookie carries the credential and the row carries an HMAC digest of it under
+  `APP_SECRET`. A password change rewrites the hash and revokes every session in one
+  transaction, so the old credential cannot survive it. A token is the other transport,
+  never the root one.
 - **A token is a digest.** Only `HMAC-SHA256(APP_SECRET-derived key, "spenicle/token/v1\0"+token)`
   is stored, plus the masked preview. The identity middleware stamps `last_used_at`
   on every authenticated request, which is why the listing can filter `used|never`.
@@ -123,8 +129,9 @@ GET /api/audit      Handler.Audit.List  → Repository.Sqlite.ListAudit
   hold one that rolled back.
 - **Boot order is a contract.** `config.Start` loads config (fails without
   `APP_SECRET`), opens SQLite (WAL retry, `busy_timeout`), migrates, seals, loads
-  settings, then `EnsureBaseline` (fingerprint check, seed `Cash` + `Unsorted`, no
-  password) and records the `system`/`start` evidence.
+  settings, then `EnsureBaseline` (fingerprint check, seed `Cash` + `Unsorted`) and
+  `ensureOwner`, which writes the owner row and prints a generated password only when
+  none exists, and records the `system`/`start` evidence.
   If any step fails the process exits instead of serving a half-ready API, so
   `/healthz` answering `ok` means all of it happened.
 
@@ -163,10 +170,11 @@ GET /api/audit      Handler.Audit.List  → Repository.Sqlite.ListAudit
 
 | risk | why it hurts | mitigation |
 | --- | --- | --- |
-| a client keeps the *old* password after rotation | every request starts answering `401 invalid_password` → "unauthorized" | the caller sends the new password as the Bearer credential on the next request; `POST /api/password` returns no token, so the client must update its header before it paints the success screen |
-| open mode reaches a public host | until `POST /api/setup` lands there is no password, so every request is root and the first caller can claim the instance | public `GET /api/bootstrap` publishes `claimable`, the [README](../../../README.md) tells the operator to claim it before exposing the port, and the rollout checklist treats a reachable unclaimed instance as a hole |
+| a client keeps the *old* password after rotation | every request answers `401 unauthorized`, because the rotation revoked the session the client was holding | sign in again with the new password; `POST /api/password` returns no session, so the client must sign in before it paints the success screen |
+| the printed password is lost before onboarding | the printed line is the only copy of the plaintext, so the instance cannot be signed into again | finish the wizard: `POST /api/setup` replaces it with the owner's own. Nothing short of that recovers it, and deleting the database costs the sealed receipts |
+| a reachable unclaimed instance is an instance nobody configured | it is protected (no open mode, no anonymous read), but the password belongs to whoever holds the boot log | the [README](../../../README.md) says to claim it before publishing the port; `POST /api/setup` is the write that does it, and `GET /api/bootstrap` reports `setup_completed: false` until then |
 | token sprawl | a leaked shortcut token can dump receipts or post entries | scopes are a closed set, the handler checks action scopes before side effects (`approve` needs `entries:write`), `last_used_at` makes an unused token visible, and revoke keeps the row so the history is intact |
-| password is the only root credential | no "sign out other devices" | rotation kills every derived credential at once; this is the design, and the client must not present a per-device session model |
+| every device holds a 90-day session | a lost phone stays signed in until it is revoked | `GET /api/sessions` lists them with `last_used_at`, `POST /api/sessions/{ref}/revoke` ends one, and a password change ends all of them in the same transaction |
 | OAuth callback is a public route | the provider redirect carries no bearer header, so the route skips auth entirely | `state` is a Unix stamp with an `APP_SECRET`-derived HMAC; the callback checks the signature and ±10-minute TTL and answers `401 invalid_state` on a bad or expired stamp. There is no pending-authorisation or nonce store and no one-time replay guard; a valid `state` can be replayed inside the TTL |
 | the bootstrap payload grows with every payee and rule | a cold start slows down as pickers accumulate | the server follows cursor pages and returns one complete response; the client caches it after sign-in and uses focused list routes for later refreshes |
 
@@ -300,7 +308,8 @@ Scenario: A capture token cannot approve an entry
 
 ## 6. What this page does not promise
 
-- No password history, no reuse check, no per-device sign-out.
+- No password history and no reuse check. Sign-out is per device (`POST /api/auth/sign-out`
+  ends the one speaking, `POST /api/sessions/{ref}/revoke` ends another).
 - No per-token rate limit and no un-revoke: `expires_at` is optional on `POST /api/tokens`,
   a token without it never expires, and a token past it answers `401 unauthorized`.
 - No `PATCH /api/settings`: every body it receives is refused, by design.

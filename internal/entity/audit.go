@@ -118,9 +118,10 @@ type UserChanged struct {
 }
 
 // UserNamed records a display name. It identifies nobody, which is why it is its own
-// fact and not part of UserChanged.
+// fact and not part of UserChanged. The `from` side is legitimately empty: the first
+// rename on a fresh instance replaces a name the wizard has not chosen yet.
 type UserNamed struct {
-	Name string `json:"name" validate:"required,min=1,max=80"`
+	Name string `json:"name" validate:"omitempty,min=1,max=80"`
 }
 
 // SessionChanged records one device signing in or out.

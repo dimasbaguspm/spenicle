@@ -48,3 +48,21 @@ func TestCreateUserRefusesASecondOwner(t *testing.T) {
 		t.Fatalf("name = %q, want the first owner", user.Name)
 	}
 }
+
+func TestSetUserNameJournalsTheFirstRename(t *testing.T) {
+	store := newStore(t)
+	ctx := t.Context()
+
+	if _, err := store.CreateUser(ctx, entity.User{Name: "", PasswordHash: "hash"}); err != nil {
+		t.Fatalf("create user: %v", err)
+	}
+
+	user, err := store.SetUserName(ctx, "Dimas", "2026-02-14T00:00:00Z")
+	if err != nil {
+		t.Fatalf("set name: %v", err)
+	}
+
+	if user.Name != "Dimas" {
+		t.Fatalf("name = %q, want Dimas", user.Name)
+	}
+}

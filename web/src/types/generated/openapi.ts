@@ -1091,7 +1091,7 @@ export interface paths {
     head?: never
     /**
      * Rename the owner
-     * @description The one patchable field. The name is decorative — it labels the ledger and nothing else — so it is not a credential change: no session is revoked. The base currency and the timezone stay fixed at the first boot, and a body that asks for them, or for nothing at all, is `422 empty_patch`.
+     * @description The one patchable field. The name is decorative — it labels the ledger and nothing else — so it is not a credential change: no session is revoked. The base currency and the timezone stay fixed at the first boot: a body that asks for them is `400 invalid_json` (an unknown field), and a body that names nothing is `422 empty_patch`.
      */
     patch: operations['patchApiSettings']
     trace?: never

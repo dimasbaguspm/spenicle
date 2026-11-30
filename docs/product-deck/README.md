@@ -63,15 +63,18 @@ Authorization: Bearer <credential>
 The credential is either **a session** — the `spenicle_session` cookie a browser earns
 once from `POST /api/auth/sign-in` with the instance password, one row per device, 90 days
 sliding — or **an API token** (answers only the routes whose scope it carries). The
-instance password also answers the `Authorization` header, so `curl` and a client that has
-not signed in are the owner too. A missing or wrong credential is `401 unauthorized`; a
-token reaching a route outside its scopes is `403 forbidden` and the message names the
-route and the scope it wants.
+instance password is **never** a header: it only ever buys a session at sign-in. An
+explicit `Authorization: Bearer` outranks the cookie, so a request that names a token is
+judged on that token and a revoked one is refused instead of falling back. A missing or
+wrong credential is `401 unauthorized`; a token reaching a route outside its scopes is
+`403 forbidden` and the message names the route and the scope it wants.
 
-**Open mode:** a fresh database has no owner row — `POST /api/setup` is what creates
-one — so until that call lands every request is treated as root. A client must treat
-`GET /api/bootstrap` → `setup_completed: false` as "show the claim screen before
-anything else", and an operator must claim the instance before publishing the port.
+**No open mode.** The first boot writes the owner row with a generated password and
+prints it once, at `warn`, with the owner ref. Until `POST /api/setup` finishes the
+wizard, the instance is protected and its password belongs to whoever holds that boot
+log — so a client must treat `GET /api/bootstrap` → `setup_completed: false` as "show the
+wizard before anything else", and an operator must claim the instance before publishing
+the port.
 
 ### One error envelope
 
@@ -200,14 +203,14 @@ orders that matter are:
 
 Before a client ships a feature that touches money, the readiness checklist is:
 
-- [ ] `GET /healthz` answers `status: ok`, and `schema_version` is the one the client
-      was built against (no version negotiation exists, so pin it). `version` and
-      `started_at` identify the running build and process; earlier boots are in
-      `/api/audit?entity_kind=system&action=start`.
+- [ ] `GET /healthz` answers `status: ok`, and `GET /api/bootstrap` reports a
+      `schema_version` the client was built against (no version negotiation exists, so pin
+      it). `version` and `started_at` identify the running build and process; earlier
+      boots are in `/api/audit?entity_kind=system&action=start`.
 - [ ] `worker_last_run_at` is non-empty: the worker process completed a run, so a
       recurring capture or an export will not stall forever.
 - [ ] The instance is claimed: `setup_completed: true` on `GET /api/bootstrap`, and the
-      client holds a credential, not an open-mode session.
+      client holds a session or a token.
 - [ ] `APP_SECRET` is backed up next to `spenicle.db` (captures and exports are sealed
       with it).
 - [ ] Retention values are understood by the UI: artifacts `720h`, export blobs

@@ -736,15 +736,15 @@ layer-qualified (`Repository.Sqlite.InsertEntry`) and opened directly with
   it verbatim — so sign in with that. If nobody remembers it, delete `spenicle.db` and claim
   the fresh instance; there is no v2
   release to migrate.
-- A fresh database has no password, which means the API is open until `POST /api/setup`
-  lands: every request is the root credential. That is the one window a self-hoster has to
-  think about — claim the instance before publishing the port, and remember that deleting
-  `spenicle.db` re-opens it. `GET /api/bootstrap` reports `setup_completed: false` while
-  the window is open.
+- A fresh database is not open, but its password is not the user's yet: the first boot
+  writes the owner row with a generated password and prints it once, at `warn`. That line
+  is the only copy. Finish the wizard (`POST /api/setup`) before publishing the port, and
+  remember that deleting `spenicle.db` starts over with a new printed password and no
+  receipts. `GET /api/bootstrap` reports `setup_completed: false` until the wizard lands.
 - Migrations are embedded and applied on boot (`internal/repository/sqlite/migrations`).
-  Two files: `0001_init.sql` and `0002_users_and_sessions.sql`, so `schema_version` is 2.
-  `v1.0.0`-`v1.2.3` shipped `0001` alone, so those databases pick up `0002` on the next
-  boot and nothing else changes. **Forwards only from here** — every schema change is a new
+  Three files: `0001_init.sql`, `0002_users_and_sessions.sql` and `0003_users_name.sql`, so
+  `schema_version` is 3. `v1.0.0`-`v1.2.3` shipped `0001` alone, so those databases pick up
+  `0002` and `0003` on the next boot and nothing else changes. **Forwards only from here** — every schema change is a new
   numbered file, never an edit to one that has shipped. A database reporting a version this
   build does not embed is refused at boot (`ErrUnsupportedSchema`), which is what stops a
   downgrade from half-reading a newer schema. The splitter is naive: no `;` inside a

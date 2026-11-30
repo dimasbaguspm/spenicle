@@ -294,3 +294,38 @@ Feature: GET /api/entries
       | query | reconciled | false |
     Then the response status is 200
     And the response JSON matches the snapshot "get_api_entries__the_reconciled_filter_hides_what_was_ticked"
+
+  Scenario Outline: A page parameter outside its range is refused
+    Given a running API
+    When I send a GET to "/api/entries" with headers/query:
+      | type  | key    | value   |
+      | query | <key>  | <value> |
+    Then the response status is 422
+    And the response JSON matches the snapshot "get_api_entries__an_out_of_range_<snapshot>"
+
+    Examples:
+      | snapshot   | key    | value                            |
+      | limit      | limit  | 201                              |
+      | negative   | limit  | -1                               |
+      | bad_cursor | cursor | not-a-ref                        |
+      | bad_uuid   | cursor | 01234567-89ab-cdef-0123-456789abcdef |
+
+  Scenario: A limit of zero answers the default page
+    Given a running API
+    When I send a GET to "/api/entries" with headers/query:
+      | type  | key   | value |
+      | query | limit | 0     |
+    Then the response status is 200
+    And the response JSON matches the snapshot "get_api_entries__a_limit_of_zero_takes_the_default"
+
+  Scenario: A cursor past the last row answers an empty page
+    Given a running API
+    And I send a POST to "/api/entries" with:
+      """json
+      {"occurred_on":"2026-02-15","currency":"IDR","note":"only one","postings":[{"account_ref":"{{account:Cash}}","amount_minor":"-100"},{"account_ref":"{{account:Unsorted}}","amount_minor":"100"}]}
+      """
+    When I send a GET to "/api/entries" with headers/query:
+      | type  | key    | value                            |
+      | query | cursor | 0123456789abcdef0123456789abcdef |
+    Then the response status is 200
+    And the response JSON matches the snapshot "get_api_entries__a_cursor_past_the_last_row"

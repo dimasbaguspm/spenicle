@@ -457,7 +457,9 @@ name, `contains`/`prefix` rule on the note, then `none` — and inside a tier it
 
 `internal/repository/sqlite/migrations/0001_init.sql` (`//go:embed migrations/*.sql` in
 `migrate.go`) is the canonical DDL. It is embedded and applied verbatim on boot. There are
-24 domain tables plus `schema_migrations`, managed in Go; `schema_version` is 1. The tables
+26 domain tables plus `schema_migrations`, managed in Go; `schema_version` is 3. `0001` is
+the ledger and the queues, `0002` adds `users` and `sessions`, and `0003` adds
+`users.name`. The tables
 and columns highlighted above are the API-facing subset: `entry_balances`,
 `capture_payloads`, `artifacts`, `import_batches`, `import_rows`, `import_events`,
 `import_uploads`, `import_upload_chunks`, `exports`, `export_events`, `custom_queries` and
@@ -1077,7 +1079,7 @@ sequenceDiagram
 ## 3.20 `GET /healthz`
 
 Public.
-`200 {"status":"ok","version":"v0.1.1+e0d15ce","started_at":"2026-04-15T08:00:00Z","schema_version":1,"app_secret":"<fingerprint>","base_currency":"IDR","timezone":"UTC","worker_last_run_at":"2026-04-15T09:00:00Z"}`
+`200 {"status":"ok","version":"v0.1.1+e0d15ce"}`
 
 ```mermaid
 sequenceDiagram
@@ -1086,18 +1088,18 @@ sequenceDiagram
     participant API as Health handler
     participant DB as SQLite
     M->>API: GET healthz
-    API->>DB: SELECT version FROM schema_migrations
-    API->>DB: ping the database
-    API->>DB: SELECT v FROM settings WHERE k = worker_last_run_at
+    API->>DB: SELECT 1
     alt db ok
-        API-->>M: 200 status, version, started_at, schema_version, fingerprint, currency, timezone and heartbeat
+        API-->>M: 200 status and version
     else db failing or timed out
         API-->>M: 503 degraded with reason
     end
 ```
 
-`app_secret` is the sealer fingerprint, never the secret or a sealed envelope. An empty
-`worker_last_run_at` means the worker has not finished a run.
+A probe and nothing else: `status` and `version`, no schema query and no settings read. The
+boot state it used to publish — `started_at`, `schema_version`, `base_currency`, `timezone`,
+`worker_last_run_at` and the capability flags — is on the public `GET /api/bootstrap`, and
+the sealer's 8-hex fingerprint is on the credentialed `GET /api/meta`.
 
 `config.Start` also appends one `audit_log` row (`entity_kind=system`, `action=start`,
 `actor_kind=system`) with the service name, build version, schema version and UTC start

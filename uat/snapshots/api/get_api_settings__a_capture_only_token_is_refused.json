@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "forbidden",
+    "message": "this credential cannot reach GET /api/settings: it needs the settings:read scope"
+  }
+}
