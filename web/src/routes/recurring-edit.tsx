@@ -1,7 +1,7 @@
 import { useNavigate, useParams } from '@tanstack/react-router'
 
 import { PageHeader } from '@/components/primitives/page-header'
-import { Panel, PanelHead } from '@/components/primitives/panel'
+import { Panel, PanelBody, PanelHead } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { Form } from '@/components/ui/form'
 import { useMeta } from '@/hooks/queries/use-meta'
@@ -44,7 +44,7 @@ export function EditRecurringPage() {
       />
 
       <Panel>
-        <div className="p-5 sm:p-6">
+        <PanelBody>
           <PanelHead eyebrow="Schedule" />
 
           {rule === undefined ? (
@@ -80,7 +80,7 @@ export function EditRecurringPage() {
               {patch.error.message}
             </Text>
           )}
-        </div>
+        </PanelBody>
       </Panel>
     </div>
   )

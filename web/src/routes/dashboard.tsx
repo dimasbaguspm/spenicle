@@ -3,7 +3,7 @@ import { ArrowRight, Plus } from 'lucide-react'
 
 import { buttonStyles } from '@/components/primitives/button'
 import { PageHeader } from '@/components/primitives/page-header'
-import { Panel } from '@/components/primitives/panel'
+import { Panel, PanelBody } from '@/components/primitives/panel'
 import { Facts, Fact } from '@/components/primitives/facts'
 import { Text } from '@/components/primitives/text'
 import { useDashboard } from '@/hooks/queries/use-dashboard'
@@ -126,7 +126,7 @@ export function DashboardPage() {
       ) : (
         <>
           <Panel className="grid divide-y divide-border lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:divide-x lg:divide-y-0">
-            <div className="space-y-5 p-5 sm:p-6">
+            <PanelBody gap="5">
               <Text as="p" tone="section">
                 {monthOf === '' ? 'This month' : monthOf}
               </Text>
@@ -160,9 +160,9 @@ export function DashboardPage() {
                   }
                 />
               </Facts>
-            </div>
+            </PanelBody>
 
-            <div className="space-y-4 p-5 sm:p-6">
+            <PanelBody gap="4">
               <div className="flex items-baseline justify-between gap-4">
                 <Text as="p" tone="section">
                   Six months in cash
@@ -176,11 +176,11 @@ export function DashboardPage() {
                 scale={money.scale}
                 height="h-40"
               />
-            </div>
+            </PanelBody>
           </Panel>
 
           <div className="grid gap-6 sm:grid-cols-2">
-            <Panel className="p-5 sm:p-6">
+            <Panel pad="md">
               <Link
                 to="/manage/captures"
                 className="group flex items-baseline justify-between gap-4"
@@ -203,7 +203,7 @@ export function DashboardPage() {
               </Link>
             </Panel>
 
-            <Panel className="p-5 sm:p-6">
+            <Panel pad="md">
               {data?.top_category === undefined ? (
                 <div className="space-y-1">
                   <Text as="p" tone="section">

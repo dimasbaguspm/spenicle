@@ -3,7 +3,7 @@ import { Schema } from 'effect'
 import type { Resolver } from 'react-hook-form'
 
 import { PageHeader } from '@/components/primitives/page-header'
-import { Panel, PanelHead } from '@/components/primitives/panel'
+import { Panel, PanelBody, PanelHead } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { Form, SelectField, TextField } from '@/components/ui/form'
 import { useCreateAccount } from '@/hooks/queries/use-accounts'
@@ -80,7 +80,7 @@ function ScopeCreate({
       />
 
       <Panel>
-        <div className="p-5 sm:p-6">
+        <PanelBody>
           <PanelHead eyebrow={listLabel} />
           <Form<AccountFormValues>
             className="mt-4"
@@ -119,7 +119,7 @@ function ScopeCreate({
               {create.error.message}
             </Text>
           )}
-        </div>
+        </PanelBody>
       </Panel>
     </div>
   )

@@ -4,7 +4,7 @@ import type { Resolver } from 'react-hook-form'
 
 import type { ExportCreate } from '@/api/exports'
 import { PageHeader } from '@/components/primitives/page-header'
-import { Panel, PanelHead } from '@/components/primitives/panel'
+import { Panel, PanelBody, PanelHead } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { Form, SelectField } from '@/components/ui/form'
 import { useCreateExport } from '@/hooks/queries/use-exports'
@@ -61,7 +61,7 @@ export function NewExportPage() {
       />
 
       <Panel>
-        <div className="p-5 sm:p-6">
+        <PanelBody>
           <PanelHead eyebrow="Job" />
           <Form<ExportFormValues>
             className="mt-4"
@@ -100,7 +100,7 @@ export function NewExportPage() {
               {create.error.message}
             </Text>
           )}
-        </div>
+        </PanelBody>
       </Panel>
     </div>
   )

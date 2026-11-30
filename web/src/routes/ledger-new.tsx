@@ -12,7 +12,7 @@ import { Button } from '@/components/primitives/button'
 import { Field } from '@/components/primitives/field'
 import { FileUpload } from '@/components/primitives/file-upload'
 import { PageHeader } from '@/components/primitives/page-header'
-import { Panel } from '@/components/primitives/panel'
+import { Panel, PanelBody } from '@/components/primitives/panel'
 import { SegmentGroup } from '@/components/primitives/segment-group'
 import { SelectInput } from '@/components/primitives/select-input'
 import { Text } from '@/components/primitives/text'
@@ -237,7 +237,7 @@ function ManualEntry({
 
   return (
     <Panel>
-      <div className="p-5 sm:p-6">
+      <PanelBody>
         <Form<EntryFormValues>
           defaultValues={{
             ...emptyEntryForm(undefined, {
@@ -291,7 +291,7 @@ function ManualEntry({
             {post.error.message}
           </Text>
         )}
-      </div>
+      </PanelBody>
     </Panel>
   )
 }

@@ -3,7 +3,7 @@ import { useParams } from '@tanstack/react-router'
 import { List, ListItem } from '@/components/primitives/list'
 import { Button } from '@/components/primitives/button'
 import { PageHeader } from '@/components/primitives/page-header'
-import { Panel, PanelHead } from '@/components/primitives/panel'
+import { Panel, PanelBody, PanelHead } from '@/components/primitives/panel'
 import { Facts, Fact } from '@/components/primitives/facts'
 import { Text } from '@/components/primitives/text'
 import {
@@ -48,11 +48,11 @@ export function ImportReviewPage() {
       <div className="space-y-6">
         <PageHeader items={trail} title="Statement" />
         <Panel>
-          <div className="p-5 sm:p-6">
+          <PanelBody>
             <Text as="p" tone="muted" role="alert">
               {batch.error.message}
             </Text>
-          </div>
+          </PanelBody>
         </Panel>
       </div>
     )
@@ -67,7 +67,7 @@ export function ImportReviewPage() {
       />
 
       <Panel>
-        <div className="p-5 sm:p-6">
+        <PanelBody>
           <PanelHead eyebrow={detail?.status === 'draft' ? 'Draft' : 'Statement'} />
 
           <Facts className="text-text-muted mt-4 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
@@ -129,16 +129,16 @@ export function ImportReviewPage() {
               {patch.error.message}
             </Text>
           )}
-        </div>
+        </PanelBody>
       </Panel>
 
       {batch.isPending ? (
         <Panel>
-          <div className="p-5 sm:p-6">
+          <PanelBody>
             <Text as="p" tone="muted">
               Loading
             </Text>
-          </div>
+          </PanelBody>
         </Panel>
       ) : (
         <Panel>
@@ -158,7 +158,7 @@ export function ImportReviewPage() {
 
       {events.data === undefined || events.data.events.length === 0 ? null : (
         <Panel>
-          <div className="p-5 sm:p-6">
+          <PanelBody>
             <PanelHead eyebrow="Events" />
             <List className="divide-border mt-3 divide-y">
               {events.data.events.map((event) => (
@@ -176,7 +176,7 @@ export function ImportReviewPage() {
                 </ListItem>
               ))}
             </List>
-          </div>
+          </PanelBody>
         </Panel>
       )}
     </div>

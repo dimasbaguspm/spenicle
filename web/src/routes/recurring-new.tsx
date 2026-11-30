@@ -2,7 +2,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import { PageHeader } from '@/components/primitives/page-header'
-import { Panel, PanelHead } from '@/components/primitives/panel'
+import { Panel, PanelBody, PanelHead } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { Form } from '@/components/ui/form'
 import { useCreateRecurring } from '@/hooks/queries/use-recurring'
@@ -47,7 +47,7 @@ export function NewRecurringPage() {
       />
 
       <Panel>
-        <div className="p-5 sm:p-6">
+        <PanelBody>
           <PanelHead eyebrow="Schedule" />
 
           {meta.isSuccess ? (
@@ -99,7 +99,7 @@ export function NewRecurringPage() {
               {create.error.message}
             </Text>
           )}
-        </div>
+        </PanelBody>
       </Panel>
     </div>
   )

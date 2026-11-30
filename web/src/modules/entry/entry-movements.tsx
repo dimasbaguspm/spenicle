@@ -3,7 +3,7 @@ import { BreakpointTablet } from '@/components/primitives/breakpoint'
 import { Button } from '@/components/primitives/button'
 import type { ReactNode } from 'react'
 
-import { Panel } from '@/components/primitives/panel'
+import { Panel, PanelBody } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import type { MoneyScale } from '@/lib/money'
 import type { AccountIndex } from '@/modules/account'
@@ -117,10 +117,10 @@ export function EntryMovements({
 
         <Panel>
           {view.pending ? (
-            <div className="space-y-3 p-5 sm:p-6" aria-hidden="true">
+            <PanelBody gap="3" aria-hidden="true">
               <div className="bg-surface-raised/60 h-3 w-1/3 animate-pulse rounded" />
               <div className="bg-surface-raised/60 h-3 w-2/3 animate-pulse rounded" />
-            </div>
+            </PanelBody>
           ) : null}
 
           {view.rows.length === 0 && view.settled ? (

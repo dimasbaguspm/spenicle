@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import { PageHeader } from '@/components/primitives/page-header'
-import { Panel } from '@/components/primitives/panel'
+import { Panel, PanelBody } from '@/components/primitives/panel'
 import { SelectInput } from '@/components/primitives/select-input'
 import { Text } from '@/components/primitives/text'
 import { useActivity } from '@/hooks/queries/use-audit'
@@ -87,11 +87,11 @@ export function ActivityPage() {
 
       {rows.length === 0 ? (
         <Panel>
-          <div className="p-5 sm:p-6">
+          <PanelBody>
             <Text as="p" tone="muted">
               {activity.isPending ? 'Loading' : 'Nothing has been written yet.'}
             </Text>
-          </div>
+          </PanelBody>
         </Panel>
       ) : (
         <Panel>

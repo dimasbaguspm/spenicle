@@ -117,7 +117,7 @@ export function CapturesPage() {
         </Text>
       )}
 
-      <Panel className="p-5 sm:p-6">
+      <Panel pad="md">
         {rows.length === 0 ? (
           <div className="max-w-prose space-y-2.5">
             <Text as="p" tone="section">

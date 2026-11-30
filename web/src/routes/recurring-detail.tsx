@@ -3,7 +3,7 @@ import { Pencil } from 'lucide-react'
 
 import { Button, buttonStyles } from '@/components/primitives/button'
 import { PageHeader } from '@/components/primitives/page-header'
-import { Panel } from '@/components/primitives/panel'
+import { Panel, PanelBody } from '@/components/primitives/panel'
 import { Facts, Fact } from '@/components/primitives/facts'
 import { Text } from '@/components/primitives/text'
 import { useMeta } from '@/hooks/queries/use-meta'
@@ -64,24 +64,24 @@ export function RecurringDetailPage() {
 
       {held.isPending ? (
         <Panel>
-          <div className="p-5 sm:p-6">
+          <PanelBody>
             <Text as="p" tone="muted">
               Loading
             </Text>
-          </div>
+          </PanelBody>
         </Panel>
       ) : rule === undefined ? (
         <Panel>
-          <div className="p-5 sm:p-6">
+          <PanelBody>
             <Text as="p" tone="muted">
               No rule with that reference.
             </Text>
-          </div>
+          </PanelBody>
         </Panel>
       ) : (
         <>
           <Panel>
-            <div className="space-y-3 p-5 sm:p-6">
+            <PanelBody gap="3">
               <div className="flex flex-wrap items-baseline justify-between gap-4">
                 <Text as="p" tone="section">
                   {row?.schedule}
@@ -140,7 +140,7 @@ export function RecurringDetailPage() {
                   {patch.error.message}
                 </Text>
               )}
-            </div>
+            </PanelBody>
           </Panel>
         </>
       )}

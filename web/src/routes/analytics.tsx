@@ -137,7 +137,7 @@ function Brief({ overview }: { overview: AnalyticsOverview }) {
         </Facts>
       </Panel>
 
-      <Panel className="space-y-4 p-5 sm:p-6">
+      <Panel gap="4" pad="md">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <Text as="p" tone="section">
             Cash in and out
@@ -155,7 +155,7 @@ function Brief({ overview }: { overview: AnalyticsOverview }) {
       </Panel>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Panel className="space-y-4 p-5 sm:p-6">
+        <Panel gap="4" pad="md">
           <div className="flex flex-wrap items-baseline justify-between gap-3">
             <Text as="p" tone="section">
               Where it went and came from
@@ -172,7 +172,7 @@ function Brief({ overview }: { overview: AnalyticsOverview }) {
           />
         </Panel>
 
-        <Panel className="space-y-4 p-5 sm:p-6">
+        <Panel gap="4" pad="md">
           <div className="flex flex-wrap items-baseline justify-between gap-3">
             <Text as="p" tone="section">
               Who moved the money
@@ -190,7 +190,7 @@ function Brief({ overview }: { overview: AnalyticsOverview }) {
         </Panel>
       </div>
 
-      <Panel className="space-y-4 p-5 sm:p-6">
+      <Panel gap="4" pad="md">
         <Text as="p" tone="section">
           Where the money sat
         </Text>

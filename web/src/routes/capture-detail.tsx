@@ -153,7 +153,7 @@ export function CaptureReviewPage() {
               />
             )
           ) : draft === undefined ? (
-            <Panel className="p-5 sm:p-6">
+            <Panel pad="md">
               <div className="space-y-2">
                 <PanelHead eyebrow="Read by the rail" />
                 <Text as="p" tone="muted">
@@ -167,7 +167,7 @@ export function CaptureReviewPage() {
           )}
 
           {capture?.status === undefined ? null : pending ? null : (
-            <Panel className="p-5 sm:p-6">
+            <Panel pad="md">
               <div className="space-y-2">
                 <Text as="p" tone="section">
                   Settled
@@ -196,7 +196,7 @@ export function CaptureReviewPage() {
           </Panel>
 
           {links.length === 0 ? null : (
-            <Panel className="p-5 sm:p-6">
+            <Panel pad="md">
               <PanelHead eyebrow="Related" />
               <nav className="flex flex-col items-start gap-2 pt-3">
                 {links.map((link) => (
@@ -313,7 +313,7 @@ function CaptureDetails({ capture }: { capture: Capture | undefined }) {
   ].filter((row) => row.value !== '')
 
   return (
-    <Panel className="space-y-3 p-5 sm:p-6">
+    <Panel gap="3" pad="md">
       <PanelHead eyebrow="Capture" />
 
       <Facts className="space-y-2">
@@ -342,7 +342,7 @@ function ReadPanel({
   raw: string | undefined
 }) {
   return (
-    <Panel className="space-y-4 p-5 sm:p-6">
+    <Panel gap="4" pad="md">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <PanelHead eyebrow="Read by the rail" />
         <span

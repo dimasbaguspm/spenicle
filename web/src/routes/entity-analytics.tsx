@@ -169,7 +169,7 @@ export function EntityAnalytics({
         />
       </Panel>
 
-      <Panel className="space-y-4 p-5 sm:p-6">
+      <Panel gap="4" pad="md">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-0.5">
             <Text as="p" tone="section">

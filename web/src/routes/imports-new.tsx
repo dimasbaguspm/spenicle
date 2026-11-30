@@ -6,7 +6,7 @@ import { Button } from '@/components/primitives/button'
 import { control } from '@/components/primitives/control'
 import { Field } from '@/components/primitives/field'
 import { PageHeader } from '@/components/primitives/page-header'
-import { Panel, PanelHead } from '@/components/primitives/panel'
+import { Panel, PanelBody, PanelHead } from '@/components/primitives/panel'
 import { SelectInput } from '@/components/primitives/select-input'
 import { Text } from '@/components/primitives/text'
 import { useCreateImport } from '@/hooks/queries/use-imports'
@@ -51,7 +51,7 @@ export function NewImportPage() {
       />
 
       <Panel>
-        <div className="p-5 sm:p-6">
+        <PanelBody>
           <PanelHead eyebrow="Statement" />
 
           <form
@@ -115,7 +115,7 @@ export function NewImportPage() {
               {create.error.message}
             </Text>
           )}
-        </div>
+        </PanelBody>
       </Panel>
     </div>
   )

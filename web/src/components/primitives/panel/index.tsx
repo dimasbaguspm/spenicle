@@ -7,7 +7,19 @@ type PanelProps = HTMLAttributes<HTMLElement> & {
   /** the element to render; a panel is a region, so `section` is the honest default */
   as?: 'section' | 'div' | 'article' | 'aside'
   tone?: 'raised' | 'sunken'
+  /** `md` is the plate's own padding, so a screen does not repeat `p-5 sm:p-6` */
+  pad?: 'none' | 'md'
+  /** the vertical rhythm between the panel's children */
+  gap?: PanelGap
   children: ReactNode
+}
+
+/** The one scale a panel's children are spaced on, so two plates side by side breathe alike. */
+export type PanelGap = 'none' | '2' | '3' | '4' | '5'
+
+/** Padding and rhythm, shared by `Panel` and `PanelBody`. */
+export function panelSpace(pad: 'none' | 'md', gap: PanelGap): string {
+  return cn(pad === 'md' && 'p-5 sm:p-6', gap !== 'none' && `space-y-${gap}`)
 }
 
 /**
@@ -18,6 +30,8 @@ type PanelProps = HTMLAttributes<HTMLElement> & {
 export function Panel({
   as = 'section',
   tone = 'raised',
+  pad = 'none',
+  gap = 'none',
   className,
   children,
   ...rest
@@ -29,6 +43,7 @@ export function Panel({
       className={cn(
         'rounded-lg border',
         tone === 'raised' ? 'border-border bg-surface/40' : 'border-border/60 border-dashed',
+        panelSpace(pad, gap),
         className,
       )}
       {...rest}
@@ -36,6 +51,18 @@ export function Panel({
       {children}
     </Tag>
   )
+}
+
+type PanelBodyProps = {
+  pad?: 'none' | 'md'
+  gap?: PanelGap
+  className?: string | undefined
+  children: ReactNode
+}
+
+/** The padding inside a panel that also carries a head: the head rules, and this sits under it. */
+export function PanelBody({ pad = 'md', gap = 'none', className, children }: PanelBodyProps) {
+  return <div className={cn(panelSpace(pad, gap), className)}>{children}</div>
 }
 
 type PanelHeadProps = {

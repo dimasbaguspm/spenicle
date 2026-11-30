@@ -2,7 +2,7 @@ import { useNavigate, useParams } from '@tanstack/react-router'
 
 import type { EntryPatch } from '@/api/types'
 import { PageHeader } from '@/components/primitives/page-header'
-import { Panel, PanelHead } from '@/components/primitives/panel'
+import { Panel, PanelBody, PanelHead } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { ComboboxField, DateField, Form, TextField } from '@/components/ui/form'
 import { useEntry, usePatchEntry } from '@/hooks/queries/use-entries'
@@ -140,7 +140,7 @@ export function EntryEditPage() {
 
       {values === undefined ? null : (
         <Panel>
-          <div className="p-5 sm:p-6">
+          <PanelBody>
             <PanelHead eyebrow="Entry" />
             <Form<EntryEditValues>
               className="mt-4"
@@ -195,7 +195,7 @@ export function EntryEditPage() {
                 {patch.error.message}
               </Text>
             )}
-          </div>
+          </PanelBody>
         </Panel>
       )}
     </div>

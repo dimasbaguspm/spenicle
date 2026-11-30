@@ -2,7 +2,7 @@ import { useNavigate, useParams } from '@tanstack/react-router'
 import { useMemo } from 'react'
 
 import { PageHeader } from '@/components/primitives/page-header'
-import { Panel, PanelHead } from '@/components/primitives/panel'
+import { Panel, PanelBody, PanelHead } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { Form, TextField } from '@/components/ui/form'
 import { useAccounts, usePatchAccount } from '@/hooks/queries/use-accounts'
@@ -72,7 +72,7 @@ function RenameAccount({ accountRef, listLabel, listTo, detailTo }: RenameProps)
 
       {values === undefined ? null : (
         <Panel>
-          <div className="p-5 sm:p-6">
+          <PanelBody>
             <PanelHead eyebrow={account?.kind ?? 'Account'} />
             <Form<AccountEditValues>
               className="mt-4"
@@ -97,7 +97,7 @@ function RenameAccount({ accountRef, listLabel, listTo, detailTo }: RenameProps)
                 {patch.error.message}
               </Text>
             )}
-          </div>
+          </PanelBody>
         </Panel>
       )}
     </div>

@@ -113,7 +113,7 @@ function DraftForm({
           title="This capture is settled"
           subtitle={`It is ${capture.status}, so there is nothing left to confirm.`}
         />
-        <Panel className="p-5 sm:p-6">
+        <Panel pad="md">
           <Link
             to="/manage/captures/$ref"
             params={{ ref: captureRef }}
@@ -141,7 +141,7 @@ function DraftForm({
         subtitle="Every field the rail could answer is filled. Confirm writes the entry, and approving is the only thing that does."
       />
 
-      <Panel className="p-5 sm:p-6">
+      <Panel pad="md">
         <Form<EntryFormValues>
           defaultValues={defaults}
           resolver={entryResolver}
