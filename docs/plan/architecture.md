@@ -4,6 +4,21 @@ A proposal that becomes a change in stages. Every number below is measured again
 at the commit that adds this file: `wc -l`, `deadcode ./...`, `grep -c`, and the four lint
 configs. Each stage ends with the gate that proves it worked.
 
+## Where it stands
+
+| stage | state |
+| --- | --- |
+| 1. dead code | **shipped** — 13 → 8, and the 8 are the reserved rail (stage 4) plus two documented test seams |
+| 2. UAT refs, not ids | **shipped** — `tableColumns` drops `id`; 7 snapshots, 128 lines, nothing else moved |
+| 3. one unit of work, one scanner | **next** — the `(row *sql.Row) (T, bool, error)` pairs are only 3, so the work is the 43 `WithTx(` + 37 `appendAudit(` sites: `withAudit(tx, record, write)` in `internal/repository/sqlite`, starting with `store_accounts.go` |
+| 4. delete the reserved rail | pending — 52 references: config, `SelectRail`, the `ai_assistance` flag, the UAT mock container and `uat/steps.go` |
+| 5. split the eight files | pending |
+| 6. one envelope, one pager | pending — the 8 `{cursor,limit}` structs remain; `bindListParams`/`writeList` already cover the rest |
+| 7. validate once | pending — 24 manual checks in `internal/module` |
+| 8. obey the linter | partially — 57 → 52 nolints, and `ireturn` in `internal/common/otel/metrics.go` moved into `style.yml` |
+| 9. comments and names | pending |
+| 10. `cmd/http` + `cmd/worker` | **shipped** — see below |
+
 **The API contract does not move.** `openapi.json` must be byte-identical at the end of every
 stage, `TestSpecMatchesRoutes` must stay green, and the UAT snapshots must not change except
 in the one stage that changes what they assert.
@@ -144,6 +159,32 @@ was compensating for, not the comment.
 
 **Gate:** `revive` exported-comment rule green, and a read-through where every remaining comment
 answers *why*.
+
+## The command packages, restructured
+
+`cmd/http/handler.go` was 545 lines and knew about credentials, routing, the SPA, the
+dependency graph and the listener. It is now four files, none over 150 lines:
+
+- `handler.go` composes the chain (`Recover → Observe → Log → CORS → router`) and owns the
+  listener. `router` reads as its own sentence: public mux, then the SPA, then one
+  credential check around the two guarded muxes.
+- `deps.go` is `BuildDeps`, the graph the HTTP side owns.
+- `route.go` mounts the table and answers `Routes()`; `Route` is an alias, so the OpenAPI
+  generator and the UAT contract test read the same type the router mounts.
+- `routes/` is the table as data, one file per group, and the scoped surface split into
+  `scoped.go` (what describes the instance) and `ledger.go` (what moves money). Each entry
+  carries Method, Path, Scope, Group, Handler and its own Middlewares.
+- `middlewares/` holds `Identify` (the two credentials, the 401s) and
+  `RequireRoot`/`RequireScope`, which are mounted per route — so the rule a route obeys is
+  written beside the route instead of inside a dispatcher's `if`.
+
+The scope book that used to live on the group (`scopes map[string]string`) is gone: the
+scope travels with the route, so `group.scopes[pattern]` and the `mayReach` lookup that read
+it both disappeared. `cmd/worker` got the same treatment: `Serve` is the loop, `newRunner`
+in `deps.go` is the graph.
+
+**Gate, met:** `openapi.json` is byte-identical, `TestSpecMatchesRoutes` and the UAT suite are
+green, and `cmd/http` has no file over 200 lines.
 
 ## What this does not touch
 
