@@ -174,6 +174,18 @@ linters:
       - path: cmd/
         linters:
           - ireturn
+      # `gochecknoglobals` is the one rule that fights how the standard library is
+      # meant to be used: a compiled pattern, a reflective type, an immutable lookup
+      # table, a build stamp and a process-wide instrument set are all package-level
+      # values that are written once and read forever. Wrapping each in a function
+      # would add a call per use and tell the reader nothing. The rule stays on
+      # everywhere else, so a new global still has to justify itself here.
+      - path: internal/common/(validating|config|list|otel|binding)/
+        linters:
+          - gochecknoglobals
+      - path: internal/entity/currency\.go
+        linters:
+          - gochecknoglobals
       # The metrics SDK hands back instrument interfaces and has no concrete type to
       # return, so the constructors cannot satisfy ireturn. An inline nolint here is
       # reported as unused by nolintlint while still suppressing the finding; the

@@ -17,7 +17,7 @@ const (
 	kindInt64  = reflect.Int64
 )
 
-var timeType = reflect.TypeOf(time.Time{}) //nolint:gochecknoglobals // a type, read-only
+var timeType = reflect.TypeOf(time.Time{})
 
 func Fill(target any, tag string, lookup func(string) (string, bool)) error {
 	inspect := reflect.ValueOf(target)

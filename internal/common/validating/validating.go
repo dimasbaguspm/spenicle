@@ -11,7 +11,7 @@ import (
 	"github.com/go-playground/validator/v10"
 )
 
-var instance = newValidator() //nolint:gochecknoglobals // one registry, built once
+var instance = newValidator()
 
 func Struct(target any) error {
 	if err := instance.Struct(target); err != nil {
@@ -64,7 +64,7 @@ type validationFailure struct {
 	code  string
 }
 
-var validationCodes = []validationFailure{ //nolint:gochecknoglobals // read-only table
+var validationCodes = []validationFailure{
 	{field: "Currency", tag: tagCurrency, code: "unknown_currency"},
 	{field: "Base", tag: tagCurrency, code: "unknown_currency"},
 	{field: "Quote", tag: tagCurrency, code: "unknown_currency"},

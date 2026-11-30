@@ -17,7 +17,7 @@ const (
 	tagCaptureAction = "captureaction"
 )
 
-var rules = map[string]validator.Func{ //nolint:gochecknoglobals // read-only rule table
+var rules = map[string]validator.Func{
 	tagCurrency: func(field validator.FieldLevel) bool {
 		_, err := entity.CurrencyByCode(field.Field().String())
 

@@ -79,8 +79,8 @@ const (
 )
 
 var (
-	validate = validator.New() //nolint:gochecknoglobals // one registry, built once
-	Version  = "dev"           //nolint:gochecknoglobals // the build stamp, set once with -ldflags -X
+	validate = validator.New()
+	Version  = "dev"
 )
 
 func Defaults() entity.AppConfig {

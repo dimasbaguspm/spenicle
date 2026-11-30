@@ -18,7 +18,7 @@ const (
 	MaxLimit     = 200
 )
 
-var refPattern = regexp.MustCompile(`^[0-9a-f]{32}$`) //nolint:gochecknoglobals // one pattern, compiled once
+var refPattern = regexp.MustCompile(`^[0-9a-f]{32}$`)
 
 type Meta struct {
 	Limit      int    `json:"limit"`

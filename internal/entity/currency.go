@@ -30,7 +30,7 @@ const (
 		"TWD TZS UAH USD USN UYU UZS VES WST XCD YER ZAR ZMW ZWL"
 )
 
-var symbols = map[string]string{ //nolint:gochecknoglobals // read-only table
+var symbols = map[string]string{
 	"AUD": "A$", "BRL": "R$", "CAD": "C$", "CHF": "CHF", "CNY": "¥", "EUR": "€",
 	"GBP": "£", "IDR": "Rp", "INR": "₹", "JPY": "¥", "KRW": "₩", "KWD": "د.ك",
 	"MYR": "RM", "SGD": "S$", "THB": "฿", "USD": "$", "VND": "₫",

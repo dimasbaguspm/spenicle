@@ -49,13 +49,11 @@ const (
 	secureDefaultPort = "443"
 )
 
-//nolint:gochecknoglobals // one process-wide switch: did Setup install a log exporter.
 var logs atomic.Bool
 
 // LogsEnabled says whether a collector is configured, so the logger knows to fan out to it.
 func LogsEnabled() bool { return logs.Load() }
 
-//nolint:gochecknoglobals // one process-wide identity, written once by the command before Setup
 var identity = struct {
 	tracerName string
 	version    string

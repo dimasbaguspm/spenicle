@@ -17,7 +17,7 @@ const (
 	endOfDayMinute = 59
 )
 
-var momentLayouts = []string{minutesLayout, secondsLayout} //nolint:gochecknoglobals // two layouts, read-only
+var momentLayouts = []string{minutesLayout, secondsLayout}
 
 // Money turns a raw minor-unit string into an integer. Every amount that crosses a
 // boundary goes through here: the tags check the shape, this produces the value.

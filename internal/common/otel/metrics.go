@@ -89,7 +89,6 @@ type instrumentSet struct {
 	sqliteLocked   metric.Int64Counter
 }
 
-//nolint:gochecknoglobals // one process-wide instrument set, built once after Setup installs the provider
 var (
 	instrumentsOnce  sync.Once
 	instrumentsValue *instrumentSet
