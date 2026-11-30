@@ -5,6 +5,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from 'react'
 
@@ -30,9 +31,16 @@ function storedChoice(): ThemeChoice {
   return value === 'light' || value === 'dark' ? value : 'system'
 }
 
-function systemTheme(): Theme {
-  return window.matchMedia(prefersLight).matches ? 'light' : 'dark'
+const subscribeToSystem = (onChange: () => void) => {
+  const media = window.matchMedia(prefersLight)
+  media.addEventListener('change', onChange)
+
+  return () => {
+    media.removeEventListener('change', onChange)
+  }
 }
+
+const systemTheme = (): Theme => (window.matchMedia(prefersLight).matches ? 'light' : 'dark')
 
 const ThemeContext = createContext<ThemeState | undefined>(undefined)
 
@@ -53,21 +61,9 @@ export function useTheme(): ThemeState {
  */
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [choice, setChoice] = useState<ThemeChoice>(storedChoice)
-  const [system, setSystem] = useState<Theme>(systemTheme)
+  // the client's preference is read from the media query itself, so there is no state to sync
+  const system = useSyncExternalStore(subscribeToSystem, systemTheme, () => 'dark' as Theme)
   const theme: Theme = choice === 'system' ? system : choice
-
-  useEffect(() => {
-    const media = window.matchMedia(prefersLight)
-    const follow = () => {
-      setSystem(media.matches ? 'light' : 'dark')
-    }
-
-    media.addEventListener('change', follow)
-
-    return () => {
-      media.removeEventListener('change', follow)
-    }
-  }, [])
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme

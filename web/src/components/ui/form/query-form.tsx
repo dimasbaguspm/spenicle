@@ -1,10 +1,11 @@
-import { debounce } from 'radash'
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { FormProvider, useForm, type DefaultValues, type FieldValues } from 'react-hook-form'
 
 import { Button } from '@/components/primitives/button'
 import { Text } from '@/components/primitives/text'
 import { cn } from '@/lib/cn'
+
+import { useDebounced } from './use-debounced'
 
 type QueryFormProps<Schema extends FieldValues> = {
   /** the filter as the URL currently carries it; the draft starts here */
@@ -24,12 +25,12 @@ type QueryFormProps<Schema extends FieldValues> = {
 }
 
 /**
- * A form whose value is a query, not a record: the same provider and the same `*Field` bindings
- * as `Form`, but no submission contract to the API. A live one (the desktop rail) writes each
- * change straight to the URL; a staged one (the phone's sheet) keeps a draft until Apply.
+ * A form whose value is a query, not a record: the same provider and the same `*Field` bindings as
+ * `Form`, but no submission contract to the API. A live one (the desktop rail) writes each change
+ * straight to the URL; a staged one (the phone's sheet) keeps a draft until Apply.
  *
- * The parent keys this by the URL, so a filter that changes from the outside remounts a fresh
- * draft instead of fighting an effect.
+ * The parent keys this by the URL, so a filter that changes from the outside remounts a fresh draft
+ * instead of fighting an effect.
  */
 export function QueryForm<Schema extends FieldValues>({
   values,
@@ -43,56 +44,35 @@ export function QueryForm<Schema extends FieldValues>({
   children,
 }: QueryFormProps<Schema>) {
   const form = useForm<Schema>({ defaultValues: values as DefaultValues<Schema> })
-  const apply = useRef(onApply)
-  const tidy = useRef(normalize)
-  const queue = useRef<((next: Schema) => void) | null>(null)
+  const [draft, setDraft] = useState(values)
 
-  // the subscription below is opened once; the refs keep it pointing at the current callbacks
-  useEffect(() => {
-    apply.current = onApply
-    tidy.current = normalize
-  }, [onApply, normalize])
+  const tidy = (next: Schema): Schema => (normalize === undefined ? next : normalize(next))
 
-  // a live form types as fast as a person: the write waits for the pause, and a remount (the
-  // parent keys this by the URL) cancels the pending tick instead of firing it twice
+  // the draft is the form's own value, read through one subscription: a staged form never
+  // subscribes, because it applies on submit and nothing before that is a draft worth keeping
   useEffect(() => {
     if (!live) {
       return
     }
 
-    const write = debounce<[Schema]>({ delay }, (next) => {
-      apply.current(next)
-    })
-
-    queue.current = write
-
-    return () => {
-      write.cancel()
-      queue.current = null
-    }
-  }, [live, delay])
-
-  useEffect(() => {
-    if (!live) {
-      return
-    }
-
-    const unsubscribe = form.subscribe({
+    return form.subscribe({
       formState: { values: true },
-      callback: ({ values: draft }) => {
-        const next = draft as Schema
-        const tidyNext = tidy.current === undefined ? next : tidy.current(next)
-
-        if (queue.current === null) {
-          apply.current(tidyNext)
-        } else {
-          queue.current(tidyNext)
-        }
+      callback: ({ values: next }) => {
+        setDraft(next as Schema)
       },
     })
-
-    return unsubscribe
   }, [form, live])
+
+  // a live form types as fast as a person: the write waits for the pause, and a remount (the parent
+  // keys this by the URL) cancels the pending tick instead of firing it twice
+  useDebounced(
+    draft,
+    (next) => {
+      onApply(tidy(next))
+    },
+    delay,
+    live,
+  )
 
   return (
     <FormProvider {...form}>
@@ -101,8 +81,7 @@ export function QueryForm<Schema extends FieldValues>({
         className={cn('space-y-4', className)}
         onSubmit={(event) => {
           event.preventDefault()
-          const draft = form.getValues()
-          onApply(normalize === undefined ? draft : normalize(draft))
+          onApply(tidy(form.getValues()))
         }}
       >
         {children}
