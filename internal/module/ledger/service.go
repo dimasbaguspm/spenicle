@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
-	"strconv"
 	"time"
 
 	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
@@ -13,7 +12,6 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/entity"
 )
 
-// accountTTL is how long a resolved account or a known payee stays in memory. The
 // ledger only reads those two tables, so nothing here can invalidate the cache: a
 // rename shows up on the next write of the day, or within this window.
 const accountTTL = time.Minute
@@ -178,48 +176,6 @@ func (s *Service) buildPostings(
 	return balanceBase(postings, nativeCurrency, baseCurrency)
 }
 
-func balanceBase(postings []entity.Posting, native, base entity.Currency) ([]entity.Posting, error) {
-	nativeSum := new(big.Int)
-	baseSum := new(big.Int)
-	largest := -1
-	largestAmount := new(big.Int)
-
-	for index, posting := range postings {
-		amount := big.NewInt(posting.AmountMinor)
-		nativeSum.Add(nativeSum, amount)
-		baseSum.Add(baseSum, big.NewInt(posting.BaseAmountMinor))
-
-		magnitude := new(big.Int).Abs(amount)
-		if largest < 0 || magnitude.Cmp(largestAmount) > 0 {
-			largest = index
-			largestAmount = magnitude
-		}
-	}
-
-	if nativeSum.Sign() != 0 {
-		return nil, fmt.Errorf("%w: native sum %s", entity.ErrZeroSum, nativeSum.String())
-	}
-
-	if baseSum.Sign() == 0 {
-		return postings, nil
-	}
-
-	if largest < 0 || native.Code == base.Code {
-		return nil, fmt.Errorf("%w: cannot balance base rounding", entity.ErrInvalidPostings)
-	}
-
-	adjusted := new(big.Int).Sub(big.NewInt(postings[largest].BaseAmountMinor), baseSum)
-
-	value, err := entity.CheckedMinor(adjusted)
-	if err != nil {
-		return nil, fmt.Errorf("posting %d: %w", largest, err)
-	}
-
-	postings[largest].BaseAmountMinor = value
-
-	return postings, nil
-}
-
 func (s *Service) applyRate(
 	ctx context.Context,
 	posting *entity.Posting,
@@ -246,38 +202,6 @@ func (s *Service) applyRate(
 			resolved.OnDate.Format(constant.DateLayout), native, base)
 	}
 }
-
-func convertWith(
-	posting *entity.Posting,
-	input PostingInput,
-	rateText, source, rateDate string,
-	native, base entity.Currency,
-) error {
-	rate, err := entity.ParseRate(rateText)
-	if err != nil {
-		return err
-	}
-
-	baseAmount, err := entity.ConvertBase(input.AmountMinor, native, base, rate)
-	if err != nil {
-		return err
-	}
-
-	posting.BaseAmountMinor = baseAmount
-	posting.FXRate = rateText
-	posting.FXSource = source
-
-	if rateDate != "" {
-		posting.FXRateDate = rateDate
-	}
-
-	return nil
-}
-
-const (
-	eurCode            = "EUR"
-	crossRatePrecision = 12
-)
 
 func (s *Service) resolveRate(
 	ctx context.Context,
@@ -314,11 +238,6 @@ func (s *Service) resolveRate(
 	}
 
 	return entity.Rate{}, noRate(native, base, on)
-}
-
-func noRate(native, base string, on time.Time) error {
-	return fmt.Errorf("%w: no %s to %s rate on %s",
-		entity.ErrInvalidRate, native, base, on.Format(constant.DateLayout))
 }
 
 func (s *Service) crossRate(
@@ -370,18 +289,6 @@ func (s *Service) eurPer(ctx context.Context, code string, on time.Time) (entity
 	}
 
 	return s.rates.Rate(ctx, eurCode, code, on)
-}
-
-func sameDay(left, right time.Time) bool {
-	return left.Format(constant.DateLayout) == right.Format(constant.DateLayout)
-}
-
-func olderDay(left, right time.Time) time.Time {
-	if left.Before(right) {
-		return left
-	}
-
-	return right
 }
 
 func (s *Service) List(
@@ -450,6 +357,7 @@ type AmendInput struct {
 
 // Amend edits the entry itself. Nothing is reversed and no second row appears, because the money
 // did not move: only the day it is filed under and the words beside it.
+
 func (s *Service) Amend(ctx context.Context, ref string, in AmendInput) (entity.Entry, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Ledger.Amend")
 	defer endSpan()
@@ -612,74 +520,6 @@ func (s *Service) correctedPayee(
 // samePostings is the line between an edit and a correction: the same accounts, the same native
 // amounts, and no explicit rate the entry does not already carry. A client that sends a different
 // `fx_rate` is moving money, so it must take the reversal rather than be silently ignored.
-func samePostings(original []entity.Posting, sent []PostingInput, built []entity.Posting) bool {
-	if len(original) != len(built) {
-		return false
-	}
-
-	sentRates := make(map[string]string, len(sent))
-
-	for _, posting := range sent {
-		if posting.FXRate != "" {
-			sentRates[postingKey(posting.AccountRef, posting.AmountMinor)] = posting.FXRate
-		}
-	}
-
-	counts := make(map[string]int, len(original))
-
-	for _, posting := range original {
-		key := postingKey(posting.AccountRef, posting.AmountMinor)
-
-		if rate, ok := sentRates[key]; ok && rate != posting.FXRate {
-			return false
-		}
-
-		counts[key]++
-	}
-
-	for _, posting := range built {
-		key := postingKey(posting.AccountRef, posting.AmountMinor)
-
-		if counts[key] == 0 {
-			return false
-		}
-
-		counts[key]--
-	}
-
-	return true
-}
-
-func postingKey(accountRef string, amountMinor int64) string {
-	return accountRef + "|" + strconv.FormatInt(amountMinor, 10)
-}
-
-func correctionPostings(original entity.Entry, sent []PostingInput) []PostingInput {
-	if len(sent) > 0 {
-		return sent
-	}
-
-	postings := make([]PostingInput, 0, len(original.Postings))
-
-	for _, posting := range original.Postings {
-		postings = append(postings, PostingInput{
-			AccountRef:  posting.AccountRef,
-			AmountMinor: posting.AmountMinor,
-			FXRate:      posting.FXRate,
-			FXRateDate:  posting.FXRateDate,
-		})
-	}
-
-	return postings
-}
-
-func correctionReason(reason, ref string) string {
-	if reason != "" {
-		return reason
-	}
-
-	return "corrected " + ref
-}
 
 func (s *Service) requirePayee(ctx context.Context, ref string) error {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Ledger.RequirePayee")
