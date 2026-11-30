@@ -1,13 +1,11 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
 import { Eye } from 'lucide-react'
 import { useState } from 'react'
 
-import { downloadArtifact } from '@/api/captures'
 import { Button } from '@/components/primitives/button'
 import { Dialog } from '@/components/primitives/dialog'
 import { Text } from '@/components/primitives/text'
+import { useCaptureArtifactURL, useSaveArtifact } from '@/hooks/queries/use-captures'
 import { DateFormat, formatDate } from '@/lib/date'
-import { saveBlob } from '@/lib/download'
 
 /**
  * Where a capture came from, said first and shown when it is an image: the bytes the reviewer is
@@ -31,27 +29,10 @@ export function CaptureSource({
   text: string | undefined
 }) {
   const image = kind === 'image'
-  const artifact = useQuery({
-    // the object URL is the data: one stable string per capture, no state to keep in step
-    queryKey: ['artifact', captureRef],
-    queryFn: async () => {
-      const file = await downloadArtifact(captureRef)
-
-      return URL.createObjectURL(file.blob)
-    },
-    enabled: image,
-    staleTime: Infinity,
-  })
-
+  const artifact = useCaptureArtifactURL(captureRef, image)
   const url = artifact.data
   const [open, setOpen] = useState(false)
-
-  const save = useMutation({
-    mutationFn: () => downloadArtifact(captureRef),
-    onSuccess: (file) => {
-      saveBlob(file.blob, file.filename)
-    },
-  })
+  const save = useSaveArtifact()
 
   return (
     <section className="border-border bg-surface-sunken space-y-4 rounded-lg border p-5 sm:p-6">
@@ -87,7 +68,7 @@ export function CaptureSource({
                   size="sm"
                   loading={save.isPending}
                   onClick={() => {
-                    save.mutate()
+                    save.mutate(captureRef)
                   }}
                 >
                   Download file
@@ -113,7 +94,7 @@ export function CaptureSource({
             size="sm"
             loading={save.isPending}
             onClick={() => {
-              save.mutate()
+              save.mutate(captureRef)
             }}
           >
             Download

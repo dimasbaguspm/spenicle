@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 
-import { api } from '@/api/client'
-import { apiError } from '@/api/error'
+import { signOut as endSession } from '@/api/auth'
+import { queryClient } from '@/api/query'
 import { clearSession, hasSession, markSession } from '@/api/session'
 
 type AuthState = {
@@ -38,13 +38,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const signOut = useCallback(async () => {
-    const { error, response } = await api.POST('/api/auth/sign-out')
-
-    // a session that is already gone is still signed out
-    if (error !== undefined && response.status !== 401) {
-      throw apiError(response.status, error)
-    }
-
+    await endSession()
+    // nothing another credential cached may outlive the session that read it
+    queryClient.clear()
     clearSession()
     setSignedIn(false)
   }, [])

@@ -1,16 +1,15 @@
-import { useMutation } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
 import { useState } from 'react'
 
-import { api } from '@/api/client'
-import { apiError, isApiError } from '@/api/error'
+import { isApiError } from '@/api/error'
 import { Gate } from '@/components/layouts'
 import { Button } from '@/components/primitives/button'
 import { Field } from '@/components/primitives/field'
 import { PasswordInput } from '@/components/primitives/password-input'
 import { Facts, Fact } from '@/components/primitives/facts'
 import { Text } from '@/components/primitives/text'
+import { useSignIn } from '@/hooks/queries/use-auth'
 import { useApp, useAuth } from '@/providers'
 
 /**
@@ -23,34 +22,27 @@ export function LoginPage() {
   const auth = useAuth()
   const [password, setPassword] = useState('')
 
-  const signIn = useMutation({
-    mutationFn: async (secret: string) => {
-      const { data, error, response } = await api.POST('/api/auth/sign-in', {
-        body: { password: secret },
-      })
+  const signIn = useSignIn()
 
-      if (error !== undefined) {
-        throw apiError(response.status, error)
-      }
+  const submit = (secret: string) => {
+    signIn.mutate(secret, {
+      onError: (error) => {
+        // an instance claimed by an earlier build answers with its own code: the fix is the wizard
+        if (
+          isApiError(error) &&
+          (error.code === 'password_change_required' || error.code === 'setup_required')
+        ) {
+          void navigate({ to: '/setup' })
+        }
+      },
+      onSuccess: () => {
+        auth.signIn()
 
-      return data
-    },
-    onError: (error) => {
-      // an instance claimed by an earlier build answers with its own code: the fix is the wizard
-      if (
-        isApiError(error) &&
-        (error.code === 'password_change_required' || error.code === 'setup_required')
-      ) {
-        void navigate({ to: '/setup' })
-      }
-    },
-    onSuccess: () => {
-      auth.signIn()
-
-      // an instance that has not finished onboarding has nothing to show yet
-      void navigate({ to: bootstrap.setup_completed ? '/dashboard' : '/setup' })
-    },
-  })
+        // an instance that has not finished onboarding has nothing to show yet
+        void navigate({ to: bootstrap.setup_completed ? '/dashboard' : '/setup' })
+      },
+    })
+  }
 
   return (
     <Gate
@@ -67,7 +59,7 @@ export function LoginPage() {
         className="space-y-5"
         onSubmit={(event) => {
           event.preventDefault()
-          signIn.mutate(password.trim())
+          submit(password.trim())
         }}
       >
         <Field label="Instance password" error={signIn.error?.message}>

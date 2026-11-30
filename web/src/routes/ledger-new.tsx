@@ -1,11 +1,8 @@
-import { useMutation } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Camera, Keyboard, Mic } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { Controller, type UseFormReturn } from 'react-hook-form'
 
-import { createCapture, parkCapture } from '@/api/captures'
-import { queryClient } from '@/api/query'
 import type { Account, Payee } from '@/api/types'
 import { BreakpointDesktop } from '@/components/primitives/breakpoint'
 import { Button } from '@/components/primitives/button'
@@ -18,6 +15,7 @@ import { SelectInput } from '@/components/primitives/select-input'
 import { Text } from '@/components/primitives/text'
 import { TextAreaInput } from '@/components/primitives/text-area-input'
 import { DateField, Form, TextField } from '@/components/ui/form'
+import { useQueueCapture, useParkCapture } from '@/hooks/queries/use-captures'
 import { useCreateEntry } from '@/hooks/queries/use-entries'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { useSettings } from '@/hooks/queries/use-settings'
@@ -274,9 +272,8 @@ function ManualEntry({
                 ],
               },
               {
-                onSuccess: async () => {
+                onSuccess: () => {
                   clearDraft()
-                  await queryClient.invalidateQueries({ queryKey: ['entries'] })
                   void navigate({ to: '/ledger' })
                 },
               },
@@ -566,22 +563,18 @@ function PhotoPanel({ onQueued }: { onQueued: () => void }) {
 
   const settings = useSettings()
 
-  const upload = useMutation({
-    mutationFn: async () => {
-      if (shot === undefined) {
-        throw new Error('take a photo or choose a file first')
-      }
+  const upload = useQueueCapture()
 
-      return createCapture({
-        file: shot,
-        kind: shot.type.startsWith('image/') ? 'image' : 'statement',
-      })
-    },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['captures'] })
-      onQueued()
-    },
-  })
+  const queue = () => {
+    if (shot === undefined) {
+      return
+    }
+
+    upload.mutate(
+      { file: shot, kind: shot.type.startsWith('image/') ? 'image' : 'statement' },
+      { onSuccess: onQueued },
+    )
+  }
 
   return (
     <Panel>
@@ -589,7 +582,7 @@ function PhotoPanel({ onQueued }: { onQueued: () => void }) {
         className="space-y-4 p-5 sm:p-6"
         onSubmit={(event) => {
           event.preventDefault()
-          upload.mutate()
+          queue()
         }}
       >
         {settings.data?.extraction_enabled === true ? null : (
@@ -716,13 +709,11 @@ function VoicePanel({ onQueued }: { onQueued: () => void }) {
     setListening(true)
   }
 
-  const park = useMutation({
-    mutationFn: () => parkCapture({ kind: 'manual', rawText: line.trim() }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['captures'] })
-      onQueued()
-    },
-  })
+  const park = useParkCapture()
+
+  const queue = () => {
+    park.mutate({ kind: 'manual', rawText: line.trim() }, { onSuccess: onQueued })
+  }
 
   return (
     <Panel>
@@ -730,7 +721,7 @@ function VoicePanel({ onQueued }: { onQueued: () => void }) {
         className="space-y-4 p-5 sm:p-6"
         onSubmit={(event) => {
           event.preventDefault()
-          park.mutate()
+          queue()
         }}
       >
         <Field label="Say it">

@@ -5,7 +5,6 @@ import { Brand } from '@/components/layouts/brand'
 import { ShellFooter } from '@/components/layouts/footer'
 import { buttonStyles, Button } from '@/components/primitives/button'
 import { useAuth } from '@/providers'
-import { queryClient } from '@/api/query'
 import { cn } from '@/lib/cn'
 
 /** The three screens the desk nav carries; everything else is one click from Manage. */
@@ -67,7 +66,6 @@ function DeskHeader() {
   const leave = () => {
     // the row is revoked server-side; a failed call still clears this shell
     void signOut().finally(() => {
-      queryClient.clear()
       void navigate({ to: '/' })
     })
   }

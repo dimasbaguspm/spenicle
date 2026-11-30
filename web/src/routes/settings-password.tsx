@@ -1,15 +1,12 @@
-import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 
-import { queryClient } from '@/api/query'
-import { clearSession } from '@/api/session'
-import { changePassword } from '@/api/settings'
 import { Button } from '@/components/primitives/button'
 import { Field } from '@/components/primitives/field'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel } from '@/components/primitives/panel'
 import { PasswordInput } from '@/components/primitives/password-input'
 import { Text } from '@/components/primitives/text'
+import { useRotatePassword } from '@/hooks/queries/use-auth'
 
 /** Stable crumbs: a new array on every render would re-render the trail for nothing. */
 const crumbs = [{ label: 'Settings', to: '/settings' }, { label: 'Password' }] as const
@@ -23,16 +20,19 @@ export function PasswordPage() {
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
 
-  const rotate = useMutation({
-    mutationFn: () => changePassword(current, next),
-    onSuccess: async () => {
-      setCurrent('')
-      setNext('')
-      // this session was just revoked with every other one
-      clearSession()
-      await queryClient.invalidateQueries({ queryKey: ['settings'] })
-    },
-  })
+  const rotate = useRotatePassword()
+
+  const submit = () => {
+    rotate.mutate(
+      { current, next },
+      {
+        onSuccess: () => {
+          setCurrent('')
+          setNext('')
+        },
+      },
+    )
+  }
 
   return (
     <div className="space-y-6">
@@ -47,7 +47,7 @@ export function PasswordPage() {
           className="grid gap-4 p-5 sm:grid-cols-2 sm:p-6"
           onSubmit={(event) => {
             event.preventDefault()
-            rotate.mutate()
+            submit()
           }}
         >
           <Field label="Current password" error={rotate.error?.message}>

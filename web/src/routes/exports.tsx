@@ -2,16 +2,13 @@ import { Link } from '@tanstack/react-router'
 import { Plus, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 
-import { downloadExport } from '@/api/exports'
-import { queryClient } from '@/api/query'
 import { Button, buttonStyles } from '@/components/primitives/button'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { DebounceForm, TextField } from '@/components/ui/form'
-import { useExports } from '@/hooks/queries/use-exports'
+import { useExports, useRefreshExports, useSaveExport } from '@/hooks/queries/use-exports'
 import { cn } from '@/lib/cn'
-import { saveBlob } from '@/lib/download'
 import { ExportList, tours } from '@/modules'
 
 /** Stable crumbs: a new array on every render would re-render the trail for nothing. */
@@ -21,6 +18,8 @@ const exportCrumbs = [{ label: 'Manage', to: '/manage' }, { label: 'Exports' }] 
 export function ExportsPage() {
   const [query, setQuery] = useState('')
   const exports = useExports({ limit: 100 })
+  const refresh = useRefreshExports()
+  const save = useSaveExport()
 
   const needle = query.trim().toLowerCase()
   const jobs = (exports.data?.exports ?? []).filter(
@@ -45,7 +44,7 @@ export function ExportsPage() {
               size="sm"
               leadingIcon={RefreshCw}
               onClick={() => {
-                void queryClient.invalidateQueries({ queryKey: ['exports'] })
+                refresh.mutate()
               }}
             >
               Refresh
@@ -102,16 +101,14 @@ export function ExportsPage() {
         </Panel>
       ) : (
         <Panel>
-          <ExportList jobs={jobs} onDownload={(job) => void saveJob(job)} />
+          <ExportList
+            jobs={jobs}
+            onDownload={(job) => {
+              save.mutate(job)
+            }}
+          />
         </Panel>
       )}
     </div>
   )
-}
-
-/** The bytes come back as a blob because the route expects the header the SPA holds. */
-async function saveJob(job: { ref: string; format?: string | undefined }): Promise<void> {
-  const blob = await downloadExport(job.ref)
-
-  saveBlob(blob, `spenicle-${job.ref}.${job.format ?? 'json'}`)
 }

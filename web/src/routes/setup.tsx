@@ -1,11 +1,9 @@
-import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { ArrowLeft, ArrowRight, Check, Plus, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
-import { queryClient } from '@/api/query'
-import { openLedger } from '@/api/setup'
 import { Gate } from '@/components/layouts'
+import { useSetup } from '@/hooks/queries/use-setup'
 import { List, ListItem } from '@/components/primitives/list'
 import { Button } from '@/components/primitives/button'
 import { Facts, Fact } from '@/components/primitives/facts'
@@ -99,9 +97,11 @@ export function SetupPage() {
     (draft) => draft.name.trim() !== '' && minorOf(draft.amount) !== undefined,
   )
 
-  const finish = useMutation({
-    mutationFn: async () =>
-      openLedger({
+  const finish = useSetup()
+
+  const claim = () => {
+    finish.mutate(
+      {
         name: name.trim(),
         password,
         base_currency: currency,
@@ -110,13 +110,14 @@ export function SetupPage() {
           kind: draft.kind,
           opening_balance_minor: minorOf(draft.amount) ?? '0',
         })),
-      }),
-    onSuccess: async () => {
-      // the ledger is open now, so nothing the shell cached about a fresh boot is true
-      await queryClient.invalidateQueries()
-      void navigate({ to: '/welcome' })
-    },
-  })
+      },
+      {
+        onSuccess: () => {
+          void navigate({ to: '/welcome' })
+        },
+      },
+    )
+  }
 
   const index = steps.findIndex((step) => step.id === at)
   const ready = {
@@ -129,7 +130,7 @@ export function SetupPage() {
   const advance = () => {
     const next = steps[index + 1]
     if (next === undefined) {
-      finish.mutate()
+      claim()
 
       return
     }

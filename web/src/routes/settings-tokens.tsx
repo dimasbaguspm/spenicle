@@ -1,4 +1,3 @@
-import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import type { TokenIssued } from '@/api/types'
@@ -29,20 +28,23 @@ export function TokensPage() {
 
   const rows = tokens.data?.tokens ?? []
 
-  const mint = useMutation({
-    mutationFn: () =>
-      create.mutateAsync({
+  const mint = () => {
+    create.mutate(
+      {
         name,
         scopes: scopes
           .split(',')
           .map((scope) => scope.trim())
           .filter((scope) => scope !== ''),
-      }),
-    onSuccess: (token) => {
-      setIssued(token)
-      setName('')
-    },
-  })
+      },
+      {
+        onSuccess: (token) => {
+          setIssued(token)
+          setName('')
+        },
+      },
+    )
+  }
 
   return (
     <div className="space-y-6">
@@ -85,10 +87,10 @@ export function TokensPage() {
             className="grid gap-4 sm:grid-cols-2"
             onSubmit={(event) => {
               event.preventDefault()
-              mint.mutate()
+              mint()
             }}
           >
-            <Field label="Name" error={mint.error?.message}>
+            <Field label="Name" error={create.error?.message}>
               <TextInput
                 name="token-name"
                 placeholder="script, cron, phone"
@@ -108,7 +110,7 @@ export function TokensPage() {
               />
             </Field>
             <div>
-              <Button type="submit" tone="quiet" loading={mint.isPending} disabled={name === ''}>
+              <Button type="submit" tone="quiet" loading={create.isPending} disabled={name === ''}>
                 Mint token
               </Button>
             </div>

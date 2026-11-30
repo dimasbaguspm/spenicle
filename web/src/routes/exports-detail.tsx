@@ -1,15 +1,13 @@
 import { useParams } from '@tanstack/react-router'
 
-import { downloadExport } from '@/api/exports'
 import { List, ListItem } from '@/components/primitives/list'
 import { Button } from '@/components/primitives/button'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel, PanelHead } from '@/components/primitives/panel'
 import { Facts, Fact } from '@/components/primitives/facts'
 import { Text } from '@/components/primitives/text'
-import { useExport, useExportEvents } from '@/hooks/queries/use-exports'
+import { useExport, useExportEvents, useSaveExport } from '@/hooks/queries/use-exports'
 import { DateFormat, formatDate } from '@/lib/date'
-import { saveBlob } from '@/lib/download'
 import { absent } from '@/lib/text'
 
 /**
@@ -21,6 +19,7 @@ export function ExportDetailPage() {
   const { ref } = useParams({ from: '/manage/exports/$ref' })
   const job = useExport(ref)
   const events = useExportEvents(ref)
+  const save = useSaveExport()
 
   const data = job.data
   const ready = data?.status === 'ready'
@@ -73,11 +72,7 @@ export function ExportDetailPage() {
               size="sm"
               disabled={!ready}
               onClick={() => {
-                void (async () => {
-                  const blob = await downloadExport(ref)
-
-                  saveBlob(blob, `spenicle-${ref}.${data?.format ?? 'json'}`)
-                })()
+                save.mutate({ ref, format: data?.format })
               }}
             >
               Download
