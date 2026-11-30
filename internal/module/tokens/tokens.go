@@ -33,8 +33,11 @@ type Contract interface {
 	Verify(ctx context.Context, plain string) (entity.Token, bool, error)
 }
 
+// CreateInput is a named, scoped credential. `Name` is the only field with a shape
+// rule: the scopes are checked against the table, because a typo there would mint a
+// credential that authenticates and then cannot reach anything.
 type CreateInput struct {
-	Name      string
-	Scopes    []string
+	Name      string   `validate:"required,min=1,max=100"`
+	Scopes    []string `validate:"required,min=1,max=20,dive,scope"`
 	ExpiresAt *time.Time
 }

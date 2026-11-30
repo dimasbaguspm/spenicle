@@ -12,6 +12,7 @@ import (
 
 	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
 	"github.com/dimasbaguspm/spenicle/internal/common/seal"
+	"github.com/dimasbaguspm/spenicle/internal/common/validating"
 	"github.com/dimasbaguspm/spenicle/internal/constant"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
 )
@@ -60,8 +61,8 @@ func (s *Service) Start(ctx context.Context, in StartInput) (Authorization, erro
 	clientSecret := strings.TrimSpace(in.ClientSecret)
 	redirect := strings.TrimSpace(in.RedirectURL)
 
-	if clientID == "" || clientSecret == "" || redirect == "" {
-		return Authorization{}, ErrClientMissing
+	if err := validating.Struct(in); err != nil {
+		return Authorization{}, fmt.Errorf("%w: %w", ErrClientMissing, err)
 	}
 
 	//nolint:gosec // G117: the envelope is sealed before it is stored and never logged

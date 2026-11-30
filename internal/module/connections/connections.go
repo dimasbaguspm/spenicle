@@ -27,10 +27,13 @@ type Contract interface {
 	Revoke(ctx context.Context) (entity.Connection, error)
 }
 
+// StartInput is the OAuth client a household registers with the provider. The tags
+// are the shape check: three non-empty strings, trimmed by the caller before it is
+// handed over.
 type StartInput struct {
-	ClientID     string
-	ClientSecret string
-	RedirectURL  string
+	ClientID     string `validate:"required"`
+	ClientSecret string `validate:"required"`
+	RedirectURL  string `validate:"required,url"`
 }
 
 type Authorization struct {

@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
+	"github.com/dimasbaguspm/spenicle/internal/common/validating"
 	"github.com/dimasbaguspm/spenicle/internal/constant"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
 )
@@ -33,9 +34,10 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (entity.Token, str
 	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Tokens.Create")
 	defer endSpan()
 
-	name := strings.TrimSpace(in.Name)
-	if name == "" {
-		return entity.Token{}, "", entity.ErrTokenName
+	in.Name = strings.TrimSpace(in.Name)
+
+	if err := validating.Struct(in); err != nil {
+		return entity.Token{}, "", fmt.Errorf("%w: %w", entity.ErrTokenName, err)
 	}
 
 	scopes, err := knownScopes(in.Scopes)
@@ -49,7 +51,7 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (entity.Token, str
 	}
 
 	saved, err := s.store.InsertToken(ctx, entity.Token{
-		Name:      name,
+		Name:      in.Name,
 		Preview:   maskToken(plain),
 		Digest:    s.digestor.Digest(plain),
 		Scopes:    scopes,
