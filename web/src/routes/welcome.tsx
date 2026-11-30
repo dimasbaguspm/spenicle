@@ -1,6 +1,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 
+import { List, ListItem } from '@/components/primitives/list'
 import { Button } from '@/components/primitives/button'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel, PanelHead } from '@/components/primitives/panel'
@@ -124,12 +125,12 @@ export function WelcomePage() {
         <Panel key={group.key}>
           <div className="p-4 sm:p-6">
             <PanelHead eyebrow={group.hint} title={group.title} />
-            <ul className="mt-3 flex flex-wrap gap-2">
+            <List className="mt-3 flex flex-wrap gap-2">
               {group.rows.map((preset) => {
                 const outcome = outcomes[preset.name]
 
                 return (
-                  <li key={preset.name}>
+                  <ListItem key={preset.name}>
                     <button
                       type="button"
                       aria-pressed={chosen.has(preset.name)}
@@ -154,10 +155,10 @@ export function WelcomePage() {
                         </Text>
                       )}
                     </button>
-                  </li>
+                  </ListItem>
                 )
               })}
-            </ul>
+            </List>
           </div>
         </Panel>
       ))}

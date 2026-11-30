@@ -4,6 +4,7 @@ import { Repeat } from 'lucide-react'
 import { useState } from 'react'
 
 import type { Capture } from '@/api/types'
+import { List, ListItem } from '@/components/primitives/list'
 import { Button, buttonStyles } from '@/components/primitives/button'
 import { Clipboard } from '@/components/primitives/clipboard'
 import { Dialog } from '@/components/primitives/dialog'
@@ -392,15 +393,15 @@ function ReadPanel({
       )}
 
       {draft.violations.length === 0 ? null : (
-        <ul className="space-y-1">
+        <List className="space-y-1">
           {draft.violations.map((line) => (
-            <li key={line}>
+            <ListItem key={line}>
               <Text as="p" tone="caption" className="text-danger">
                 Unsure about {line}
               </Text>
-            </li>
+            </ListItem>
           ))}
-        </ul>
+        </List>
       )}
 
       {raw === undefined || raw === '' ? null : (

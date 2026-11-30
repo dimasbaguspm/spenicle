@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 
 import { buttonStyles } from '@/components/primitives/button'
+import { List, ListItem } from '@/components/primitives/list'
 import { Text } from '@/components/primitives/text'
 import { cn } from '@/lib/cn'
 import { absent } from '@/lib/text'
@@ -19,7 +20,7 @@ export function ExportList({
   onDownload: (job: ExportLike) => void
 }) {
   return (
-    <ul className="divide-border divide-y">
+    <List variant="divided">
       {jobs.map((job) => {
         const row = exportRow(job)
         const caption = [row.window, row.size, row.when]
@@ -27,7 +28,10 @@ export function ExportList({
           .join(' - ')
 
         return (
-          <li key={row.ref} className="flex items-center justify-between gap-4 px-5 py-3.5 sm:px-6">
+          <ListItem
+            key={row.ref}
+            className="flex items-center justify-between gap-4 px-5 py-3.5 sm:px-6"
+          >
             <span className="min-w-0 space-y-0.5">
               <Link
                 to="/manage/exports/$ref"
@@ -66,9 +70,9 @@ export function ExportList({
                 </button>
               ) : null}
             </span>
-          </li>
+          </ListItem>
         )
       })}
-    </ul>
+    </List>
   )
 }

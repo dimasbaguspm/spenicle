@@ -1,6 +1,7 @@
 import type { AccountFlow } from '@/api/types'
 import { Link } from '@tanstack/react-router'
 
+import { List, ListItem } from '@/components/primitives/list'
 import { Text } from '@/components/primitives/text'
 import { formatMoney, sumMinor, type MoneyScale } from '@/lib/money'
 
@@ -36,7 +37,7 @@ export function AccountFlows({
 
   return (
     <div className="space-y-3">
-      <ul className="divide-border divide-y">
+      <List className="divide-border divide-y">
         {shown.map((flow) => {
           const inflow = formatMoney(flow.inflow_minor, scale.units)
           const outflow = formatMoney(flow.outflow_minor, scale.units)
@@ -45,7 +46,7 @@ export function AccountFlows({
           const inShare = total === 0 ? 0 : Math.round((Number(inflow.toMinor()) / total) * 100)
 
           return (
-            <li key={flow.account_ref} className="space-y-1.5 py-2.5">
+            <ListItem key={flow.account_ref} className="space-y-1.5 py-2.5">
               <div className="flex items-baseline justify-between gap-4">
                 <Link
                   to="/manage/accounts/$ref"
@@ -79,10 +80,10 @@ export function AccountFlows({
               <Text as="p" tone="caption" className="text-text-faint text-xs">
                 in {inflow.toDisplay()}, out {outflow.toDisplay()}
               </Text>
-            </li>
+            </ListItem>
           )
         })}
-      </ul>
+      </List>
 
       {rest.length === 0 ? null : (
         <Text as="p" tone="caption" className="text-text-faint">

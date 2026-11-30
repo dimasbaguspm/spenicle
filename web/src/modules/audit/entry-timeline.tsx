@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 
+import { List, ListItem } from '@/components/primitives/list'
 import { Text } from '@/components/primitives/text'
 
 import type { TimelineRow } from './row'
@@ -18,9 +19,9 @@ export function EntryTimeline({ rows }: { rows: readonly TimelineRow[] }) {
   }
 
   return (
-    <ol className="p-5 sm:p-6">
+    <List as="ol" className="p-5 sm:p-6">
       {rows.map((row, index) => (
-        <li key={row.ref} className="relative flex gap-3 pb-4 last:pb-0">
+        <ListItem key={row.ref} className="relative flex gap-3 pb-4 last:pb-0">
           <span className="relative flex w-2 shrink-0 justify-center">
             <span className="bg-accent absolute top-1.5 size-1.5 rounded-full" aria-hidden="true" />
             {index === rows.length - 1 ? null : (
@@ -53,8 +54,8 @@ export function EntryTimeline({ rows }: { rows: readonly TimelineRow[] }) {
               <span className="block font-mono tabular-nums">{row.when}</span>
             </span>
           </div>
-        </li>
+        </ListItem>
       ))}
-    </ol>
+    </List>
   )
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { List, ListItem } from '@/components/primitives/list'
 import { buttonStyles } from '@/components/primitives/button'
 import { DatePicker } from '@/components/primitives/date-picker'
 import { Field } from '@/components/primitives/field'
@@ -132,13 +133,13 @@ function SheetTable({
         <span className="min-w-0 flex-1">Currency</span>
         <span className="w-40 shrink-0 text-right">1 {base} buys</span>
       </div>
-      <ul>
+      <List>
         {rates.map((rate) => (
-          <li key={rate.ref} className="border-border/70 border-t first:border-t-0">
+          <ListItem key={rate.ref} className="border-border/70 border-t first:border-t-0">
             <RateRow rate={rate} symbol={symbols.get(rate.quote) ?? ''} />
-          </li>
+          </ListItem>
         ))}
-      </ul>
+      </List>
     </>
   )
 }

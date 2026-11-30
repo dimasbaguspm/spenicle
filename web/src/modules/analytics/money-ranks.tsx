@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 
+import { List, ListItem } from '@/components/primitives/list'
 import { Text } from '@/components/primitives/text'
 import { formatMoney, type MoneyScale } from '@/lib/money'
 
@@ -73,7 +74,7 @@ export function MoneyRanks({
         ))}
       </div>
 
-      <ul className="space-y-2.5">
+      <List className="space-y-2.5">
         {shown.map((row) => {
           const negative = row.value.startsWith('-')
           const width = Math.max(
@@ -83,7 +84,7 @@ export function MoneyRanks({
           const name = <span className="truncate">{row.name}</span>
 
           return (
-            <li
+            <ListItem
               key={row.key}
               className="grid grid-cols-[minmax(5.5rem,8.5rem)_minmax(0,1fr)_auto] items-center gap-3"
             >
@@ -124,10 +125,10 @@ export function MoneyRanks({
               <Text as="span" tone="figure" className="text-text-muted shrink-0 text-xs">
                 {formatMoney(row.value, scale.units).absolute().toDisplay()}
               </Text>
-            </li>
+            </ListItem>
           )
         })}
-      </ul>
+      </List>
 
       {rest <= 0 ? null : (
         <Text as="p" tone="caption" className="text-text-faint">

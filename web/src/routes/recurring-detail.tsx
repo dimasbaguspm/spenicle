@@ -4,6 +4,7 @@ import { Pencil } from 'lucide-react'
 import { Button, buttonStyles } from '@/components/primitives/button'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel } from '@/components/primitives/panel'
+import { Facts, Fact } from '@/components/primitives/facts'
 import { Text } from '@/components/primitives/text'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { usePatchRecurring, useRecurring } from '@/hooks/queries/use-recurring'
@@ -90,7 +91,7 @@ export function RecurringDetailPage() {
                 </Text>
               </div>
 
-              <dl className="border-border grid gap-y-2 border-t pt-3 text-sm">
+              <Facts className="border-border grid gap-y-2 border-t pt-3 text-sm">
                 <Fact label="State" value={rule.state} />
                 <Fact label={income ? 'Received from' : 'Paid to'} value={payee?.name ?? absent} />
                 <Fact label={income ? 'Paid into' : 'Paid from'} value={account?.name ?? absent} />
@@ -114,7 +115,7 @@ export function RecurringDetailPage() {
                 )}
                 <Fact label="Ends on" value={rule.ends_on ?? absent} />
                 <Fact label="Ref" value={rule.ref} mono />
-              </dl>
+              </Facts>
 
               <OccurrenceList cadence={rule.cadence} first={rule.next_due_on} count={6} />
 
@@ -143,15 +144,6 @@ export function RecurringDetailPage() {
           </Panel>
         </>
       )}
-    </div>
-  )
-}
-
-function Fact({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
-  return (
-    <div className="flex items-baseline justify-between gap-4">
-      <dt className="text-text-faint text-xs">{label}</dt>
-      <dd className={cn('text-text truncate text-xs', mono === true && 'font-mono')}>{value}</dd>
     </div>
   )
 }

@@ -2,12 +2,12 @@ import { Link } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
 
 import type { Entry } from '@/api/types'
-import { Text } from '@/components/primitives/text'
-import type { MoneyScale } from '@/lib/money'
-import type { AccountIndex } from '@/modules/account'
-
 import { Icon } from '@/components/primitives/icon'
-import { kindIcon } from '@/modules/account'
+import { List, ListItem } from '@/components/primitives/list'
+import { Text } from '@/components/primitives/text'
+import { Time } from '@/components/primitives/time'
+import type { MoneyScale } from '@/lib/money'
+import { kindIcon, type AccountIndex } from '@/modules/account'
 
 import { EntryAmount } from './entry-amount'
 import { EntrySource } from './entry-source'
@@ -40,9 +40,9 @@ export function EntryRegister({
         <span className="w-32 shrink-0">Category</span>
         <span className="w-28 shrink-0 text-right">Amount ({scale.currency})</span>
       </div>
-      <ul>
+      <List variant="divided">
         {rows.map((row) => (
-          <li key={row.ref} className="border-border/70 border-t first:border-t-0">
+          <ListItem key={row.ref}>
             <Link
               to="/ledger/$ref"
               params={{ ref: row.ref }}
@@ -53,9 +53,9 @@ export function EntryRegister({
                 tone="figure"
                 className="text-text-faint order-3 text-xs sm:order-none"
               >
-                <time dateTime={row.iso} title={row.iso}>
+                <Time dateTime={row.iso} title={row.iso}>
                   {row.day}
-                </time>
+                </Time>
               </Text>
               <span className="order-1 min-w-0 sm:order-none">
                 <span className="text-text flex items-center gap-1.5">
@@ -96,9 +96,9 @@ export function EntryRegister({
               </span>
               <EntryAmount row={row} className="order-2 text-right sm:order-none" />
             </Link>
-          </li>
+          </ListItem>
         ))}
-      </ul>
+      </List>
     </>
   )
 }

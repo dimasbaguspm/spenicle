@@ -9,6 +9,7 @@ import { Gate } from '@/components/layouts'
 import { Button } from '@/components/primitives/button'
 import { Field } from '@/components/primitives/field'
 import { PasswordInput } from '@/components/primitives/password-input'
+import { Facts, Fact } from '@/components/primitives/facts'
 import { Text } from '@/components/primitives/text'
 import { useApp, useAuth } from '@/providers'
 
@@ -56,10 +57,10 @@ export function LoginPage() {
       title="Sign in"
       description="One password opens this instance. It buys a session cookie this tab cannot read, and signing out ends it on this device only."
       aside={
-        <dl className="text-text-muted grid max-w-xs grid-cols-2 gap-3 text-xs">
+        <Facts className="text-text-muted grid max-w-xs grid-cols-2 gap-3 text-xs">
           <Fact label="Currency" value={bootstrap.base_currency} />
           <Fact label="Timezone" value={bootstrap.timezone} />
-        </dl>
+        </Facts>
       }
     >
       <form
@@ -108,14 +109,5 @@ export function LoginPage() {
         )}
       </Text>
     </Gate>
-  )
-}
-
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="space-y-0.5">
-      <dt className="text-text-faint text-[0.5625rem] tracking-[0.16em] uppercase">{label}</dt>
-      <dd className="text-text font-mono text-xs">{value}</dd>
-    </div>
   )
 }

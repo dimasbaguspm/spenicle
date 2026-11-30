@@ -1,12 +1,14 @@
 import { useMutation } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { ArrowLeft, ArrowRight, Check, Plus, Trash2 } from 'lucide-react'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState } from 'react'
 
 import { queryClient } from '@/api/query'
 import { openLedger } from '@/api/setup'
 import { Gate } from '@/components/layouts'
+import { List, ListItem } from '@/components/primitives/list'
 import { Button } from '@/components/primitives/button'
+import { Facts, Fact } from '@/components/primitives/facts'
 import { Field } from '@/components/primitives/field'
 import { PasswordInput } from '@/components/primitives/password-input'
 import { SelectInput } from '@/components/primitives/select-input'
@@ -198,10 +200,10 @@ export function SetupPage() {
                 }}
               />
             </Field>
-            <Note>
+            <Text as="p" tone="caption" className="text-text-faint">
               This replaces the password the boot printed to the container log. Keep it here, in a
               password manager: there is no reset that does not also cost the sealed receipts.
-            </Note>
+            </Text>
           </section>
         ) : null}
 
@@ -217,11 +219,11 @@ export function SetupPage() {
                 }}
               />
             </Field>
-            <Note>
+            <Text as="p" tone="caption" className="text-text-faint">
               Every balance is reported in this currency and every foreign amount is converted into
               it at the rate of its own day. It is fixed once the instance opens — pick the one you
               are paid in, not the one you save in.
-            </Note>
+            </Text>
           </section>
         ) : null}
 
@@ -237,9 +239,9 @@ export function SetupPage() {
                 No accounts yet.
               </Text>
             ) : (
-              <ul className="space-y-3">
+              <List className="space-y-3">
                 {drafts.map((draft) => (
-                  <li
+                  <ListItem
                     key={draft.key}
                     className="border-border grid gap-3 rounded-md border p-3 sm:grid-cols-[1fr_9rem_9rem_auto]"
                   >
@@ -287,9 +289,9 @@ export function SetupPage() {
                         <Trash2 className="size-4" />
                       </Button>
                     </div>
-                  </li>
+                  </ListItem>
                 ))}
-              </ul>
+              </List>
             )}
 
             <Button
@@ -310,19 +312,19 @@ export function SetupPage() {
               </Text>
             ) : null}
 
-            <Note>
+            <Text as="p" tone="caption" className="text-text-faint">
               A liability (a card, a loan) is money you owe: give it the amount outstanding and the
               ledger opens with the debt already in it.
-            </Note>
+            </Text>
           </section>
         ) : null}
 
         {at === 'review' ? (
           <section className="space-y-5">
-            <dl className="divide-border divide-y">
-              <Row label="Ledger" value={name.trim()} />
-              <Row label="Base currency" value={currency} />
-              <Row
+            <Facts divided>
+              <Fact label="Ledger" value={name.trim()} />
+              <Fact label="Base currency" value={currency} />
+              <Fact
                 label="Starting accounts"
                 value={
                   usable.length === 0
@@ -335,16 +337,16 @@ export function SetupPage() {
                         .join('\n')
                 }
               />
-            </dl>
+            </Facts>
             {finish.error === null ? null : (
               <Text as="p" tone="caption" className="text-danger" role="alert">
                 {finish.error?.message}
               </Text>
             )}
-            <Note>
+            <Text as="p" tone="caption" className="text-text-faint">
               Opening the ledger locks the currency and posts one balanced entry per account. After
               this, money only moves through entries.
-            </Note>
+            </Text>
           </section>
         ) : null}
 
@@ -394,13 +396,13 @@ function reamount(drafts: readonly Draft[], key: number, amount: string): readon
 /** The four steps as a list, the ones behind ticked and the current one lit. */
 function Progress({ at }: { at: number }) {
   return (
-    <ol className="max-w-xs space-y-3 text-xs">
+    <List as="ol" className="max-w-xs space-y-3 text-xs">
       {steps.map((step, index) => {
         const done = index < at
         const now = index === at
 
         return (
-          <li key={step.id} className="flex items-center gap-3">
+          <ListItem key={step.id} className="flex items-center gap-3">
             <span
               className={cn(
                 'flex size-6 shrink-0 items-center justify-center rounded-full border font-mono text-[0.625rem]',
@@ -416,28 +418,9 @@ function Progress({ at }: { at: number }) {
             >
               {step.label}
             </span>
-          </li>
+          </ListItem>
         )
       })}
-    </ol>
-  )
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-baseline justify-between gap-6 py-2.5">
-      <dt className="text-text-faint text-[0.5625rem] tracking-[0.16em] whitespace-nowrap uppercase">
-        {label}
-      </dt>
-      <dd className="text-text text-right text-sm whitespace-pre-line">{value}</dd>
-    </div>
-  )
-}
-
-function Note({ children }: { children: ReactNode }) {
-  return (
-    <Text as="p" tone="caption" className="text-text-faint">
-      {children}
-    </Text>
+    </List>
   )
 }

@@ -1,8 +1,10 @@
 import { useParams } from '@tanstack/react-router'
 
+import { List, ListItem } from '@/components/primitives/list'
 import { Button } from '@/components/primitives/button'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel, PanelHead } from '@/components/primitives/panel'
+import { Facts, Fact } from '@/components/primitives/facts'
 import { Text } from '@/components/primitives/text'
 import {
   useImport,
@@ -68,7 +70,7 @@ export function ImportReviewPage() {
         <div className="p-5 sm:p-6">
           <PanelHead eyebrow={detail?.status === 'draft' ? 'Draft' : 'Statement'} />
 
-          <dl className="text-text-muted mt-4 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
+          <Facts className="text-text-muted mt-4 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
             <Fact label="Status" value={detail?.status ?? absent} />
             <Fact
               label="Rows"
@@ -86,7 +88,7 @@ export function ImportReviewPage() {
               }
             />
             <Fact label="Expires" value={formatDate(detail?.expires_at, DateFormat.Iso)} />
-          </dl>
+          </Facts>
 
           {detail === undefined ? (
             <Text as="p" tone="muted" className="mt-4">
@@ -158,9 +160,9 @@ export function ImportReviewPage() {
         <Panel>
           <div className="p-5 sm:p-6">
             <PanelHead eyebrow="Events" />
-            <ul className="divide-border mt-3 divide-y">
+            <List className="divide-border mt-3 divide-y">
               {events.data.events.map((event) => (
-                <li
+                <ListItem
                   key={event.ref}
                   className="flex items-center justify-between gap-3 py-2.5 text-sm"
                 >
@@ -171,21 +173,12 @@ export function ImportReviewPage() {
                   <Text as="span" tone="caption" className="text-text-faint">
                     {event.actor} - {formatDate(event.at, DateFormat.Timestamp)}
                   </Text>
-                </li>
+                </ListItem>
               ))}
-            </ul>
+            </List>
           </div>
         </Panel>
       )}
-    </div>
-  )
-}
-
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="space-y-0.5">
-      <dt className="text-text-faint text-[0.5625rem] tracking-[0.16em] uppercase">{label}</dt>
-      <dd className="text-text font-mono text-xs">{value}</dd>
     </div>
   )
 }

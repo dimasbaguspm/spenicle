@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 
+import { List, ListItem } from '@/components/primitives/list'
 import { Text } from '@/components/primitives/text'
 
 import type { ActivityRow } from './activity'
@@ -17,9 +18,9 @@ export function ActivityList({ rows }: { rows: readonly ActivityRow[] }) {
         <span className="w-24 shrink-0 text-right">Who</span>
       </div>
 
-      <ul>
+      <List>
         {rows.map((row) => (
-          <li
+          <ListItem
             key={row.ref}
             className="border-border/70 flex items-baseline gap-3 border-t px-4 py-3 text-sm first:border-t-0 sm:grid sm:grid-cols-[9rem_minmax(0,1fr)_6rem] sm:px-6"
           >
@@ -63,9 +64,9 @@ export function ActivityList({ rows }: { rows: readonly ActivityRow[] }) {
             <Text as="span" tone="caption" className="text-text-muted shrink-0 text-right">
               {row.actor}
             </Text>
-          </li>
+          </ListItem>
         ))}
-      </ul>
+      </List>
     </>
   )
 }

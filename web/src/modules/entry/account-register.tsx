@@ -4,7 +4,9 @@ import { useState } from 'react'
 
 import type { Entry } from '@/api/types'
 import { Icon } from '@/components/primitives/icon'
+import { List, ListItem } from '@/components/primitives/list'
 import { Text } from '@/components/primitives/text'
+import { Time } from '@/components/primitives/time'
 import { cn } from '@/lib/cn'
 import { formatMoney, type MoneyScale } from '@/lib/money'
 import { kindIcon, type AccountIndex } from '@/modules/account'
@@ -97,7 +99,7 @@ export function AccountRegister({
           {column === 'book' ? 'Balance' : 'Reconciled'}
         </button>
       </div>
-      <ul>
+      <List variant="divided">
         {entries.map((entry) => {
           const row = entryRow(entry, accounts, scale, focus)
           const running =
@@ -106,7 +108,7 @@ export function AccountRegister({
             running === undefined ? undefined : formatMoney(running, scale.units).toDisplay()
 
           return (
-            <li key={row.ref} className="border-border/70 border-t first:border-t-0">
+            <ListItem key={row.ref}>
               <Link
                 to="/ledger/$ref"
                 params={{ ref: row.ref }}
@@ -142,7 +144,7 @@ export function AccountRegister({
                     tone="figure"
                     className="text-text-faint shrink-0 text-xs sm:order-1"
                   >
-                    <time dateTime={row.iso}>{row.day}</time>
+                    <Time dateTime={row.iso}>{row.day}</Time>
                   </Text>
                   {hideCategory ? null : (
                     <span className="text-text-muted border-border inline-block max-w-full truncate rounded-full border px-2 py-0.5 text-[0.6875rem] sm:order-3 sm:justify-self-start">
@@ -174,10 +176,10 @@ export function AccountRegister({
                   {balance ?? ''}
                 </Text>
               </Link>
-            </li>
+            </ListItem>
           )
         })}
-      </ul>
+      </List>
     </>
   )
 }

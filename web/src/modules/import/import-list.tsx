@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 
+import { List, ListItem } from '@/components/primitives/list'
 import { Text } from '@/components/primitives/text'
 import { cn } from '@/lib/cn'
 
@@ -14,12 +15,12 @@ export function ImportList({ batches }: { batches: readonly BatchLike[] }) {
         <span className="w-24 shrink-0 text-right">Status</span>
       </div>
 
-      <ul>
+      <List variant="divided">
         {batches.map((batch) => {
           const row = batchRow(batch)
 
           return (
-            <li key={row.ref} className="border-border/70 border-t first:border-t-0">
+            <ListItem key={row.ref}>
               <Link
                 to="/manage/imports/$ref"
                 params={{ ref: row.ref }}
@@ -42,10 +43,10 @@ export function ImportList({ batches }: { batches: readonly BatchLike[] }) {
                   </span>
                 </span>
               </Link>
-            </li>
+            </ListItem>
           )
         })}
-      </ul>
+      </List>
     </>
   )
 }

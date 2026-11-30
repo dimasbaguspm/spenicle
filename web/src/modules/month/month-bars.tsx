@@ -1,3 +1,4 @@
+import { List, ListItem } from '@/components/primitives/list'
 import { Text } from '@/components/primitives/text'
 
 import type { MonthBar } from './series'
@@ -17,9 +18,9 @@ export function MonthBars({
   const peak = Math.max(1, ...bars.map((bar) => bar.value))
 
   return (
-    <ol className={`flex ${height} items-stretch gap-1.5`}>
+    <List as="ol" className={`flex ${height} items-stretch gap-1.5`}>
       {bars.map((bar) => (
-        <li key={bar.key} className="flex min-w-0 flex-1 flex-col items-center gap-2">
+        <ListItem key={bar.key} className="flex min-w-0 flex-1 flex-col items-center gap-2">
           <div className="flex w-full flex-1 items-end justify-center">
             <div
               className={`w-full max-w-6 rounded-sm transition-[height,background-color] duration-300 ${
@@ -39,8 +40,8 @@ export function MonthBars({
           >
             {bar.label}
           </Text>
-        </li>
+        </ListItem>
       ))}
-    </ol>
+    </List>
   )
 }

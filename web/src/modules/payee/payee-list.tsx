@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 
+import { List, ListItem } from '@/components/primitives/list'
 import { Text } from '@/components/primitives/text'
 
 import { payeeCaption, type PayeeRow } from './row'
@@ -16,9 +17,9 @@ export function PayeeList({ rows }: { rows: readonly PayeeRow[] }) {
         <span className="w-32 shrink-0 text-right">Status</span>
       </div>
 
-      <ul>
+      <List variant="divided">
         {rows.map((row) => (
-          <li key={row.ref} className="border-border/70 border-t first:border-t-0">
+          <ListItem key={row.ref}>
             <Link
               to="/manage/payees/$ref"
               params={{ ref: row.ref }}
@@ -42,9 +43,9 @@ export function PayeeList({ rows }: { rows: readonly PayeeRow[] }) {
                 )}
               </span>
             </Link>
-          </li>
+          </ListItem>
         ))}
-      </ul>
+      </List>
     </>
   )
 }

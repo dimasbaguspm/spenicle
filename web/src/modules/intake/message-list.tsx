@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 
+import { List, ListItem } from '@/components/primitives/list'
 import { buttonStyles } from '@/components/primitives/button'
 import { Text } from '@/components/primitives/text'
 import { cn } from '@/lib/cn'
@@ -25,12 +26,12 @@ export function MessageList({
         <span className="w-40 shrink-0" />
       </div>
 
-      <ul>
+      <List>
         {messages.map((message) => {
           const row = messageRow(message)
 
           return (
-            <li
+            <ListItem
               key={row.ref}
               className="border-border/70 flex items-center gap-3 border-t px-4 py-3 text-sm first:border-t-0 sm:px-6"
             >
@@ -70,10 +71,10 @@ export function MessageList({
                   Re-read
                 </button>
               </span>
-            </li>
+            </ListItem>
           )
         })}
-      </ul>
+      </List>
     </>
   )
 }

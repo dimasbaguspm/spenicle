@@ -1,6 +1,7 @@
 import type { Entry } from '@/api/types'
 import { Link } from '@tanstack/react-router'
 
+import { List, ListItem } from '@/components/primitives/list'
 import { Icon } from '@/components/primitives/icon'
 import { Panel, PanelHead } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
@@ -201,9 +202,9 @@ export function EntryDetail({
                 <Text as="p" tone="section" className="text-text-faint">
                   {side.label}
                 </Text>
-                <ul className="border-border divide-border divide-y rounded-md border">
+                <List className="border-border divide-border divide-y rounded-md border">
                   {side.rows.map((posting) => (
-                    <li
+                    <ListItem
                       key={posting.ref}
                       className="flex flex-wrap items-center gap-3 px-3 py-2.5 text-sm"
                     >
@@ -245,9 +246,9 @@ export function EntryDetail({
                       >
                         {posting.amount}
                       </Text>
-                    </li>
+                    </ListItem>
                   ))}
-                </ul>
+                </List>
               </div>
             ),
           )}

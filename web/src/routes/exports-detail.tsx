@@ -1,9 +1,11 @@
 import { useParams } from '@tanstack/react-router'
 
 import { downloadExport } from '@/api/exports'
+import { List, ListItem } from '@/components/primitives/list'
 import { Button } from '@/components/primitives/button'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel, PanelHead } from '@/components/primitives/panel'
+import { Facts, Fact } from '@/components/primitives/facts'
 import { Text } from '@/components/primitives/text'
 import { useExport, useExportEvents } from '@/hooks/queries/use-exports'
 import { DateFormat, formatDate } from '@/lib/date'
@@ -44,7 +46,7 @@ export function ExportDetailPage() {
         <div className="space-y-3 p-5 sm:p-6">
           <PanelHead eyebrow="Job" />
 
-          <dl className="border-border grid gap-y-2 border-t pt-3 text-sm">
+          <Facts className="border-border grid gap-y-2 border-t pt-3 text-sm">
             <Fact label="Status" value={data?.status ?? absent} />
             <Fact label="Format" value={data?.format ?? absent} />
             <Fact label="Window" value={`${data?.from ?? 'the start'} to ${data?.to ?? 'today'}`} />
@@ -57,7 +59,7 @@ export function ExportDetailPage() {
               value={data?.schema_version === undefined ? absent : String(data.schema_version)}
             />
             <Fact label="Ref" value={ref} mono />
-          </dl>
+          </Facts>
 
           {data?.error_message === undefined ? null : (
             <Text as="p" tone="caption" className="text-danger" role="alert">
@@ -88,9 +90,9 @@ export function ExportDetailPage() {
         <Panel>
           <div className="space-y-3 p-5 sm:p-6">
             <PanelHead eyebrow="Events" />
-            <ul className="divide-border divide-y">
+            <List className="divide-border divide-y">
               {events.data.events.map((event) => (
-                <li
+                <ListItem
                   key={event.ref}
                   className="flex items-baseline justify-between gap-3 py-2.5 text-sm"
                 >
@@ -98,23 +100,12 @@ export function ExportDetailPage() {
                   <Text as="span" tone="caption" className="text-text-faint">
                     {event.actor} - {formatDate(event.at, DateFormat.Timestamp)}
                   </Text>
-                </li>
+                </ListItem>
               ))}
-            </ul>
+            </List>
           </div>
         </Panel>
       )}
-    </div>
-  )
-}
-
-function Fact({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
-  return (
-    <div className="flex items-baseline justify-between gap-4">
-      <dt className="text-text-faint text-xs">{label}</dt>
-      <dd className={mono === true ? 'text-text font-mono text-xs' : 'text-text truncate text-xs'}>
-        {value}
-      </dd>
     </div>
   )
 }

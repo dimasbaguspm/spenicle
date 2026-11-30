@@ -1,12 +1,11 @@
 import { Link } from '@tanstack/react-router'
 
 import type { Entry } from '@/api/types'
+import { Icon } from '@/components/primitives/icon'
+import { List, ListItem } from '@/components/primitives/list'
 import { Text } from '@/components/primitives/text'
 import type { MoneyScale } from '@/lib/money'
-import type { AccountIndex } from '@/modules/account'
-
-import { Icon } from '@/components/primitives/icon'
-import { kindIcon } from '@/modules/account'
+import { kindIcon, type AccountIndex } from '@/modules/account'
 
 import { EntryAmount } from './entry-amount'
 import { entryRow } from './row'
@@ -24,9 +23,9 @@ export function EntryTicker({
   const rows = entries.map((entry) => entryRow(entry, accounts, scale))
 
   return (
-    <ul>
+    <List variant="divided">
       {rows.map((row) => (
-        <li key={row.ref} className="border-border/70 border-t first:border-t-0">
+        <ListItem key={row.ref}>
           <Link
             to="/ledger/$ref"
             params={{ ref: row.ref }}
@@ -41,8 +40,8 @@ export function EntryTicker({
             </span>
             <EntryAmount row={row} className="shrink-0 text-xs" />
           </Link>
-        </li>
+        </ListItem>
       ))}
-    </ul>
+    </List>
   )
 }

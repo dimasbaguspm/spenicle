@@ -3,7 +3,7 @@ import { Archive, ArchiveRestore, ChartLine, Pencil } from 'lucide-react'
 
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel } from '@/components/primitives/panel'
-import { Text } from '@/components/primitives/text'
+import { Facts, Fact } from '@/components/primitives/facts'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { usePayees, usePatchPayee } from '@/hooks/queries/use-payees'
 import { useEntryMovements } from '@/hooks/use-entry-movements'
@@ -80,14 +80,14 @@ export function PayeeDetailPage() {
       />
 
       <Panel>
-        <dl className="divide-border grid divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <Facts className="divide-border grid divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           <Fact label="Default account" value={row?.account ?? absent} />
           <Fact label="Default category" value={row?.category ?? absent} />
           <Fact
             label={row?.archived === true ? 'Archived, added' : 'Added'}
             value={formatDate(payee?.created_at, DateFormat.Day)}
           />
-        </dl>
+        </Facts>
       </Panel>
 
       <EntryMovements
@@ -98,19 +98,6 @@ export function PayeeDetailPage() {
         index={accountIndex(accounts)}
         scale={money.scale}
       />
-    </div>
-  )
-}
-
-function Fact({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="space-y-1 px-5 py-4 sm:px-6">
-      <dt>
-        <Text as="span" tone="section">
-          {label}
-        </Text>
-      </dt>
-      <dd className="text-text text-sm">{value}</dd>
     </div>
   )
 }

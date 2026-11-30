@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 
+import { List, ListItem } from '@/components/primitives/list'
 import { buttonStyles } from '@/components/primitives/button'
 import { Text } from '@/components/primitives/text'
 import { cn } from '@/lib/cn'
@@ -30,9 +31,9 @@ export function StatementTable({
         <span className="w-40 shrink-0" />
       </div>
 
-      <ul>
+      <List>
         {rows.map((row) => (
-          <li
+          <ListItem
             key={row.index}
             className="border-border/70 border-t px-4 py-3 text-sm first:border-t-0 sm:grid sm:grid-cols-[6rem_minmax(0,1fr)_7rem_10rem] sm:items-center sm:gap-3 sm:px-6"
           >
@@ -95,9 +96,9 @@ export function StatementTable({
                 </button>
               ) : null}
             </span>
-          </li>
+          </ListItem>
         ))}
-      </ul>
+      </List>
     </>
   )
 }

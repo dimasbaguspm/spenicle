@@ -1,4 +1,5 @@
 import type { Token } from '@/api/types'
+import { List, ListItem } from '@/components/primitives/list'
 import { Button } from '@/components/primitives/button'
 import { Text } from '@/components/primitives/text'
 
@@ -18,12 +19,12 @@ export function TokenList({
   revoking: boolean
 }) {
   return (
-    <ul>
+    <List>
       {tokens.map((token) => {
         const row = tokenRow(token)
 
         return (
-          <li
+          <ListItem
             key={row.ref}
             className="border-border/70 flex flex-wrap items-baseline gap-3 border-t py-3 text-sm first:border-t-0"
           >
@@ -50,9 +51,9 @@ export function TokenList({
                 Revoke
               </Button>
             )}
-          </li>
+          </ListItem>
         )
       })}
-    </ul>
+    </List>
   )
 }

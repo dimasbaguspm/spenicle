@@ -4,6 +4,7 @@ import { ArrowRight, Plus } from 'lucide-react'
 import { buttonStyles } from '@/components/primitives/button'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel } from '@/components/primitives/panel'
+import { Facts, Fact } from '@/components/primitives/facts'
 import { Text } from '@/components/primitives/text'
 import { useDashboard } from '@/hooks/queries/use-dashboard'
 import { useEntries } from '@/hooks/queries/use-entries'
@@ -147,18 +148,18 @@ export function DashboardPage() {
                 </Text>
               </div>
 
-              <dl className="grid grid-cols-2 gap-4">
-                <Figure
+              <Facts className="grid grid-cols-2 gap-4">
+                <Fact
                   label="Spent"
                   value={data?.spend_minor === undefined ? absent : money.figure(data.spend_minor)}
                 />
-                <Figure
+                <Fact
                   label="Received"
                   value={
                     data?.income_minor === undefined ? absent : money.figure(data.income_minor)
                   }
                 />
-              </dl>
+              </Facts>
             </div>
 
             <div className="space-y-4 p-5 sm:p-6">
@@ -259,15 +260,6 @@ export function DashboardPage() {
           </Panel>
         </>
       )}
-    </div>
-  )
-}
-
-function Figure({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="space-y-0.5">
-      <dt className="text-text-faint text-[0.5625rem] tracking-[0.16em] uppercase">{label}</dt>
-      <dd className="text-text font-mono text-sm">{value}</dd>
     </div>
   )
 }

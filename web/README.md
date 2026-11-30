@@ -55,7 +55,7 @@ without repeating the title underneath it.
 unreachable outside `primitives/`, and a module cannot reach for a route or a hook. The boundary is
 enforced, not documented.
 
-25 primitives, by the job a screen hires them for:
+28 primitives, by the job a screen hires them for:
 
 | group                | components                                                                                                                             |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |

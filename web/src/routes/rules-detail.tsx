@@ -4,6 +4,7 @@ import { Pencil } from 'lucide-react'
 import { Button, buttonStyles } from '@/components/primitives/button'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel } from '@/components/primitives/panel'
+import { Facts, Fact } from '@/components/primitives/facts'
 import { Text } from '@/components/primitives/text'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { usePatchRule, useRules } from '@/hooks/queries/use-rules'
@@ -73,14 +74,14 @@ export function RuleDetailPage() {
               </Text>
             </div>
 
-            <dl className="border-border grid gap-y-2 border-t pt-3 text-sm">
+            <Facts className="border-border grid gap-y-2 border-t pt-3 text-sm">
               <Fact label="Looks in" value={rule.field} />
               <Fact label="Matches" value={rule.match_kind} />
               <Fact label="Category" value={category?.name ?? absent} />
               <Fact label="Priority" value={String(rule.priority)} />
               <Fact label="Created" value={formatDate(rule.created_at, DateFormat.Timestamp)} />
               <Fact label="Ref" value={rule.ref} mono />
-            </dl>
+            </Facts>
 
             <div className="flex justify-end">
               <Button
@@ -103,15 +104,6 @@ export function RuleDetailPage() {
           </div>
         </Panel>
       )}
-    </div>
-  )
-}
-
-function Fact({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
-  return (
-    <div className="flex items-baseline justify-between gap-4">
-      <dt className="text-text-faint text-xs">{label}</dt>
-      <dd className={cn('text-text truncate text-xs', mono === true && 'font-mono')}>{value}</dd>
     </div>
   )
 }

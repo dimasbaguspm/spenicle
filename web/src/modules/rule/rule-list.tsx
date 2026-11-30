@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 
+import { List, ListItem } from '@/components/primitives/list'
 import { Text } from '@/components/primitives/text'
 import { cn } from '@/lib/cn'
 
@@ -20,9 +21,9 @@ export function RuleList({ rows }: { rows: readonly RuleRow[] }) {
         <span className="w-24 shrink-0" />
       </div>
 
-      <ul>
+      <List variant="divided">
         {rows.map((row) => (
-          <li key={row.ref} className="border-border/70 border-t first:border-t-0">
+          <ListItem key={row.ref}>
             <Link
               to="/manage/rules/$ref"
               params={{ ref: row.ref }}
@@ -58,9 +59,9 @@ export function RuleList({ rows }: { rows: readonly RuleRow[] }) {
                 ) : null}
               </span>
             </Link>
-          </li>
+          </ListItem>
         ))}
-      </ul>
+      </List>
     </>
   )
 }

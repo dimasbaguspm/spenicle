@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 
+import { List, ListItem } from '@/components/primitives/list'
 import { Text } from '@/components/primitives/text'
 
 import type { CaptureRow } from './row'
@@ -23,9 +24,9 @@ export function CaptureList({ rows }: { rows: readonly CaptureRow[] }) {
         <span className="text-right">Status</span>
       </div>
 
-      <ul className="divide-border/70 divide-y">
+      <List className="divide-border/70 divide-y">
         {rows.map((row) => (
-          <li key={row.ref}>
+          <ListItem key={row.ref}>
             <Link
               to="/manage/captures/$ref"
               params={{ ref: row.ref }}
@@ -59,9 +60,9 @@ export function CaptureList({ rows }: { rows: readonly CaptureRow[] }) {
                 {row.status}
               </span>
             </Link>
-          </li>
+          </ListItem>
         ))}
-      </ul>
+      </List>
     </div>
   )
 }
