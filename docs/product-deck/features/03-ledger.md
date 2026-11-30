@@ -155,6 +155,7 @@ GET  /api/rates        Handler.Rates.Get    → rates.Contract.Rate (memory → 
 | an entry can be reversed but never deleted | someone who wants the row gone will not get it | state the vocabulary in the UI ("reverse", never "delete"), and show the reversal in the list with `source: adjustment` |
 | `reversed` filter is optional | a client that forgets it shows reversed and reversal side by side, doubling the apparent spend | default screens to `reversed=false`; keep the "show reversed" toggle explicit |
 | posting reads are N+1 | one page of 200 entries is 201 queries | acceptable at one user's volume; page size 50 is the default. Do not raise `limit` to 200 in a list that also renders postings |
+| a transfer carries two money legs | a list drawn per posting shows the same money twice, and a list that reads only the first leg never says where the money went | the web register draws one line per entry: the money leg, then `→` the other money account when the entry is a transfer (the leg the money left reads first, and an account page starts at its own leg). The category chip renders nothing rather than inventing one |
 
 ### Rollout
 

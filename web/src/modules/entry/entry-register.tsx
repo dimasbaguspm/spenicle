@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { ArrowRight } from 'lucide-react'
 
 import type { Entry } from '@/api/types'
 import { Text } from '@/components/primitives/text'
@@ -16,6 +17,8 @@ import { entryRow } from './row'
 /**
  * The register: one line per entry, in the column order a ledger reads in. The account the money
  * moved through sits under the label, the category sits in a chip, so the two never look alike.
+ * A transfer says where the money went instead of inventing a category, and its other leg is
+ * never a second row: the entry is one line, whatever the book spends on postings.
  */
 export function EntryRegister({
   entries,
@@ -62,16 +65,34 @@ export function EntryRegister({
                   {row.isReconciled ? <ReconciledMark /> : null}
                 </span>
                 <span className="text-text-faint flex items-center gap-1.5 text-[0.6875rem]">
-                  <span className="min-w-0 truncate">{row.account}</span>
-                  <span className="border-border text-text-muted shrink-0 truncate rounded-full border px-1.5 py-0.5 text-[0.625rem] sm:hidden">
-                    {row.category}
+                  <span className="min-w-0 truncate">
+                    {row.counterparty === '' || row.outgoing ? row.account : row.counterparty}
                   </span>
+                  {row.counterparty === '' ? null : (
+                    <>
+                      <ArrowRight
+                        className="size-3 shrink-0"
+                        aria-hidden="true"
+                        strokeWidth={1.75}
+                      />
+                      <span className="min-w-0 truncate">
+                        {row.outgoing ? row.counterparty : row.account}
+                      </span>
+                    </>
+                  )}
+                  {row.category === '' ? null : (
+                    <span className="border-border text-text-muted shrink-0 truncate rounded-full border px-1.5 py-0.5 text-[0.625rem] sm:hidden">
+                      {row.category}
+                    </span>
+                  )}
                 </span>
               </span>
               <span className="order-4 hidden min-w-0 sm:order-none sm:block">
-                <span className="text-text-muted border-border inline-block max-w-full truncate rounded-full border px-2 py-0.5 text-[0.6875rem]">
-                  {row.category}
-                </span>
+                {row.category === '' ? null : (
+                  <span className="text-text-muted border-border inline-block max-w-full truncate rounded-full border px-2 py-0.5 text-[0.6875rem]">
+                    {row.category}
+                  </span>
+                )}
               </span>
               <EntryAmount row={row} className="order-2 text-right sm:order-none" />
             </Link>

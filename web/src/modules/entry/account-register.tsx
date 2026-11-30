@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { ArrowRight } from 'lucide-react'
 import { useState } from 'react'
 
 import type { Entry } from '@/api/types'
@@ -31,6 +32,7 @@ export function AccountRegister({
   accounts,
   scale,
   hideCategory = false,
+  focus,
   selected,
   onSelect,
   onSelectAll,
@@ -39,6 +41,8 @@ export function AccountRegister({
   accounts: AccountIndex
   scale: MoneyScale
   hideCategory?: boolean | undefined
+  /** the account this page is about: a transfer reads from here to the other money leg */
+  focus?: string | undefined
   /** given only on an account page: a statement is reconciled against one account at a time */
   selected?: ReadonlySet<string> | undefined
   onSelect?: ((ref: string) => void) | undefined
@@ -95,7 +99,7 @@ export function AccountRegister({
       </div>
       <ul>
         {entries.map((entry) => {
-          const row = entryRow(entry, accounts, scale)
+          const row = entryRow(entry, accounts, scale, focus)
           const running =
             column === 'book' ? entry.running_balance_minor : entry.reconciled_balance_minor
           const balance =
@@ -142,7 +146,23 @@ export function AccountRegister({
                   </Text>
                   {hideCategory ? null : (
                     <span className="text-text-muted border-border inline-block max-w-full truncate rounded-full border px-2 py-0.5 text-[0.6875rem] sm:order-3 sm:justify-self-start">
-                      {row.category}
+                      {row.counterparty === '' ? (
+                        row.category
+                      ) : (
+                        <span className="flex items-center gap-1">
+                          <span className="min-w-0 truncate">
+                            {row.outgoing ? row.account : row.counterparty}
+                          </span>
+                          <ArrowRight
+                            className="size-3 shrink-0"
+                            aria-hidden="true"
+                            strokeWidth={1.75}
+                          />
+                          <span className="min-w-0 truncate">
+                            {row.outgoing ? row.counterparty : row.account}
+                          </span>
+                        </span>
+                      )}
                     </span>
                   )}
                 </span>

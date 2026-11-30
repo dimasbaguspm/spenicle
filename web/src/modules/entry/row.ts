@@ -13,6 +13,8 @@ export type EntryRow = {
   note: string
   category: string
   account: string
+  /** the other money account of a transfer: the register says where the money went, never its mirror */
+  counterparty: string
   amount: string
   outgoing: boolean
   isReversed: boolean
@@ -46,9 +48,23 @@ function entryTitle(entry: Entry): string {
  * One call answers every question a register line asks. Reading the sign off the money side is
  * what keeps an expense negative, so no screen compares a field to decide how a row looks.
  */
-export function entryRow(entry: Entry, accounts: AccountIndex, scale: MoneyScale): EntryRow {
+export function entryRow(
+  entry: Entry,
+  accounts: AccountIndex,
+  scale: MoneyScale,
+  focus?: string,
+): EntryRow {
   const postings = entry.postings ?? []
-  const moneySide = postings.find((posting) => isMoneyKind(accounts.get(posting.account_ref)?.kind))
+  const moneyLegs = postings.filter((posting) =>
+    isMoneyKind(accounts.get(posting.account_ref)?.kind),
+  )
+  // an account page is about one account: its own leg is the row, even when the other leg is money
+  // too. Without one, the leg the money left is the row, so a transfer always reads source → target.
+  const moneySide =
+    moneyLegs.find((posting) => posting.account_ref === focus) ??
+    moneyLegs.find((posting) => formatMoney(posting.amount_minor, scale.units).isNegative()) ??
+    moneyLegs[0]
+  const otherSide = moneyLegs.find((posting) => posting !== moneySide)
   const categorySide = postings.find((posting) =>
     isCategoryKind(accounts.get(posting.account_ref)?.kind),
   )
@@ -62,8 +78,9 @@ export function entryRow(entry: Entry, accounts: AccountIndex, scale: MoneyScale
     day: formatDate(entry.occurred_on, DateFormat.Day),
     title: entryTitle(entry),
     note: entry.note ?? '',
-    category: accountName(accounts.get(categorySide?.account_ref ?? '')),
+    category: categorySide === undefined ? '' : accountName(accounts.get(categorySide.account_ref)),
     account: moneyAccount === undefined ? absent : accountName(moneyAccount),
+    counterparty: otherSide === undefined ? '' : accountName(accounts.get(otherSide.account_ref)),
     amount: figure.absolute().toDisplay(),
     outgoing: figure.isNegative(),
     isReversed: entry.reversed_at !== undefined,
