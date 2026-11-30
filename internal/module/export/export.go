@@ -6,7 +6,6 @@
 package export
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"io"
@@ -46,13 +45,6 @@ type Deps struct {
 	Settings      BaseCurrencySource
 }
 
-type Document struct {
-	Bytes       []byte
-	ContentType string
-	Extension   string
-	Counts      map[string]int
-}
-
 type FileDocument struct {
 	Path        string
 	ContentType string
@@ -63,33 +55,6 @@ type FileDocument struct {
 type Window struct {
 	From time.Time
 	To   time.Time
-}
-
-func Render(ctx context.Context, deps Deps, format string, window *Window) (Document, error) {
-	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Export.Render")
-	defer endSpan()
-
-	contentType, extension, err := formatMetadata(format)
-	if err != nil {
-		return Document{}, err
-	}
-
-	snapshot, err := collect(ctx, deps, window)
-	if err != nil {
-		return Document{}, err
-	}
-
-	var body bytes.Buffer
-	if err := encodeDocument(snapshot, format, &body); err != nil {
-		return Document{}, err
-	}
-
-	return Document{
-		Bytes:       body.Bytes(),
-		ContentType: contentType,
-		Extension:   extension,
-		Counts:      snapshot.counts(),
-	}, nil
 }
 
 func RenderFile(

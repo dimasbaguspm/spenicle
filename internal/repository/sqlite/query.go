@@ -42,14 +42,6 @@ func (q *listQuery) lte(column, value string) {
 	q.and(column+` <= ?`, value)
 }
 
-func (q *listQuery) like(column, value string) {
-	if value == "" {
-		return
-	}
-
-	q.and(column+` LIKE ? ESCAPE '\'`, "%"+escapeLike(value)+"%")
-}
-
 func (q *listQuery) prefix(column, value string) {
 	if value == "" {
 		return

@@ -83,7 +83,6 @@ func TestLevels(t *testing.T) {
 		emit func(*logging.Logger, context.Context, string, ...slog.Attr)
 		want slog.Level
 	}{
-		{name: "debug", emit: (*logging.Logger).Debug, want: slog.LevelDebug},
 		{name: "info", emit: (*logging.Logger).Info, want: slog.LevelInfo},
 		{name: "warn", emit: (*logging.Logger).Warn, want: slog.LevelWarn},
 		{name: "error", emit: (*logging.Logger).Error, want: slog.LevelError},
@@ -174,25 +173,18 @@ func TestTraceFields(t *testing.T) {
 func TestAttrs(t *testing.T) {
 	tests := []struct {
 		name string
-		with []slog.Attr
 		call []slog.Attr
 		want map[string]string
 	}{
 		{
-			name: "call attributes only",
+			name: "string and int attributes reach the record",
 			call: []slog.Attr{slog.String("ref", "abc"), slog.Int("rows", 3)},
 			want: map[string]string{"ref": "abc", "rows": "3"},
 		},
 		{
-			name: "with attributes only",
-			with: []slog.Attr{slog.String("job", "exports")},
-			want: map[string]string{"job": "exports"},
-		},
-		{
-			name: "both reach the record",
-			with: []slog.Attr{slog.String("job", "imports")},
+			name: "the component is always attached",
 			call: []slog.Attr{slog.String("outcome", "ok")},
-			want: map[string]string{"job": "imports", "outcome": "ok", "component": component},
+			want: map[string]string{"outcome": "ok", "component": component},
 		},
 	}
 
@@ -201,7 +193,7 @@ func TestAttrs(t *testing.T) {
 			ctx := context.Background()
 			logger, capture := newLogger()
 
-			logger.With(test.with...).Warn(ctx, "hello", test.call...)
+			logger.Warn(ctx, "hello", test.call...)
 
 			record, attached := capture.last()
 			got := fields(record, attached)

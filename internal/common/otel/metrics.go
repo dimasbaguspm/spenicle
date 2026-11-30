@@ -134,7 +134,6 @@ func newInstruments() *instrumentSet {
 	}
 }
 
-//nolint:ireturn // the SDK hands back the instrument interface
 func mustCounter(
 	meter metric.Meter,
 	name, unit, description string,
@@ -147,7 +146,6 @@ func mustCounter(
 	return counter
 }
 
-//nolint:ireturn // the SDK hands back the instrument interface
 func mustUpDownCounter(
 	meter metric.Meter,
 	name, unit, description string,
@@ -160,7 +158,6 @@ func mustUpDownCounter(
 	return counter
 }
 
-//nolint:ireturn // the SDK hands back the instrument interface
 func mustFloatHistogram(
 	meter metric.Meter,
 	name, unit, description string,
@@ -173,7 +170,6 @@ func mustFloatHistogram(
 	return histogram
 }
 
-//nolint:ireturn // the SDK hands back the instrument interface
 func mustIntHistogram(
 	meter metric.Meter,
 	name, unit, description string,

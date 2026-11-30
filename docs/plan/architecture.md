@@ -56,7 +56,9 @@ The `extraction/openai` adapter is its own stage (4) because it deletes a depend
 environment variables with it.
 
 **Gate:** `deadcode ./...` reports nothing outside `uat/` (whose steps are reached by godog
-reflection, not by a call).
+reflection, not by a call) and two documented test seams — `telemetry.RecordSpans`, which a test
+needs to see a span tree, and `validating.Var`, which is how the tag rules are proven one at a
+time. Both say so in one line above the function.
 
 ### 2. Assert refs, never schema ids
 

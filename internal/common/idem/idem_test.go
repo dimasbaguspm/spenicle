@@ -1,6 +1,7 @@
 package idem_test
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 
@@ -62,35 +63,14 @@ func TestMint(t *testing.T) {
 		t.Fatalf("Mint() handed out the same key twice: %q", first)
 	}
 
-	if !idem.Valid(first) {
-		t.Fatalf("Mint() produced %q, which Valid refuses", first)
+	if !mintedShape.MatchString(first) {
+		t.Fatalf("Mint() produced %q, which is not a minted key", first)
 	}
 }
 
-func TestValid(t *testing.T) {
-	tokenRef := strings.Repeat("ab", 16)
-
-	tests := []struct {
-		name string
-		key  string
-		want bool
-	}{
-		{name: "a minted token key", key: tokenRef + "_0123456789abcdef", want: true},
-		{name: "a minted root key", key: "root_0123456789abcdef", want: true},
-		{name: "an empty key", key: "", want: false},
-		{name: "a short random tail", key: "root_0123", want: false},
-		{name: "an arbitrary client key", key: "my-laptop-1", want: false},
-		{name: "an id-shaped key", key: tokenRef + "_0123456789ABCDEF", want: false},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			if got := idem.Valid(tc.key); got != tc.want {
-				t.Fatalf("Valid(%q) = %v, want %v", tc.key, got, tc.want)
-			}
-		})
-	}
-}
+// mintedShape is the key format, asserted only by the tests: a key a client sends is
+// accepted as it is, so nothing in the package needs to police the wire.
+var mintedShape = regexp.MustCompile(`^(root|[0-9a-f]{32})_[0-9a-f]{16}$`)
 
 func TestNormalize(t *testing.T) {
 	tests := []struct {

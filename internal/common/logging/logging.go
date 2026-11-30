@@ -39,14 +39,6 @@ func From(log *slog.Logger, component string) *Logger {
 	return &Logger{log: log, component: component}
 }
 
-func (l *Logger) With(attrs ...slog.Attr) *Logger {
-	return &Logger{log: slog.New(l.log.Handler().WithAttrs(attrs)), component: l.component}
-}
-
-func (l *Logger) Debug(ctx context.Context, message string, attrs ...slog.Attr) {
-	l.emit(ctx, slog.LevelDebug, message, attrs)
-}
-
 func (l *Logger) Info(ctx context.Context, message string, attrs ...slog.Attr) {
 	l.emit(ctx, slog.LevelInfo, message, attrs)
 }

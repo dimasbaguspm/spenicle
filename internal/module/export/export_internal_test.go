@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -51,9 +50,12 @@ type renderedFileCase struct {
 	format      string
 	contentType string
 	extension   string
+	prefix      string
 }
 
-func assertRenderedFile(t *testing.T, want renderedFileCase, dir string, document Document, file FileDocument) {
+// assertRenderedFile reads the document back and checks its shape: one renderer, one
+// destination, so there is no second spelling of the bytes to compare against.
+func assertRenderedFile(t *testing.T, want renderedFileCase, dir string, file FileDocument) {
 	t.Helper()
 
 	body, err := os.ReadFile(file.Path)
@@ -61,8 +63,8 @@ func assertRenderedFile(t *testing.T, want renderedFileCase, dir string, documen
 		t.Fatalf("read rendered file: %v", err)
 	}
 
-	if !bytes.Equal(body, document.Bytes) {
-		t.Fatalf("the file and in-memory documents differ for %s", want.format)
+	if !bytes.HasPrefix(body, []byte(want.prefix)) {
+		t.Fatalf("the rendered %s does not start with %q", want.format, want.prefix)
 	}
 
 	if file.ContentType != want.contentType || file.Extension != want.extension {
@@ -70,8 +72,8 @@ func assertRenderedFile(t *testing.T, want renderedFileCase, dir string, documen
 			file.ContentType, file.Extension, want.contentType, want.extension)
 	}
 
-	if !maps.Equal(file.Counts, document.Counts) {
-		t.Fatalf("counts = %v, want %v", file.Counts, document.Counts)
+	if len(file.Counts) == 0 {
+		t.Fatal("a rendered document must report its row counts")
 	}
 
 	if got := filepath.Dir(file.Path); got != dir {
@@ -83,7 +85,7 @@ func assertRenderedFile(t *testing.T, want renderedFileCase, dir string, documen
 	}
 }
 
-func TestRenderFileMatchesTheInMemoryDocument(t *testing.T) {
+func TestRenderFileWritesTheDocumentItDescribes(t *testing.T) {
 	t.Parallel()
 
 	deps := windowedDeps(t)
@@ -94,29 +96,27 @@ func TestRenderFileMatchesTheInMemoryDocument(t *testing.T) {
 			format:      constant.ExportFormatJSON,
 			contentType: "application/json",
 			extension:   "json",
+			prefix:      `{"`,
 		},
 		{
 			name:        "csv",
 			format:      constant.ExportFormatCSV,
 			contentType: "application/zip",
 			extension:   "zip",
+			prefix:      "PK",
 		},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
-			document, err := Render(t.Context(), deps, tc.format, nil)
-			if err != nil {
-				t.Fatalf("render in memory: %v", err)
-			}
 
 			file, err := RenderFile(t.Context(), deps, tc.format, nil, dir)
 			if err != nil {
 				t.Fatalf("render to file: %v", err)
 			}
 
-			assertRenderedFile(t, tc, dir, document, file)
+			assertRenderedFile(t, tc, dir, file)
 		})
 	}
 }
@@ -267,26 +267,32 @@ func TestExportCarriesEveryRowPastOnePage(t *testing.T) {
 	})
 }
 
+func renderedBytes(t *testing.T, deps Deps, format string, window *Window) []byte {
+	t.Helper()
+
+	file, err := RenderFile(t.Context(), deps, format, window, t.TempDir())
+	if err != nil {
+		t.Fatalf("%s export: %v", format, err)
+	}
+
+	body, err := os.ReadFile(file.Path)
+	if err != nil {
+		t.Fatalf("read %s export: %v", format, err)
+	}
+
+	return body
+}
+
 func exportedJSON(t *testing.T, deps Deps, window *Window) []byte {
 	t.Helper()
 
-	document, err := Render(t.Context(), deps, constant.ExportFormatJSON, window)
-	if err != nil {
-		t.Fatalf("json export: %v", err)
-	}
-
-	return document.Bytes
+	return renderedBytes(t, deps, constant.ExportFormatJSON, window)
 }
 
 func exportedArchive(t *testing.T, deps Deps, window *Window) []byte {
 	t.Helper()
 
-	document, err := Render(t.Context(), deps, constant.ExportFormatCSV, window)
-	if err != nil {
-		t.Fatalf("csv export: %v", err)
-	}
-
-	return document.Bytes
+	return renderedBytes(t, deps, constant.ExportFormatCSV, window)
 }
 
 func manifestRows(t *testing.T, archive []byte) map[string]int {

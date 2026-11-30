@@ -32,18 +32,6 @@ func TestListQuery(t *testing.T) {
 			args:  nil,
 		},
 		{
-			name: "like escapes wildcards and the escape character",
-			build: func() *listQuery {
-				query := newList("accounts", "id")
-				query.like("name", `50%_a\b`)
-
-				return query
-			},
-			limit: 50,
-			want:  `SELECT id FROM accounts WHERE 1 = 1 AND name LIKE ? ESCAPE '\' LIMIT 51`,
-			args:  []any{`%50\%\_a\\b%`},
-		},
-		{
 			name: "inList binds one argument per value",
 			build: func() *listQuery {
 				query := newList("accounts", "id")

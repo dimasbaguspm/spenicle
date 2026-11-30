@@ -9,7 +9,6 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
-	"regexp"
 	"strings"
 
 	"github.com/dimasbaguspm/spenicle/internal/common/actor"
@@ -20,8 +19,6 @@ const (
 	randomBytes = 8
 	separator   = "_"
 )
-
-var shape = regexp.MustCompile(`^(root|[0-9a-f]{32})_[0-9a-f]{16}$`) //nolint:gochecknoglobals,lll // one pattern
 
 func Prefix(ctx context.Context) string {
 	if ref := actor.Of(ctx).Ref; ref != "" {
@@ -39,10 +36,6 @@ func Mint(ctx context.Context) (string, error) {
 	}
 
 	return Prefix(ctx) + separator + hex.EncodeToString(raw), nil
-}
-
-func Valid(key string) bool {
-	return shape.MatchString(key)
 }
 
 func Normalize(key string) string {

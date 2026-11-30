@@ -21,6 +21,8 @@ func Struct(target any) error {
 	return nil
 }
 
+// Var is the seam the tag rules are tested through, one rule at a time: nothing in the
+// service path calls it, because every value arrives inside a struct with its tags.
 func Var(value any, tag string) error {
 	if err := instance.Var(value, tag); err != nil {
 		return fmt.Errorf("validation %s: %w", tag, err)
