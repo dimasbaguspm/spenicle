@@ -27,7 +27,10 @@ func (s *Store) CreatePayee(ctx context.Context, payee entity.Payee) (entity.Pay
 	payee.Ref = uuid.New()
 	payee.CreatedAt = time.Now().UTC()
 
-	err := withAudit(ctx, s, "Repository.Sqlite.CreatePayee",
+	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.CreatePayee")
+	defer endSpan()
+
+	err := withAudit(ctx, s,
 		func(ctx context.Context, tx *sql.Tx) (auditRecord, error) {
 			res, execErr := tx.ExecContext(ctx, `
 			INSERT INTO payees

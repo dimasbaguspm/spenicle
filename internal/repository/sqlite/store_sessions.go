@@ -28,7 +28,7 @@ func (s *Store) InsertSession(ctx context.Context, session entity.Session) (enti
 		session.CreatedAt = time.Now().UTC()
 	}
 
-	err := s.WithTx(ctx, func(ctx context.Context, tx *sql.Tx) error {
+	err := withAudit(ctx, s, func(ctx context.Context, tx *sql.Tx) (auditRecord, error) {
 		res, execErr := tx.ExecContext(ctx, `
 			INSERT INTO sessions (ref, user_ref, credential_hash, user_agent, ip, created_at,
 				last_used_at, expires_at, revoked_at)
@@ -42,23 +42,23 @@ func (s *Store) InsertSession(ctx context.Context, session entity.Session) (enti
 			session.ExpiresAt.Format(constant.TimestampLayout),
 		)
 		if execErr != nil {
-			return fmt.Errorf("insert session: %w", uniqueViolation(execErr))
+			return auditRecord{}, fmt.Errorf("insert session: %w", uniqueViolation(execErr))
 		}
 
 		id, idErr := res.LastInsertId()
 		if idErr != nil {
-			return fmt.Errorf("session id: %w", idErr)
+			return auditRecord{}, fmt.Errorf("session id: %w", idErr)
 		}
 
 		session.ID = id
 
-		return appendAudit(ctx, tx, auditRecord{
+		return auditRecord{
 			Kind:   constant.AuditEntitySession,
 			ID:     session.ID,
 			Ref:    session.Ref,
 			Action: constant.AuditActionSignIn,
 			To:     entity.SessionChanged{UserAgent: session.UserAgent},
-		})
+		}, nil
 	})
 	if err != nil {
 		return entity.Session{}, err
@@ -136,32 +136,32 @@ func (s *Store) RevokeSession(
 
 	var revoked bool
 
-	err := s.WithTx(ctx, func(ctx context.Context, tx *sql.Tx) error {
+	err := withAudit(ctx, s, func(ctx context.Context, tx *sql.Tx) (auditRecord, error) {
 		res, execErr := tx.ExecContext(ctx,
 			`UPDATE sessions SET revoked_at = ? WHERE ref = ? AND revoked_at IS NULL`,
 			at.Format(constant.TimestampLayout), ref,
 		)
 		if execErr != nil {
-			return fmt.Errorf("revoke session: %w", execErr)
+			return auditRecord{}, fmt.Errorf("revoke session: %w", execErr)
 		}
 
 		affected, affectedErr := res.RowsAffected()
 		if affectedErr != nil {
-			return fmt.Errorf("revoke session rows: %w", affectedErr)
+			return auditRecord{}, fmt.Errorf("revoke session rows: %w", affectedErr)
 		}
 
 		if affected == 0 {
-			return nil
+			return auditRecord{}, nil
 		}
 
 		revoked = true
 
-		return appendAudit(ctx, tx, auditRecord{
+		return auditRecord{
 			Kind:   constant.AuditEntitySession,
 			Ref:    ref,
 			Action: constant.AuditActionSignOut,
 			To:     entity.SessionChanged{RevokedAt: at.Format(constant.TimestampLayout)},
-		})
+		}, nil
 	})
 	if err != nil {
 		return entity.Session{}, false, err

@@ -44,7 +44,10 @@ func (s *Store) CreateAccountWithParent(
 		CreatedAt: time.Now().UTC(),
 	}
 
-	err := withAudit(ctx, s, "Repository.Sqlite.CreateAccountWithParent",
+	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.CreateAccountWithParent")
+	defer endSpan()
+
+	err := withAudit(ctx, s,
 		func(ctx context.Context, tx *sql.Tx) (auditRecord, error) {
 			parent, resolveErr := s.resolveParent(ctx, tx, entity.Account{Kind: kind}, parentRef)
 			if resolveErr != nil {
@@ -113,7 +116,10 @@ func (s *Store) FindAccount(ctx context.Context, name, kind string) (entity.Acco
 }
 
 func (s *Store) UpdateAccount(ctx context.Context, account entity.Account) (entity.Account, error) {
-	err := withAudit(ctx, s, "Repository.Sqlite.UpdateAccount",
+	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.UpdateAccount")
+	defer endSpan()
+
+	err := withAudit(ctx, s,
 		func(ctx context.Context, tx *sql.Tx) (auditRecord, error) {
 			parent, resolveErr := s.resolveParent(ctx, tx, account, account.ParentRef)
 			if resolveErr != nil {

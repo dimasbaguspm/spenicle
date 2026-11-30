@@ -3,8 +3,13 @@ package sqlite
 import (
 	"context"
 	"database/sql"
+	"fmt"
+	"time"
 
+	"github.com/dimasbaguspm/spenicle/internal/common/actor"
 	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
+	"github.com/dimasbaguspm/spenicle/internal/common/uuid"
+	"github.com/dimasbaguspm/spenicle/internal/constant"
 )
 
 // withAudit runs one state change inside one transaction and appends the journal row
@@ -19,10 +24,9 @@ import (
 func withAudit(
 	ctx context.Context,
 	store *Store,
-	span string,
 	change func(context.Context, *sql.Tx) (auditRecord, error),
 ) error {
-	ctx, endSpan := telemetry.StartSpan(ctx, span)
+	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.WithAudit")
 	defer endSpan()
 
 	return store.WithTx(ctx, func(ctx context.Context, tx *sql.Tx) error {
@@ -33,4 +37,40 @@ func withAudit(
 
 		return appendAudit(ctx, tx, record)
 	})
+}
+
+func appendAudit(ctx context.Context, tx *sql.Tx, record auditRecord) error {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.AppendAudit")
+	defer endSpan()
+
+	from := actor.Of(ctx)
+
+	encodedFrom, err := encodeAuditPayload(record.From)
+	if err != nil {
+		return err
+	}
+
+	encodedTo, err := encodeAuditPayload(record.To)
+	if err != nil {
+		return err
+	}
+
+	if _, execErr := tx.ExecContext(ctx, `
+		INSERT INTO audit_log (ref, entity_kind, entity_ref, action, actor_kind,
+			actor_ref, from_json, to_json, at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		uuid.New(),
+		record.Kind,
+		nullString(record.Ref),
+		record.Action,
+		from.Kind,
+		nullString(from.Ref),
+		encodedFrom,
+		encodedTo,
+		time.Now().UTC().Format(constant.TimestampLayout),
+	); execErr != nil {
+		return fmt.Errorf("append audit: %w", execErr)
+	}
+
+	return nil
 }

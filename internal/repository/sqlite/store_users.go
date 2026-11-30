@@ -46,7 +46,10 @@ func (s *Store) CreateUser(ctx context.Context, user entity.User) (entity.User, 
 		user.PasswordChangedAt = now
 	}
 
-	err := withAudit(ctx, s, "Repository.Sqlite.CreateUser",
+	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.CreateUser")
+	defer endSpan()
+
+	err := withAudit(ctx, s,
 		func(ctx context.Context, tx *sql.Tx) (auditRecord, error) {
 			res, execErr := tx.ExecContext(ctx, `
 			INSERT INTO users (ref, name, password_hash, password_changed_at, created_at)
@@ -105,21 +108,21 @@ func (s *Store) SetUserPassword(
 	user.PasswordHash = hash
 	user.PasswordChangedAt = at
 
-	err = s.WithTx(ctx, func(ctx context.Context, tx *sql.Tx) error {
+	err = withAudit(ctx, s, func(ctx context.Context, tx *sql.Tx) (auditRecord, error) {
 		if _, execErr := tx.ExecContext(ctx,
 			`UPDATE users SET password_hash = ?, password_changed_at = ? WHERE ref = ?`,
 			string(hash), at.Format(constant.TimestampLayout), user.Ref,
 		); execErr != nil {
-			return fmt.Errorf("set user password: %w", execErr)
+			return auditRecord{}, fmt.Errorf("set user password: %w", execErr)
 		}
 
-		return appendAudit(ctx, tx, auditRecord{
+		return auditRecord{
 			Kind:   constant.AuditEntityUser,
 			ID:     user.ID,
 			Ref:    user.Ref,
 			Action: constant.AuditActionPassword,
 			To:     entity.UserChanged{PasswordChangedAt: at.Format(constant.TimestampLayout)},
-		})
+		}, nil
 	})
 	if err != nil {
 		return entity.User{}, err
@@ -141,21 +144,21 @@ func (s *Store) SetUserName(ctx context.Context, name, _ string) (entity.User, e
 		return entity.User{}, fmt.Errorf("%w: no user to name", entity.ErrNotFound)
 	}
 
-	err = s.WithTx(ctx, func(ctx context.Context, tx *sql.Tx) error {
+	err = withAudit(ctx, s, func(ctx context.Context, tx *sql.Tx) (auditRecord, error) {
 		if _, execErr := tx.ExecContext(ctx,
 			`UPDATE users SET name = ? WHERE ref = ?`, name, user.Ref,
 		); execErr != nil {
-			return fmt.Errorf("set user name: %w", execErr)
+			return auditRecord{}, fmt.Errorf("set user name: %w", execErr)
 		}
 
-		return appendAudit(ctx, tx, auditRecord{
+		return auditRecord{
 			Kind:   constant.AuditEntityUser,
 			ID:     user.ID,
 			Ref:    user.Ref,
 			Action: constant.AuditActionUpdate,
 			From:   entity.UserNamed{Name: user.Name},
 			To:     entity.UserNamed{Name: name},
-		})
+		}, nil
 	})
 	if err != nil {
 		return entity.User{}, err

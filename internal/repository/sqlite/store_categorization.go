@@ -36,7 +36,7 @@ func (s *Store) CreateRule(
 	rule.Ref = uuid.New()
 	rule.CreatedAt = time.Now().UTC()
 
-	err := s.WithTx(ctx, func(ctx context.Context, tx *sql.Tx) error {
+	err := withAudit(ctx, s, func(ctx context.Context, tx *sql.Tx) (auditRecord, error) {
 		res, execErr := tx.ExecContext(ctx, `
 			INSERT INTO categorization_rules
 				(ref, pattern, field, match_kind, account_ref, priority,
@@ -51,23 +51,23 @@ func (s *Store) CreateRule(
 			rule.CreatedAt.Format(constant.TimestampLayout),
 		)
 		if execErr != nil {
-			return fmt.Errorf("create rule %q: %w", rule.Pattern, uniqueViolation(execErr))
+			return auditRecord{}, fmt.Errorf("create rule %q: %w", rule.Pattern, uniqueViolation(execErr))
 		}
 
 		inserted, idErr := res.LastInsertId()
 		if idErr != nil {
-			return fmt.Errorf("rule id: %w", idErr)
+			return auditRecord{}, fmt.Errorf("rule id: %w", idErr)
 		}
 
 		rule.ID = inserted
 
-		return appendAudit(ctx, tx, auditRecord{
+		return auditRecord{
 			Kind:   constant.AuditEntityCategorizationRule,
 			ID:     rule.ID,
 			Ref:    rule.Ref,
 			Action: constant.AuditActionCreate,
 			To:     rulePayload(rule),
-		})
+		}, nil
 	})
 	if err != nil {
 		return entity.CategorizationRule{}, err
@@ -134,7 +134,7 @@ func (s *Store) UpdateRule(
 
 	rule.Pattern = normalizePattern(rule.Pattern)
 
-	err := s.WithTx(ctx, func(ctx context.Context, tx *sql.Tx) error {
+	err := withAudit(ctx, s, func(ctx context.Context, tx *sql.Tx) (auditRecord, error) {
 		if _, execErr := tx.ExecContext(ctx, `
 			UPDATE categorization_rules
 			SET pattern = ?, account_ref = ?, priority = ?, archived_at = ?
@@ -145,16 +145,16 @@ func (s *Store) UpdateRule(
 			nullTime(rule.ArchivedAt),
 			rule.Ref,
 		); execErr != nil {
-			return fmt.Errorf("update rule %q: %w", rule.Ref, uniqueViolation(execErr))
+			return auditRecord{}, fmt.Errorf("update rule %q: %w", rule.Ref, uniqueViolation(execErr))
 		}
 
-		return appendAudit(ctx, tx, auditRecord{
+		return auditRecord{
 			Kind:   constant.AuditEntityCategorizationRule,
 			ID:     rule.ID,
 			Ref:    rule.Ref,
 			Action: constant.AuditActionUpdate,
 			To:     rulePayload(rule),
-		})
+		}, nil
 	})
 	if err != nil {
 		return entity.CategorizationRule{}, err

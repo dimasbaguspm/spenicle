@@ -30,7 +30,7 @@ func (s *Store) InsertToken(ctx context.Context, token entity.Token) (entity.Tok
 		token.CreatedAt = time.Now().UTC()
 	}
 
-	err := s.WithTx(ctx, func(ctx context.Context, tx *sql.Tx) error {
+	err := withAudit(ctx, s, func(ctx context.Context, tx *sql.Tx) (auditRecord, error) {
 		res, execErr := tx.ExecContext(ctx, `
 			INSERT INTO api_tokens (ref, name, token_preview, token_hash, scopes, created_at,
 				last_used_at, revoked_at, expires_at)
@@ -44,23 +44,23 @@ func (s *Store) InsertToken(ctx context.Context, token entity.Token) (entity.Tok
 			nullTime(token.ExpiresAt),
 		)
 		if execErr != nil {
-			return fmt.Errorf("insert token: %w", execErr)
+			return auditRecord{}, fmt.Errorf("insert token: %w", execErr)
 		}
 
 		id, idErr := res.LastInsertId()
 		if idErr != nil {
-			return fmt.Errorf("token id: %w", idErr)
+			return auditRecord{}, fmt.Errorf("token id: %w", idErr)
 		}
 
 		token.ID = id
 
-		return appendAudit(ctx, tx, auditRecord{
+		return auditRecord{
 			Kind:   constant.AuditEntityToken,
 			ID:     token.ID,
 			Ref:    token.Ref,
 			Action: constant.AuditActionCreate,
 			To:     entity.TokenChanged{Name: token.Name, Scopes: token.Scopes},
-		})
+		}, nil
 	})
 	if err != nil {
 		return entity.Token{}, err
@@ -124,32 +124,32 @@ func (s *Store) RevokeToken(ctx context.Context, ref string, at time.Time) (enti
 
 	var revoked bool
 
-	err := s.WithTx(ctx, func(ctx context.Context, tx *sql.Tx) error {
+	err := withAudit(ctx, s, func(ctx context.Context, tx *sql.Tx) (auditRecord, error) {
 		res, execErr := tx.ExecContext(ctx, `
 			UPDATE api_tokens SET revoked_at = ?
 			WHERE ref = ? AND revoked_at IS NULL`,
 			at.Format(constant.TimestampLayout), ref)
 		if execErr != nil {
-			return fmt.Errorf("revoke token %q: %w", ref, execErr)
+			return auditRecord{}, fmt.Errorf("revoke token %q: %w", ref, execErr)
 		}
 
 		affected, rowsErr := res.RowsAffected()
 		if rowsErr != nil {
-			return fmt.Errorf("token rows: %w", rowsErr)
+			return auditRecord{}, fmt.Errorf("token rows: %w", rowsErr)
 		}
 
 		revoked = affected == 1
 
 		if !revoked {
-			return nil
+			return auditRecord{}, nil
 		}
 
-		return appendAudit(ctx, tx, auditRecord{
+		return auditRecord{
 			Kind:   constant.AuditEntityToken,
 			Ref:    ref,
 			Action: constant.AuditActionRevoke,
 			To:     entity.TokenChanged{RevokedAt: at.Format(constant.TimestampLayout)},
-		})
+		}, nil
 	})
 	if err != nil {
 		return entity.Token{}, false, err

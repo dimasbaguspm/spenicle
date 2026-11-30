@@ -26,7 +26,7 @@ func (s *Store) MergeAccounts(ctx context.Context, from, into entity.Account) (i
 
 	moved := 0
 
-	err := s.WithTx(ctx, func(ctx context.Context, tx *sql.Tx) error {
+	err := withAudit(ctx, s, func(ctx context.Context, tx *sql.Tx) (auditRecord, error) {
 		steps := []mergeStep{
 			{
 				`UPDATE payees SET default_account_ref = ? WHERE default_account_ref = ?`,
@@ -66,12 +66,12 @@ func (s *Store) MergeAccounts(ctx context.Context, from, into entity.Account) (i
 
 		count, execErr := runMerge(ctx, tx, steps)
 		if execErr != nil {
-			return execErr
+			return auditRecord{}, execErr
 		}
 
 		moved = count
 
-		return closeMergedAccount(ctx, tx, from, into)
+		return auditRecord{}, closeMergedAccount(ctx, tx, from, into)
 	})
 	if err != nil {
 		return 0, err
@@ -89,7 +89,7 @@ func (s *Store) MergePayees(ctx context.Context, from, into entity.Payee) (int, 
 
 	moved := 0
 
-	err := s.WithTx(ctx, func(ctx context.Context, tx *sql.Tx) error {
+	err := withAudit(ctx, s, func(ctx context.Context, tx *sql.Tx) (auditRecord, error) {
 		steps := []mergeStep{
 			{
 				`UPDATE recurring_rules SET payee_ref = ? WHERE payee_ref = ?`,
@@ -104,7 +104,7 @@ func (s *Store) MergePayees(ctx context.Context, from, into entity.Payee) (int, 
 
 		count, execErr := runMerge(ctx, tx, steps)
 		if execErr != nil {
-			return execErr
+			return auditRecord{}, execErr
 		}
 
 		moved = count
@@ -112,10 +112,11 @@ func (s *Store) MergePayees(ctx context.Context, from, into entity.Payee) (int, 
 		if _, execErr := tx.ExecContext(ctx,
 			`UPDATE payees SET archived_at = ? WHERE ref = ?`, mergeStamp(), from.Ref,
 		); execErr != nil {
-			return fmt.Errorf("archive payee %q: %w", from.Ref, execErr)
+			return auditRecord{}, fmt.Errorf("archive payee %q: %w", from.Ref, execErr)
 		}
 
-		return appendMerge(ctx, tx, constant.AuditEntityPayee, from.ID, from.Ref, into.Ref, moved)
+		return auditRecord{}, appendMerge(
+			ctx, tx, constant.AuditEntityPayee, from.ID, from.Ref, into.Ref, moved)
 	})
 	if err != nil {
 		return 0, err
