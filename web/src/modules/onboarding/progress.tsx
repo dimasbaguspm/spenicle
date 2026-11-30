@@ -1,0 +1,38 @@
+import { Check } from 'lucide-react'
+
+import { List, ListItem } from '@/components/primitives/list'
+import { cn } from '@/lib/cn'
+
+import { steps } from './steps'
+
+/** The four steps as a list, the ones behind ticked and the current one lit. */
+export function SetupProgress({ at }: { at: number }) {
+  return (
+    <List as="ol" className="max-w-xs space-y-3 text-xs">
+      {steps.map((step, index) => {
+        const done = index < at
+        const now = index === at
+
+        return (
+          <ListItem key={step.id} className="flex items-center gap-3">
+            <span
+              className={cn(
+                'flex size-6 shrink-0 items-center justify-center rounded-full border font-mono text-[0.625rem]',
+                done && 'border-accent text-accent',
+                now && 'border-accent bg-accent text-surface',
+                !done && !now && 'border-border text-text-faint',
+              )}
+            >
+              {done ? <Check className="size-3" /> : index + 1}
+            </span>
+            <span
+              className={cn('tracking-[0.08em] uppercase', now ? 'text-text' : 'text-text-faint')}
+            >
+              {step.label}
+            </span>
+          </ListItem>
+        )
+      })}
+    </List>
+  )
+}

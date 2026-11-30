@@ -1,25 +1,17 @@
 import type { Entry } from '@/api/types'
 import { Link } from '@tanstack/react-router'
 
-import { List, ListItem } from '@/components/primitives/list'
-import { Icon } from '@/components/primitives/icon'
-import { Panel, PanelHead } from '@/components/primitives/panel'
+import { Panel } from '@/components/primitives/panel'
 import { Facts, Fact } from '@/components/primitives/facts'
 import { Text } from '@/components/primitives/text'
 import { DateFormat, formatDate } from '@/lib/date'
-import { formatMoney, type MoneyScale } from '@/lib/money'
+import type { MoneyScale } from '@/lib/money'
 import { absent } from '@/lib/text'
-import {
-  accountName,
-  isCategoryKind,
-  isMoneyKind,
-  kindIcon,
-  type AccountIndex,
-} from '@/modules/account'
+import type { AccountIndex } from '@/modules/account'
 
 import { entryRow } from './row'
+import { PostingsPanel } from './postings-panel'
 
-/** One posting of an entry: which account, whether that account holds money or classifies it. */
 /** One end of a correction chain: the entry this row replaced, or the one that replaced it. */
 function Chain({ label, target }: { label: string; target: string }) {
   return (
@@ -33,36 +25,6 @@ function Chain({ label, target }: { label: string; target: string }) {
       </Link>
     </Fact>
   )
-}
-
-function postingLine(
-  posting: Entry['postings'][number],
-  accounts: AccountIndex,
-  scale: MoneyScale,
-) {
-  const account = accounts.get(posting.account_ref)
-  const kind = account?.kind ?? ''
-  const amount = formatMoney(posting.amount_minor, scale.units)
-  const role = isMoneyKind(kind) ? 'money' : isCategoryKind(kind) ? 'category' : kind
-
-  return {
-    ref: posting.account_ref,
-    name: accountName(account),
-    kind: kind === '' ? absent : kind,
-    rawKind: kind,
-    role,
-    to: isMoneyKind(kind)
-      ? ('/manage/accounts/$ref' as const)
-      : isCategoryKind(kind)
-        ? ('/manage/categories/$ref' as const)
-        : undefined,
-    amount: amount.toDisplay(),
-    outgoing: amount.isNegative(),
-    fx:
-      posting.fx_rate === undefined
-        ? undefined
-        : `at ${posting.fx_rate}${posting.fx_source === undefined ? '' : ` (${posting.fx_source})`}`,
-  }
 }
 
 /**
@@ -80,7 +42,6 @@ export function EntryDetail({
   onEditNote?: ((ref: string, note: string) => void) | undefined
 }) {
   const row = entryRow(entry, accounts, scale)
-  const postings = (entry.postings ?? []).map((posting) => postingLine(posting, accounts, scale))
 
   return (
     <div className="space-y-6">
@@ -165,83 +126,7 @@ export function EntryDetail({
         </Facts>
       </Panel>
 
-      <Panel>
-        <div className="space-y-4 p-5 sm:p-6">
-          <PanelHead
-            eyebrow="Postings"
-            action={
-              <Text as="p" tone="caption" className="text-text-faint">
-                {`${String(postings.length)} sides, ${scale.currency}`}
-              </Text>
-            }
-          />
-
-          {[
-            { key: 'out', label: 'Out of', rows: postings.filter((line) => line.outgoing) },
-            { key: 'in', label: 'Into', rows: postings.filter((line) => !line.outgoing) },
-          ].map((side) =>
-            side.rows.length === 0 ? null : (
-              <div key={side.key} className="space-y-2">
-                <Text as="p" tone="section" className="text-text-faint">
-                  {side.label}
-                </Text>
-                <List className="border-border divide-border divide-y rounded-md border">
-                  {side.rows.map((posting) => (
-                    <ListItem
-                      key={posting.ref}
-                      className="flex flex-wrap items-center gap-3 px-3 py-2.5 text-sm"
-                    >
-                      <Icon
-                        as={kindIcon(posting.rawKind)}
-                        size="sm"
-                        variant="muted"
-                        aria-hidden="true"
-                      />
-                      <span className="text-text min-w-0 flex-1 truncate">
-                        {posting.to === undefined ? (
-                          posting.name
-                        ) : (
-                          <Link
-                            to={posting.to}
-                            params={{ ref: posting.ref }}
-                            className="hover:text-accent underline-offset-4 hover:underline"
-                          >
-                            {posting.name}
-                          </Link>
-                        )}
-                        {posting.fx === undefined ? null : (
-                          <Text as="span" tone="caption" className="text-text-faint block">
-                            {posting.fx}
-                          </Text>
-                        )}
-                      </span>
-                      <Text
-                        as="span"
-                        tone="caption"
-                        className="text-text-faint tracking-wide uppercase"
-                      >
-                        {posting.kind}
-                      </Text>
-                      <Text
-                        as="span"
-                        tone="figure"
-                        className={`w-32 shrink-0 text-right ${posting.outgoing ? 'text-text-muted' : 'text-success'}`}
-                      >
-                        {posting.amount}
-                      </Text>
-                    </ListItem>
-                  ))}
-                </List>
-              </div>
-            ),
-          )}
-
-          <Text as="p" tone="caption" className="text-text-faint">
-            Both sides are the same money: what left one account landed in the other, and the pair
-            sums to zero because the API refuses an entry that does not.
-          </Text>
-        </div>
-      </Panel>
+      <PostingsPanel entry={entry} accounts={accounts} scale={scale} />
     </div>
   )
 }
