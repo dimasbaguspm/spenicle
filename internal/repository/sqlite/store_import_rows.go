@@ -89,19 +89,8 @@ func (s *Store) BeginImportCommit(ctx context.Context, ref string) (bool, error)
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.BeginImportCommit")
 	defer endSpan()
 
-	res, err := s.db.ExecContext(ctx,
-		`UPDATE import_batches SET status = ? WHERE ref = ? AND status = ?`,
-		constant.ImportStatusCommitting, ref, constant.ImportStatusDraft)
-	if err != nil {
-		return false, fmt.Errorf("begin import commit: %w", err)
-	}
-
-	affected, err := res.RowsAffected()
-	if err != nil {
-		return false, fmt.Errorf("import batch rows: %w", err)
-	}
-
-	return affected > 0, nil
+	return importDrafts.enter(ctx, s.db,
+		constant.ImportStatusDraft, constant.ImportStatusCommitting, ref)
 }
 
 func (s *Store) ExpiredImportBatches(

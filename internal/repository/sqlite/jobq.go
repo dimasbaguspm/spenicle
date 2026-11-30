@@ -18,6 +18,12 @@ type jobQueue struct {
 	running string
 }
 
+var importDrafts = jobQueue{
+	table:   "import_batches",
+	queued:  constant.ImportStatusDraft,
+	running: constant.ImportStatusCommitting,
+}
+
 var exportJobs = jobQueue{
 	table:   "exports",
 	queued:  constant.ExportStatusQueued,
@@ -29,6 +35,13 @@ func (q jobQueue) claim(ctx context.Context, exec sqlExecer, ref string, at time
 	return affectedOne(ctx, exec, fmt.Sprintf(
 		`UPDATE %s SET status = ?, started_at = ? WHERE ref = ? AND status = ?`, q.table),
 		q.running, at.UTC().Format(constant.TimestampLayout), ref, q.queued)
+}
+
+// enter moves a job from one state to the next, for the tables that carry no start
+// stamp: the import draft is claimed by flipping it out of `draft`, nothing else.
+func (q jobQueue) enter(ctx context.Context, exec sqlExecer, from, to, ref string) (bool, error) {
+	return affectedOne(ctx, exec, fmt.Sprintf(
+		`UPDATE %s SET status = ? WHERE ref = ? AND status = ?`, q.table), to, ref, from)
 }
 
 // requeue puts a running job back, clearing the start stamp so the next claim is a
