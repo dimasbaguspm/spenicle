@@ -159,13 +159,7 @@ func (s *Store) ClaimExport(ctx context.Context, ref string, at time.Time) (bool
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.ClaimExport")
 	defer endSpan()
 
-	return execAffected(ctx, s.db,
-		`UPDATE exports SET status = ?, started_at = ? WHERE ref = ? AND status = ?`,
-		constant.ExportStatusRunning,
-		at.UTC().Format(constant.TimestampLayout),
-		ref,
-		constant.ExportStatusQueued,
-	)
+	return exportJobs.claim(ctx, s.db, ref, at)
 }
 
 func (s *Store) FinishExport(ctx context.Context, job entity.Export) (entity.Export, error) {
@@ -234,9 +228,7 @@ func (s *Store) RequeueExport(ctx context.Context, ref string) (bool, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.RequeueExport")
 	defer endSpan()
 
-	return execAffected(ctx, s.db,
-		`UPDATE exports SET status = ?, started_at = NULL WHERE ref = ? AND status = ?`,
-		constant.ExportStatusQueued, ref, constant.ExportStatusRunning)
+	return exportJobs.requeue(ctx, s.db, ref)
 }
 
 func (s *Store) ExpiredExports(
