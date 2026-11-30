@@ -10,7 +10,7 @@ Planned and deliberately unshipped decisions are in [`planned.md`](./planned.md)
 The machine-readable form of these pages is [`openapi.json`](../../openapi.json) at the
 repo root, OpenAPI 3.1: one operation per route, carrying the group, the scope and the
 credential scheme the route table declares. It is generated — `make openapi` — from the
-annotation block above each handler and joined with `cmd/http/handler.go`; never edit it
+annotation block above each handler and joined with the table in `cmd/http/routes/`; never edit it
 by hand, and change the page here when you change the block.
 | method | path | purpose | file |
 | --- | --- | --- | --- |
@@ -87,7 +87,7 @@ by hand, and change the page here when you change the block.
 Every route sits in one of three groups, and no page repeats the shared answers. `public`
 needs no credential. `root` needs the owner — a session cookie; a token never reaches it.
 `scoped` needs a token carrying the scope declared on that route's own line in
-`cmd/http/handler.go`; a session reaches it too, a token without the scope is `403`.
+`cmd/http/routes/`; a session reaches it too, a token without the scope is `403`.
 
 - **The cookie.** A browser sends the `spenicle_session` cookie that
   [`POST /api/auth/sign-in`](./POST_api_auth_sign-in.md) set — HttpOnly, `SameSite=Lax`,

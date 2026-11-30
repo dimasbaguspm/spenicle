@@ -1,29 +1,31 @@
 package httpcmd
 
 import (
-	"net/http"
-	"net/http/httptest"
 	"testing"
 
+	"github.com/dimasbaguspm/spenicle/cmd/http/routes"
 	"github.com/dimasbaguspm/spenicle/internal/constant"
 )
 
+// TestIrreversibleSetupIsRootOnly reads the table, which is the same source the
+// OpenAPI document is generated from, so a route cannot be published with one
+// group and mounted in another.
 func TestIrreversibleSetupIsRootOnly(t *testing.T) {
-	groups := (&server{}).routes()
-
-	if _, ok := groups.scoped.scopes["POST /api/setup"]; ok {
-		t.Fatal("setup must not be reachable with a token")
+	entry, found := lookup("POST /api/setup")
+	if !found {
+		t.Fatal("setup is not in the route table")
 	}
 
-	request := httptest.NewRequest(http.MethodPost, "/api/setup", http.NoBody)
-	if _, pattern := groups.root.mux.Handler(request); pattern == "" {
-		t.Fatal("setup is not mounted on the root-only mux")
+	if entry.Group != routes.Root {
+		t.Fatalf("setup is mounted in %q, want %q", entry.Group, routes.Root)
+	}
+
+	if entry.Scope != "" {
+		t.Fatalf("setup carries the %q scope, so a token could reach it", entry.Scope)
 	}
 }
 
 func TestCustomQueryWritesNeedWriteScope(t *testing.T) {
-	groups := (&server{}).routes()
-
 	tests := []struct {
 		pattern string
 		scope   string
@@ -34,13 +36,28 @@ func TestCustomQueryWritesNeedWriteScope(t *testing.T) {
 		{pattern: "GET /api/analytics/overview", scope: constant.ScopeAnalyticsRead},
 	}
 
-	for _, tc := range tests {
-		got, ok := groups.scoped.scopes[tc.pattern]
-		if !ok {
-			t.Fatalf("%s is not registered in the scoped mux", tc.pattern)
+	for _, testCase := range tests {
+		entry, found := lookup(testCase.pattern)
+		if !found {
+			t.Fatalf("%s is not in the route table", testCase.pattern)
 		}
-		if got != tc.scope {
-			t.Fatalf("%s needs %q, want %q", tc.pattern, got, tc.scope)
+
+		if entry.Group != routes.Scoped {
+			t.Fatalf("%s is mounted in %q, want %q", testCase.pattern, entry.Group, routes.Scoped)
+		}
+
+		if entry.Scope != testCase.scope {
+			t.Fatalf("%s needs %q, want %q", testCase.pattern, entry.Scope, testCase.scope)
 		}
 	}
+}
+
+func lookup(pattern string) (Route, bool) {
+	for _, entry := range Routes() {
+		if entry.Pattern() == pattern {
+			return entry, true
+		}
+	}
+
+	return Route{}, false
 }

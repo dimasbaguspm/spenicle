@@ -39,7 +39,8 @@ place to defer a decision. v2 fixes all three.
 
 ```
 cmd/root.go           cobra root: signal wiring, mounts http, worker and the hidden all
-cmd/http/             httpcmd: the API composition root, the route table and the serve loop
+cmd/http/             httpcmd: the API composition root and the serve loop, with the
+                      route table in routes/ and the credential guards in middlewares/
 cmd/http/handlers/    one file per endpoint group; no route table, no middleware
 cmd/worker/           workercmd: the worker composition root and the recurring loop
 cmd/worker/handlers/  the recurring loop and the six maintenance jobs it drives

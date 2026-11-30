@@ -31,11 +31,14 @@ Append a row per check; never rewrite a past one.
 
 | 2026-11-30T16:40Z | uncommitted (the dead-code and snapshot pass in this change) | `main` | Dimas Mukti (PI-Desktop agent) | the seven db snapshots that asserted a schema `id`, and the `AGENTS.md` paragraph that describes what a snapshot normalises | **GO** |
 
+| 2026-11-30T18:10Z | uncommitted (the `cmd/http` and `cmd/worker` restructure in this change) | `main` | Dimas Mukti (PI-Desktop agent) | the 74 patterns moved out of `handler.go` into `cmd/http/routes/`, unchanged one by one; the credential guard moved into `cmd/http/middlewares/`; `openapi.json` byte-identical and `TestSpecMatchesRoutes` green | **GO** |
+
 ## What a check covers
 
-1. **Routes, one by one.** The 61 patterns in `cmd/http/handler.go` (`routes` and
-   `credentialRoutes`) against `docs/endpoints/README.md` and the 61 pages: same method,
-   same path, same group, same scope. No phantom route, no undocumented one.
+1. **Routes, one by one.** The table in `cmd/http/routes/` against
+   `docs/endpoints/README.md` and its pages: same method, same path, same group, same
+   scope. The table is also what the OpenAPI generator reads, so `TestSpecMatchesRoutes`
+   holds the same fact mechanically. No phantom route, no undocumented one.
 2. **Request shapes.** Every body, query and path field against the `validate:"…"` tags
    on the structs the handlers bind — names, required-ness, minima, maxima, enums.
 3. **Responses.** Every documented status code and JSON key against the response structs
@@ -94,7 +97,7 @@ Append a row per check; never rewrite a past one.
 ```bash
 git switch main && git pull --ff-only
 git rev-parse HEAD                      # the commit the row records
-grep -cE '"(GET|POST|PATCH) ' cmd/http/handler.go   # routes, against the index rows
+grep -rcE '"(GET|POST|PATCH) ' cmd/http/routes/       # routes, against the index rows
 make lint && make test && make uat
 ```
 

@@ -83,10 +83,19 @@ the document wins until you change the document too.
 
 ```
 cmd/root.go              the cobra root: signal wiring and the hidden `all` command
-cmd/http/              package httpcmd: `spenicle http`, the handler graph, the route
-                       table, the middleware chain and the serve loop
+cmd/http/              package httpcmd: `spenicle http`, the composition (`handler.go`),
+                       the dependency graph (`deps.go`), the mux mounting (`route.go`)
+                       and the serve loop. Nothing here is over 200 lines
+cmd/http/routes/       the route table as data: one file per group (`public.go`,
+                       `root.go`), and the scoped surface split into what describes
+                       the instance (`scoped.go`) and what moves money (`ledger.go`).
+                       `Route` carries Method, Path, Scope, Group, Handler and its own
+                       Middlewares; the OpenAPI generator reads this and nothing else
+cmd/http/middlewares/  `Identify` (the two credentials, and the 401s) and
+                       `RequireRoot`/`RequireScope` (the group guard, mounted per route)
 cmd/http/handlers/     `Server`: one file per endpoint group, no route, no middleware
-cmd/worker/            package workercmd: `spenicle worker`, the recurring loop
+cmd/worker/            package workercmd: `spenicle worker`, the loop (`handler.go`)
+                       and its graph (`deps.go`)
 cmd/worker/handlers/   `Runner`: the recurring rules, the catch-up cap and the heartbeat
 config/runit/          the two runit services the image supervises: run + finish each
 uat/                   godog suite: uat.go, steps_*.go, world_*.go, snapshot*.go, features/
