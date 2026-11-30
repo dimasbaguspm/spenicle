@@ -28,10 +28,6 @@ func (s *Store) CountAccounts(ctx context.Context) (int, error) {
 	return n, nil
 }
 
-func (s *Store) CreateAccount(ctx context.Context, name, kind, currency string) (entity.Account, error) {
-	return s.CreateAccountWithParent(ctx, name, kind, currency, "")
-}
-
 func (s *Store) CreateAccountWithParent(
 	ctx context.Context,
 	name, kind, currency, parentRef string,

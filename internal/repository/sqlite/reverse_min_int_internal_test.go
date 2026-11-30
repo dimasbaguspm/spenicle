@@ -18,12 +18,12 @@ func seedUnrepresentableEntry(t *testing.T, store *Store) (string, entity.Accoun
 	t.Helper()
 
 	ctx := t.Context()
-	asset, err := store.CreateAccount(ctx, "Cash", constant.AccountKindAsset, "IDR")
+	asset, err := store.CreateAccountWithParent(ctx, "Cash", constant.AccountKindAsset, "IDR", "")
 	if err != nil {
 		t.Fatalf("asset account: %v", err)
 	}
 
-	expense, err := store.CreateAccount(ctx, "Coffee", constant.AccountKindExpense, "IDR")
+	expense, err := store.CreateAccountWithParent(ctx, "Coffee", constant.AccountKindExpense, "IDR", "")
 	if err != nil {
 		t.Fatalf("expense account: %v", err)
 	}

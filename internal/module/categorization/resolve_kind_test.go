@@ -43,7 +43,7 @@ func newResolveFixture(t *testing.T) resolveFixture {
 		t.Fatalf("expense seed: found=%v err=%v", found, err)
 	}
 
-	income, err := store.CreateAccount(ctx, "Salary", constant.AccountKindIncome, "IDR")
+	income, err := store.CreateAccountWithParent(ctx, "Salary", constant.AccountKindIncome, "IDR", "")
 	if err != nil {
 		t.Fatalf("income account: %v", err)
 	}

@@ -203,6 +203,11 @@ Rules that keep it pluggable:
   A date or an amount is parsed in exactly one place: `validating.Day` and
   `validating.Money`, used by `binding` and by every handler. A store may still parse a
   column it is scanning back (that is corrupt data, not a bad request) and nothing else.
+- **No thin wrappers.** A function whose whole body delegates to another one to default
+  a single argument (`CreateAccount` → `CreateAccountWithParent(…, "")`) is deleted and the
+  caller passes the argument. Two names for one write is a second thing to keep in step, and
+  a reader has to open both to learn which one is real. The same applies to a one-line
+  `openToEveryone`-style guard: pass `nil` and let the caller branch.
 - The code documents itself. No comment restates what a name already says, and no
   method carries a doc comment. The only comments left are the package doc comment
   (`revive` requires it), toolchain directives — `//go:embed`, `//go:build`, and

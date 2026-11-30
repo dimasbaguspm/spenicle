@@ -153,7 +153,7 @@ func theAccountExists(ctx context.Context, name, kind string) (context.Context, 
 	}
 
 	if !found {
-		account, err = w.store.CreateAccount(ctx, name, kind, w.baseCurrency)
+		account, err = w.store.CreateAccountWithParent(ctx, name, kind, w.baseCurrency, "")
 		if err != nil {
 			return ctx, err
 		}

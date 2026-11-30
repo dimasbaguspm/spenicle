@@ -33,7 +33,13 @@ func mount(
 	guard func(routes.Route) middlewares.Middleware,
 ) {
 	for _, entry := range entries {
-		mux.Handle(entry.Pattern(), entry.Wrap(guard(entry)(entry.Handler)))
+		var handler http.Handler = entry.Handler
+
+		if guard != nil {
+			handler = guard(entry)(handler)
+		}
+
+		mux.Handle(entry.Pattern(), entry.Wrap(handler))
 	}
 }
 
@@ -44,15 +50,11 @@ func newGroups(api *handlers.Server) routeGroups {
 		scoped: http.NewServeMux(),
 	}
 
-	mount(groups.public, routes.PublicRoutes(api), openToEveryone)
+	mount(groups.public, routes.PublicRoutes(api), nil)
 	mount(groups.root, routes.RootRoutes(api), rootOnly)
 	mount(groups.scoped, routes.ScopedRoutes(api), scopedByRoute)
 
 	return groups
-}
-
-func openToEveryone(routes.Route) middlewares.Middleware {
-	return func(next http.Handler) http.Handler { return next }
 }
 
 func rootOnly(routes.Route) middlewares.Middleware { return middlewares.RequireRoot() }

@@ -60,7 +60,7 @@ func seedAccountPages(t *testing.T, store *sqlite.Store) []string {
 
 	refs := make(map[string]string, 3)
 	for _, name := range []string{"Zebra", "Alpha", "Beta"} {
-		account, err := store.CreateAccount(t.Context(), name, "asset", "IDR")
+		account, err := store.CreateAccountWithParent(t.Context(), name, "asset", "IDR", "")
 		if err != nil {
 			t.Fatalf("create account %s: %v", name, err)
 		}

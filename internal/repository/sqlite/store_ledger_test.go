@@ -302,12 +302,12 @@ func TestAPostedEntryKeepsTheRateItWasPostedWith(t *testing.T) {
 	store := newStore(t)
 	ctx := t.Context()
 
-	cash, err := store.CreateAccount(ctx, "Cash", constant.AccountKindAsset, "USD")
+	cash, err := store.CreateAccountWithParent(ctx, "Cash", constant.AccountKindAsset, "USD", "")
 	if err != nil {
 		t.Fatalf("cash account: %v", err)
 	}
 
-	coffee, err := store.CreateAccount(ctx, "Coffee", constant.AccountKindExpense, "IDR")
+	coffee, err := store.CreateAccountWithParent(ctx, "Coffee", constant.AccountKindExpense, "IDR", "")
 	if err != nil {
 		t.Fatalf("coffee account: %v", err)
 	}

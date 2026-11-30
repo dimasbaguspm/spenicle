@@ -371,7 +371,7 @@ func seedExportedRows(t *testing.T, store *sqlite.Store) {
 	accounts := make([]entity.Account, 0, exportedRows)
 
 	for i := range exportedRows {
-		account, err := store.CreateAccount(ctx, fmt.Sprintf("Account %03d", i), "expense", "IDR")
+		account, err := store.CreateAccountWithParent(ctx, fmt.Sprintf("Account %03d", i), "expense", "IDR", "")
 		if err != nil {
 			t.Fatalf("create account %d: %v", i, err)
 		}
@@ -568,12 +568,12 @@ func windowedDeps(t *testing.T) Deps {
 
 	store := sqlite.NewStore(db)
 
-	cash, err := store.CreateAccount(ctx, "Cash", "asset", "IDR")
+	cash, err := store.CreateAccountWithParent(ctx, "Cash", "asset", "IDR", "")
 	if err != nil {
 		t.Fatalf("create asset: %v", err)
 	}
 
-	expense, err := store.CreateAccount(ctx, "Unsorted", "expense", "IDR")
+	expense, err := store.CreateAccountWithParent(ctx, "Unsorted", "expense", "IDR", "")
 	if err != nil {
 		t.Fatalf("create expense: %v", err)
 	}

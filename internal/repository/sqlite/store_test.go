@@ -35,11 +35,11 @@ func baseline(t *testing.T, store *sqlite.Store) (entity.Account, entity.Account
 	if err := store.SetSetting(ctx, constant.SettingSecretFingerprint, "fingerprint"); err != nil {
 		t.Fatalf("set setting: %v", err)
 	}
-	asset, err := store.CreateAccount(ctx, "Cash", "asset", "IDR")
+	asset, err := store.CreateAccountWithParent(ctx, "Cash", "asset", "IDR", "")
 	if err != nil {
 		t.Fatalf("asset account: %v", err)
 	}
-	expense, err := store.CreateAccount(ctx, "Coffee", "expense", "IDR")
+	expense, err := store.CreateAccountWithParent(ctx, "Coffee", "expense", "IDR", "")
 	if err != nil {
 		t.Fatalf("expense account: %v", err)
 	}
@@ -110,7 +110,7 @@ func TestConsolidatedSchemaCarriesEveryMergedChange(t *testing.T) {
 		})
 	}
 
-	if _, err := store.CreateAccount(ctx, "Opening balance", constant.AccountKindEquity, "IDR"); err != nil {
+	if _, err := store.CreateAccountWithParent(ctx, "Opening balance", constant.AccountKindEquity, "IDR", ""); err != nil {
 		t.Fatalf("equity account: %v", err)
 	}
 }

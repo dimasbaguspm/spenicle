@@ -312,7 +312,7 @@ func insertPostedEntry(
 func createAccountNamed(t *testing.T, store *sqlite.Store, name, kind string) entity.Account {
 	t.Helper()
 
-	account, err := store.CreateAccount(t.Context(), name, kind, "IDR")
+	account, err := store.CreateAccountWithParent(t.Context(), name, kind, "IDR", "")
 	if err != nil {
 		t.Fatalf("create %s account: %v", name, err)
 	}
