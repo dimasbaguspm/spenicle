@@ -55,10 +55,8 @@ func (s *Server) GetRate(w http.ResponseWriter, r *http.Request) {
 	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.Rates.Get")
 	defer endSpan()
 
-	var query rateQuery
-	if err := bindQuery(r, &query); err != nil {
-		writeInvalid(w, err)
-
+	query, ok := bindQueryOrFail[rateQuery](w, r)
+	if !ok {
 		return
 	}
 
@@ -106,10 +104,8 @@ func (s *Server) GetRateSheet(w http.ResponseWriter, r *http.Request) {
 	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.Rates.Sheet")
 	defer endSpan()
 
-	var query rateSheetQuery
-	if err := bindQuery(r, &query); err != nil {
-		writeInvalid(w, err)
-
+	query, ok := bindQueryOrFail[rateSheetQuery](w, r)
+	if !ok {
 		return
 	}
 

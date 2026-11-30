@@ -107,10 +107,8 @@ func (s *Server) GetDashboard(w http.ResponseWriter, r *http.Request) {
 	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.Dashboard.Get")
 	defer endSpan()
 
-	var query dashboardQuery
-	if err := bindQuery(r, &query); err != nil {
-		writeInvalid(w, err)
-
+	query, ok := bindQueryOrFail[dashboardQuery](w, r)
+	if !ok {
 		return
 	}
 

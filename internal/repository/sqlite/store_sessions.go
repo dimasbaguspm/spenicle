@@ -292,11 +292,11 @@ func scanSessionRow(scanner interface{ Scan(dest ...any) error }) (entity.Sessio
 		return entity.Session{}, fmt.Errorf("session expires_at %q: %w", expiresRaw, err)
 	}
 
-	if session.LastUsedAt, err = parseOptionalTimestamp(usedRaw); err != nil {
+	if err := readTimestamp(usedRaw, &session.LastUsedAt); err != nil {
 		return entity.Session{}, err
 	}
 
-	if session.RevokedAt, err = parseOptionalTimestamp(revokedRaw); err != nil {
+	if err := readTimestamp(revokedRaw, &session.RevokedAt); err != nil {
 		return entity.Session{}, err
 	}
 

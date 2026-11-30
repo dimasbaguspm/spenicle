@@ -114,10 +114,8 @@ func (s *Server) CompleteConnection(w http.ResponseWriter, r *http.Request) {
 	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.Connections.Complete")
 	defer endSpan()
 
-	var query connectionCallbackQuery
-	if err := bindQuery(r, &query); err != nil {
-		writeInvalid(w, err)
-
+	query, ok := bindQueryOrFail[connectionCallbackQuery](w, r)
+	if !ok {
 		return
 	}
 

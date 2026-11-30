@@ -50,10 +50,8 @@ func (s *Server) MonthlyAnalytics(w http.ResponseWriter, r *http.Request) {
 	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.Analytics.Months")
 	defer endSpan()
 
-	var query analyticsRangeQuery
-	if err := bindQuery(r, &query); err != nil {
-		writeInvalid(w, err)
-
+	query, ok := bindQueryOrFail[analyticsRangeQuery](w, r)
+	if !ok {
 		return
 	}
 
@@ -182,10 +180,8 @@ func (s *Server) CategoryAnalytics(w http.ResponseWriter, r *http.Request) {
 	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.Analytics.Categories")
 	defer endSpan()
 
-	var query categoryAnalyticsQuery
-	if err := bindQuery(r, &query); err != nil {
-		writeInvalid(w, err)
-
+	query, ok := bindQueryOrFail[categoryAnalyticsQuery](w, r)
+	if !ok {
 		return
 	}
 
@@ -367,10 +363,8 @@ func (s *Server) FocusAnalytics(w http.ResponseWriter, r *http.Request) {
 	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.Analytics.Focus")
 	defer endSpan()
 
-	var query focusQuery
-	if err := bindQuery(r, &query); err != nil {
-		writeInvalid(w, err)
-
+	query, ok := bindQueryOrFail[focusQuery](w, r)
+	if !ok {
 		return
 	}
 

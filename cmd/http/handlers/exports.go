@@ -41,6 +41,15 @@ type exportListRequest struct {
 	Format string `query:"format" validate:"omitempty,oneof=json csv"`
 }
 
+func (request exportListRequest) filter() entity.ExportFilter {
+	return entity.ExportFilter{
+		Status: request.Status,
+		Format: request.Format,
+		Cursor: request.Cursor,
+		Limit:  list.ClampLimit(request.Limit),
+	}
+}
+
 type exportResponse struct {
 	Ref            string         `json:"ref"                     pattern:"^[0-9a-f]{32}$"`
 	IdempotencyKey string         `json:"idempotency_key"`
@@ -145,25 +154,16 @@ func (s *Server) CreateExport(w http.ResponseWriter, r *http.Request) {
 // @Failure     422 {object} httpx.ErrorBody
 // @Failure     500 {object} httpx.ErrorBody
 // @Router      /api/exports [get]
-//
-//nolint:dupl // the bind, filter and writeList shape is the list idiom, one per route
 func (s *Server) ListExports(w http.ResponseWriter, r *http.Request) {
 	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.Exports.List")
 	defer endSpan()
 
-	var request exportListRequest
-	if err := bindQuery(r, &request); err != nil {
-		writeInvalid(w, err)
-
+	request, ok := bindQueryOrFail[exportListRequest](w, r)
+	if !ok {
 		return
 	}
 
-	filter := entity.ExportFilter{
-		Status: request.Status,
-		Format: request.Format,
-		Cursor: request.Cursor,
-		Limit:  list.ClampLimit(request.Limit),
-	}
+	filter := request.filter()
 
 	writeList(
 		ctx, w, s, "exports", filter.Limit,

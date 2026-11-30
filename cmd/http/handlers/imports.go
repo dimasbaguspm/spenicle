@@ -226,10 +226,8 @@ func (s *Server) ListImports(w http.ResponseWriter, r *http.Request) {
 	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.Imports.List")
 	defer endSpan()
 
-	var request importListRequest
-	if err := bindQuery(r, &request); err != nil {
-		writeInvalid(w, err)
-
+	request, ok := bindQueryOrFail[importListRequest](w, r)
+	if !ok {
 		return
 	}
 

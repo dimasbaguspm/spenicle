@@ -136,10 +136,8 @@ func bindListParams[T any](
 ) (T, bool) {
 	var empty T
 
-	var params list.Params
-	if err := bindQuery(r, &params); err != nil {
-		writeInvalid(w, err)
-
+	params, ok := bindQueryOrFail[list.Params](w, r)
+	if !ok {
 		return empty, false
 	}
 
@@ -168,10 +166,8 @@ func writeEventPage[T, R any](
 	toRow func(T) R,
 	extra ...map[string]any,
 ) {
-	var request pageQuery
-	if err := bindQuery(r, &request); err != nil {
-		writeInvalid(w, err)
-
+	request, ok := bindQueryOrFail[pageQuery](w, r)
+	if !ok {
 		return
 	}
 

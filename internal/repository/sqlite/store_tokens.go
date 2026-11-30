@@ -210,30 +210,34 @@ func scanTokenRow(scanner interface{ Scan(dest ...any) error }) (entity.Token, e
 		return entity.Token{}, fmt.Errorf("token created_at %q: %w", createdRaw, err)
 	}
 
-	if token.LastUsedAt, err = parseOptionalTimestamp(usedRaw); err != nil {
+	if err := readTimestamp(usedRaw, &token.LastUsedAt); err != nil {
 		return entity.Token{}, err
 	}
 
-	if token.RevokedAt, err = parseOptionalTimestamp(revokedRaw); err != nil {
+	if err := readTimestamp(revokedRaw, &token.RevokedAt); err != nil {
 		return entity.Token{}, err
 	}
 
-	if token.ExpiresAt, err = parseOptionalTimestamp(expiresRaw); err != nil {
+	if err := readTimestamp(expiresRaw, &token.ExpiresAt); err != nil {
 		return entity.Token{}, err
 	}
 
 	return token, nil
 }
 
-func parseOptionalTimestamp(raw sql.NullString) (*time.Time, error) {
+func readTimestamp(raw sql.NullString, dest **time.Time) error {
 	if !raw.Valid || raw.String == "" {
-		return nil, nil //nolint:nilnil // no timestamp is not an error
+		*dest = nil
+
+		return nil
 	}
 
 	parsed, err := time.Parse(constant.TimestampLayout, raw.String)
 	if err != nil {
-		return nil, fmt.Errorf("timestamp %q: %w", raw.String, err)
+		return fmt.Errorf("timestamp %q: %w", raw.String, err)
 	}
 
-	return &parsed, nil
+	*dest = &parsed
+
+	return nil
 }

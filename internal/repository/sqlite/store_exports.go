@@ -135,11 +135,11 @@ func (s *Store) QueuedExports(ctx context.Context, limit int) ([]entity.Export, 
 			return nil, fmt.Errorf("scan queued export: %w", scanErr)
 		}
 
-		if job.FromOn, err = parseDay(fromOn); err != nil {
+		if err := readDay(fromOn, &job.FromOn); err != nil {
 			return nil, fmt.Errorf("scan queued export: %w", err)
 		}
 
-		if job.ToOn, err = parseDay(toOn); err != nil {
+		if err := readDay(toOn, &job.ToOn); err != nil {
 			return nil, fmt.Errorf("scan queued export: %w", err)
 		}
 
@@ -430,11 +430,11 @@ func scanExportRow(scanner interface{ Scan(dest ...any) error }) (entity.Export,
 		}
 	}
 
-	if job.FromOn, err = parseDay(fromOn); err != nil {
+	if err := readDay(fromOn, &job.FromOn); err != nil {
 		return entity.Export{}, err
 	}
 
-	if job.ToOn, err = parseDay(toOn); err != nil {
+	if err := readDay(toOn, &job.ToOn); err != nil {
 		return entity.Export{}, err
 	}
 

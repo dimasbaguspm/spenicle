@@ -311,10 +311,8 @@ func (s *Server) ListSessions(w http.ResponseWriter, r *http.Request) {
 	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.Sessions.List")
 	defer endSpan()
 
-	var query pageQuery
-	if err := bindQuery(r, &query); err != nil {
-		writeInvalid(w, err)
-
+	query, ok := bindQueryOrFail[pageQuery](w, r)
+	if !ok {
 		return
 	}
 

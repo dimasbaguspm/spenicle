@@ -28,10 +28,8 @@ func (s *Server) OverviewAnalytics(w http.ResponseWriter, r *http.Request) {
 	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.Analytics.Overview")
 	defer endSpan()
 
-	var query analyticsRangeQuery
-	if err := bindQuery(r, &query); err != nil {
-		writeInvalid(w, err)
-
+	query, ok := bindQueryOrFail[analyticsRangeQuery](w, r)
+	if !ok {
 		return
 	}
 

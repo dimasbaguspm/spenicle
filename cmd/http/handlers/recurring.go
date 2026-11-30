@@ -90,9 +90,9 @@ func (s *Server) CreateRecurring(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	nextDue, err := validating.Day(request.NextDueOn, "next_due_on")
-	if err != nil {
-		writeInvalid(w, err)
+	nextDue, nextDueErr := validating.Day(request.NextDueOn, "next_due_on")
+	if nextDueErr != nil {
+		writeInvalid(w, nextDueErr)
 
 		return
 	}
@@ -117,7 +117,7 @@ func (s *Server) CreateRecurring(w http.ResponseWriter, r *http.Request) {
 		State:            constant.RecurringStateActive,
 	}
 
-	if rule.EndsOn, err = parseOptionalDay(request.EndsOn); err != nil {
+	if err := readOptionalDay(request.EndsOn, &rule.EndsOn); err != nil {
 		writeInvalid(w, err)
 
 		return
@@ -263,17 +263,21 @@ func toRecurringResponse(rule entity.Recurring) recurringResponse {
 	return out
 }
 
-func parseOptionalDay(raw string) (*time.Time, error) {
+func readOptionalDay(raw string, dest **time.Time) error {
 	if raw == "" {
-		return nil, nil //nolint:nilnil // an absent date is not an error
+		*dest = nil
+
+		return nil
 	}
 
 	parsed, err := validating.Day(raw, "day")
 	if err != nil {
-		return nil, err
+		return err
 	}
 
-	return &parsed, nil
+	*dest = &parsed
+
+	return nil
 }
 
 func stringOr(value, fallback string) string {
@@ -355,12 +359,9 @@ func applyRecurringPatch(rule *entity.Recurring, request recurringPatchRequest) 
 	}
 
 	if request.EndsOn != nil {
-		ends, err := parseOptionalDay(*request.EndsOn)
-		if err != nil {
+		if err := readOptionalDay(*request.EndsOn, &rule.EndsOn); err != nil {
 			return err
 		}
-
-		rule.EndsOn = ends
 	}
 
 	return nil

@@ -36,6 +36,15 @@ type mailMessageQuery struct {
 	Source string `query:"source" validate:"omitempty,oneof=imap gmail"`
 }
 
+func (query mailMessageQuery) filter() entity.MailMessageFilter {
+	return entity.MailMessageFilter{
+		Status: query.Status,
+		Source: query.Source,
+		Cursor: query.Cursor,
+		Limit:  list.ClampLimit(query.Limit),
+	}
+}
+
 type mailMessageResponse struct {
 	Ref              string `json:"ref"                         pattern:"^[0-9a-f]{32}$"`
 	Source           string `json:"source"`
@@ -152,25 +161,16 @@ func (s *Server) RunIntake(w http.ResponseWriter, r *http.Request) {
 // @Failure     422 {object} httpx.ErrorBody
 // @Failure     500 {object} httpx.ErrorBody
 // @Router      /api/intake/messages [get]
-//
-//nolint:dupl // the bind, filter and writeList shape is the list idiom, one per route
 func (s *Server) ListIntakeMessages(w http.ResponseWriter, r *http.Request) {
 	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.Intake.ListMessages")
 	defer endSpan()
 
-	var query mailMessageQuery
-	if err := bindQuery(r, &query); err != nil {
-		writeInvalid(w, err)
-
+	query, ok := bindQueryOrFail[mailMessageQuery](w, r)
+	if !ok {
 		return
 	}
 
-	filter := entity.MailMessageFilter{
-		Status: query.Status,
-		Source: query.Source,
-		Cursor: query.Cursor,
-		Limit:  list.ClampLimit(query.Limit),
-	}
+	filter := query.filter()
 
 	writeList(ctx, w, s, "messages", filter.Limit,
 		func() ([]entity.MailMessage, error) { return s.deps.Intake.Messages(ctx, filter) },

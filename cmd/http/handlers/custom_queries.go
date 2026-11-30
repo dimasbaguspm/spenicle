@@ -160,10 +160,8 @@ func (s *Server) RunCustomQuery(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var query analyticsRangeQuery
-	if err := bindQuery(r, &query); err != nil {
-		writeInvalid(w, err)
-
+	query, ok := bindQueryOrFail[analyticsRangeQuery](w, r)
+	if !ok {
 		return
 	}
 

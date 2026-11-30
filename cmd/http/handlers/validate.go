@@ -51,6 +51,18 @@ func bindQuery(r *http.Request, target any) error {
 	return validateBound(target)
 }
 
+func bindQueryOrFail[T any](w http.ResponseWriter, r *http.Request) (T, bool) {
+	var target T
+
+	if err := bindQuery(r, &target); err != nil {
+		writeInvalid(w, err)
+
+		return target, false
+	}
+
+	return target, true
+}
+
 func bindPath(r *http.Request, target any) error {
 	if err := binding.Fill(target, "path", func(name string) (string, bool) {
 		value := strings.TrimSpace(r.PathValue(name))

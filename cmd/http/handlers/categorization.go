@@ -99,10 +99,8 @@ func (s *Server) ListCategorizationRules(w http.ResponseWriter, r *http.Request)
 	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.Categorization.List")
 	defer endSpan()
 
-	var query ruleListQuery
-	if err := bindQuery(r, &query); err != nil {
-		writeInvalid(w, err)
-
+	query, ok := bindQueryOrFail[ruleListQuery](w, r)
+	if !ok {
 		return
 	}
 
@@ -275,10 +273,8 @@ func (s *Server) SuggestCategory(w http.ResponseWriter, r *http.Request) {
 	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.Categorization.Suggest")
 	defer endSpan()
 
-	var query suggestQuery
-	if err := bindQuery(r, &query); err != nil {
-		writeInvalid(w, err)
-
+	query, ok := bindQueryOrFail[suggestQuery](w, r)
+	if !ok {
 		return
 	}
 

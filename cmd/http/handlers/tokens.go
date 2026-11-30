@@ -92,10 +92,8 @@ func (s *Server) ListTokens(w http.ResponseWriter, r *http.Request) {
 	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.Tokens.List")
 	defer endSpan()
 
-	var query tokenListQuery
-	if err := bindQuery(r, &query); err != nil {
-		writeInvalid(w, err)
-
+	query, ok := bindQueryOrFail[tokenListQuery](w, r)
+	if !ok {
 		return
 	}
 

@@ -326,36 +326,44 @@ func scanRecurringRow(scanner interface{ Scan(dest ...any) error }) (entity.Recu
 		return entity.Recurring{}, err
 	}
 
-	var err error
-
-	if rule.NextDueOn, err = time.Parse(constant.DateLayout, nextRaw); err != nil {
-		return entity.Recurring{}, fmt.Errorf("next_due_on %q: %w", nextRaw, err)
+	next, parseErr := time.Parse(constant.DateLayout, nextRaw)
+	if parseErr != nil {
+		return entity.Recurring{}, fmt.Errorf("next_due_on %q: %w", nextRaw, parseErr)
 	}
 
-	if rule.EndsOn, err = parseDay(endsRaw); err != nil {
+	rule.NextDueOn = next
+
+	if err := readDay(endsRaw, &rule.EndsOn); err != nil {
 		return entity.Recurring{}, err
 	}
 
-	if rule.LastPostedOn, err = parseDay(postedRaw); err != nil {
+	if err := readDay(postedRaw, &rule.LastPostedOn); err != nil {
 		return entity.Recurring{}, err
 	}
 
-	if rule.CreatedAt, err = time.Parse(constant.TimestampLayout, createdRaw); err != nil {
-		return entity.Recurring{}, fmt.Errorf("created_at %q: %w", createdRaw, err)
+	created, parseErr := time.Parse(constant.TimestampLayout, createdRaw)
+	if parseErr != nil {
+		return entity.Recurring{}, fmt.Errorf("created_at %q: %w", createdRaw, parseErr)
 	}
+
+	rule.CreatedAt = created
 
 	return rule, nil
 }
 
-func parseDay(raw sql.NullString) (*time.Time, error) {
+func readDay(raw sql.NullString, dest **time.Time) error {
 	if !raw.Valid || raw.String == "" {
-		return nil, nil //nolint:nilnil // no date is not an error
+		*dest = nil
+
+		return nil
 	}
 
 	parsed, err := time.Parse(constant.DateLayout, raw.String)
 	if err != nil {
-		return nil, fmt.Errorf("date %q: %w", raw.String, err)
+		return fmt.Errorf("date %q: %w", raw.String, err)
 	}
 
-	return &parsed, nil
+	*dest = &parsed
+
+	return nil
 }

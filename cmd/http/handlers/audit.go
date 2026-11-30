@@ -58,10 +58,8 @@ func (s *Server) ListAudit(w http.ResponseWriter, r *http.Request) {
 	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.Audit.List")
 	defer endSpan()
 
-	var query auditQuery
-	if err := bindQuery(r, &query); err != nil {
-		writeInvalid(w, err)
-
+	query, ok := bindQueryOrFail[auditQuery](w, r)
+	if !ok {
 		return
 	}
 
