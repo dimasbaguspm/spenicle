@@ -28,8 +28,8 @@ type importUploadRequest struct {
 }
 
 type importListRequest struct {
-	Cursor string `query:"cursor" validate:"omitempty,ref"`
-	Limit  int64  `query:"limit"  validate:"omitempty,gte=0,lte=200"`
+	pageQuery
+
 	Status string `query:"status" validate:"omitempty,importstatus"`
 }
 

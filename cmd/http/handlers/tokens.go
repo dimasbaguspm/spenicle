@@ -19,10 +19,10 @@ type tokenCreateRequest struct {
 }
 
 type tokenListQuery struct {
+	pageQuery
+
 	Status string `query:"status" validate:"omitempty,oneof=active revoked"`
 	Used   string `query:"used"   validate:"omitempty,oneof=used never"`
-	Cursor string `query:"cursor" validate:"omitempty,ref"`
-	Limit  int64  `query:"limit"  validate:"omitempty,gte=0,lte=200"`
 }
 
 type tokenResponse struct {

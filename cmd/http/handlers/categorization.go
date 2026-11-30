@@ -61,10 +61,10 @@ type ruleResponse struct {
 }
 
 type ruleListQuery struct {
+	pageQuery
+
 	IncludeArchived string `query:"include_archived" validate:"omitempty,oneof=true false"`
 	AccountRef      string `query:"account_ref"      validate:"omitempty,ref"`
-	Cursor          string `query:"cursor"           validate:"omitempty,ref"`
-	Limit           int64  `query:"limit"            validate:"omitempty,gte=0,lte=200"`
 }
 
 type suggestQuery struct {

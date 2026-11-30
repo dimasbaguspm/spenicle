@@ -30,10 +30,10 @@ type intakeResultResponse struct {
 }
 
 type mailMessageQuery struct {
+	pageQuery
+
 	Status string `query:"status" validate:"omitempty,oneof=captured skipped failed gone"`
 	Source string `query:"source" validate:"omitempty,oneof=imap gmail"`
-	Cursor string `query:"cursor" validate:"omitempty,ref"`
-	Limit  int64  `query:"limit"  validate:"omitempty,gte=0,lte=200"`
 }
 
 type mailMessageResponse struct {

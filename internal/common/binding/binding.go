@@ -25,11 +25,28 @@ func Fill(target any, tag string, lookup func(string) (string, bool)) error {
 		return errors.New("bind target must be a pointer to a struct")
 	}
 
-	element := inspect.Elem()
+	return fill(inspect.Elem(), tag, lookup)
+}
+
+func fill(element reflect.Value, tag string, lookup func(string) (string, bool)) error {
+	typ := element.Type()
 
 	for index := range element.NumField() {
-		field := element.Type().Field(index)
+		field := typ.Field(index)
+		value := element.Field(index)
 		name := field.Tag.Get(tag)
+
+		if field.Anonymous && value.Kind() == kindStruct {
+			if name != "" {
+				return fmt.Errorf("%s: an embedded struct is bound by its fields, not by one parameter", name)
+			}
+
+			if err := fill(value, tag, lookup); err != nil {
+				return err
+			}
+
+			continue
+		}
 
 		if name == "" {
 			continue
@@ -40,8 +57,8 @@ func Fill(target any, tag string, lookup func(string) (string, bool)) error {
 			continue
 		}
 
-		if err := setField(element.Field(index), name, raw); err != nil {
-			return fmt.Errorf("%s: %w", name, err)
+		if err := setField(value, name, raw); err != nil {
+			return err
 		}
 	}
 
@@ -50,7 +67,7 @@ func Fill(target any, tag string, lookup func(string) (string, bool)) error {
 
 func setField(field reflect.Value, name, raw string) error {
 	if !field.CanSet() {
-		return errors.New("field is not settable")
+		return fmt.Errorf("%s: field is not settable", name)
 	}
 
 	switch {
@@ -71,7 +88,7 @@ func setField(field reflect.Value, name, raw string) error {
 
 		field.Set(reflect.ValueOf(parsed))
 	default:
-		return fmt.Errorf("unsupported field type %s", field.Type())
+		return fmt.Errorf("%s: unsupported field type %s", name, field.Type())
 	}
 
 	return nil

@@ -14,14 +14,14 @@ import (
 )
 
 type auditQuery struct {
+	pageQuery
+
 	EntityKind string `query:"entity_kind" validate:"omitempty,auditkind"`
 	EntityRef  string `query:"entity_ref"  validate:"omitempty,max=64"`
 	Action     string `query:"action"      validate:"omitempty,auditaction"`
 	ActorKind  string `query:"actor_kind"  validate:"omitempty,auditactor"`
 	From       string `query:"from"        validate:"omitempty,momentstr"`
 	To         string `query:"to"          validate:"omitempty,momentstr"`
-	Cursor     string `query:"cursor"      validate:"omitempty,ref"`
-	Limit      int64  `query:"limit"       validate:"omitempty,gte=0,lte=200"`
 }
 
 type auditResponse struct {

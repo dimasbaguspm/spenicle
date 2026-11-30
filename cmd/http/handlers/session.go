@@ -223,11 +223,6 @@ type signInRequest struct {
 	Password string `json:"password" validate:"required,min=1,max=200"`
 }
 
-type sessionListQuery struct {
-	Cursor string `query:"cursor" validate:"omitempty,ref"`
-	Limit  int64  `query:"limit"  validate:"omitempty,gte=0,lte=200"`
-}
-
 type sessionResponse struct {
 	Ref        string `json:"ref"                  pattern:"^[0-9a-f]{32}$"`
 	UserAgent  string `json:"user_agent,omitempty"`
@@ -316,7 +311,7 @@ func (s *Server) ListSessions(w http.ResponseWriter, r *http.Request) {
 	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.Sessions.List")
 	defer endSpan()
 
-	var query sessionListQuery
+	var query pageQuery
 	if err := bindQuery(r, &query); err != nil {
 		writeInvalid(w, err)
 

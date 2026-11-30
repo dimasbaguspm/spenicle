@@ -153,7 +153,7 @@ func bindListParams[T any](
 	return filter, true
 }
 
-type pageRequest struct {
+type pageQuery struct {
 	Cursor string `query:"cursor" validate:"omitempty,ref"`
 	Limit  int64  `query:"limit"  validate:"omitempty,gte=0,lte=200"`
 }
@@ -168,7 +168,7 @@ func writeEventPage[T, R any](
 	toRow func(T) R,
 	extra ...map[string]any,
 ) {
-	var request pageRequest
+	var request pageQuery
 	if err := bindQuery(r, &request); err != nil {
 		writeInvalid(w, err)
 
