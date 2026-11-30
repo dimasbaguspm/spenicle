@@ -33,9 +33,6 @@ func (s *Store) User(ctx context.Context) (entity.User, bool, error) {
 }
 
 func (s *Store) CreateUser(ctx context.Context, user entity.User) (entity.User, error) {
-	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.CreateUser")
-	defer endSpan()
-
 	if user.Ref == "" {
 		user.Ref = uuid.New()
 	}
@@ -49,37 +46,38 @@ func (s *Store) CreateUser(ctx context.Context, user entity.User) (entity.User, 
 		user.PasswordChangedAt = now
 	}
 
-	err := s.WithTx(ctx, func(ctx context.Context, tx *sql.Tx) error {
-		res, execErr := tx.ExecContext(ctx, `
+	err := withAudit(ctx, s, "Repository.Sqlite.CreateUser",
+		func(ctx context.Context, tx *sql.Tx) (auditRecord, error) {
+			res, execErr := tx.ExecContext(ctx, `
 			INSERT INTO users (ref, name, password_hash, password_changed_at, created_at)
 			VALUES (?, ?, ?, ?, ?)`,
-			user.Ref,
-			user.Name,
-			string(user.PasswordHash),
-			user.PasswordChangedAt.Format(constant.TimestampLayout),
-			user.CreatedAt.Format(constant.TimestampLayout),
-		)
-		if execErr != nil {
-			return fmt.Errorf("insert user: %w", uniqueViolation(execErr))
-		}
+				user.Ref,
+				user.Name,
+				string(user.PasswordHash),
+				user.PasswordChangedAt.Format(constant.TimestampLayout),
+				user.CreatedAt.Format(constant.TimestampLayout),
+			)
+			if execErr != nil {
+				return auditRecord{}, fmt.Errorf("insert user: %w", uniqueViolation(execErr))
+			}
 
-		id, idErr := res.LastInsertId()
-		if idErr != nil {
-			return fmt.Errorf("user id: %w", idErr)
-		}
+			id, idErr := res.LastInsertId()
+			if idErr != nil {
+				return auditRecord{}, fmt.Errorf("user id: %w", idErr)
+			}
 
-		user.ID = id
+			user.ID = id
 
-		return appendAudit(ctx, tx, auditRecord{
-			Kind:   constant.AuditEntityUser,
-			ID:     user.ID,
-			Ref:    user.Ref,
-			Action: constant.AuditActionCreate,
-			To: entity.UserChanged{
-				PasswordChangedAt: user.PasswordChangedAt.Format(constant.TimestampLayout),
-			},
+			return auditRecord{
+				Kind:   constant.AuditEntityUser,
+				ID:     user.ID,
+				Ref:    user.Ref,
+				Action: constant.AuditActionCreate,
+				To: entity.UserChanged{
+					PasswordChangedAt: user.PasswordChangedAt.Format(constant.TimestampLayout),
+				},
+			}, nil
 		})
-	})
 	if err != nil {
 		return entity.User{}, err
 	}

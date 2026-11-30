@@ -20,9 +20,6 @@ const payeeColumns = `p.id, p.ref, p.name,
 const payeeFrom = `FROM payees p`
 
 func (s *Store) CreatePayee(ctx context.Context, payee entity.Payee) (entity.Payee, error) {
-	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.CreatePayee")
-	defer endSpan()
-
 	if err := requireAccounts(ctx, s.db, payee.DefaultAccountRef, payee.DefaultCategoryRef); err != nil {
 		return entity.Payee{}, err
 	}
@@ -30,36 +27,38 @@ func (s *Store) CreatePayee(ctx context.Context, payee entity.Payee) (entity.Pay
 	payee.Ref = uuid.New()
 	payee.CreatedAt = time.Now().UTC()
 
-	err := s.WithTx(ctx, func(ctx context.Context, tx *sql.Tx) error {
-		res, execErr := tx.ExecContext(ctx, `
+	err := withAudit(ctx, s, "Repository.Sqlite.CreatePayee",
+		func(ctx context.Context, tx *sql.Tx) (auditRecord, error) {
+			res, execErr := tx.ExecContext(ctx, `
 			INSERT INTO payees
 				(ref, name, default_account_ref, default_category_ref, archived_at, created_at)
 			VALUES (?, ?, ?, ?, NULL, ?)`,
-			payee.Ref,
-			payee.Name,
-			nullString(payee.DefaultAccountRef),
-			nullString(payee.DefaultCategoryRef),
-			payee.CreatedAt.Format(constant.TimestampLayout),
-		)
-		if execErr != nil {
-			return fmt.Errorf("create payee %q: %w", payee.Name, uniqueViolation(execErr))
-		}
+				payee.Ref,
+				payee.Name,
+				nullString(payee.DefaultAccountRef),
+				nullString(payee.DefaultCategoryRef),
+				payee.CreatedAt.Format(constant.TimestampLayout),
+			)
+			if execErr != nil {
+				return auditRecord{},
+					fmt.Errorf("create payee %q: %w", payee.Name, uniqueViolation(execErr))
+			}
 
-		inserted, idErr := res.LastInsertId()
-		if idErr != nil {
-			return fmt.Errorf("payee id: %w", idErr)
-		}
+			id, idErr := res.LastInsertId()
+			if idErr != nil {
+				return auditRecord{}, fmt.Errorf("payee id: %w", idErr)
+			}
 
-		payee.ID = inserted
+			payee.ID = id
 
-		return appendAudit(ctx, tx, auditRecord{
-			Kind:   constant.AuditEntityPayee,
-			ID:     payee.ID,
-			Ref:    payee.Ref,
-			Action: constant.AuditActionCreate,
-			To:     entity.PayeeChanged{Name: payee.Name},
+			return auditRecord{
+				Kind:   constant.AuditEntityPayee,
+				ID:     payee.ID,
+				Ref:    payee.Ref,
+				Action: constant.AuditActionCreate,
+				To:     entity.PayeeChanged{Name: payee.Name},
+			}, nil
 		})
-	})
 	if err != nil {
 		return entity.Payee{}, err
 	}

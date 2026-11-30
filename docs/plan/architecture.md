@@ -10,7 +10,7 @@ configs. Each stage ends with the gate that proves it worked.
 | --- | --- |
 | 1. dead code | **shipped** — 13 → 8, and the 8 are the reserved rail (stage 4) plus two documented test seams |
 | 2. UAT refs, not ids | **shipped** — `tableColumns` drops `id`; 7 snapshots, 128 lines, nothing else moved |
-| 3. one unit of work, one scanner | **next** — the `(row *sql.Row) (T, bool, error)` pairs are only 3, so the work is the 43 `WithTx(` + 37 `appendAudit(` sites: `withAudit(tx, record, write)` in `internal/repository/sqlite`, starting with `store_accounts.go` |
+| 3a. one unit of work | **started** — `withAudit` is in `audit_tx.go` and 4 of the ~14 journaling writes use it (`accounts` ×2, `payees`, `users`). The rest are unchanged and still correct: the helper is additive, so this can pause between commits |
 | 4. delete the reserved rail | **shipped** — the adapter, three env vars, the UAT mock route, `openai/openai-go` and its dependencies are gone; `ai_assistance` stays on the wire and is always `false` |
 | 5. split the eight files | pending |
 | 6. one envelope, one pager | pending — the 8 `{cursor,limit}` structs remain; `bindListParams`/`writeList` already cover the rest |

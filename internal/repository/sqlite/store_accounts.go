@@ -36,69 +36,61 @@ func (s *Store) CreateAccountWithParent(
 	ctx context.Context,
 	name, kind, currency, parentRef string,
 ) (entity.Account, error) {
-	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.CreateAccountWithParent")
-	defer endSpan()
+	account := entity.Account{
+		Ref:       uuid.New(),
+		Name:      name,
+		Kind:      kind,
+		Currency:  currency,
+		CreatedAt: time.Now().UTC(),
+	}
 
-	createdAt := time.Now().UTC()
-	ref := uuid.New()
+	err := withAudit(ctx, s, "Repository.Sqlite.CreateAccountWithParent",
+		func(ctx context.Context, tx *sql.Tx) (auditRecord, error) {
+			parent, resolveErr := s.resolveParent(ctx, tx, entity.Account{Kind: kind}, parentRef)
+			if resolveErr != nil {
+				return auditRecord{}, resolveErr
+			}
 
-	var id int64
+			account.ParentRef = parent
 
-	var resolved string
+			res, execErr := tx.ExecContext(
+				ctx,
+				`INSERT INTO accounts (ref, name, kind, parent_ref, currency, icon, archived_at, created_at)
+				 VALUES (?, ?, ?, ?, ?, NULL, NULL, ?)`,
+				account.Ref,
+				name,
+				kind,
+				nullString(parent),
+				currency,
+				account.CreatedAt.Format(constant.TimestampLayout),
+			)
+			if execErr != nil {
+				return auditRecord{},
+					fmt.Errorf("create account %q: %w", name, uniqueViolation(execErr))
+			}
 
-	err := s.WithTx(ctx, func(ctx context.Context, tx *sql.Tx) error {
-		parent, resolveErr := s.resolveParent(ctx, tx, entity.Account{Kind: kind}, parentRef)
-		if resolveErr != nil {
-			return resolveErr
-		}
+			id, idErr := res.LastInsertId()
+			if idErr != nil {
+				return auditRecord{}, fmt.Errorf("account id: %w", idErr)
+			}
 
-		resolved = parent
+			account.ID = id
 
-		res, execErr := tx.ExecContext(
-			ctx,
-			`INSERT INTO accounts (ref, name, kind, parent_ref, currency, icon, archived_at, created_at)
-			 VALUES (?, ?, ?, ?, ?, NULL, NULL, ?)`,
-			ref,
-			name,
-			kind,
-			nullString(parent),
-			currency,
-			createdAt.Format(constant.TimestampLayout),
-		)
-		if execErr != nil {
-			return fmt.Errorf("create account %q: %w", name, uniqueViolation(execErr))
-		}
-
-		inserted, idErr := res.LastInsertId()
-		if idErr != nil {
-			return fmt.Errorf("account id: %w", idErr)
-		}
-
-		id = inserted
-
-		return appendAudit(ctx, tx, auditRecord{
-			Kind:   constant.AuditEntityAccount,
-			ID:     id,
-			Ref:    ref,
-			Action: constant.AuditActionCreate,
-			To: entity.AccountChanged{
-				Name: name, Kind: kind, Currency: currency, ParentRef: parentRef,
-			},
+			return auditRecord{
+				Kind:   constant.AuditEntityAccount,
+				ID:     id,
+				Ref:    account.Ref,
+				Action: constant.AuditActionCreate,
+				To: entity.AccountChanged{
+					Name: name, Kind: kind, Currency: currency, ParentRef: parentRef,
+				},
+			}, nil
 		})
-	})
 	if err != nil {
 		return entity.Account{}, err
 	}
 
-	return entity.Account{
-		ID:        id,
-		Ref:       ref,
-		Name:      name,
-		Kind:      kind,
-		ParentRef: resolved,
-		Currency:  currency,
-		CreatedAt: createdAt,
-	}, nil
+	return account, nil
 }
 
 func (s *Store) FindAccount(ctx context.Context, name, kind string) (entity.Account, bool, error) {
@@ -121,59 +113,55 @@ func (s *Store) FindAccount(ctx context.Context, name, kind string) (entity.Acco
 }
 
 func (s *Store) UpdateAccount(ctx context.Context, account entity.Account) (entity.Account, error) {
-	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.UpdateAccount")
-	defer endSpan()
+	err := withAudit(ctx, s, "Repository.Sqlite.UpdateAccount",
+		func(ctx context.Context, tx *sql.Tx) (auditRecord, error) {
+			parent, resolveErr := s.resolveParent(ctx, tx, account, account.ParentRef)
+			if resolveErr != nil {
+				return auditRecord{}, resolveErr
+			}
 
-	var resolved string
+			account.ParentRef = parent
 
-	err := s.WithTx(ctx, func(ctx context.Context, tx *sql.Tx) error {
-		parentRef, resolveErr := s.resolveParent(ctx, tx, account, account.ParentRef)
-		if resolveErr != nil {
-			return resolveErr
-		}
-
-		resolved = parentRef
-
-		res, execErr := tx.ExecContext(ctx, `
+			res, execErr := tx.ExecContext(ctx, `
 			UPDATE accounts SET name = ?, icon = ?, archived_at = ?, parent_ref = ?
 			WHERE ref = ?`,
-			account.Name,
-			nullString(account.Icon),
-			nullTime(account.ArchivedAt),
-			nullString(resolved),
-			account.Ref,
-		)
-		if execErr != nil {
-			return fmt.Errorf("update account %q: %w", account.Ref, uniqueViolation(execErr))
-		}
+				account.Name,
+				nullString(account.Icon),
+				nullTime(account.ArchivedAt),
+				nullString(parent),
+				account.Ref,
+			)
+			if execErr != nil {
+				return auditRecord{},
+					fmt.Errorf("update account %q: %w", account.Ref, uniqueViolation(execErr))
+			}
 
-		affected, rowsErr := res.RowsAffected()
-		if rowsErr != nil {
-			return fmt.Errorf("account rows: %w", rowsErr)
-		}
+			affected, rowsErr := res.RowsAffected()
+			if rowsErr != nil {
+				return auditRecord{}, fmt.Errorf("account rows: %w", rowsErr)
+			}
 
-		if affected == 0 {
-			return fmt.Errorf("%w: account %s", entity.ErrNotFound, account.Ref)
-		}
+			if affected == 0 {
+				return auditRecord{},
+					fmt.Errorf("%w: account %s", entity.ErrNotFound, account.Ref)
+			}
 
-		return appendAudit(ctx, tx, auditRecord{
-			Kind:   constant.AuditEntityAccount,
-			ID:     account.ID,
-			Ref:    account.Ref,
-			Action: constant.AuditActionUpdate,
-			To: entity.AccountChanged{
-				Name:       account.Name,
-				Icon:       account.Icon,
-				ParentRef:  account.ParentRef,
-				ArchivedAt: auditTime(account.ArchivedAt),
-			},
+			return auditRecord{
+				Kind:   constant.AuditEntityAccount,
+				ID:     account.ID,
+				Ref:    account.Ref,
+				Action: constant.AuditActionUpdate,
+				To: entity.AccountChanged{
+					Name:       account.Name,
+					Icon:       account.Icon,
+					ParentRef:  parent,
+					ArchivedAt: auditTime(account.ArchivedAt),
+				},
+			}, nil
 		})
-	})
 	if err != nil {
 		return entity.Account{}, err
 	}
-
-	account.ParentRef = resolved
 
 	return account, nil
 }
