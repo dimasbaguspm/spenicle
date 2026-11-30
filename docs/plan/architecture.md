@@ -10,7 +10,7 @@ configs. Each stage ends with the gate that proves it worked.
 | --- | --- |
 | 1. dead code | **shipped** — 13 → 8, and the 8 are the reserved rail (stage 4) plus two documented test seams |
 | 2. UAT refs, not ids | **shipped** — `tableColumns` drops `id`; 7 snapshots, 128 lines, nothing else moved |
-| 3a. one unit of work | **shipped for 13 of 16 writes** — `withAudit` opens `Repository.Sqlite.WithAudit` inside the caller's own span, and `appendAudit` lives beside it in `audit_tx.go`. Converted: `accounts` ×2, `payees`, `users` ×3, `sessions` ×2, `tokens` ×2, `categorization` ×2, `merge` ×2. Left: `ledger` (6), `captures` (4), `recurring` (3) and the setup transaction, which build their record through `appendEntryCreated`/`appendRecurringCreated`/`appendMerge` and need those turned into record producers first |
+| 3a. one unit of work | **shipped for 13 of 16 writes** — `withAudit` opens `Repository.Sqlite.WithAudit` inside the caller's own span, and `appendAudit` lives beside it in `audit_tx.go`. Converted: `accounts` ×2, `payees`, `users` ×3, `sessions` ×2, `tokens` ×2, `categorization` ×2, `merge` ×2. `entryCreatedRecord` and `recurringCreatedRecord` are producers now, so `CreateRecurring` converted too. Left: `ledger`'s posting and reversal writes, `captures`' approval and the setup transaction |
 | 4. delete the reserved rail | **shipped** — the adapter, three env vars, the UAT mock route, `openai/openai-go` and its dependencies are gone; `ai_assistance` stays on the wire and is always `false` |
 | 5. split the eight files | pending |
 | 6. one envelope, one pager | pending — the 8 `{cursor,limit}` structs remain; `bindListParams`/`writeList` already cover the rest |
