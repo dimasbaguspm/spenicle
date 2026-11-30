@@ -52,6 +52,25 @@ func (q jobQueue) requeue(ctx context.Context, exec sqlExecer, ref string) (bool
 		q.queued, ref, q.running)
 }
 
+// fail closes a running job with the reason it stopped. The row keeps its evidence: a
+// failed job is a fact the journal and the listing both report.
+func (q jobQueue) fail(
+	ctx context.Context,
+	exec sqlExecer,
+	ref, message string,
+	at time.Time,
+	failed string,
+) error {
+	if _, err := affectedOne(ctx, exec, fmt.Sprintf(
+		`UPDATE %s SET status = ?, error_message = ?, finished_at = ? WHERE ref = ? AND status = ?`,
+		q.table),
+		failed, message, at.UTC().Format(constant.TimestampLayout), ref, q.running); err != nil {
+		return err
+	}
+
+	return nil
+}
+
 // affectedOne answers whether the row was in the state the caller expected. A false
 // result is not an error: it means another process got there first.
 func affectedOne(

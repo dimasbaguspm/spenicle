@@ -193,14 +193,7 @@ func (s *Store) FailExport(
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.FailExport")
 	defer endSpan()
 
-	if err := mustAffectOne(ctx, s.db,
-		`UPDATE exports SET status = ?, error_message = ?, finished_at = ? WHERE ref = ? AND status = ?`,
-		constant.ExportStatusFailed,
-		message,
-		at.UTC().Format(constant.TimestampLayout),
-		ref,
-		constant.ExportStatusRunning,
-	); err != nil {
+	if err := exportJobs.fail(ctx, s.db, ref, message, at, constant.ExportStatusFailed); err != nil {
 		return entity.Export{}, err
 	}
 
