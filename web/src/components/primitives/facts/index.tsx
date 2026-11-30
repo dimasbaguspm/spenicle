@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import { Clipboard } from '@/components/primitives/clipboard'
 import { cn } from '@/lib/cn'
 
 type FactsProps = {
@@ -17,11 +18,15 @@ export function Facts({ divided = false, className, children }: FactsProps) {
 
 type FactProps = {
   label: string
-  value: string
+  /** a plain value; a pair that carries a link or a figure passes `children` instead */
+  value?: string | undefined
+  children?: ReactNode
   /** `inline` puts the label and its value on one line; `stacked` puts the value under it */
   layout?: 'stacked' | 'inline'
   /** a figure, a ref or a code: the one field that reads in the mono face */
   mono?: boolean | undefined
+  /** a value too long to read whole gets the copy affordance beside it */
+  copy?: boolean | undefined
   /** layout only, for a pair that spans a grid cell */
   className?: string | undefined
 }
@@ -36,23 +41,38 @@ const pairLayout = {
   inline: 'flex items-baseline justify-between gap-4',
 } as const
 
+const valueTone = {
+  stacked: 'text-text text-xs sm:text-sm',
+  inline: 'text-text truncate text-xs sm:text-sm',
+} as const
+
 /**
  * One labelled fact. Six screens used to spell this markup out, twice in two shapes; the
  * shape is now a prop, so a label is the same weight everywhere and a value reads in the
- * face that suits it.
+ * face that suits it. A value that is not a string (a link, a figure, a pair of totals)
+ * arrives as children and keeps the pair's layout.
  */
-export function Fact({ label, value, layout = 'stacked', mono = false, className }: FactProps) {
+export function Fact({
+  label,
+  value,
+  children,
+  layout = 'stacked',
+  mono = false,
+  copy = false,
+  className,
+}: FactProps) {
   return (
     <div className={cn(pairLayout[layout], className)}>
       <dt className={labelTone[layout]}>{label}</dt>
       <dd
         className={cn(
-          'text-text text-xs sm:text-sm',
-          layout === 'inline' && 'truncate',
+          valueTone[layout],
           mono && 'font-mono',
+          copy && 'flex min-w-0 items-center gap-1',
         )}
       >
-        {value}
+        {children ?? value}
+        {copy && value !== undefined ? <Clipboard compact value={value} /> : null}
       </dd>
     </div>
   )

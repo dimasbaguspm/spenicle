@@ -4,6 +4,7 @@ import type { AnalyticsOverview } from '@/api/types'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel } from '@/components/primitives/panel'
 import { SelectInput } from '@/components/primitives/select-input'
+import { Facts, Fact } from '@/components/primitives/facts'
 import { Text } from '@/components/primitives/text'
 import { useOverview } from '@/hooks/queries/use-analytics'
 import { useMoney } from '@/hooks/use-money'
@@ -129,22 +130,11 @@ function Brief({ overview }: { overview: AnalyticsOverview }) {
           </Text>
         </div>
 
-        <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-3">
+        <Facts className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-3">
           {cells.map((cell) => (
-            <div key={cell.label} className="space-y-1">
-              <dt>
-                <Text as="span" tone="caption" className="text-text-faint">
-                  {cell.label}
-                </Text>
-              </dt>
-              <dd>
-                <Text as="span" tone="figure" className="text-text text-sm">
-                  {cell.value}
-                </Text>
-              </dd>
-            </div>
+            <Fact key={cell.label} label={cell.label} value={cell.value} />
           ))}
-        </dl>
+        </Facts>
       </Panel>
 
       <Panel className="space-y-4 p-5 sm:p-6">

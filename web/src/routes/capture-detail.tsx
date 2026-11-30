@@ -12,6 +12,7 @@ import { Field } from '@/components/primitives/field'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel, PanelHead } from '@/components/primitives/panel'
 import { SegmentGroup } from '@/components/primitives/segment-group'
+import { Facts, Fact } from '@/components/primitives/facts'
 import { Text } from '@/components/primitives/text'
 import { TextInput } from '@/components/primitives/text-input'
 import { useEntityAudit } from '@/hooks/queries/use-audit'
@@ -286,33 +287,6 @@ function RejectDialog({ captureRef }: { captureRef: string }) {
   )
 }
 
-/** One label and one value, with a copy on the rows whose value can be too long to read whole. */
-function Fact({
-  label,
-  value,
-  copy = false,
-  mono = false,
-}: {
-  label: string
-  value: string
-  copy?: boolean | undefined
-  mono?: boolean | undefined
-}) {
-  return (
-    <div className="flex items-baseline justify-between gap-2">
-      <dt className="text-text-muted shrink-0 text-[0.625rem] tracking-[0.12em] uppercase">
-        {label}
-      </dt>
-      <dd className="flex min-w-0 items-center gap-1">
-        <span className={cn('truncate text-right text-sm', mono && 'font-mono text-xs')}>
-          {value}
-        </span>
-        {copy ? <Clipboard compact value={value} /> : null}
-      </dd>
-    </div>
-  )
-}
-
 /** The row's own facts, in the rail: what it is, who read it, and how to find it again. */
 function CaptureDetails({ capture }: { capture: Capture | undefined }) {
   const rows = [
@@ -342,7 +316,7 @@ function CaptureDetails({ capture }: { capture: Capture | undefined }) {
     <Panel className="space-y-3 p-5 sm:p-6">
       <PanelHead eyebrow="Capture" />
 
-      <dl className="space-y-2">
+      <Facts className="space-y-2">
         {rows.map((row) => (
           <Fact
             key={row.label}
@@ -352,7 +326,7 @@ function CaptureDetails({ capture }: { capture: Capture | undefined }) {
             mono={row.mono ?? false}
           />
         ))}
-      </dl>
+      </Facts>
     </Panel>
   )
 }
@@ -385,11 +359,11 @@ function ReadPanel({
           The rail answered, but nothing in it is a field the form can use.
         </Text>
       ) : (
-        <dl className="grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-2">
+        <Facts className="grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-2">
           {facts.map((fact) => (
             <Fact key={fact.label} label={fact.label} value={fact.value} copy />
           ))}
-        </dl>
+        </Facts>
       )}
 
       {draft.violations.length === 0 ? null : (

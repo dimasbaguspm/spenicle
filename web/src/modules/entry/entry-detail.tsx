@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router'
 import { List, ListItem } from '@/components/primitives/list'
 import { Icon } from '@/components/primitives/icon'
 import { Panel, PanelHead } from '@/components/primitives/panel'
+import { Facts, Fact } from '@/components/primitives/facts'
 import { Text } from '@/components/primitives/text'
 import { DateFormat, formatDate } from '@/lib/date'
 import { formatMoney, type MoneyScale } from '@/lib/money'
@@ -22,18 +23,15 @@ import { entryRow } from './row'
 /** One end of a correction chain: the entry this row replaced, or the one that replaced it. */
 function Chain({ label, target }: { label: string; target: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-4">
-      <dt className="text-text-faint text-xs">{label}</dt>
-      <dd className="text-xs">
-        <Link
-          to="/ledger/$ref"
-          params={{ ref: target }}
-          className="text-text-muted hover:text-accent font-mono underline-offset-4 hover:underline"
-        >
-          {target.slice(0, 8)}
-        </Link>
-      </dd>
-    </div>
+    <Fact label={label} layout="inline">
+      <Link
+        to="/ledger/$ref"
+        params={{ ref: target }}
+        className="text-text-muted hover:text-accent font-mono underline-offset-4 hover:underline"
+      >
+        {target.slice(0, 8)}
+      </Link>
+    </Fact>
   )
 }
 
@@ -118,35 +116,27 @@ export function EntryDetail({
           </div>
         </div>
 
-        <dl className="border-border grid gap-y-2 border-t px-5 py-4 text-sm sm:px-6">
-          <div className="flex items-baseline justify-between gap-4">
-            <dt className="text-text-faint text-xs">Day</dt>
-            <dd className="text-text font-mono text-xs">
-              {formatDate(entry.occurred_on, DateFormat.Day)}
-            </dd>
-          </div>
-          <div className="flex items-baseline justify-between gap-4">
-            <dt className="text-text-faint text-xs">Payee</dt>
-            <dd className="text-text truncate text-xs">
-              {entry.payee === undefined ? (
-                absent
-              ) : (
-                <Link
-                  to="/manage/payees/$ref"
-                  params={{ ref: entry.payee.ref }}
-                  className="hover:text-accent underline-offset-4 hover:underline"
-                >
-                  {entry.payee.name}
-                </Link>
-              )}
-            </dd>
-          </div>
-          <div className="flex items-baseline justify-between gap-4">
-            <dt className="text-text-faint text-xs">Source</dt>
-            <dd className="text-text truncate text-xs">
-              {entry.source === undefined ? absent : entry.source}
-            </dd>
-          </div>
+        <Facts className="border-border grid gap-y-2 border-t px-5 py-4 text-sm sm:px-6">
+          <Fact
+            label="Day"
+            layout="inline"
+            mono
+            value={formatDate(entry.occurred_on, DateFormat.Day)}
+          />
+          <Fact label="Payee" layout="inline">
+            {entry.payee === undefined ? (
+              absent
+            ) : (
+              <Link
+                to="/manage/payees/$ref"
+                params={{ ref: entry.payee.ref }}
+                className="hover:text-accent underline-offset-4 hover:underline"
+              >
+                {entry.payee.name}
+              </Link>
+            )}
+          </Fact>
+          <Fact label="Source" layout="inline" value={entry.source ?? absent} />
           {typeof entry.reversal_of_ref === 'string' && entry.reversal_of_ref !== '' ? (
             <Chain label="Replaces" target={entry.reversal_of_ref} />
           ) : null}
@@ -154,32 +144,25 @@ export function EntryDetail({
             <Chain label="Replaced by" target={entry.reversed_by_ref} />
           ) : null}
           {entry.reconciled_at === undefined ? null : (
-            <div className="flex items-baseline justify-between gap-4">
-              <dt className="text-text-faint text-xs">Reconciled</dt>
-              <dd className="text-text text-xs">
-                {formatDate(entry.reconciled_at, DateFormat.Day)}
-              </dd>
-            </div>
+            <Fact
+              label="Reconciled"
+              layout="inline"
+              value={formatDate(entry.reconciled_at, DateFormat.Day)}
+            />
           )}
           {typeof entry.recurring_rule_ref === 'string' && entry.recurring_rule_ref !== '' ? (
-            <div className="flex items-baseline justify-between gap-4">
-              <dt className="text-text-faint text-xs">Schedule</dt>
-              <dd className="text-text truncate text-xs">
-                <Link
-                  to="/manage/recurring/$ref"
-                  params={{ ref: entry.recurring_rule_ref }}
-                  className="hover:text-accent underline-offset-4 hover:underline"
-                >
-                  From a recurring rule
-                </Link>
-              </dd>
-            </div>
+            <Fact label="Schedule" layout="inline">
+              <Link
+                to="/manage/recurring/$ref"
+                params={{ ref: entry.recurring_rule_ref }}
+                className="hover:text-accent underline-offset-4 hover:underline"
+              >
+                From a recurring rule
+              </Link>
+            </Fact>
           ) : null}
-          <div className="flex items-baseline justify-between gap-4">
-            <dt className="text-text-faint text-xs">Ref</dt>
-            <dd className="text-text-muted font-mono text-[0.6875rem] break-all">{entry.ref}</dd>
-          </div>
-        </dl>
+          <Fact label="Ref" layout="inline" mono value={entry.ref} />
+        </Facts>
       </Panel>
 
       <Panel>

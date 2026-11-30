@@ -6,6 +6,7 @@ import type { Account } from '@/api/types'
 import { Button } from '@/components/primitives/button'
 import { Dialog } from '@/components/primitives/dialog'
 import { PageHeader } from '@/components/primitives/page-header'
+import { Facts, Fact } from '@/components/primitives/facts'
 import { Text } from '@/components/primitives/text'
 import { useAccounts, usePatchAccount } from '@/hooks/queries/use-accounts'
 import { useReconcileEntries } from '@/hooks/queries/use-entries'
@@ -246,27 +247,27 @@ export function AccountDetailPage() {
           </Button>
         }
       >
-        <dl className="border-border divide-border grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 divide-y">
-          <dt className="text-text-faint py-2 text-xs">Reconciled</dt>
-          <dd className="text-right py-2">
-            <Text as="span" tone="figure" className="text-text-muted text-xs">
-              {formatMoney(reconciledBefore.toString(), money.scale.units).toDisplay()}
-            </Text>
-            <span className="text-text-faint px-2 text-xs">to</span>
-            <Text as="span" tone="figure" className="text-success text-sm">
-              {formatMoney(reconciledAfter.toString(), money.scale.units).toDisplay()}
-            </Text>
-          </dd>
-          <dt className="text-text-faint py-2 text-xs">Book</dt>
-          <dd className="text-right py-2">
+        <Facts className="border-border divide-border grid divide-y">
+          <Fact label="Reconciled" layout="inline" className="py-2">
+            <span className="text-right">
+              <Text as="span" tone="figure" className="text-text-muted text-xs">
+                {formatMoney(reconciledBefore.toString(), money.scale.units).toDisplay()}
+              </Text>
+              <span className="text-text-faint px-2 text-xs">to</span>
+              <Text as="span" tone="figure" className="text-success text-sm">
+                {formatMoney(reconciledAfter.toString(), money.scale.units).toDisplay()}
+              </Text>
+            </span>
+          </Fact>
+          <Fact label="Book" layout="inline" className="py-2">
             <Text as="span" tone="figure" className="text-text-muted text-xs">
               {account === undefined
                 ? absent
                 : formatMoney(account.base_amount_minor, money.scale.units).toDisplay()}
               <span className="text-text-faint pl-2">unchanged</span>
             </Text>
-          </dd>
-        </dl>
+          </Fact>
+        </Facts>
       </Dialog>
     </div>
   )
