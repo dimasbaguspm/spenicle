@@ -112,6 +112,17 @@ type TokenChanged struct {
 	RevokedAt string   `json:"revoked_at,omitempty"`
 }
 
+// UserChanged records a password change. Never the hash, never the password.
+type UserChanged struct {
+	PasswordChangedAt string `json:"password_changed_at" validate:"required,timestamp"`
+}
+
+// SessionChanged records one device signing in or out.
+type SessionChanged struct {
+	UserAgent string `json:"user_agent,omitempty" validate:"omitempty,max=512"`
+	RevokedAt string `json:"revoked_at,omitempty"`
+}
+
 // RuleChanged records a categorization rule that was created, repointed or archived.
 type RuleChanged struct {
 	Pattern     string `json:"pattern,omitempty"      validate:"omitempty,min=2,max=80"`

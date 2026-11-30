@@ -1,0 +1,338 @@
+package auth_test
+
+import (
+	"errors"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/dimasbaguspm/spenicle/internal/common/seal"
+	"github.com/dimasbaguspm/spenicle/internal/common/uuid"
+	"github.com/dimasbaguspm/spenicle/internal/entity"
+	"github.com/dimasbaguspm/spenicle/internal/module/auth"
+	"github.com/dimasbaguspm/spenicle/internal/repository/sqlite"
+)
+
+type fixedClock struct{ at time.Time }
+
+func (c fixedClock) Now() time.Time {
+	if c.at.IsZero() {
+		return time.Now().UTC()
+	}
+
+	return c.at
+}
+
+func newSealer(t *testing.T) *seal.AES {
+	t.Helper()
+
+	sealer, err := seal.New("0123456789abcdef")
+	if err != nil {
+		t.Fatalf("sealer: %v", err)
+	}
+
+	return sealer
+}
+
+func newService(t *testing.T) (*auth.Service, *sqlite.Store) {
+	t.Helper()
+
+	db, err := sqlite.Open(t.Context(), sqlite.Config{Path: filepath.Join(t.TempDir(), "auth.db")})
+	if err != nil {
+		t.Fatalf("open: %v", err)
+	}
+
+	t.Cleanup(func() { _ = db.Close() })
+
+	if migrateErr := sqlite.Migrate(t.Context(), db); migrateErr != nil {
+		t.Fatalf("migrate: %v", migrateErr)
+	}
+
+	store := sqlite.NewStore(db)
+
+	return auth.New(store, newSealer(t), fixedClock{}), store
+}
+
+func seed(t *testing.T, service *auth.Service) {
+	t.Helper()
+
+	if _, _, err := service.EnsureUser(t.Context(), "initial-password-123"); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+}
+
+func TestEnsureUser(t *testing.T) {
+	tests := []struct {
+		name     string
+		password string
+		wantUser bool
+		wantErr  bool
+	}{
+		{name: "a password seeds the owner", password: "initial-password-123", wantUser: true},
+		{name: "an empty password seeds nothing", password: "", wantUser: false},
+		{name: "a short password is refused", password: "short", wantErr: true},
+	}
+
+	for _, testCase := range tests {
+		t.Run(testCase.name, func(t *testing.T) {
+			service, _ := newService(t)
+
+			user, created, err := service.EnsureUser(t.Context(), testCase.password)
+			if testCase.wantErr {
+				if !errors.Is(err, entity.ErrWeakPassword) {
+					t.Fatalf("err = %v, want ErrWeakPassword", err)
+				}
+
+				return
+			}
+
+			if err != nil {
+				t.Fatalf("ensure: %v", err)
+			}
+
+			if created != testCase.wantUser {
+				t.Fatalf("created = %v, want %v", created, testCase.wantUser)
+			}
+
+			if testCase.wantUser {
+				assertSecondBootKeepsTheHash(t, service, user)
+			}
+		})
+	}
+}
+
+// assertSecondBootKeepsTheHash is the rule that matters for an upgrade: the row
+// keeps the password it was born with, so nobody is signed out by a restart.
+func assertSecondBootKeepsTheHash(t *testing.T, service *auth.Service, first entity.User) {
+	t.Helper()
+
+	if !first.HasPassword() {
+		t.Fatal("the seeded user must carry a password hash")
+	}
+
+	again, created, err := service.EnsureUser(t.Context(), "another-password-456")
+	if err != nil {
+		t.Fatalf("ensure again: %v", err)
+	}
+
+	if created || again.PasswordHash != first.PasswordHash {
+		t.Fatal("the second call must not create the owner or replace the hash")
+	}
+}
+
+func TestAuthenticate(t *testing.T) {
+	service, _ := newService(t)
+	seed(t, service)
+
+	tests := []struct {
+		name     string
+		password string
+		wantErr  error
+	}{
+		{name: "the right password", password: "initial-password-123"},
+		{name: "a wrong password", password: "wrong-password-123", wantErr: entity.ErrPasswordMismatch},
+		{name: "empty", password: "", wantErr: entity.ErrPasswordMismatch},
+	}
+
+	for _, testCase := range tests {
+		t.Run(testCase.name, func(t *testing.T) {
+			_, err := service.Authenticate(t.Context(), testCase.password)
+			if testCase.wantErr == nil {
+				if err != nil {
+					t.Fatalf("authenticate: %v", err)
+				}
+
+				return
+			}
+
+			if !errors.Is(err, testCase.wantErr) {
+				t.Fatalf("err = %v, want %v", err, testCase.wantErr)
+			}
+		})
+	}
+}
+
+func TestSignInAndVerify(t *testing.T) {
+	service, _ := newService(t)
+	seed(t, service)
+
+	session, credential, err := service.SignIn(t.Context(), "initial-password-123",
+		auth.Device{UserAgent: "firefox", IP: "10.0.0.1"})
+	if err != nil {
+		t.Fatalf("sign in: %v", err)
+	}
+
+	if credential == "" {
+		t.Fatal("a sign in must hand out a credential exactly once")
+	}
+
+	if session.CredentialHash == credential {
+		t.Fatal("the stored row must not hold the plaintext credential")
+	}
+
+	verified, found, err := service.Verify(t.Context(), credential)
+	if err != nil || !found {
+		t.Fatalf("the issued credential must verify: found=%v err=%v", found, err)
+	}
+
+	if verified.Ref != session.Ref {
+		t.Fatalf("verified session = %q, want %q", verified.Ref, session.Ref)
+	}
+
+	if _, found, err := service.Verify(t.Context(), "not-a-credential"); err != nil || found {
+		t.Fatalf("an unknown credential must not verify: found=%v err=%v", found, err)
+	}
+}
+
+func TestSignInRefusesTheWrongPassword(t *testing.T) {
+	service, _ := newService(t)
+	seed(t, service)
+
+	if _, _, err := service.SignIn(t.Context(), "wrong-password-123", auth.Device{}); err == nil {
+		t.Fatal("a wrong password must not start a session")
+	}
+}
+
+func TestRevokeEndsOneDevice(t *testing.T) {
+	service, _ := newService(t)
+	seed(t, service)
+
+	laptop, laptopCredential, err := service.Issue(t.Context(), auth.Device{UserAgent: "laptop"})
+	if err != nil {
+		t.Fatalf("issue laptop: %v", err)
+	}
+
+	phone, phoneCredential, err := service.Issue(t.Context(), auth.Device{UserAgent: "phone"})
+	if err != nil {
+		t.Fatalf("issue phone: %v", err)
+	}
+
+	if _, revokeErr := service.Revoke(t.Context(), laptop.Ref); revokeErr != nil {
+		t.Fatalf("revoke: %v", revokeErr)
+	}
+
+	for _, device := range []struct {
+		name       string
+		credential string
+		wantFound  bool
+	}{
+		{name: "the revoked laptop", credential: laptopCredential},
+		{name: "the phone", credential: phoneCredential, wantFound: true},
+	} {
+		if _, found, verifyErr := service.Verify(t.Context(), device.credential); verifyErr != nil ||
+			found != device.wantFound {
+			t.Fatalf("%s: found=%v err=%v", device.name, found, verifyErr)
+		}
+	}
+
+	if _, unknownErr := service.Revoke(t.Context(), uuid.New()); !errors.Is(
+		unknownErr, entity.ErrNotFound) {
+		t.Fatalf("revoking an unknown session must answer ErrNotFound, got %v", unknownErr)
+	}
+
+	sessions, err := service.List(t.Context())
+	if err != nil {
+		t.Fatalf("list: %v", err)
+	}
+
+	if len(sessions) != 2 {
+		t.Fatalf("the listing keeps both rows for the journal, got %d", len(sessions))
+	}
+
+	if sessions[0].Ref != phone.Ref || sessions[1].Ref != laptop.Ref {
+		t.Fatal("the newest device must be listed first")
+	}
+}
+
+func TestSetPasswordSignsEveryDeviceOut(t *testing.T) {
+	service, _ := newService(t)
+	seed(t, service)
+
+	_, firstCredential, err := service.Issue(t.Context(), auth.Device{})
+	if err != nil {
+		t.Fatalf("issue: %v", err)
+	}
+
+	_, secondCredential, err := service.Issue(t.Context(), auth.Device{})
+	if err != nil {
+		t.Fatalf("issue: %v", err)
+	}
+
+	if _, err := service.SetPassword(t.Context(), "initial-password-123", "my-own-password-456"); err != nil {
+		t.Fatalf("change: %v", err)
+	}
+
+	for name, credential := range map[string]string{"first": firstCredential, "second": secondCredential} {
+		if _, found, err := service.Verify(t.Context(), credential); err != nil || found {
+			t.Fatalf("%s session survived a password change: found=%v err=%v", name, found, err)
+		}
+	}
+
+	if _, err := service.Authenticate(t.Context(), "initial-password-123"); !errors.Is(
+		err, entity.ErrPasswordMismatch) {
+		t.Fatalf("the old password must stop working, got %v", err)
+	}
+
+	if _, err := service.Authenticate(t.Context(), "my-own-password-456"); err != nil {
+		t.Fatalf("the new password must work: %v", err)
+	}
+}
+
+func TestSetPasswordRefusesAShortOne(t *testing.T) {
+	service, _ := newService(t)
+	seed(t, service)
+
+	if _, err := service.SetPassword(t.Context(), "initial-password-123", "short"); !errors.Is(
+		err, entity.ErrWeakPassword) {
+		t.Fatalf("a short password must be refused, got %v", err)
+	}
+}
+
+func TestVerifyRefusesAnExpiredSession(t *testing.T) {
+	service, store := newService(t)
+	seed(t, service)
+
+	_, credential, err := service.Issue(t.Context(), auth.Device{})
+	if err != nil {
+		t.Fatalf("issue: %v", err)
+	}
+
+	expired := auth.New(store, newSealer(t), fixedClock{at: time.Now().UTC().Add(auth.SessionTTL + time.Hour)})
+
+	if _, found, err := expired.Verify(t.Context(), credential); err != nil || found {
+		t.Fatalf("an expired session must not verify: found=%v err=%v", found, err)
+	}
+}
+
+func TestAdoptLegacyPasswordKeepsTheOldPasswordWorking(t *testing.T) {
+	service, _ := newService(t)
+
+	legacy, err := entity.NewPasswordHash("initial-password-123")
+	if err != nil {
+		t.Fatalf("hash: %v", err)
+	}
+
+	if _, adopted, adoptErr := service.AdoptLegacyPassword(t.Context(), legacy); adoptErr != nil ||
+		!adopted {
+		t.Fatalf("adopt: adopted=%v err=%v", adopted, adoptErr)
+	}
+
+	if _, authErr := service.Authenticate(t.Context(), "initial-password-123"); authErr != nil {
+		t.Fatalf("the password the instance was claimed with must keep working: %v", authErr)
+	}
+
+	other, err := entity.NewPasswordHash("another-password-456")
+	if err != nil {
+		t.Fatalf("hash: %v", err)
+	}
+
+	if _, adopted, adoptErr := service.AdoptLegacyPassword(t.Context(), other); adoptErr != nil ||
+		adopted {
+		t.Fatalf("a claimed instance must refuse a second adoption: adopted=%v err=%v", adopted, adoptErr)
+	}
+
+	if _, authErr := service.Authenticate(t.Context(), "another-password-456"); !errors.Is(
+		authErr, entity.ErrPasswordMismatch) {
+		t.Fatalf("the second hash must not be adopted, got %v", authErr)
+	}
+}

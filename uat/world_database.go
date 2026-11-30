@@ -77,6 +77,8 @@ func (w *world) clearDatabase(ctx context.Context) error {
 	}
 
 	clearOrder := []string{
+		"sessions",
+		"users",
 		"export_events",
 		"exports",
 		"import_events",
@@ -166,7 +168,7 @@ func (w *world) openFiles() error {
 }
 
 func (w *world) seedSettings(ctx context.Context, service *settings.Service) error {
-	if _, _, err := service.EnsureInitial(ctx, w.password, ""); err != nil {
+	if _, _, err := service.EnsureInitial(ctx, ""); err != nil {
 		return fmt.Errorf("settings: %w", err)
 	}
 

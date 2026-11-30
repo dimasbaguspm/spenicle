@@ -18,6 +18,7 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/common/seal"
 	"github.com/dimasbaguspm/spenicle/internal/constant"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
+	"github.com/dimasbaguspm/spenicle/internal/module/auth"
 	"github.com/dimasbaguspm/spenicle/internal/module/captures"
 	"github.com/dimasbaguspm/spenicle/internal/module/categorization"
 	"github.com/dimasbaguspm/spenicle/internal/module/connections"
@@ -44,6 +45,16 @@ const (
 	faultDown   faultType = "down"
 	faultBroken faultType = "broken"
 )
+
+func (w *world) seedUser(ctx context.Context, store *sqlite.Store, sealer *seal.AES) error {
+	if w.password == "" {
+		return nil
+	}
+
+	_, _, err := auth.New(store, sealer, settingsClock{at: w.apiAsOf}).EnsureUser(ctx, w.password)
+
+	return err
+}
 
 func (w *world) boot(ctx context.Context) error {
 	if w.server != nil {
@@ -85,6 +96,12 @@ func (w *world) boot(ctx context.Context) error {
 		_ = store.Close(ctx)
 
 		return settingsErr
+	}
+
+	if userErr := w.seedUser(ctx, store, sealer); userErr != nil {
+		_ = store.Close(ctx)
+
+		return userErr
 	}
 
 	built, buildErr := w.dependencies(ctx, store, limits, clockSystem)
@@ -177,6 +194,8 @@ func (w *world) boot(ctx context.Context) error {
 		Health:         store,
 		Audit:          store,
 		Tokens:         tokens.New(store, sealer, settingsClock{at: w.apiAsOf}),
+		Auth:           auth.New(store, sealer, settingsClock{at: w.apiAsOf}),
+		Sessions:       auth.New(store, sealer, settingsClock{at: w.apiAsOf}),
 		Connections: connections.New(store, store, sealer,
 			google.New(nil, "", w.options.GoogleTokenEndpoint,
 				w.options.GoogleRevokeEndpoint), clockSystem),

@@ -299,14 +299,27 @@ accounts; a legacy database with entries is already locked. The open window is a
 documented tradeoff: a container on a reachable port can be claimed by whoever gets
 there first, so claim it before exposing the port.
 
-**One credential header, two kinds.** There is no cookie and no exchange route: every
-request carries `Authorization: Bearer <credential>`, and the **instance password** *is*
-the root credential. Three routes are public and read no header at all — `/healthz`,
-`/api/bootstrap` and the Google callback — which is why the shell can tell a fresh
-instance from a sign-in screen before it holds anything. `module/settings.Root` verifies it against the stored PBKDF2 hash —
-600k rounds, so the first verification is the slow one. The decoded settings row and a
-verified credential digest are process-local with a one-hour TTL; setup and password changes
-invalidate both immediately (the key includes the stored hash), and nothing touches disk.
+**The password lives in `users`, a signed-in device in `sessions`.** `module/auth` owns
+both: the owner row carries the PBKDF2 hash, one `sessions` row per device carries an HMAC
+digest of the credential (under `APP_SECRET`) in an HttpOnly `spenicle_session` cookie
+(`SameSite=Lax`, 90-day sliding expiry, rewritten at most every five minutes), and a
+password change rewrites the hash and revokes every session in the same transaction.
+`identify` in `cmd/http/handler.go` resolves a cookie or a `Authorization: Bearer <token>`
+header and nothing else. The routes that hand a session out (`/api/auth/sign-in`,
+`/api/auth/sign-out`, `/api/sessions`) are the next commit: until they land the browser
+still sends the password as a bearer token, and the middleware accepts it there so nothing
+breaks between the two.
+
+Three routes are public and read no credential at all — `/healthz`, `/api/bootstrap` and
+the Google callback — which is why the shell can tell a fresh instance from a sign-in
+screen before it holds anything.
+
+An instance claimed by an older build keeps its password: `settings.MigratePassword`
+reads the hash out of the sealed settings blob and rewrites that row without it, then
+`auth.AdoptLegacyPassword` writes the owner row with the hash verbatim. Both are
+idempotent and keyed on the owner row being empty, so a restored database migrates
+instead of locking you out. A boot with no password and no legacy hash still leaves the
+owner row unwritten, which is what keeps `claimable` true.
 
 Everything else is a token — a named, scoped, non-root credential (`module/tokens`).
 Only the HMAC digest of the plaintext under `APP_SECRET` (`sealer.Digest`) is stored,

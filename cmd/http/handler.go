@@ -19,6 +19,7 @@ import (
 	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
 	"github.com/dimasbaguspm/spenicle/internal/constant"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
+	"github.com/dimasbaguspm/spenicle/internal/module/auth"
 	"github.com/dimasbaguspm/spenicle/internal/module/captures"
 	"github.com/dimasbaguspm/spenicle/internal/module/categorization"
 	"github.com/dimasbaguspm/spenicle/internal/module/connections"
@@ -37,6 +38,8 @@ type server struct {
 	api      *handlers.Server
 	settings settings.Contract
 	tokens   tokens.Contract
+	auth     auth.Owner
+	sessions auth.Sessions
 	logger   *logging.Logger
 	web      *webAssets
 }
@@ -59,6 +62,8 @@ func New(deps handlers.Deps) http.Handler {
 		api:      handlers.New(deps),
 		settings: deps.Settings,
 		tokens:   deps.Tokens,
+		auth:     deps.Auth,
+		sessions: deps.Sessions,
 		logger:   deps.Logger,
 	}
 
@@ -331,64 +336,115 @@ func (s *server) authenticate(groups routeGroups) http.Handler {
 }
 
 // identify is the identity middleware: it answers who this request is, from the
-// one credential header, and writes the refusal itself when there is no answer.
+// session cookie or the one credential header, and writes the refusal itself when
+// there is no answer.
 func (s *server) identify(w http.ResponseWriter, r *http.Request) (credential, bool) {
 	ctx := r.Context()
 
-	current, err := s.settings.Load(ctx)
-	if err != nil {
-		s.writeInternal(ctx, w, err)
-
+	if session, found, ok := s.identifyCookie(ctx, w, r); !ok {
 		return credential{}, false
-	}
-
-	if !current.HasPassword() {
-		// open mode: `POST /api/setup` has not run yet, so there is nothing to protect.
-		// Every request is the root credential until the first setup sets a password.
-		return credential{root: true, actor: userActor("")}, true
+	} else if found {
+		return credential{root: true, actor: userActor(session.Ref)}, true
 	}
 
 	presented := handlers.Bearer(r)
-	if presented == "" {
-		httpx.WriteError(w, http.StatusUnauthorized, "unauthorized",
-			"send Authorization: Bearer <credential>")
 
+	if who, found, ok := s.identifyBearer(ctx, w, presented); !ok {
 		return credential{}, false
+	} else if found {
+		return who, true
 	}
 
-	if s.tokens != nil {
-		token, found, verifyErr := s.tokens.Verify(ctx, presented)
-		if verifyErr != nil {
-			s.writeInternal(ctx, w, verifyErr)
-
-			return credential{}, false
-		}
-
-		if found {
-			return credential{token: token, actor: userActor(token.Ref)}, true
-		}
-	}
-
-	root, err := s.settings.RootWithSettings(ctx, current, presented)
+	claimed, err := s.auth.HasUser(ctx)
 	if err != nil {
 		s.writeInternal(ctx, w, err)
 
 		return credential{}, false
 	}
 
-	if root {
+	if !claimed {
+		// open mode: `POST /api/setup` has not run yet, so there is nothing to protect.
+		// Every request is the root credential until the first setup stores a password.
 		return credential{root: true, actor: userActor("")}, true
 	}
 
-	if s.tokens == nil {
-		httpx.WriteError(w, http.StatusUnauthorized, "unauthorized", "unknown credential")
+	if presented != "" {
+		httpx.WriteError(w, http.StatusUnauthorized, "unauthorized", "unknown or revoked credential")
 
 		return credential{}, false
 	}
 
-	httpx.WriteError(w, http.StatusUnauthorized, "unauthorized", "unknown or revoked credential")
+	if _, cookieErr := r.Cookie(auth.CookieName); cookieErr == nil {
+		httpx.WriteError(w, http.StatusUnauthorized, "unauthorized", "this session is no longer valid")
+
+		return credential{}, false
+	}
+
+	httpx.WriteError(w, http.StatusUnauthorized, "unauthorized",
+		"send Authorization: Bearer <credential>")
 
 	return credential{}, false
+}
+
+// identifyCookie resolves the browser credential. ok is false only when the
+// lookup itself failed and the refusal has already been written.
+func (s *server) identifyCookie(
+	ctx context.Context,
+	w http.ResponseWriter,
+	r *http.Request,
+) (entity.Session, bool, bool) {
+	cookie, err := r.Cookie(auth.CookieName)
+	if err != nil {
+		return entity.Session{}, false, true
+	}
+
+	session, found, err := s.sessions.Verify(ctx, cookie.Value)
+	if err != nil {
+		s.writeInternal(ctx, w, err)
+
+		return entity.Session{}, false, false
+	}
+
+	return session, found, true
+}
+
+// identifyBearer resolves the one credential header: a scoped API token first,
+// then the instance password it still accepts between signing in and being
+// handed a session cookie.
+func (s *server) identifyBearer(
+	ctx context.Context,
+	w http.ResponseWriter,
+	presented string,
+) (credential, bool, bool) {
+	if presented == "" {
+		return credential{}, false, true
+	}
+
+	if s.tokens != nil {
+		token, found, err := s.tokens.Verify(ctx, presented)
+		if err != nil {
+			s.writeInternal(ctx, w, err)
+
+			return credential{}, false, false
+		}
+
+		if found {
+			return credential{token: token, actor: userActor(token.Ref)}, true, true
+		}
+	}
+
+	_, err := s.auth.Authenticate(ctx, presented)
+	if err == nil {
+		return credential{root: true, actor: userActor("")}, true, true
+	}
+
+	if !errors.Is(err, entity.ErrPasswordMismatch) && !errors.Is(err, entity.ErrNotFound) {
+		s.writeInternal(ctx, w, err)
+
+		return credential{}, false, false
+	}
+
+	return credential{}, false, true
 }
 
 func (who credential) mayReach(group routeGroup, pattern string) bool {
@@ -459,6 +515,8 @@ func buildDeps(ctx context.Context, process *config.Process) (handlers.Deps, err
 			store, store, store, process.Exports, process.Cfg.ExportRetention, clock.System{},
 		),
 		Settings: process.Settings,
+		Auth:     process.Auth,
+		Sessions: process.Auth,
 		Imports: imports.New(
 			store, store, store, store, process.Ledger, process.Artifacts, parts, process.Settings,
 			clock.System{},

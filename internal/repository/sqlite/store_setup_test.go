@@ -10,6 +10,9 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/repository/sqlite"
 )
 
+//nolint:gochecknoglobals // the one password every setup test settles on
+var password = entity.PasswordHash("pbkdf2-sha256$600000$c2FsdA$a2V5")
+
 type openingAccountSet struct {
 	opening entity.Account
 	cash    entity.Account
@@ -29,7 +32,7 @@ func TestCompleteSetupWritesBalancesAndLocksTheLedger(t *testing.T) {
 		{Name: "Cash", Kind: constant.AccountKindAsset, AmountMinor: 125_000},
 		{Name: "Card", Kind: constant.AccountKindLiability, AmountMinor: -50_000},
 	})
-	if err := store.CompleteSetup(ctx, setup, "old-settings", "new-settings"); err != nil {
+	if err := store.CompleteSetup(ctx, setup, "old-settings", "new-settings", password); err != nil {
 		t.Fatalf("complete setup: %v", err)
 	}
 
@@ -38,7 +41,7 @@ func TestCompleteSetupWritesBalancesAndLocksTheLedger(t *testing.T) {
 	assertOpeningBalances(t, store, accounts)
 	assertSetupSettings(t, store)
 
-	if err := store.CompleteSetup(ctx, setup, "new-settings", "other-settings"); !errors.Is(err, entity.ErrBaseCurrencyLocked) {
+	if err := store.CompleteSetup(ctx, setup, "new-settings", "other-settings", password); !errors.Is(err, entity.ErrBaseCurrencyLocked) {
 		t.Fatalf("second setup error = %v, want ErrBaseCurrencyLocked", err)
 	}
 }
@@ -186,7 +189,7 @@ func assertSetupConflict(t *testing.T, store *sqlite.Store, setup entity.Setup, 
 	t.Helper()
 
 	ctx := t.Context()
-	if err := store.CompleteSetup(ctx, setup, expected, "new-settings"); !errors.Is(err, wantErr) {
+	if err := store.CompleteSetup(ctx, setup, expected, "new-settings", password); !errors.Is(err, wantErr) {
 		t.Fatalf("error = %v, want %v", err, wantErr)
 	}
 

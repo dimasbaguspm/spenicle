@@ -90,6 +90,7 @@ type System interface {
 		ctx context.Context,
 		setup entity.Setup,
 		expectedSettings, settingsValue string,
+		password entity.PasswordHash,
 	) error
 }
 
@@ -103,6 +104,21 @@ type Tokens interface {
 	ListTokens(ctx context.Context, filter entity.TokenFilter) ([]entity.Token, error)
 	RevokeToken(ctx context.Context, ref string, at time.Time) (entity.Token, bool, error)
 	TouchToken(ctx context.Context, ref string, at time.Time) error
+}
+
+type Users interface {
+	User(ctx context.Context) (entity.User, bool, error)
+	CreateUser(ctx context.Context, user entity.User) (entity.User, error)
+	SetUserPassword(ctx context.Context, hash entity.PasswordHash, at time.Time) (entity.User, error)
+}
+
+type Sessions interface {
+	InsertSession(ctx context.Context, session entity.Session) (entity.Session, error)
+	SessionByDigest(ctx context.Context, digest string) (entity.Session, bool, error)
+	ListSessions(ctx context.Context) ([]entity.Session, error)
+	TouchSession(ctx context.Context, ref string, at time.Time) error
+	RevokeSession(ctx context.Context, ref string, at time.Time) (entity.Session, bool, error)
+	RevokeSessions(ctx context.Context, userRef string, at time.Time) (int, error)
 }
 
 type Payees interface {

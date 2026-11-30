@@ -17,6 +17,7 @@ func (s *Store) CompleteSetup(
 	ctx context.Context,
 	setup entity.Setup,
 	expectedSettings, settingsValue string,
+	password entity.PasswordHash,
 ) error {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.CompleteSetup")
 	defer endSpan()
@@ -42,6 +43,10 @@ func (s *Store) CompleteSetup(
 		}
 
 		if err := writeSetupSettings(ctx, tx, expectedSettings, settingsValue); err != nil {
+			return err
+		}
+
+		if err := createSetupUser(ctx, tx, password, now); err != nil {
 			return err
 		}
 
@@ -77,6 +82,35 @@ func setupAccounts(ctx context.Context, tx *sql.Tx, setup entity.Setup, now time
 	}
 
 	return nil
+}
+
+// createSetupUser writes the owner row in the same transaction as the settings it
+// signs in to, so a setup that fails leaves neither a password nor a currency.
+func createSetupUser(ctx context.Context, tx *sql.Tx, hash entity.PasswordHash, now time.Time) error {
+	ref := uuid.New()
+
+	res, err := tx.ExecContext(ctx, `
+		INSERT INTO users (ref, password_hash, password_changed_at, created_at)
+		VALUES (?, ?, ?, ?)`,
+		ref, string(hash), now.Format(constant.TimestampLayout), now.Format(constant.TimestampLayout))
+	if err != nil {
+		return fmt.Errorf("create setup user: %w", uniqueViolation(err))
+	}
+
+	id, err := res.LastInsertId()
+	if err != nil {
+		return fmt.Errorf("setup user id: %w", err)
+	}
+
+	return appendAudit(ctx, tx, auditRecord{
+		Kind:   constant.AuditEntityUser,
+		ID:     id,
+		Ref:    ref,
+		Action: constant.AuditActionCreate,
+		To: entity.UserChanged{
+			PasswordChangedAt: now.Format(constant.TimestampLayout),
+		},
+	})
 }
 
 func checkSetupOpen(ctx context.Context, tx *sql.Tx) error {

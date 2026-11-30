@@ -8,6 +8,8 @@ const (
 	AuditEntityEntry              = "ledger_entry"
 	AuditEntityCapture            = "capture"
 	AuditEntityToken              = "api_token"
+	AuditEntityUser               = "user"
+	AuditEntitySession            = "session"
 	AuditEntityCategorizationRule = "categorization_rule"
 	AuditEntitySystem             = "system"
 )
@@ -26,6 +28,9 @@ const (
 	AuditActionMerge       = "merge"
 	AuditActionReconcile   = "reconcile"
 	AuditActionUnreconcile = "unreconcile"
+	AuditActionSignIn      = "sign_in"
+	AuditActionSignOut     = "sign_out"
+	AuditActionPassword    = "password"
 )
 
 const (

@@ -53,7 +53,13 @@ func (s *Server) ChangePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	settings, err := s.deps.Settings.ChangePassword(ctx, request.CurrentPassword, request.NewPassword)
+	if _, err := s.deps.Auth.SetPassword(ctx, request.CurrentPassword, request.NewPassword); err != nil {
+		s.writeClassified(ctx, w, err)
+
+		return
+	}
+
+	settings, err := s.deps.Settings.Load(ctx)
 	if err != nil {
 		s.writeClassified(ctx, w, err)
 
@@ -79,14 +85,14 @@ func (s *Server) ChangePassword(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) issueToken(ctx context.Context, request tokenCreateRequest) (tokenIssuedResponse, error) {
-	// an instance with no password has nothing to sign in with: minting a token would hand out a
+	// an instance with no owner row has nothing to sign in with: minting a token would hand out a
 	// credential that no claim was ever made against, so the client is sent to the wizard instead
-	current, err := s.deps.Settings.Load(ctx)
+	claimed, err := s.deps.Auth.HasUser(ctx)
 	if err != nil {
 		return tokenIssuedResponse{}, err
 	}
 
-	if !current.HasPassword() {
+	if !claimed {
 		return tokenIssuedResponse{}, fmt.Errorf(
 			"%w: claim the instance at /api/setup before signing in", entity.ErrSetupRequired)
 	}

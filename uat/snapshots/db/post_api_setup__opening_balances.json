@@ -172,10 +172,22 @@
       "actor_kind": "user",
       "actor_ref": null,
       "at": "<timestamp>",
+      "entity_kind": "user",
+      "entity_ref": "<ref>",
+      "from_json": null,
+      "id": 10,
+      "ref": "<ref>",
+      "to_json": "{\"password_changed_at\":\"<timestamp>\"}"
+    },
+    {
+      "action": "create",
+      "actor_kind": "user",
+      "actor_ref": null,
+      "at": "<timestamp>",
       "entity_kind": "setting",
       "entity_ref": null,
       "from_json": null,
-      "id": 10,
+      "id": 11,
       "ref": "<ref>",
       "to_json": "{\"key\":\"setup_completed_at\"}"
     }

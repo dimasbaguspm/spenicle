@@ -13,6 +13,7 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/common/clock"
 	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
 	"github.com/dimasbaguspm/spenicle/internal/common/seal"
+	"github.com/dimasbaguspm/spenicle/internal/module/auth"
 	"github.com/dimasbaguspm/spenicle/internal/module/ledger"
 	"github.com/dimasbaguspm/spenicle/internal/module/settings"
 	"github.com/dimasbaguspm/spenicle/internal/repository/sqlite"
@@ -51,11 +52,13 @@ func newServer(t *testing.T) http.Handler {
 	}
 
 	settingsService := settings.New(store, sealer, clock.System{})
-	if _, _, settingsErr := settingsService.EnsureInitial(ctx, "", ""); settingsErr != nil {
+	if _, _, settingsErr := settingsService.EnsureInitial(ctx, ""); settingsErr != nil {
 		t.Fatalf("settings: %v", settingsErr)
 	}
 
 	return httpcmd.New(handlers.Deps{
+		Auth:     auth.New(store, sealer, clock.System{}),
+		Sessions: auth.New(store, sealer, clock.System{}),
 		Ledger:   ledger.New(store, store, store, settingsService, nil, clock.System{}),
 		Accounts: store,
 		Payees:   store,

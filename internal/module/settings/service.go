@@ -2,20 +2,11 @@ package settings
 
 import (
 	"context"
-	"crypto/pbkdf2"
-	"crypto/rand"
-	"crypto/sha256"
-	"crypto/subtle"
-	"encoding/base64"
-	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
-
-	"github.com/go-playground/validator/v10"
 
 	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
 	"github.com/dimasbaguspm/spenicle/internal/common/seal"
@@ -24,23 +15,7 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/repository"
 )
 
-const (
-	hashScheme     = "pbkdf2-sha256"
-	hashIterations = 600_000
-	hashSaltBytes  = 16
-	hashKeyBytes   = 32
-	hashFields     = 4
-
-	verifiedLimit    = 8
-	settingsCacheTTL = time.Hour
-)
-
-var validate = validator.New() //nolint:gochecknoglobals // one registry, built once
-
-type passwordChange struct {
-	Current string `validate:"required"`
-	Next    string `validate:"required,min=12,max=200"`
-}
+const settingsCacheTTL = time.Hour
 
 type cachedSettings struct {
 	value     entity.Settings
@@ -52,9 +27,6 @@ type Service struct {
 	sealer seal.Sealer
 	clock  TimeSource
 
-	mu       sync.Mutex
-	verified map[string]bool
-
 	cacheMu sync.RWMutex
 	cache   cachedSettings
 }
@@ -62,10 +34,7 @@ type Service struct {
 type TimeSource interface{ Now() time.Time }
 
 func New(store repository.System, sealer seal.Sealer, clock TimeSource) *Service {
-	return &Service{
-		store: store, sealer: sealer, clock: clock,
-		verified: make(map[string]bool),
-	}
+	return &Service{store: store, sealer: sealer, clock: clock}
 }
 
 var _ Contract = (*Service)(nil)
@@ -91,10 +60,7 @@ func (s *Service) BaseCurrency(ctx context.Context) (string, error) {
 	return settings.BaseCurrency, nil
 }
 
-func (s *Service) EnsureInitial(
-	ctx context.Context,
-	initialPassword, timezone string,
-) (entity.Settings, bool, error) {
+func (s *Service) EnsureInitial(ctx context.Context, timezone string) (entity.Settings, bool, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Settings.EnsureInitial")
 	defer endSpan()
 
@@ -111,17 +77,6 @@ func (s *Service) EnsureInitial(
 
 	if trimmed := strings.TrimSpace(timezone); trimmed != "" {
 		settings.Timezone = trimmed
-	}
-
-	// A fixture can create an instance that already answers to a password; a real boot
-	// never does, so the first setup is the only place a production password is born.
-	if initialPassword != "" {
-		encoded, hashErr := hashPassword(initialPassword)
-		if hashErr != nil {
-			return entity.Settings{}, false, hashErr
-		}
-
-		settings.PasswordHash = encoded
 	}
 
 	created, err := s.create(ctx, settings)
@@ -141,65 +96,52 @@ func (s *Service) EnsureInitial(
 	return settings, true, nil
 }
 
-func (s *Service) Authenticate(
-	ctx context.Context,
-	password string,
-) (entity.Settings, bool, error) {
-	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Settings.Authenticate")
+// MigratePassword answers the hash an older build kept inside the sealed settings
+// row and rewrites that row without it. A build that has already moved the hash
+// answers nothing, so this runs on every boot and changes something once.
+func (s *Service) MigratePassword(ctx context.Context) (entity.PasswordHash, bool, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Settings.MigratePassword")
 	defer endSpan()
+
+	raw, found, err := s.store.Setting(ctx, constant.SettingAppSettings)
+	if err != nil || !found {
+		return "", false, err
+	}
+
+	plain, err := s.sealer.Open(ctx, raw)
+	if err != nil {
+		return "", false, fmt.Errorf("open settings: %w", err)
+	}
+
+	var legacy struct {
+		PasswordHash string `json:"password_hash"`
+	}
+
+	if decodeErr := json.Unmarshal(plain, &legacy); decodeErr != nil {
+		return "", false, fmt.Errorf("decode settings: %w", decodeErr)
+	}
+
+	if legacy.PasswordHash == "" {
+		return "", false, nil
+	}
 
 	settings, err := s.Load(ctx)
 	if err != nil {
-		return entity.Settings{}, false, err
+		return "", false, err
 	}
 
-	if !settings.HasPassword() {
-		return settings, false, nil
-	}
-
-	if err := verifyPassword(settings.PasswordHash, password); err != nil {
-		return entity.Settings{}, true, err
-	}
-
-	return settings, true, nil
-}
-
-func (s *Service) ChangePassword(
-	ctx context.Context,
-	current, next string,
-) (entity.Settings, error) {
-	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Settings.ChangePassword")
-	defer endSpan()
-
-	settings, found, err := s.Authenticate(ctx, current)
+	sealed, err := s.encode(ctx, settings)
 	if err != nil {
-		return entity.Settings{}, err
+		return "", false, err
 	}
 
-	if !found {
-		return entity.Settings{}, fmt.Errorf("%w: no password is set", entity.ErrPasswordMismatch)
+	if err := s.store.SetSetting(ctx, constant.SettingAppSettings, sealed); err != nil {
+		return "", false, fmt.Errorf("store settings: %w", err)
 	}
 
-	trimmed := strings.TrimSpace(next)
+	s.InvalidateCache()
 
-	change := passwordChange{Current: current, Next: trimmed}
-
-	if validationErr := validate.Struct(change); validationErr != nil {
-		return entity.Settings{}, entity.ErrWeakPassword
-	}
-
-	encoded, err := hashPassword(trimmed)
-	if err != nil {
-		return entity.Settings{}, err
-	}
-
-	settings.PasswordHash = encoded
-
-	if err := s.save(ctx, settings); err != nil {
-		return entity.Settings{}, err
-	}
-
-	return settings, nil
+	return entity.PasswordHash(legacy.PasswordHash), true, nil
 }
 
 func (s *Service) Setup(
@@ -210,14 +152,7 @@ func (s *Service) Setup(
 	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Settings.Setup")
 	defer endSpan()
 
-	trimmed := strings.TrimSpace(password)
-	chosen := passwordChange{Current: trimmed, Next: trimmed}
-
-	if err := validate.Struct(chosen); err != nil {
-		return entity.Settings{}, entity.ErrWeakPassword
-	}
-
-	encoded, err := hashPassword(trimmed)
+	hash, err := entity.NewPasswordHash(strings.TrimSpace(password))
 	if err != nil {
 		return entity.Settings{}, err
 	}
@@ -246,20 +181,25 @@ func (s *Service) Setup(
 	}
 
 	settings.BaseCurrency = setup.BaseCurrency
-	settings.PasswordHash = encoded
 
 	sealed, err := s.encode(ctx, settings)
 	if err != nil {
 		return entity.Settings{}, err
 	}
 
-	if err := s.store.CompleteSetup(ctx, setup, expectedSettings, sealed); err != nil {
+	if err := s.store.CompleteSetup(ctx, setup, expectedSettings, sealed, hash); err != nil {
 		return entity.Settings{}, err
 	}
 
 	s.InvalidateCache()
 
 	return settings, nil
+}
+
+func (s *Service) InvalidateCache() {
+	s.cacheMu.Lock()
+	s.cache = cachedSettings{}
+	s.cacheMu.Unlock()
 }
 
 func (s *Service) EnsureTimezone(ctx context.Context, name string) (entity.Settings, error) {
@@ -279,141 +219,6 @@ func (s *Service) EnsureTimezone(ctx context.Context, name string) (entity.Setti
 
 	return entity.Settings{}, fmt.Errorf("%w: stored %q, env %q",
 		entity.ErrTimezoneSetOnce, stored, name)
-}
-
-// Root answers whether a presented credential is the instance password. PBKDF2 is
-// deliberately slow, so a verified credential is remembered as a digest until the
-// one-hour settings cache expires or a password change invalidates it: the key
-// includes the stored hash, so a password change cannot leave an old credential usable.
-func (s *Service) Root(ctx context.Context, presented string) (bool, error) {
-	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Settings.Root")
-	defer endSpan()
-
-	settings, found, err := s.cachedLoad(ctx)
-	if err != nil {
-		return false, err
-	}
-
-	if !found {
-		return false, nil
-	}
-
-	return s.root(settings, presented), nil
-}
-
-func (s *Service) RootWithSettings(
-	ctx context.Context,
-	current entity.Settings,
-	presented string,
-) (bool, error) {
-	_, endSpan := telemetry.StartSpan(ctx, "Module.Settings.RootWithSettings")
-	defer endSpan()
-
-	return s.root(current, presented), nil
-}
-
-func (s *Service) InvalidateCache() {
-	s.cacheMu.Lock()
-	s.cache = cachedSettings{}
-	s.cacheMu.Unlock()
-
-	s.mu.Lock()
-	s.verified = make(map[string]bool, verifiedLimit)
-	s.mu.Unlock()
-}
-
-func (s *Service) root(settings entity.Settings, presented string) bool {
-	trimmed := strings.TrimSpace(presented)
-	if trimmed == "" || !settings.HasPassword() {
-		return false
-	}
-
-	key := credentialDigest(settings.PasswordHash, trimmed)
-
-	s.mu.Lock()
-	remembered := s.verified[key]
-	s.mu.Unlock()
-
-	if remembered {
-		return true
-	}
-
-	if verifyErr := verifyPassword(settings.PasswordHash, trimmed); verifyErr != nil {
-		return false
-	}
-
-	s.remember(key)
-
-	return true
-}
-
-func (s *Service) remember(key string) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	if len(s.verified) >= verifiedLimit {
-		s.verified = make(map[string]bool, verifiedLimit)
-	}
-
-	s.verified[key] = true
-}
-
-func credentialDigest(passwordHash, presented string) string {
-	sum := sha256.Sum256([]byte(passwordHash + "\x00" + presented))
-
-	return hex.EncodeToString(sum[:])
-}
-
-func hashPassword(password string) (string, error) {
-	salt := make([]byte, hashSaltBytes)
-	if _, err := rand.Read(salt); err != nil {
-		return "", fmt.Errorf("password salt: %w", err)
-	}
-
-	key, err := pbkdf2.Key(sha256.New, password, salt, hashIterations, hashKeyBytes)
-	if err != nil {
-		return "", fmt.Errorf("password hash: %w", err)
-	}
-
-	return strings.Join([]string{
-		hashScheme,
-		strconv.Itoa(hashIterations),
-		base64.RawStdEncoding.EncodeToString(salt),
-		base64.RawStdEncoding.EncodeToString(key),
-	}, "$"), nil
-}
-
-func verifyPassword(encoded, password string) error {
-	parts := strings.Split(encoded, "$")
-	if len(parts) != hashFields || parts[0] != hashScheme {
-		return fmt.Errorf("%w: unsupported password hash", entity.ErrPasswordMismatch)
-	}
-
-	iterations, err := strconv.Atoi(parts[1])
-	if err != nil || iterations <= 0 {
-		return fmt.Errorf("%w: bad iteration count", entity.ErrPasswordMismatch)
-	}
-
-	salt, err := base64.RawStdEncoding.DecodeString(parts[2])
-	if err != nil {
-		return fmt.Errorf("%w: bad salt", entity.ErrPasswordMismatch)
-	}
-
-	want, err := base64.RawStdEncoding.DecodeString(parts[3])
-	if err != nil {
-		return fmt.Errorf("%w: bad digest", entity.ErrPasswordMismatch)
-	}
-
-	got, err := pbkdf2.Key(sha256.New, password, salt, iterations, len(want))
-	if err != nil {
-		return fmt.Errorf("password hash: %w", err)
-	}
-
-	if subtle.ConstantTimeCompare(got, want) != 1 {
-		return entity.ErrPasswordMismatch
-	}
-
-	return nil
 }
 
 func (s *Service) cachedLoad(ctx context.Context) (entity.Settings, bool, error) {
@@ -460,21 +265,6 @@ func (s *Service) load(ctx context.Context) (entity.Settings, bool, error) {
 	}
 
 	return settings, true, nil
-}
-
-func (s *Service) save(ctx context.Context, settings entity.Settings) error {
-	sealed, err := s.encode(ctx, settings)
-	if err != nil {
-		return err
-	}
-
-	if err := s.store.SetSetting(ctx, constant.SettingAppSettings, sealed); err != nil {
-		return fmt.Errorf("store settings: %w", err)
-	}
-
-	s.InvalidateCache()
-
-	return nil
 }
 
 func (s *Service) create(ctx context.Context, settings entity.Settings) (bool, error) {

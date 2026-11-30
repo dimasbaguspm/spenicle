@@ -21,7 +21,6 @@ var (
 type Settings struct {
 	BaseCurrency      string `json:"base_currency"`
 	Timezone          string `json:"timezone"`
-	PasswordHash      string `json:"password_hash,omitempty"`
 	ExtractionEnabled bool   `json:"extraction_enabled,omitempty"`
 }
 
@@ -45,5 +44,3 @@ func (s Settings) Validate() error {
 
 	return nil
 }
-
-func (s Settings) HasPassword() bool { return s.PasswordHash != "" }

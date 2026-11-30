@@ -15,6 +15,7 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/common/seal"
 	"github.com/dimasbaguspm/spenicle/internal/constant"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
+	"github.com/dimasbaguspm/spenicle/internal/module/auth"
 	"github.com/dimasbaguspm/spenicle/internal/module/ledger"
 	"github.com/dimasbaguspm/spenicle/internal/module/rates"
 	"github.com/dimasbaguspm/spenicle/internal/module/settings"
@@ -31,6 +32,7 @@ type Process struct {
 	Artifacts    *filestore.Store
 	Exports      *filestore.Store
 	Settings     *settings.Service
+	Auth         *auth.Service
 	Ledger       *ledger.Service
 	Rates        *rates.Service
 	BaseCurrency string
@@ -161,6 +163,7 @@ func boot(ctx context.Context, cfg entity.AppConfig, logger *logging.Logger) (*P
 
 	ledgerService := ledger.New(store, store, store, settingsService, ratesService,
 		clock.System{})
+	authService := auth.New(store, sealer, clock.System{})
 
 	return &Process{
 		Cfg:          cfg,
@@ -170,6 +173,7 @@ func boot(ctx context.Context, cfg entity.AppConfig, logger *logging.Logger) (*P
 		Artifacts:    artifacts,
 		Exports:      exportFiles,
 		Settings:     settingsService,
+		Auth:         authService,
 		Ledger:       ledgerService,
 		Rates:        ratesService,
 		BaseCurrency: baseCurrency,
@@ -206,7 +210,7 @@ func prepare(
 	// A fresh instance boots open: the password does not exist until the first setup
 	// completes, which is what makes `GET /api/bootstrap` the only thing a client needs
 	// to know whether to show the setup screen or the sign-in screen.
-	if _, _, err := service.EnsureInitial(ctx, "", cfg.Timezone); err != nil {
+	if _, _, err := service.EnsureInitial(ctx, cfg.Timezone); err != nil {
 		return nil, entity.Settings{}, "", fmt.Errorf("settings: %w", err)
 	}
 
@@ -218,6 +222,20 @@ func prepare(
 	baseCurrency, err := store.EnsureBaseline(ctx, appSettings.BaseCurrency, sealer.Fingerprint())
 	if err != nil {
 		return nil, entity.Settings{}, "", fmt.Errorf("baseline: %w", err)
+	}
+
+	// an instance claimed by an older build keeps its password: the hash moves out of
+	// the sealed settings row into the owner row before anything serves a request
+	legacy, found, err := service.MigratePassword(ctx)
+	if err != nil {
+		return nil, entity.Settings{}, "", fmt.Errorf("migrate password: %w", err)
+	}
+
+	if found {
+		if _, _, adoptErr := auth.New(store, sealer, clock.System{}).
+			AdoptLegacyPassword(ctx, legacy); adoptErr != nil {
+			return nil, entity.Settings{}, "", fmt.Errorf("adopt password: %w", adoptErr)
+		}
 	}
 
 	return service, appSettings, baseCurrency, nil

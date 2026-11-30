@@ -48,10 +48,10 @@ func newServiceWithStore(t *testing.T) (*settings.Service, *sqlite.Store) {
 	return settings.New(store, sealer, clock.System{}), store
 }
 
-func TestEnsureInitialDefaultsToIDRAndSeedsThePasswordForAFixture(t *testing.T) {
+func TestEnsureInitialDefaultsToIDR(t *testing.T) {
 	service := newService(t)
 
-	seeded, created, err := service.EnsureInitial(t.Context(), "initial-password-123", "")
+	seeded, created, err := service.EnsureInitial(t.Context(), "")
 	if err != nil {
 		t.Fatalf("ensure: %v", err)
 	}
@@ -63,25 +63,17 @@ func TestEnsureInitialDefaultsToIDRAndSeedsThePasswordForAFixture(t *testing.T) 
 	if seeded.BaseCurrency != "IDR" {
 		t.Fatalf("base currency = %q, want IDR", seeded.BaseCurrency)
 	}
-
-	if !strings.HasPrefix(seeded.PasswordHash, "pbkdf2-sha256$") {
-		t.Fatalf("password hash = %q, want the pbkdf2 envelope", seeded.PasswordHash)
-	}
-
-	if strings.Contains(seeded.PasswordHash, "initial-password-123") {
-		t.Fatal("the plaintext password must never be stored")
-	}
 }
 
 func TestEnsureInitialIsIdempotent(t *testing.T) {
 	service := newService(t)
 
-	first, _, err := service.EnsureInitial(t.Context(), "first-password-123", "")
+	first, _, err := service.EnsureInitial(t.Context(), "")
 	if err != nil {
 		t.Fatalf("first: %v", err)
 	}
 
-	second, created, err := service.EnsureInitial(t.Context(), "second-password-123", "")
+	second, created, err := service.EnsureInitial(t.Context(), "")
 	if err != nil {
 		t.Fatalf("second: %v", err)
 	}
@@ -90,114 +82,8 @@ func TestEnsureInitialIsIdempotent(t *testing.T) {
 		t.Fatal("the second boot must not create the row again")
 	}
 
-	if second.PasswordHash != first.PasswordHash {
-		t.Fatalf("password was regenerated: %q -> %q", first.PasswordHash, second.PasswordHash)
-	}
-}
-
-func TestAuthenticateVerifiesTheHash(t *testing.T) {
-	service := newService(t)
-
-	if _, _, err := service.EnsureInitial(t.Context(), "initial-password-123", ""); err != nil {
-		t.Fatalf("ensure: %v", err)
-	}
-
-	if _, found, err := service.Authenticate(t.Context(), "initial-password-123"); err != nil || !found {
-		t.Fatalf("the right password must authenticate: found=%v err=%v", found, err)
-	}
-
-	if _, _, err := service.Authenticate(t.Context(), "wrong-password-123"); !errors.Is(err, entity.ErrPasswordMismatch) {
-		t.Fatalf("a wrong password must answer ErrPasswordMismatch, got %v", err)
-	}
-}
-
-func TestChangePasswordInvalidatesTheOldCredential(t *testing.T) {
-	service := newService(t)
-	ctx := t.Context()
-
-	if _, _, err := service.EnsureInitial(ctx, "initial-password-123", ""); err != nil {
-		t.Fatalf("ensure: %v", err)
-	}
-
-	if ok, err := service.Root(ctx, "initial-password-123"); err != nil || !ok {
-		t.Fatalf("the seeded password must be the root credential: ok=%v err=%v", ok, err)
-	}
-
-	if _, err := service.ChangePassword(ctx, "initial-password-123", "my-own-password-456"); err != nil {
-		t.Fatalf("change: %v", err)
-	}
-
-	if ok, err := service.Root(ctx, "initial-password-123"); err != nil || ok {
-		t.Fatalf("the old password must stop working: ok=%v err=%v", ok, err)
-	}
-
-	if ok, err := service.Root(ctx, "my-own-password-456"); err != nil || !ok {
-		t.Fatalf("the new password must be the root credential: ok=%v err=%v", ok, err)
-	}
-}
-
-func TestRootAnswersOnlyTheInstancePassword(t *testing.T) {
-	cases := []struct {
-		name      string
-		presented string
-		want      bool
-	}{
-		{name: "the password itself", presented: "initial-password-123", want: true},
-		{name: "a truncated password", presented: "initial-password-12", want: false},
-		{name: "a blank credential", presented: "  ", want: false},
-	}
-
-	for _, testCase := range cases {
-		t.Run(testCase.name, func(t *testing.T) {
-			service := newService(t)
-
-			if _, _, err := service.EnsureInitial(t.Context(), "initial-password-123", ""); err != nil {
-				t.Fatalf("ensure: %v", err)
-			}
-
-			// twice: the second call answers from the remembered digest
-			for attempt := range 2 {
-				ok, err := service.Root(t.Context(), testCase.presented)
-				if err != nil {
-					t.Fatalf("attempt %d: %v", attempt, err)
-				}
-
-				if ok != testCase.want {
-					t.Fatalf("attempt %d: Root(%q) = %v, want %v",
-						attempt, testCase.presented, ok, testCase.want)
-				}
-			}
-		})
-	}
-}
-
-func TestChangePasswordRejectsShortPassword(t *testing.T) {
-	service := newService(t)
-
-	if _, _, err := service.EnsureInitial(t.Context(), "initial-password-123", ""); err != nil {
-		t.Fatalf("ensure: %v", err)
-	}
-
-	_, err := service.ChangePassword(t.Context(), "initial-password-123", "short")
-	if !errors.Is(err, entity.ErrWeakPassword) {
-		t.Fatalf("a short password must be refused, got %v", err)
-	}
-}
-
-func TestOpenModeHasNoPassword(t *testing.T) {
-	service := newService(t)
-
-	if _, _, err := service.EnsureInitial(t.Context(), "", ""); err != nil {
-		t.Fatalf("ensure: %v", err)
-	}
-
-	_, found, err := service.Authenticate(t.Context(), "")
-	if err != nil {
-		t.Fatalf("open mode must not error: %v", err)
-	}
-
-	if found {
-		t.Fatal("open mode reports no password")
+	if second != first {
+		t.Fatalf("settings were rewritten: %+v -> %+v", first, second)
 	}
 }
 
@@ -234,7 +120,7 @@ func assertTimezonePinned(t *testing.T, first, second, want string, wantErr bool
 	service := newService(t)
 	ctx := t.Context()
 
-	if _, _, err := service.EnsureInitial(ctx, "", first); err != nil {
+	if _, _, err := service.EnsureInitial(ctx, first); err != nil {
 		t.Fatalf("ensure: %v", err)
 	}
 
@@ -377,7 +263,7 @@ func newSetupService(t *testing.T) (*settings.Service, *sqlite.Store) {
 	t.Helper()
 
 	service, store := newServiceWithStore(t)
-	if _, _, err := service.EnsureInitial(t.Context(), "", ""); err != nil {
+	if _, _, err := service.EnsureInitial(t.Context(), ""); err != nil {
 		t.Fatalf("ensure initial: %v", err)
 	}
 
@@ -430,7 +316,7 @@ func TestSetupDatesOpeningEntriesInTheConfiguredTimezone(t *testing.T) {
 		t.Fatalf("load location: %v", err)
 	}
 
-	if _, _, ensureErr := service.EnsureInitial(ctx, "", location.String()); ensureErr != nil {
+	if _, _, ensureErr := service.EnsureInitial(ctx, location.String()); ensureErr != nil {
 		t.Fatalf("ensure initial: %v", ensureErr)
 	}
 
@@ -527,7 +413,7 @@ func TestLoadCachesForOneHourAndInvalidatesOnRequest(t *testing.T) {
 			source := &movingClock{at: time.Date(2026, time.February, 1, 0, 0, 0, 0, time.UTC)}
 			service, store := newServiceWithClock(t, source)
 
-			if _, _, err := service.EnsureInitial(ctx, "", ""); err != nil {
+			if _, _, err := service.EnsureInitial(ctx, ""); err != nil {
 				t.Fatalf("ensure: %v", err)
 			}
 
@@ -552,5 +438,60 @@ func TestLoadCachesForOneHourAndInvalidatesOnRequest(t *testing.T) {
 				t.Fatalf("base currency = %q, want %q", got.BaseCurrency, testCase.want)
 			}
 		})
+	}
+}
+
+func TestMigratePasswordHandsTheHashOverAndScrubsTheRow(t *testing.T) {
+	db, err := sqlite.Open(t.Context(), sqlite.Config{Path: filepath.Join(t.TempDir(), "legacy.db")})
+	if err != nil {
+		t.Fatalf("open: %v", err)
+	}
+
+	t.Cleanup(func() { _ = db.Close() })
+
+	if migrateErr := sqlite.Migrate(t.Context(), db); migrateErr != nil {
+		t.Fatalf("migrate: %v", migrateErr)
+	}
+
+	sealer, err := seal.New("0123456789abcdef")
+	if err != nil {
+		t.Fatalf("sealer: %v", err)
+	}
+
+	store := sqlite.NewStore(db)
+	service := settings.New(store, sealer, clock.System{})
+
+	if _, _, ensureErr := service.EnsureInitial(t.Context(), ""); ensureErr != nil {
+		t.Fatalf("ensure: %v", ensureErr)
+	}
+
+	legacy := `{"base_currency":"IDR","timezone":"UTC","password_hash":"pbkdf2-sha256$600000$c2FsdA$a2V5"}`
+
+	sealed, err := sealer.Seal(t.Context(), []byte(legacy))
+	if err != nil {
+		t.Fatalf("seal: %v", err)
+	}
+
+	if setErr := store.SetSetting(t.Context(), constant.SettingAppSettings, sealed); setErr != nil {
+		t.Fatalf("set setting: %v", setErr)
+	}
+
+	service.InvalidateCache()
+
+	hash, found, err := service.MigratePassword(t.Context())
+	if err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+
+	if !found {
+		t.Fatal("the legacy hash must be handed over")
+	}
+
+	if hash != "pbkdf2-sha256$600000$c2FsdA$a2V5" {
+		t.Fatalf("hash = %q, want the stored one verbatim", hash)
+	}
+
+	if _, foundAgain, againErr := service.MigratePassword(t.Context()); againErr != nil || foundAgain {
+		t.Fatalf("the second call must answer nothing: found=%v err=%v", foundAgain, againErr)
 	}
 }

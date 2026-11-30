@@ -5,6 +5,7 @@ import (
 
 	"github.com/dimasbaguspm/spenicle/internal/common/logging"
 	"github.com/dimasbaguspm/spenicle/internal/common/seal"
+	"github.com/dimasbaguspm/spenicle/internal/module/auth"
 	"github.com/dimasbaguspm/spenicle/internal/module/captures"
 	"github.com/dimasbaguspm/spenicle/internal/module/categorization"
 	"github.com/dimasbaguspm/spenicle/internal/module/connections"
@@ -35,6 +36,8 @@ type Deps struct {
 	Health            repository.System
 	Audit             repository.Audit
 	Tokens            tokens.Contract
+	Auth              auth.Owner
+	Sessions          auth.Sessions
 	Connections       connections.Contract
 	Intake            intake.Contract
 	ArtifactFiles     repository.ArtifactFiles

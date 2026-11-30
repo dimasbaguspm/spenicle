@@ -100,7 +100,7 @@ them yourself — `spenicle.env` is the cheapest separator.
 
 | sealed | how |
 | --- | --- |
-| the root credential | HMAC-SHA256 over the password hash; changing the password invalidates it |
+| the session cookie credential | HMAC-SHA256 over the credential the browser holds; the row keeps only the digest |
 | `capture_payloads.raw_text`, `capture_payloads.draft_json`, `captures.resolution_note` | AES-256-GCM per row, `v1:` + base64 envelope |
 | `artifacts/<sha256>` files | AES-256-GCM, key = HKDF-SHA256(secret, info `spenicle/artifact/v1`), sha256 as AAD |
 | `api_tokens.token_hash` | HMAC-SHA256(secret, token), not bare sha256 |
@@ -122,12 +122,15 @@ Consequences, stated plainly:
 
 | credential | used by | transport |
 | --- | --- | --- |
-| the instance password (root) | a client, `curl`, whoever holds it | **every** request sends `Authorization: Bearer <password>`; skipped while no password is set (open mode); a verified password is cached in memory so PBKDF2 runs once per process |
-| API token | agents, scripts, cron | the same header; the token store decides its scopes |
+| the instance password (root) | a client, `curl`, a browser before it holds a session | `Authorization: Bearer <password>`; skipped while no owner row exists (open mode) |
+| a session (root) | the browser, once the sign-in routes land | the `spenicle_session` cookie, HttpOnly, `SameSite=Lax`, one row per device, 90 days sliding; the identity middleware verifies it by digest |
+| API token | agents, scripts, cron | the `Authorization` header; the token store decides its scopes |
 
-There is no cookie, no exchange route and no second transport: the header is the only place
-a credential travels, and the root one is the password itself. `POST /api/password` rotates
-it (and clears the verification cache by construction); signing out is dropping it.
+The password hash lives in `users`, not in the sealed settings row, and a session row keeps
+only an HMAC of the credential the browser holds. `POST /api/password` rotates the password
+and revokes every session in one transaction, so a leaked password cannot keep a device
+signed in. The middleware resolves the cookie and the header; the routes that set the
+cookie are not wired yet, so a browser still sends the password in the header.
 
 Scopes: `entries:read|write`, `captures:read|write`, `accounts:read|write`, `payees:read|write`,
 `recurring:read|write`, `imports:read|write`, `exports:read|write`, `analytics:read|write`,
@@ -182,8 +185,9 @@ entry stays), and the credential answers `401 unauthorized` at once.
 | `k` | TEXT UNIQUE | |
 | `v` | TEXT | raw; JSON when structured |
 
-Keys: `app_settings` (a sealed JSON row with `base_currency`, `timezone`,
-`password_hash` and `extraction_enabled`), `secret_fingerprint`,
+Keys: `app_settings` (a sealed JSON row with `base_currency`, `timezone` and
+`extraction_enabled`; the password used to live here and is adopted out of it on the
+first boot after the upgrade), `secret_fingerprint`,
 `setup_completed_at`, `worker_last_run_at` and `google_client`. `setup_completed_at` is
 the authoritative one-shot marker: once set, the base currency is locked even when the
 ledger is empty. A legacy database with ledger entries but no marker is also locked.
@@ -192,7 +196,36 @@ records that the SnapToJSON rail is configured (`SNAPTOJSON_API_KEY`). The OpenA
 adapter is reserved for a future chat rail and does not run extraction today.
 
 
-## 1.2 `api_tokens`
+## 1.2 `users`
+
+The owner row. One per instance, never deleted, and the only place a password hash lives.
+
+| column | type | notes |
+| --- | --- | --- |
+| `id` | INTEGER PK | |
+| `ref` | TEXT UNIQUE | dashless UUID |
+| `password_hash` | TEXT | self-describing `pbkdf2-sha256$600000$salt$key`; changing the password rewrites it and revokes every session in the same transaction |
+| `password_changed_at` | TEXT | |
+| `created_at` | TEXT | |
+
+## 1.3 `sessions`
+
+One row per signed-in device. Revoking stamps `revoked_at`; the row stays for the journal.
+
+| column | type | notes |
+| --- | --- | --- |
+| `id` | INTEGER PK | |
+| `ref` | TEXT UNIQUE | dashless UUID |
+| `user_ref` | TEXT → `users.ref` | |
+| `credential_hash` | TEXT UNIQUE | HMAC-SHA256 under `APP_SECRET`; the plaintext is the cookie |
+| `user_agent` | TEXT NULL | so a device can be told apart in the listing |
+| `ip` | TEXT NULL | |
+| `created_at` | TEXT | |
+| `last_used_at` | TEXT NULL | rewritten at most every five minutes, with `expires_at` |
+| `expires_at` | TEXT | 90 days from the last touch |
+| `revoked_at` | TEXT NULL | signed out, never deleted |
+
+## 1.4 `api_tokens`
 
 | column | type | notes |
 | --- | --- | --- |
@@ -206,7 +239,7 @@ adapter is reserved for a future chat rail and does not run extraction today.
 | `revoked_at` | TEXT NULL | revoked, never deleted |
 | `expires_at` | TEXT NULL | optional expiry, checked on authentication |
 
-## 1.3 `fx_rates`
+## 1.5 `fx_rates`
 
 | column | type | notes |
 | --- | --- | --- |
@@ -226,7 +259,7 @@ optional prune keeps only month-ends older than 5 years. Artifacts are the real 
 the worker prunes `artifacts/` instead: a rejected capture loses its document after
 `ArtifactRetention` (`720h`), 200 rows per run, and the ledger is untouched.
 
-## 1.4 `accounts`
+## 1.6 `accounts`
 
 Every table also has `id INTEGER PRIMARY KEY` (its own row identity: ordering and the
 sweep cursors) and `ref TEXT NOT NULL UNIQUE` (a dashless UUID), except
@@ -251,7 +284,7 @@ every relation between two rows is a `ref`.
 
 `UNIQUE(name, kind)`. Expense/income rows are what the UI calls "Categories".
 
-## 1.5 `payees`
+## 1.7 `payees`
 
 | column | type | notes |
 | --- | --- | --- |
@@ -262,7 +295,7 @@ every relation between two rows is a `ref`.
 | `archived_at` | TEXT NULL | |
 | `created_at` | TEXT | |
 
-## 1.6 `recurring_rules`
+## 1.8 `recurring_rules`
 
 | column | type | notes |
 | --- | --- | --- |
@@ -286,7 +319,7 @@ every relation between two rows is a `ref`.
 | `last_posted_on` | TEXT NULL | |
 | `created_at` | TEXT | |
 
-## 1.7 `entries`
+## 1.9 `entries`
 
 | column | type | notes |
 | --- | --- | --- |
@@ -303,7 +336,7 @@ every relation between two rows is a `ref`.
 | `reconciled_at` | TEXT NULL | ticked off against the statement; moves no money |
 | `created_at` | TEXT | |
 
-## 1.8 `postings`
+## 1.10 `postings`
 
 | column | type | notes |
 | --- | --- | --- |
@@ -316,7 +349,7 @@ every relation between two rows is a `ref`.
 | `fx_rate_date` | TEXT NULL | |
 | `fx_source` | TEXT | `ecb` \| `cached` \| `manual` \| `identity` |
 
-## 1.9 `captures`
+## 1.11 `captures`
 
 The single review queue. One row per thing captured, from any channel.
 
@@ -348,7 +381,7 @@ references `captures(ref)`, so a payload can be replaced without rewriting queue
 | `draft_json` | TEXT NULL | sealed, per-field value + confidence |
 | `extraction_error` | TEXT NULL | vendor failure, not a client error |
 
-## 1.10 `audit_log`
+## 1.12 `audit_log`
 
 The journal: one append-only row per state change, written in the same transaction as the
 change. `entity_kind` is a bounded name, and `entity_ref` is the wire ref when the row has
@@ -370,7 +403,7 @@ sealed envelope).
 Imports and exports keep their own `import_events`/`export_events` rather than being
 journaled twice; artifact rows are metadata of a capture and are not journaled at all.
 
-## 1.11 `connections`
+## 1.13 `connections`
 
 One row per provider (`UNIQUE (provider)`), so a second Google service re-authorises the same
 credential instead of minting another.
@@ -381,7 +414,7 @@ credential instead of minting another.
 - `refresh_token`, `access_token`, `access_expires_at` — sealed with `APP_SECRET`
 - `status` — `active` \| `reauth_required`; `revoked_at` marks a disconnect, never a delete
 
-## 1.12 `mail_messages`
+## 1.14 `mail_messages`
 
 The reference a mailbox poll leaves behind. No content: the body is sealed in
 `capture_payloads.raw_text`, the same rule artifacts follow.
@@ -394,7 +427,7 @@ The reference a mailbox poll leaves behind. No content: the body is sealed in
   `gone`
 - `attempts`, `last_error`, `last_synced_at`, `superseded_by` — retry and revision trail
 
-## 1.13 `categorization_rules`
+## 1.15 `categorization_rules`
 
 | column | type | notes |
 | --- | --- | --- |
@@ -415,7 +448,7 @@ ordered — payee default, exact rule on the payee name, `contains`/`prefix` rul
 name, `contains`/`prefix` rule on the note, then `none` — and inside a tier it is decided by
 `priority DESC`, pattern length `DESC`, `created_at ASC`.
 
-## 1.14 Canonical DDL
+## 1.16 Canonical DDL
 
 `internal/repository/sqlite/migrations/0001_init.sql` (`//go:embed migrations/*.sql` in
 `migrate.go`) is the canonical DDL. It is embedded and applied verbatim on boot. There are
