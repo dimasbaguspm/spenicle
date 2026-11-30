@@ -143,9 +143,9 @@ GET /api/audit      Handler.Audit.List  → Repository.Sqlite.ListAudit
    `base_currency`, `timezone`, `extraction_enabled` and `ai_assistance` — no
    `omitempty`, so a client never guesses a default.
    `extraction_enabled` is the flag that matters: it says SnapToJSON is wired.
-   `ai_assistance` is computed from the `OPENAI_*` variables but the OpenAI adapter
-   is reserved for the future chat endpoint ([F9](./09-gaps-and-next.md) G11), so a
-   client must not gate a feature on it.
+   `ai_assistance` is reserved and always `false` — the field is published so a client's
+   shape does not change when a chat endpoint lands
+   ([F9](./09-gaps-and-next.md) G11), so nothing may gate a feature on it.
 5. `GET /api/meta` is the complete cold-start payload: the shared settings, every
    account with its ledger balance, every payee, every recurring rule and every
    supported currency. Empty collections are `[]`, relationships carry refs only,

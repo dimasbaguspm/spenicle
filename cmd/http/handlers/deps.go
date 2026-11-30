@@ -52,6 +52,5 @@ type Deps struct {
 	MaxArtifactBytes  int64
 	ImportMaxBytes    int64
 	ExtractionEnabled bool
-	AIAssistance      bool
 	Logger            *logging.Logger
 }

@@ -35,8 +35,8 @@ None.
 
 `name` is the only field [`PATCH /api/settings`](./PATCH_api_settings.md) accepts, and it is
 decorative: it appears in no credential and in no journal key. `extraction_enabled` reflects
-whether `SNAPTOJSON_API_KEY` is set at boot; `ai_assistance` reflects whether `OPENAI_HOST`, `OPENAI_API_KEY` and
-`OPENAI_MODEL` are all set. Neither is editable through the API yet, and the two are
+whether `SNAPTOJSON_API_KEY` is set at boot; `ai_assistance` is reserved and always `false`,
+because no chat rail is wired. Neither is editable through the API yet, and the two are
 independent: a SnapToJSON deployment reports `extraction_enabled: true` with
 `ai_assistance: false`. OpenAI is reserved for a future chat endpoint and does not run
 extraction today, so only `extraction_enabled` gates a working feature.

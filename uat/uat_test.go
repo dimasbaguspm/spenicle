@@ -19,9 +19,6 @@ func TestFeatures(t *testing.T) {
 				SnapEndpoint:         endpoint(mockSnaps),
 				SnapDownEndpoint:     endpoint(mockSnapsDown),
 				SnapBrokenEndpoint:   endpoint(mockSnapsBroken),
-				OpenAIEndpoint:       endpoint(mockOpenAI),
-				OpenAIDownEndpoint:   endpoint(mockOpenAIDown),
-				OpenAIBrokenEndpoint: endpoint(mockOpenAIBroken),
 				GoogleTokenEndpoint:  endpoint("/oauth/token"),
 				GoogleRevokeEndpoint: endpoint("/oauth/revoke"),
 			})

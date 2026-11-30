@@ -90,7 +90,6 @@ func BuildDeps(ctx context.Context, process *config.Process) (handlers.Deps, err
 		MaxArtifactBytes:  process.Cfg.ArtifactMaxBytes,
 		ImportMaxBytes:    process.Cfg.ImportMaxBytes,
 		ExtractionEnabled: process.Cfg.SnapToJSONAPIKey != "",
-		AIAssistance:      process.Cfg.AIAssistance(),
 		Logger:            process.Logger,
 	}, nil
 }

@@ -10,25 +10,22 @@ func TestCapabilitiesAreIndependent(t *testing.T) {
 	cases := []struct {
 		name       string
 		extraction bool
-		ai         bool
 	}{
-		{name: "neither rail is configured"},
-		{name: "only the SnapToJSON rail", extraction: true},
-		{name: "only the OpenAI rail", ai: true},
-		{name: "both rails", extraction: true, ai: true},
+		{name: "no rail is configured"},
+		{name: "the SnapToJSON rail is wired", extraction: true},
 	}
 
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
 			appSettings := entity.Settings{BaseCurrency: "IDR", Timezone: "UTC"}
 
-			payload := toSettingsResponse(appSettings, "Ucup", testCase.extraction, testCase.ai)
+			payload := toSettingsResponse(appSettings, "Ucup", testCase.extraction)
 			if payload.ExtractionEnabled != testCase.extraction {
 				t.Fatalf("extraction_enabled = %v, want %v", payload.ExtractionEnabled, testCase.extraction)
 			}
 
-			if payload.AIAssistance != testCase.ai {
-				t.Fatalf("ai_assistance = %v, want %v", payload.AIAssistance, testCase.ai)
+			if payload.AIAssistance {
+				t.Fatal("ai_assistance is reserved and must always read false")
 			}
 
 			if payload.Timezone != "UTC" {

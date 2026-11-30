@@ -105,9 +105,8 @@ func (s *Server) GetMeta(w http.ResponseWriter, r *http.Request) {
 
 	payeeBodies, recurringBodies := toMetaCollections(payees, rules)
 	out := metaResponse{
-		AppSecret: s.deps.Sealer.Fingerprint(),
-		Settings: toSettingsResponse(appSettings, ownerName,
-			s.deps.ExtractionEnabled, s.deps.AIAssistance),
+		AppSecret:  s.deps.Sealer.Fingerprint(),
+		Settings:   toSettingsResponse(appSettings, ownerName, s.deps.ExtractionEnabled),
 		Accounts:   accountBodies,
 		Payees:     payeeBodies,
 		Recurring:  recurringBodies,

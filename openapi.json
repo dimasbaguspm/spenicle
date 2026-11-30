@@ -8418,7 +8418,7 @@
     },
     "/api/settings": {
       "get": {
-        "description": "Carries the owner's display name, never the password hash or the secret. `extraction_enabled` and `ai_assistance` say which rails are wired.",
+        "description": "Carries the owner's display name, never the password hash or the secret. `extraction_enabled` says whether a rail is wired; `ai_assistance` is reserved and always false.",
         "operationId": "getApiSettings",
         "responses": {
           "200": {

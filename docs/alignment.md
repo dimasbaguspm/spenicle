@@ -33,6 +33,8 @@ Append a row per check; never rewrite a past one.
 
 | 2026-11-30T18:10Z | uncommitted (the `cmd/http` and `cmd/worker` restructure in this change) | `main` | Dimas Mukti (PI-Desktop agent) | the 74 patterns moved out of `handler.go` into `cmd/http/routes/`, unchanged one by one; the credential guard moved into `cmd/http/middlewares/`; `openapi.json` byte-identical and `TestSpecMatchesRoutes` green | **GO** |
 
+| 2026-11-30T19:05Z | uncommitted (the reserved-rail removal in this change) | `main` | Dimas Mukti (PI-Desktop agent) | the three `OPENAI_*` variables out of `README.md`, `AGENTS.md`, `.env.example`, `v2-api` and the deck; `ai_assistance` still published by `GET /api/settings` and `GET /api/meta` and documented as reserved; `openapi.json` differs only in that one sentence | **GO** |
+
 ## What a check covers
 
 1. **Routes, one by one.** The table in `cmd/http/routes/` against

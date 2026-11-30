@@ -75,7 +75,6 @@ func (s *Server) Bootstrap(w http.ResponseWriter, r *http.Request) {
 		Timezone:          settings.Timezone,
 		Currencies:        currencies,
 		ExtractionEnabled: s.deps.ExtractionEnabled,
-		AIAssistance:      s.deps.AIAssistance,
 		Version:           s.deps.Version,
 		StartedAt:         s.deps.StartedAt.UTC().Format(constant.TimestampLayout),
 		SchemaVersion:     schemaVersion,

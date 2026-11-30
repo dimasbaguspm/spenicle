@@ -103,13 +103,10 @@ type Options struct {
 	SnapEndpoint         string
 	SnapDownEndpoint     string
 	SnapBrokenEndpoint   string
-	OpenAIEndpoint       string
-	OpenAIDownEndpoint   string
-	OpenAIBrokenEndpoint string
 	GoogleTokenEndpoint  string
 	GoogleRevokeEndpoint string
 }
 
 func (o Options) vendorsReady() bool {
-	return o.RatesEndpoint != "" && o.SnapEndpoint != "" && o.OpenAIEndpoint != ""
+	return o.RatesEndpoint != "" && o.SnapEndpoint != ""
 }

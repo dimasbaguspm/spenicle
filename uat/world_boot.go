@@ -221,7 +221,6 @@ func (w *world) boot(ctx context.Context) error {
 		MaxArtifactBytes:  limits.ArtifactMaxBytes,
 		ImportMaxBytes:    limits.ImportMaxBytes,
 		ExtractionEnabled: w.rail != "",
-		AIAssistance:      false,
 		Logger:            logging.From(slog.New(w.logs), telemetry.ComponentHTTP),
 	})
 

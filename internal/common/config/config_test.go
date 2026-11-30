@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/dimasbaguspm/spenicle/internal/common/config"
-	"github.com/dimasbaguspm/spenicle/internal/entity"
 )
 
 func clearEnv(t *testing.T) {
@@ -17,9 +16,6 @@ func clearEnv(t *testing.T) {
 		config.EnvAppSecret,
 		config.EnvSnapToJSONAPIKey,
 		config.EnvSnapToJSONEndpoint,
-		config.EnvOpenAIAPIKey,
-		config.EnvOpenAIModel,
-		config.EnvOpenAIHost,
 		config.EnvOTLPEndpoint,
 		config.EnvTimezone,
 	} {
@@ -192,88 +188,6 @@ func TestLoadTimezone(t *testing.T) {
 func TestDefaultsLeaveTimezoneToTheFirstBoot(t *testing.T) {
 	if cfg := config.Defaults(); cfg.Timezone != "" {
 		t.Fatalf("default timezone = %q, want the empty \"no opinion\" value", cfg.Timezone)
-	}
-}
-
-func TestAIAssistanceNeedsAllThreeOpenAIVariables(t *testing.T) {
-	cases := []struct {
-		name  string
-		host  string
-		key   string
-		model string
-		want  bool
-	}{
-		{
-			name: "host, key and model are all set",
-			host: "https://api.openai.com/v1", key: "sk-test", model: "gpt-4o-mini", want: true,
-		},
-		{name: "a missing host disables it", key: "sk-test", model: "gpt-4o-mini"},
-		{name: "a missing key disables it", host: "https://api.openai.com/v1", model: "gpt-4o-mini"},
-		{name: "a missing model disables it", host: "https://api.openai.com/v1", key: "sk-test"},
-		{name: "nothing set disables it"},
-	}
-
-	for _, testCase := range cases {
-		t.Run(testCase.name, func(t *testing.T) {
-			cfg := entity.AppConfig{
-				OpenAIHost:   testCase.host,
-				OpenAIAPIKey: testCase.key,
-				OpenAIModel:  testCase.model,
-			}
-
-			if got := cfg.AIAssistance(); got != testCase.want {
-				t.Fatalf("ai assistance = %v, want %v", got, testCase.want)
-			}
-		})
-	}
-}
-
-func TestLoadReadsTheOpenAIVariables(t *testing.T) {
-	cases := []struct {
-		name      string
-		env       map[string]string
-		wantHost  string
-		wantModel string
-	}{
-		{
-			name:      "the model falls back to the documented default",
-			env:       map[string]string{config.EnvOpenAIAPIKey: "sk-test"},
-			wantModel: config.DefaultOpenAIModel,
-		},
-		{
-			name: "every variable is read",
-			env: map[string]string{
-				config.EnvOpenAIHost:   "http://127.0.0.1:9999/v1",
-				config.EnvOpenAIAPIKey: "sk-test",
-				config.EnvOpenAIModel:  "gpt-4o",
-			},
-			wantHost:  "http://127.0.0.1:9999/v1",
-			wantModel: "gpt-4o",
-		},
-	}
-
-	for _, testCase := range cases {
-		t.Run(testCase.name, func(t *testing.T) {
-			clearEnv(t)
-			t.Setenv(config.EnvAppSecret, "0123456789abcdef")
-
-			for key, value := range testCase.env {
-				t.Setenv(key, value)
-			}
-
-			cfg, err := config.Load(t.Context())
-			if err != nil {
-				t.Fatalf("load: %v", err)
-			}
-
-			if cfg.OpenAIHost != testCase.wantHost {
-				t.Fatalf("host = %q, want %q", cfg.OpenAIHost, testCase.wantHost)
-			}
-
-			if cfg.OpenAIModel != testCase.wantModel {
-				t.Fatalf("model = %q, want %q", cfg.OpenAIModel, testCase.wantModel)
-			}
-		})
 	}
 }
 

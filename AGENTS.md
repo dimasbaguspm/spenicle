@@ -108,7 +108,7 @@ internal/entity/       shared structs + invariants; imports stdlib + constant on
 internal/module/       business logic: ledger, captures, imports, exports, export, rates,
                        settings, tokens, connections, intake, categorization
 internal/repository/   contracts, plus the adapters: sqlite, ecb, filestore, mailbox/gmail,
-                       oauth/google, extraction/{snaptojson,openai}, and `cache` — the one
+                       oauth/google, extraction/snaptojson, and `cache` — the one
                        in-process TTL primitive (`Get`/`Set`/`Load`/`Delete`/`Clear`, a
                        single flight per key). A module that reads a table on every request
                        holds its own `cache.Cache`, and the path that writes that table calls
@@ -283,9 +283,6 @@ stores and every timeout are constants in `internal/common/config/config.go`.
 | `APP_TIMEZONE` | `UTC` | IANA name for every calendar decision (the worker's "today"); set once, at the first boot |
 | `SNAPTOJSON_API_KEY` | — | enables the SnapToJSON extraction vendor; unset = manual entry |
 | `SNAPTOJSON_ENDPOINT` | vendor route | override for a proxy or a staging account |
-| `OPENAI_API_KEY` | — | **reserved**: the OpenAI adapter exists but `config.SelectRail` never builds it, so extraction is SnapToJSON only; `ai_assistance` is still computed (`OpenAIKey && OpenAIHost && model set`) and served by `GET /api/settings` and `GET /api/meta` — what is inert is the chat rail, so no assistance is ever produced |
-| `OPENAI_MODEL` | `gpt-4o-mini` (`DefaultOpenAIModel`) | model the OpenAI adapter asks for; wired by tests only today |
-| `OPENAI_HOST` | — | base URL for the OpenAI adapter; empty keeps the SDK default (`DefaultOpenAIHost` documents it) |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | — | OTLP/HTTP collector for all three signals (spans, metrics, logs); empty = all three are no-ops. A port in the URL wins; without one `https://` means 443 and `http://` means the collector's 4318 |
 
 `APP_SECRET` is mandatory: `config.Load` fails without it, and `EnsureBaseline`
@@ -529,7 +526,7 @@ Rules that bind every change:
 The direct requirements in `go.mod` earn their place: `spf13/cobra` for the CLI (a root
 command, `http`, `worker` and the hidden `all`), `go-playground/validator` for the
 declarative `validate` tags, `modernc.org/sqlite` as the cgo-free driver,
-`openai/openai-go` for the adapter wired by tests, the OpenTelemetry modules for traces,
+the OpenTelemetry modules for traces,
 metrics and their instrumentation (`otelhttp` on every vendor client, `runtime` for the Go
 collector), `cucumber/godog` and `testcontainers-go` for UAT, and `go.uber.org/mock` for the
 generated mocks (`mockgen`, pinned by `tools/tools.go`), and `swaggo/swag/v2` for the

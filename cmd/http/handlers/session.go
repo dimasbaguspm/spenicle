@@ -82,8 +82,7 @@ func (s *Server) ChangePassword(w http.ResponseWriter, r *http.Request) {
 	}
 
 	response := passwordChangeResponse{
-		settingsResponse: toSettingsResponse(settings, named.Name,
-			s.deps.ExtractionEnabled, s.deps.AIAssistance),
+		settingsResponse: toSettingsResponse(settings, named.Name, s.deps.ExtractionEnabled),
 	}
 
 	if request.Token != nil {
@@ -171,7 +170,7 @@ func (s *Server) PatchSettings(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary     The in-app settings the shell reads
-// @Description Carries the owner's display name, never the password hash or the secret. `extraction_enabled` and `ai_assistance` say which rails are wired.
+// @Description Carries the owner's display name, never the password hash or the secret. `extraction_enabled` says whether a rail is wired; `ai_assistance` is reserved and always false.
 // @Tags        settings
 // @Produce     json
 // @Success     200 {object} settingsResponse
@@ -202,16 +201,21 @@ func (s *Server) writeSettings(ctx context.Context, w http.ResponseWriter, setti
 	}
 
 	httpx.WriteJSON(w, http.StatusOK,
-		toSettingsResponse(settings, owner.Name, s.deps.ExtractionEnabled, s.deps.AIAssistance))
+		toSettingsResponse(settings, owner.Name, s.deps.ExtractionEnabled))
 }
 
-func toSettingsResponse(settings entity.Settings, name string, extraction, ai bool) settingsResponse {
+func toSettingsResponse(
+	settings entity.Settings,
+	name string,
+	extraction bool,
+) settingsResponse {
 	return settingsResponse{
 		Name:              name,
 		BaseCurrency:      settings.BaseCurrency,
 		Timezone:          settings.Timezone,
 		ExtractionEnabled: extraction,
-		AIAssistance:      ai,
+		// reserved: no chat rail is wired, so the field is published and always false
+		AIAssistance: false,
 	}
 }
 

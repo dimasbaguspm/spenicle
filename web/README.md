@@ -375,8 +375,8 @@ spoken, a final word settles them, and the record button wears a five-bar meter 
 microphone is open. The audio is never kept — what the queue receives is the sentence, editable —
 and a browser without a recogniser (Firefox) gets no button and keeps typing. That is also why
 there is no third-party recorder here: every one of them records audio this API cannot store, and
-the extraction rails have no transcription to send it to (`OPENAI_API_KEY` is reserved and
-`config.SelectRail` builds no chat rail). The capture it queues is `kind: manual`, and the entry an
+the extraction rails have no transcription to send it to (`config.SelectRail` builds no chat
+rail, which is why `ai_assistance` is always false). The capture it queues is `kind: manual`, and the entry an
 approval posts reads `source: manual`.
 
 The manual form reads from the top as one sentence: **Kind** (money out or money in), **Category**,

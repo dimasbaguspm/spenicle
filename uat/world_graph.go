@@ -10,7 +10,6 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/module/rates"
 	"github.com/dimasbaguspm/spenicle/internal/repository/ecb"
 	"github.com/dimasbaguspm/spenicle/internal/repository/extraction"
-	"github.com/dimasbaguspm/spenicle/internal/repository/extraction/openai"
 	"github.com/dimasbaguspm/spenicle/internal/repository/extraction/snaptojson"
 	"github.com/dimasbaguspm/spenicle/internal/repository/sqlite"
 )
@@ -102,15 +101,6 @@ func (w *world) newExtractor() (extraction.Extractor, error) {
 		}
 
 		return snaptojson.New(endpoint, stubKey, vendorTimeout, 0)
-	case openai.RailName:
-		base := pickEndpoint(w.extractionFault,
-			w.options.OpenAIEndpoint, w.options.OpenAIDownEndpoint, w.options.OpenAIBrokenEndpoint)
-
-		if base == "" {
-			return nil, errors.New("the openai rail needs the mock service: run with Docker")
-		}
-
-		return openai.New(stubKey, stubModel, base, vendorTimeout)
 	default:
 		return nil, fmt.Errorf("unknown extraction rail %q", w.rail)
 	}

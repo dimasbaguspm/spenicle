@@ -134,8 +134,8 @@ Every other knob (listen address, data directory, retention, caps, timeouts) is 
 constant in `internal/common/config/config.go`, not an environment variable. The password
 and the base currency are not variables either: they live in the app's settings row.
 
-`OPENAI_API_KEY`, `OPENAI_MODEL` and `OPENAI_HOST` are reserved for a chat rail that this
-build does not wire; setting them changes nothing.
+Extraction is SnapToJSON when its key is set, and manual otherwise. There is no other rail:
+`.env.example` lists every variable the build reads, and nothing more.
 
 ## Backups
 

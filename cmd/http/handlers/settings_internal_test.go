@@ -24,15 +24,15 @@ func TestEverySettingsPayloadCarriesTheBaseCurrencyAndTheTimezone(t *testing.T) 
 	}{
 		{
 			name:    "GET /api/settings",
-			payload: toSettingsResponse(appSettings, "Ucup", false, false),
+			payload: toSettingsResponse(appSettings, "Ucup", false),
 		},
 		{
 			name:    "POST /api/setup and POST /api/password",
-			payload: toSettingsResponse(appSettings, "Ucup", false, false),
+			payload: toSettingsResponse(appSettings, "Ucup", false),
 		},
 		{
 			name:    "GET /api/meta settings block",
-			payload: toSettingsResponse(appSettings, "Ucup", false, false),
+			payload: toSettingsResponse(appSettings, "Ucup", false),
 		},
 		{
 			name: "/api/bootstrap",
@@ -142,7 +142,7 @@ func TestThePasswordChangeAnswersATokenOnlyWhenItWasAsked(t *testing.T) {
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
 			body, err := json.Marshal(passwordChangeResponse{
-				settingsResponse: toSettingsResponse(appSettings, "Ucup", false, false),
+				settingsResponse: toSettingsResponse(appSettings, "Ucup", false),
 				Token:            testCase.token,
 			})
 			if err != nil {

@@ -69,9 +69,6 @@ Legend: **live** = shipped and covered by UAT, **partial** = some actions only,
 | `APP_TIMEZONE` | `UTC` | the calendar every date decision uses; set once, at the first boot |
 | `SNAPTOJSON_API_KEY` | unset | enables the SnapToJSON extraction rail |
 | `SNAPTOJSON_ENDPOINT` | vendor route | override the partner URL (proxy, staging) |
-| `OPENAI_API_KEY` | unset | reserved for the chat rail; `config.SelectRail` never builds the OpenAI rail |
-| `OPENAI_MODEL` | `gpt-4o-mini` | model the reserved OpenAI adapter asks for |
-| `OPENAI_HOST` | unset | base URL for the reserved OpenAI adapter; empty keeps the SDK default |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | OTLP/HTTP collector for spans, metrics and logs; empty makes all three no-ops. The URL's port wins, else 443 for `https://` and 4318 for `http://` |
 
 Every limit has a default in `internal/common/config/config.go` and an override, so a

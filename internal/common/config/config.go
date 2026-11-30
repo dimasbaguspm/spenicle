@@ -25,11 +25,7 @@ import (
 const (
 	EnvAppSecret = "APP_SECRET"
 	//nolint:gosec // G101: this is the environment variable name, not a credential
-	EnvSnapToJSONAPIKey = "SNAPTOJSON_API_KEY"
-	//nolint:gosec // G101: an environment variable name, not a credential
-	EnvOpenAIAPIKey       = "OPENAI_API_KEY"
-	EnvOpenAIModel        = "OPENAI_MODEL"
-	EnvOpenAIHost         = "OPENAI_HOST"
+	EnvSnapToJSONAPIKey   = "SNAPTOJSON_API_KEY"
 	EnvSnapToJSONEndpoint = "SNAPTOJSON_ENDPOINT"
 	EnvOTLPEndpoint       = "OTEL_EXPORTER_OTLP_ENDPOINT"
 	EnvTimezone           = "APP_TIMEZONE"
@@ -64,8 +60,6 @@ const (
 
 	DefaultSnapToJSONEndpoint = "https://api.snaptojson.com/partner/v1/snaps"
 	DefaultSnapToJSONTimeout  = 30 * time.Second
-	DefaultOpenAIModel        = "gpt-4o-mini"
-	DefaultOpenAIHost         = "https://api.openai.com/v1"
 
 	DefaultECBEndpoint = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
 	DefaultECBTimeout  = 10 * time.Second
@@ -107,7 +101,6 @@ func Defaults() entity.AppConfig {
 		SnapToJSONTimeout:        DefaultSnapToJSONTimeout,
 		ECBEndpoint:              DefaultECBEndpoint,
 		ECBTimeout:               DefaultECBTimeout,
-		OpenAIModel:              DefaultOpenAIModel,
 		ReadHeaderTimeout:        DefaultReadHeaderTimeout,
 		ReadTimeout:              DefaultReadTimeout,
 		WriteTimeout:             DefaultWriteTimeout,
@@ -131,9 +124,6 @@ func Load(ctx context.Context) (entity.AppConfig, error) {
 	cfg.AppSecret = os.Getenv(EnvAppSecret)
 	cfg.SnapToJSONAPIKey = os.Getenv(EnvSnapToJSONAPIKey)
 	cfg.SnapToJSONEndpoint = env(EnvSnapToJSONEndpoint, cfg.SnapToJSONEndpoint)
-	cfg.OpenAIAPIKey = os.Getenv(EnvOpenAIAPIKey)
-	cfg.OpenAIHost = os.Getenv(EnvOpenAIHost)
-	cfg.OpenAIModel = env(EnvOpenAIModel, DefaultOpenAIModel)
 	cfg.OTLPEndpoint = os.Getenv(EnvOTLPEndpoint)
 
 	timezone, err := loadTimezone(os.Getenv(EnvTimezone))
