@@ -185,7 +185,7 @@ linters:
       # the interface on purpose and the concrete type is unexported, so ireturn has nothing to
       # offer. An inline nolint here is reported as unused by nolintlint while still suppressing the
       # finding, which cannot both be true; the exclusion is the only form that agrees with itself.
-      - path: internal/module/captures/service\.go
+      - path: internal/module/captures/(queue|service)\.go
         linters:
           - ireturn
         text: NewQueue returns interface
