@@ -561,7 +561,9 @@ SnapToJSON only today. A new dependency needs a reason in the MR, not a `go get`
   `uat/snapshots/api/x.json`; `the database matches the snapshot "x"` dumps the
   allow-listed tables to `uat/snapshots/db/x.json`. Timestamps, refs (also inside
   prose), sealed envelopes, the build version and the secret fingerprint are
-  normalised. A missing snapshot is written and fails the step;
+  normalised, and **the `id` column is never dumped**: a row's own ordering key is not a
+  fact about the data, and asserting it would pin the seeding order into the contract.
+  The API snapshots refuse an `id` key outright (`walkContract`), so both halves agree. A missing snapshot is written and fails the step;
   `UAT_UPDATE_SNAPSHOTS=1` (`make uat-snapshots`) rewrites them on purpose.
 - Fixtures reach states no request can: `the database is cleared` (children first, see
   `clearOrder` in `uat/world_database.go`), `the local cache is cleared` (the rates cache, so

@@ -8,7 +8,6 @@
       "created_at": "<timestamp>",
       "currency": "IDR",
       "icon": null,
-      "id": 1,
       "kind": "asset",
       "name": "Cash",
       "parent_ref": null,
@@ -22,7 +21,6 @@
       "created_at": "<timestamp>",
       "currency": "IDR",
       "icon": null,
-      "id": 2,
       "kind": "expense",
       "name": "Unsorted",
       "parent_ref": null,
@@ -36,7 +34,6 @@
       "created_at": "<timestamp>",
       "deleted_at": "<timestamp>",
       "filename": "receipt.jpg",
-      "id": 1,
       "plain_bytes": 18,
       "ref": "<ref>",
       "sha256": "b3be5f5a9d30ee36242604380bd4ce604ee24fa17095cc02b062086e09983819",
@@ -52,7 +49,6 @@
       "entity_kind": "setting",
       "entity_ref": null,
       "from_json": null,
-      "id": 1,
       "ref": "<ref>",
       "to_json": "{\"key\":\"secret_fingerprint\"}"
     },
@@ -64,7 +60,6 @@
       "entity_kind": "setting",
       "entity_ref": null,
       "from_json": null,
-      "id": 2,
       "ref": "<ref>",
       "to_json": "{\"key\":\"app_settings\"}"
     },
@@ -76,7 +71,6 @@
       "entity_kind": "user",
       "entity_ref": "<ref>",
       "from_json": null,
-      "id": 3,
       "ref": "<ref>",
       "to_json": "{\"password_changed_at\":\"<timestamp>\"}"
     },
@@ -88,7 +82,6 @@
       "entity_kind": "system",
       "entity_ref": null,
       "from_json": null,
-      "id": 4,
       "ref": "<ref>",
       "to_json": "{\"service\":\"spenicle-http\",\"version\":\"uat\",\"schema_version\":3,\"started_at\":\"<timestamp>\"}"
     },
@@ -100,7 +93,6 @@
       "entity_kind": "session",
       "entity_ref": "<ref>",
       "from_json": null,
-      "id": 5,
       "ref": "<ref>",
       "to_json": "{\"user_agent\":\"Go-http-client/1.1\"}"
     },
@@ -112,7 +104,6 @@
       "entity_kind": "capture",
       "entity_ref": "<ref>",
       "from_json": null,
-      "id": 6,
       "ref": "<ref>",
       "to_json": "{\"kind\":\"image\",\"status\":\"pending\"}"
     },
@@ -124,7 +115,6 @@
       "entity_kind": "capture",
       "entity_ref": "<ref>",
       "from_json": null,
-      "id": 7,
       "ref": "<ref>",
       "to_json": "{\"status\":\"rejected\"}"
     }
@@ -134,7 +124,6 @@
       "capture_ref": "<ref>",
       "draft_json": null,
       "extraction_error": null,
-      "id": 1,
       "raw_text": null,
       "ref": "<ref>"
     }
@@ -147,7 +136,6 @@
       "extraction_model": null,
       "extraction_rail": null,
       "group_label": null,
-      "id": 1,
       "idempotency_key": null,
       "kind": "image",
       "received_at": "<timestamp>",
@@ -163,7 +151,6 @@
     {
       "base": "EUR",
       "fetched_at": "<timestamp>",
-      "id": 1,
       "on_date": "2026-11-20",
       "quote": "USD",
       "rate": "1.0990",
@@ -173,7 +160,6 @@
     {
       "base": "EUR",
       "fetched_at": "<timestamp>",
-      "id": 2,
       "on_date": "2026-11-20",
       "quote": "JPY",
       "rate": "174.35",
@@ -183,7 +169,6 @@
     {
       "base": "EUR",
       "fetched_at": "<timestamp>",
-      "id": 3,
       "on_date": "2026-11-20",
       "quote": "IDR",
       "rate": "16000.50",
@@ -198,19 +183,16 @@
   "postings": [],
   "settings": [
     {
-      "id": 1,
       "k": "secret_fingerprint",
       "ref": "<ref>",
       "v": "47ed2e331b50a9ee"
     },
     {
-      "id": 2,
       "k": "app_settings",
       "ref": "<ref>",
       "v": "<sealed>"
     },
     {
-      "id": 3,
       "k": "worker_last_run_at",
       "ref": "<ref>",
       "v": "<timestamp>"

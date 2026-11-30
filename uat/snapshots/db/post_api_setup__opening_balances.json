@@ -8,7 +8,6 @@
       "created_at": "<timestamp>",
       "currency": "USD",
       "icon": null,
-      "id": 1,
       "kind": "asset",
       "name": "Cash",
       "parent_ref": null,
@@ -22,7 +21,6 @@
       "created_at": "<timestamp>",
       "currency": "IDR",
       "icon": null,
-      "id": 2,
       "kind": "expense",
       "name": "Unsorted",
       "parent_ref": null,
@@ -36,7 +34,6 @@
       "created_at": "<timestamp>",
       "currency": "USD",
       "icon": null,
-      "id": 3,
       "kind": "equity",
       "name": "Opening balance",
       "parent_ref": null,
@@ -50,7 +47,6 @@
       "created_at": "<timestamp>",
       "currency": "USD",
       "icon": null,
-      "id": 4,
       "kind": "liability",
       "name": "Card",
       "parent_ref": null,
@@ -67,7 +63,6 @@
       "entity_kind": "setting",
       "entity_ref": null,
       "from_json": null,
-      "id": 1,
       "ref": "<ref>",
       "to_json": "{\"key\":\"secret_fingerprint\"}"
     },
@@ -79,7 +74,6 @@
       "entity_kind": "setting",
       "entity_ref": null,
       "from_json": null,
-      "id": 2,
       "ref": "<ref>",
       "to_json": "{\"key\":\"app_settings\"}"
     },
@@ -91,7 +85,6 @@
       "entity_kind": "user",
       "entity_ref": "<ref>",
       "from_json": null,
-      "id": 3,
       "ref": "<ref>",
       "to_json": "{\"password_changed_at\":\"<timestamp>\"}"
     },
@@ -103,7 +96,6 @@
       "entity_kind": "system",
       "entity_ref": null,
       "from_json": null,
-      "id": 4,
       "ref": "<ref>",
       "to_json": "{\"service\":\"spenicle-http\",\"version\":\"uat\",\"schema_version\":3,\"started_at\":\"<timestamp>\"}"
     },
@@ -115,7 +107,6 @@
       "entity_kind": "session",
       "entity_ref": "<ref>",
       "from_json": null,
-      "id": 5,
       "ref": "<ref>",
       "to_json": "{\"user_agent\":\"Go-http-client/1.1\"}"
     },
@@ -127,7 +118,6 @@
       "entity_kind": "account",
       "entity_ref": "<ref>",
       "from_json": null,
-      "id": 6,
       "ref": "<ref>",
       "to_json": "{\"name\":\"Opening balance\",\"kind\":\"equity\",\"currency\":\"USD\"}"
     },
@@ -139,7 +129,6 @@
       "entity_kind": "account",
       "entity_ref": "<ref>",
       "from_json": "{\"name\":\"Cash\",\"kind\":\"asset\",\"currency\":\"IDR\"}",
-      "id": 7,
       "ref": "<ref>",
       "to_json": "{\"name\":\"Cash\",\"kind\":\"asset\",\"currency\":\"USD\"}"
     },
@@ -151,7 +140,6 @@
       "entity_kind": "ledger_entry",
       "entity_ref": "<ref>",
       "from_json": null,
-      "id": 8,
       "ref": "<ref>",
       "to_json": "{\"occurred_on\":\"2026-02-14\",\"currency\":\"USD\",\"source\":\"adjustment\",\"postings\":2}"
     },
@@ -163,7 +151,6 @@
       "entity_kind": "account",
       "entity_ref": "<ref>",
       "from_json": null,
-      "id": 9,
       "ref": "<ref>",
       "to_json": "{\"name\":\"Card\",\"kind\":\"liability\",\"currency\":\"USD\"}"
     },
@@ -175,7 +162,6 @@
       "entity_kind": "ledger_entry",
       "entity_ref": "<ref>",
       "from_json": null,
-      "id": 10,
       "ref": "<ref>",
       "to_json": "{\"occurred_on\":\"2026-02-14\",\"currency\":\"USD\",\"source\":\"adjustment\",\"postings\":2}"
     },
@@ -187,7 +173,6 @@
       "entity_kind": "setting",
       "entity_ref": null,
       "from_json": null,
-      "id": 11,
       "ref": "<ref>",
       "to_json": "{\"key\":\"app_settings\"}"
     },
@@ -199,7 +184,6 @@
       "entity_kind": "user",
       "entity_ref": "<ref>",
       "from_json": null,
-      "id": 12,
       "ref": "<ref>",
       "to_json": "{\"password_changed_at\":\"<timestamp>\"}"
     },
@@ -211,7 +195,6 @@
       "entity_kind": "setting",
       "entity_ref": null,
       "from_json": null,
-      "id": 13,
       "ref": "<ref>",
       "to_json": "{\"key\":\"setup_completed_at\"}"
     }
@@ -222,7 +205,6 @@
     {
       "created_at": "<timestamp>",
       "currency": "USD",
-      "id": 1,
       "idempotency_key": null,
       "note": "Opening balance",
       "occurred_on": "2026-02-14",
@@ -237,7 +219,6 @@
     {
       "created_at": "<timestamp>",
       "currency": "USD",
-      "id": 2,
       "idempotency_key": null,
       "note": "Opening balance",
       "occurred_on": "2026-02-14",
@@ -254,7 +235,6 @@
     {
       "base": "EUR",
       "fetched_at": "<timestamp>",
-      "id": 1,
       "on_date": "2026-11-20",
       "quote": "USD",
       "rate": "1.0990",
@@ -264,7 +244,6 @@
     {
       "base": "EUR",
       "fetched_at": "<timestamp>",
-      "id": 2,
       "on_date": "2026-11-20",
       "quote": "JPY",
       "rate": "174.35",
@@ -274,7 +253,6 @@
     {
       "base": "EUR",
       "fetched_at": "<timestamp>",
-      "id": 3,
       "on_date": "2026-11-20",
       "quote": "IDR",
       "rate": "16000.50",
@@ -295,7 +273,6 @@
       "fx_rate": "1",
       "fx_rate_date": null,
       "fx_source": "identity",
-      "id": 1,
       "ref": "<ref>"
     },
     {
@@ -306,7 +283,6 @@
       "fx_rate": "1",
       "fx_rate_date": null,
       "fx_source": "identity",
-      "id": 2,
       "ref": "<ref>"
     },
     {
@@ -317,7 +293,6 @@
       "fx_rate": "1",
       "fx_rate_date": null,
       "fx_source": "identity",
-      "id": 3,
       "ref": "<ref>"
     },
     {
@@ -328,25 +303,21 @@
       "fx_rate": "1",
       "fx_rate_date": null,
       "fx_source": "identity",
-      "id": 4,
       "ref": "<ref>"
     }
   ],
   "settings": [
     {
-      "id": 1,
       "k": "secret_fingerprint",
       "ref": "<ref>",
       "v": "47ed2e331b50a9ee"
     },
     {
-      "id": 2,
       "k": "app_settings",
       "ref": "<ref>",
       "v": "<sealed>"
     },
     {
-      "id": 3,
       "k": "setup_completed_at",
       "ref": "<ref>",
       "v": "<timestamp>"

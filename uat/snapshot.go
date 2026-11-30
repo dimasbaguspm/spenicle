@@ -154,7 +154,11 @@ func tableColumns(ctx context.Context, db *sql.DB, table string) ([]string, erro
 			return nil, fmt.Errorf("scan column of %s: %w", table, err)
 		}
 
-		columns = append(columns, name)
+		// the id is a row's own ordering key, not a fact about the data: asserting it
+		// pins the seeding order into the contract. A snapshot keeps the ref instead.
+		if name != "id" {
+			columns = append(columns, name)
+		}
 	}
 
 	if err := rows.Err(); err != nil {

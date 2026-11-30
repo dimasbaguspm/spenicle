@@ -29,6 +29,8 @@ Append a row per check; never rewrite a past one.
 
 | 2026-11-30T15:05Z | uncommitted (the no-open-mode pass in this change) | `main` | Dimas Mukti (PI-Desktop agent) | the `claimable` field and every open-mode sentence in `docs/`, `README.md` and `AGENTS.md`; the 70 `**Auth.**` lines rewritten to the two-transport model; `users.name`, `POST /api/setup`'s `name`, `PATCH /api/settings` as a rename, the 0003 migration and `schema_version: 3` | **GO** |
 
+| 2026-11-30T16:40Z | uncommitted (the dead-code and snapshot pass in this change) | `main` | Dimas Mukti (PI-Desktop agent) | the seven db snapshots that asserted a schema `id`, and the `AGENTS.md` paragraph that describes what a snapshot normalises | **GO** |
+
 ## What a check covers
 
 1. **Routes, one by one.** The 61 patterns in `cmd/http/handler.go` (`routes` and
