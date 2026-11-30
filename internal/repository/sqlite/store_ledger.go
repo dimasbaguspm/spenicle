@@ -41,15 +41,15 @@ func (s *Store) InsertEntry(ctx context.Context, e entity.Entry) (entity.Entry, 
 
 	entryRef := uuid.New()
 
-	err := s.WithTx(ctx, func(ctx context.Context, tx *sql.Tx) error {
+	err := withAudit(ctx, s, func(ctx context.Context, tx *sql.Tx) (auditRecord, error) {
 		id, insErr := insertEntryRow(ctx, tx, e, entryRef, createdAt)
 		if insErr != nil {
-			return insErr
+			return auditRecord{}, insErr
 		}
 
 		entryID = id
 
-		return appendAudit(ctx, tx, entryCreatedRecord(e, entryID, entryRef))
+		return entryCreatedRecord(e, entryID, entryRef), nil
 	})
 	if err != nil {
 		return entity.Entry{}, err
