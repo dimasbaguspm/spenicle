@@ -340,7 +340,7 @@ func insertOpeningEntry(
 		return err
 	}
 
-	return appendEntryCreated(ctx, tx, entry, id, entry.Ref)
+	return appendAudit(ctx, tx, entryCreatedRecord(entry, id, entry.Ref))
 }
 
 func setupSetting(ctx context.Context, tx *sql.Tx, key string) (string, bool, error) {

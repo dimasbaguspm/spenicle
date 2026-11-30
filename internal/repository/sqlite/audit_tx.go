@@ -10,6 +10,7 @@ import (
 	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
 	"github.com/dimasbaguspm/spenicle/internal/common/uuid"
 	"github.com/dimasbaguspm/spenicle/internal/constant"
+	"github.com/dimasbaguspm/spenicle/internal/entity"
 )
 
 // withAudit runs one state change inside one transaction and appends the journal row
@@ -73,4 +74,35 @@ func appendAudit(ctx context.Context, tx *sql.Tx, record auditRecord) error {
 	}
 
 	return nil
+}
+
+func entryCreatedRecord(e entity.Entry, id int64, ref string) auditRecord {
+	return auditRecord{
+		Kind:   constant.AuditEntityEntry,
+		ID:     id,
+		Ref:    ref,
+		Action: constant.AuditActionCreate,
+		To: entity.EntryCreated{
+			OccurredOn: e.OccurredOn.Format(constant.DateLayout),
+			Currency:   e.Currency,
+			Source:     e.Source,
+			Postings:   len(e.Postings),
+		},
+	}
+}
+
+func recurringCreatedRecord(rule entity.Recurring) auditRecord {
+	return auditRecord{
+		Kind:   constant.AuditEntityRecurring,
+		ID:     rule.ID,
+		Ref:    rule.Ref,
+		Action: constant.AuditActionCreate,
+		To: entity.RecurringChanged{
+			Cadence:   rule.Cadence,
+			Amount:    rule.AmountMinor,
+			Currency:  rule.Currency,
+			State:     rule.State,
+			NextDueOn: rule.NextDueOn.Format(constant.DateLayout),
+		},
+	}
 }

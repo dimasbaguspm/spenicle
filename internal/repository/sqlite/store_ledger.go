@@ -49,7 +49,7 @@ func (s *Store) InsertEntry(ctx context.Context, e entity.Entry) (entity.Entry, 
 
 		entryID = id
 
-		return appendEntryCreated(ctx, tx, e, entryID, entryRef)
+		return appendAudit(ctx, tx, entryCreatedRecord(e, entryID, entryRef))
 	})
 	if err != nil {
 		return entity.Entry{}, err
@@ -1429,7 +1429,7 @@ func writeReplacement(
 		return repointErr
 	}
 
-	return appendEntryCreated(ctx, tx, replacement, id, replacement.Ref)
+	return appendAudit(ctx, tx, entryCreatedRecord(replacement, id, replacement.Ref))
 }
 
 func (s *Store) requiredEntry(ctx context.Context, ref string) (entity.Entry, error) {

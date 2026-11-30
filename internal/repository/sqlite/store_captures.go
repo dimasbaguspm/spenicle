@@ -253,7 +253,7 @@ func (s *Store) Approve(
 		entryID = id
 		capture.ResolvedEntryRef = entryRef
 
-		if auditErr := appendEntryCreated(ctx, tx, entry, id, entryRef); auditErr != nil {
+		if auditErr := appendAudit(ctx, tx, entryCreatedRecord(entry, id, entryRef)); auditErr != nil {
 			return auditErr
 		}
 

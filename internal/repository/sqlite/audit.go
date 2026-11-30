@@ -55,37 +55,6 @@ func encodeAuditPayload(value any) (sql.NullString, error) {
 	return sql.NullString{String: string(encoded), Valid: true}, nil
 }
 
-func appendEntryCreated(ctx context.Context, tx *sql.Tx, e entity.Entry, id int64, ref string) error {
-	return appendAudit(ctx, tx, auditRecord{
-		Kind:   constant.AuditEntityEntry,
-		ID:     id,
-		Ref:    ref,
-		Action: constant.AuditActionCreate,
-		To: entity.EntryCreated{
-			OccurredOn: e.OccurredOn.Format(constant.DateLayout),
-			Currency:   e.Currency,
-			Source:     e.Source,
-			Postings:   len(e.Postings),
-		},
-	})
-}
-
-func appendRecurringCreated(ctx context.Context, tx *sql.Tx, rule entity.Recurring) error {
-	return appendAudit(ctx, tx, auditRecord{
-		Kind:   constant.AuditEntityRecurring,
-		ID:     rule.ID,
-		Ref:    rule.Ref,
-		Action: constant.AuditActionCreate,
-		To: entity.RecurringChanged{
-			Cadence:   rule.Cadence,
-			Amount:    rule.AmountMinor,
-			Currency:  rule.Currency,
-			State:     rule.State,
-			NextDueOn: rule.NextDueOn.Format(constant.DateLayout),
-		},
-	})
-}
-
 func (s *Store) ListAudit(ctx context.Context, filter entity.AuditFilter) ([]entity.Audit, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.ListAudit")
 	defer endSpan()

@@ -45,7 +45,7 @@ func (s *Store) CreateRecurring(ctx context.Context, rule entity.Recurring) (ent
 	rule.Origin = constant.RecurringOriginUser
 	rule.CreatedAt = time.Now().UTC()
 
-	err = s.WithTx(ctx, func(ctx context.Context, tx *sql.Tx) error {
+	err = withAudit(ctx, s, func(ctx context.Context, tx *sql.Tx) (auditRecord, error) {
 		res, execErr := tx.ExecContext(ctx, `
 			INSERT INTO recurring_rules
 				(ref, payee_ref, account_ref, category_ref,
@@ -71,17 +71,17 @@ func (s *Store) CreateRecurring(ctx context.Context, rule entity.Recurring) (ent
 			rule.CreatedAt.Format(constant.TimestampLayout),
 		)
 		if execErr != nil {
-			return fmt.Errorf("create recurring rule: %w", execErr)
+			return auditRecord{}, fmt.Errorf("create recurring rule: %w", execErr)
 		}
 
 		inserted, idErr := res.LastInsertId()
 		if idErr != nil {
-			return fmt.Errorf("recurring id: %w", idErr)
+			return auditRecord{}, fmt.Errorf("recurring id: %w", idErr)
 		}
 
 		rule.ID = inserted
 
-		return appendRecurringCreated(ctx, tx, rule)
+		return recurringCreatedRecord(rule), nil
 	})
 	if err != nil {
 		return entity.Recurring{}, err
