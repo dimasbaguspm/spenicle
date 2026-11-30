@@ -15,7 +15,7 @@ configs. Each stage ends with the gate that proves it worked.
 | 4. delete the reserved rail | **shipped** — the adapter, three env vars, the UAT mock route, `openai/openai-go` and its dependencies are gone; `ai_assistance` stays on the wire and is always `false` |
 | 5. split the eight files | **shipped** — nothing under `cmd/` or `internal/` is over 600 lines. Was: `entries.go` 689 → `entries.go` 438 + `entries_write.go` 262; `imports.go` 679 → `imports.go` 556 + `imports_upload.go` 136; `captures.go` 610 → 435 + `captures_review.go` 185; `analytics.go` 584 → 414 + `analytics_overview.go` 183. The swagger block has to travel with its handler: `make openapi` proves it did |
 | 6. one envelope, one pager | pending — the 8 `{cursor,limit}` structs remain; `bindListParams`/`writeList` already cover the rest |
-| 7. validate once | pending — 24 manual checks in `internal/module` |
+| 7. validate once | **shipped for the boundary** — `StartInput` and `tokens.CreateInput` carry their shape as tags and are checked by `validating.Struct` once, where they are handed over. What remains in `internal/module` is not shape: the intake guards parse a mail body, `EnsureTimezone` compares an env value, and the ledger invariants (zero-sum, known currency, ref exists) can only be checked by something that can see the rows |
 | 8. obey the linter | partially — 57 → 52 nolints, and `ireturn` in `internal/common/otel/metrics.go` moved into `style.yml` |
 | 9. comments and names | pending |
 | 10. `cmd/http` + `cmd/worker` | **shipped** — see below |
