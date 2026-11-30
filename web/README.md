@@ -55,25 +55,25 @@ without repeating the title underneath it.
 unreachable outside `primitives/`, and a module cannot reach for a route or a hook. The boundary is
 enforced, not documented.
 
-66 primitives, by the job a screen hires them for:
+25 primitives, by the job a screen hires them for:
 
-| group                | components                                                                                                                                                                                                                           |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| text and scaffolding | `Text` (h1–h6, p, span, label, pre, code, …), `Field`, `Fieldset`, `Button`                                                                                                                                                          |
-| text entry           | `TextInput`, `EmailInput`, `PasswordInput`, `TextAreaInput`, `NumberInput`, `DateInput`, `DateTimeInput`, `DatePicker`, `Editable`                                                                                                   |
-| choice               | `Checkbox`, `RadioGroup`, `SwitchInput`, `Toggle`, `ToggleGroup`, `SegmentGroup`, `SelectInput`, `Combobox`, `Listbox`, `PinInput`, `TagsInput`, `Slider`, `AngleSlider`, `RatingGroup`, `ColorPicker`, `FileUpload`, `SignaturePad` |
-| overlay              | `Dialog`, `Drawer`, `Popover`, `HoverCard`, `Tooltip`, `Menu`, `NavigationMenu`, `Toaster`                                                                                                                                           |
-| structure            | `Accordion`, `Collapsible`, `Tabs`, `Steps`, `ScrollArea`, `Splitter`, `Carousel`, `Avatar`, `Pagination`, `TreeView`, `JsonTreeView`, `Toc`, `FloatingPanel`, `ImageCropper`                                                        |
-| status               | `Progress` (linear and circle), `Timer`, `QrCode`, `Clipboard`, `Highlight`, `Marquee`, `Swap`, `DownloadTrigger`                                                                                                                    |
+| group                | components                                                                                                                             |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| text and scaffolding | `Text` (h1–h6, p, span, label, pre, code, …), `Field`, `Button`, `Icon`, `Panel`, `PageHeader`, `BreakpointTablet`/`BreakpointDesktop` |
+| text entry           | `TextInput`, `PasswordInput`, `TextAreaInput`, `DateInput`, `DatePicker`, `DateRangePicker`, `FileUpload`, `TagsInput`                 |
+| choice               | `SwitchInput`, `SegmentGroup`, `SelectInput`, `Combobox`                                                                               |
+| overlay              | `Dialog`, `Drawer`, `Popover`, `Menu`, `Breadcrumb`                                                                                    |
+| output               | `Clipboard`                                                                                                                            |
 
+The suite shrank on purpose: the components nothing imported were deleted, not kept warm.
 Ark owns the behaviour — field association, listbox and typeahead, focus trap, roving focus,
 page-range math, dropzone, calendar — and we own the props, the markup and every token.
 `Text` is the one exception to the Ark rule, and it is deliberate: a tag carries the semantics
 (`as="h1"`), a `tone` carries the look, and Ark's `Label`/`ErrorText` clone it with `asChild` so
 the type scale lives in one file instead of in twenty `className` strings.
 
-Two files break "one component per export" on purpose: `control.ts` is the shared cva every
-input wears, and `toaster.ts` is the imperative `toast` store `Toaster` reads.
+One file breaks "one component per export" on purpose: `control.ts` is the shared cva every
+input wears.
 
 There is no test file in this tree: the vitest harness (jsdom, the same config, `passWithNoTests`)
 stays wired so the first test runs as written, and the gate still calls it.
@@ -93,7 +93,7 @@ src/components/
     control/index.ts    the shared cva every input wears
   ui/
     index.ts
-    form/index.ts       Form, DebounceForm, useFormProvider and the twenty `*Field` bindings
+    form/index.ts       Form, DebounceForm, QueryForm, useFormProvider and six `*Field` bindings
     form/form.tsx
     form/text-field.tsx
   ../modules/
