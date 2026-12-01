@@ -18,12 +18,12 @@ import {
   EntryMovements,
   ReconcileDialog,
   ReconcileToolbar,
+  accountDetailCopy,
   accountIndex,
   allTicked,
   isReversalPair,
   reconcileShift,
   toggleTicked,
-  tours,
 } from '@/modules'
 
 /**
@@ -88,13 +88,7 @@ export function AccountDetailPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        tour={tours.accounts}
-        items={[
-          { label: 'Manage', to: '/manage' },
-          { label: 'Accounts', to: '/manage/accounts' },
-        ]}
-        title={account?.name ?? absent}
-        subtitle="Movements, and the balance the postings leave."
+        {...accountDetailCopy(account?.name ?? absent)}
         action={
           <DetailHeading
             figure={

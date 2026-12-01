@@ -1,4 +1,6 @@
 import { useNavigate, useParams } from '@tanstack/react-router'
+import { accountEditCopy } from '@/modules'
+
 import { useMemo } from 'react'
 
 import { PageHeader } from '@/components/primitives/page-header'
@@ -13,7 +15,6 @@ type AccountEditValues = {
 
 type RenameProps = {
   accountRef: string
-  listLabel: string
   listTo: '/manage/accounts' | '/manage/categories'
   detailTo: '/manage/accounts/$ref' | '/manage/categories/$ref'
 }
@@ -23,12 +24,7 @@ export function AccountEditPage() {
   const { ref } = useParams({ from: '/manage/accounts/$ref/edit' })
 
   return (
-    <RenameAccount
-      accountRef={ref}
-      listLabel="Accounts"
-      listTo="/manage/accounts"
-      detailTo="/manage/accounts/$ref"
-    />
+    <RenameAccount accountRef={ref} listTo="/manage/accounts" detailTo="/manage/accounts/$ref" />
   )
 }
 
@@ -38,7 +34,6 @@ export function CategoryEditPage() {
   return (
     <RenameAccount
       accountRef={ref}
-      listLabel="Categories"
       listTo="/manage/categories"
       detailTo="/manage/categories/$ref"
     />
@@ -46,7 +41,7 @@ export function CategoryEditPage() {
 }
 
 /** A category is an account, so renaming one is the same form with a different trail home. */
-function RenameAccount({ accountRef, listLabel, listTo, detailTo }: RenameProps) {
+function RenameAccount({ accountRef, listTo, detailTo }: RenameProps) {
   const navigate = useNavigate()
   const held = useAccounts({ refs: accountRef, limit: 1 })
   const patch = usePatchAccount()
@@ -60,14 +55,11 @@ function RenameAccount({ accountRef, listLabel, listTo, detailTo }: RenameProps)
   return (
     <div className="space-y-6">
       <PageHeader
-        items={[
-          { label: 'Manage', to: '/manage' },
-          { label: listLabel, to: listTo },
-          { label: account?.name ?? 'Account', to: `${listTo}/${accountRef}` },
-          { label: 'Edit' },
-        ]}
-        title="Rename this row"
-        subtitle="The kind and the opening balance are history; only the name moves."
+        {...accountEditCopy(
+          account?.name ?? 'Account',
+          accountRef,
+          listTo === '/manage/categories' ? 'category' : 'account',
+        )}
       />
 
       {values === undefined ? null : (

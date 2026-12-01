@@ -7,7 +7,13 @@ import { Text } from '@/components/primitives/text'
 import { Form } from '@/components/primitives/form'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { usePatchPayee, usePayees } from '@/hooks/queries/use-payees'
-import { PayeeFields, payeeBody, payeeResolver, type PayeeFormValues } from '@/modules'
+import {
+  PayeeFields,
+  payeeBody,
+  payeeEditCopy,
+  payeeResolver,
+  type PayeeFormValues,
+} from '@/modules'
 
 export function PayeeEditPage() {
   const { ref } = useParams({ from: '/manage/payees/$ref/edit' })
@@ -31,16 +37,7 @@ export function PayeeEditPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        items={[
-          { label: 'Manage', to: '/manage' },
-          { label: 'Payees', to: '/manage/payees' },
-          { label: payee?.name ?? 'Payee', to: `/manage/payees/${ref}` },
-          { label: 'Edit' },
-        ]}
-        title="Change this payee"
-        subtitle="Its name, and where an entry should default to."
-      />
+      <PageHeader {...payeeEditCopy(payee?.name ?? 'Payee', ref)} />
 
       {values === undefined ? null : (
         <Panel>

@@ -7,7 +7,7 @@ import { Panel, PanelBody, PanelHead } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { Form, SelectField, TextField } from '@/components/primitives/form'
 import { useCreateAccount } from '@/hooks/queries/use-accounts'
-import { defaultKind, kindOptions, type AccountScope } from '@/modules'
+import { defaultKind, kindOptions, newAccountCopy, type AccountScope } from '@/modules'
 
 const AccountForm = Schema.Struct({
   name: Schema.NonEmptyString,
@@ -28,60 +28,25 @@ const resolver: Resolver<AccountFormValues> = (values) => {
 
 /** An account holds money; a category says what money was for. Both are rows of the same kind. */
 export function NewAccountPage() {
-  return (
-    <ScopeCreate
-      scope="money"
-      title="New account"
-      listLabel="Accounts"
-      desc="An asset, a liability or equity. Its balance is filled in by the entries that touch it."
-    />
-  )
+  return <ScopeCreate scope="money" />
 }
 
 export function NewCategoryPage() {
-  return (
-    <ScopeCreate
-      scope="category"
-      title="New category"
-      listLabel="Categories"
-      desc="A category never holds money: it names what a payment was for, and it is the other side of every entry."
-    />
-  )
+  return <ScopeCreate scope="category" />
 }
 
-function ScopeCreate({
-  scope,
-  title,
-  listLabel,
-  desc,
-}: {
-  scope: AccountScope
-  title: string
-  listLabel: string
-  desc: string
-}) {
+function ScopeCreate({ scope }: { scope: AccountScope }) {
   const navigate = useNavigate()
   const create = useCreateAccount()
   const detail = scope === 'category' ? '/manage/categories/$ref' : '/manage/accounts/$ref'
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        items={[
-          { label: 'Manage', to: '/manage' },
-          {
-            label: listLabel,
-            to: scope === 'category' ? '/manage/categories' : '/manage/accounts',
-          },
-          { label: 'New' },
-        ]}
-        title={title}
-        subtitle={desc}
-      />
+      <PageHeader {...newAccountCopy(scope === 'category' ? 'category' : 'account')} />
 
       <Panel>
         <PanelBody>
-          <PanelHead eyebrow={listLabel} />
+          <PanelHead eyebrow={scope === 'category' ? 'Categories' : 'Accounts'} />
           <Form<AccountFormValues>
             className="mt-4"
             defaultValues={{ name: '', kind: defaultKind(scope) }}

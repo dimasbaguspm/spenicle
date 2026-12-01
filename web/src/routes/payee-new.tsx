@@ -7,8 +7,9 @@ import { Form } from '@/components/primitives/form'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { useCreatePayee } from '@/hooks/queries/use-payees'
 import {
-  emptyPayeeForm,
   PayeeFields,
+  emptyPayeeForm,
+  newPayeeCopy,
   payeeBody,
   payeeResolver,
   type PayeeFormValues,
@@ -21,15 +22,7 @@ export function NewPayeePage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        items={[
-          { label: 'Manage', to: '/manage' },
-          { label: 'Payees', to: '/manage/payees' },
-          { label: 'New' },
-        ]}
-        title="A payee to add"
-        subtitle="A name, and the defaults it carries into an entry."
-      />
+      <PageHeader {...newPayeeCopy} />
 
       <Panel>
         <PanelBody>

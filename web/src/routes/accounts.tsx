@@ -10,24 +10,21 @@ import { DebounceForm, TextField } from '@/components/primitives/form'
 import { useAccountPages } from '@/hooks/queries/use-accounts'
 import { useMoney } from '@/hooks/use-money'
 import { cn } from '@/lib/cn'
-import { AccountBalances, accountScope, tours, type AccountScope } from '@/modules'
-
-/** Stable crumbs: a new array on every render would re-render the trail for nothing. */
-const accountCrumbs = [{ label: 'Manage', to: '/manage' }, { label: 'Accounts' }] as const
-const categoryCrumbs = [{ label: 'Manage', to: '/manage' }, { label: 'Categories' }] as const
+import {
+  AccountBalances,
+  accountScope,
+  accountsPage,
+  categoriesPage,
+  type AccountScope,
+} from '@/modules'
 
 /** What you hold and what you owe: the balance sheet, nothing that names a purpose. */
 export function AccountsPage() {
   return (
     <ScopePage
       scope="money"
-      title="Money you hold"
-      subtitle="Assets, liabilities and equity, with the balance the postings leave."
-      crumbs={accountCrumbs}
-      emptyLabel="No accounts yet: an entry needs one to be paid from."
-      newLabel="New account"
+      copy={accountsPage}
       newTo="/manage/accounts/new"
-      otherLabel="Categories are on their own screen."
       otherTo="/manage/categories"
     />
   )
@@ -38,13 +35,8 @@ export function CategoriesPage() {
   return (
     <ScopePage
       scope="category"
-      title="What money was for"
-      subtitle="Expense and income categories, and what each one took."
-      crumbs={categoryCrumbs}
-      emptyLabel="No categories yet: nothing can be filed without one."
-      newLabel="New category"
+      copy={categoriesPage}
       newTo="/manage/categories/new"
-      otherLabel="Accounts hold the money itself."
       otherTo="/manage/accounts"
     />
   )
@@ -52,28 +44,14 @@ export function CategoriesPage() {
 
 type ScopePageProps = {
   scope: AccountScope
-  title: string
-  subtitle: string
-  crumbs: readonly { label: string }[]
-  emptyLabel: string
-  newLabel: string
+  /** the words this scope says: title, sentence, crumbs, empty state, action label */
+  copy: typeof accountsPage | typeof categoriesPage
   newTo: '/manage/accounts/new' | '/manage/categories/new'
-  otherLabel: string
   otherTo: '/manage/accounts' | '/manage/categories'
 }
 
 /** The two index screens differ in the groups they ask for and the words they say, nothing else. */
-function ScopePage({
-  scope,
-  title,
-  subtitle,
-  crumbs,
-  emptyLabel,
-  newLabel,
-  newTo,
-  otherLabel,
-  otherTo,
-}: ScopePageProps) {
+function ScopePage({ scope, copy, newTo, otherTo }: ScopePageProps) {
   const [query, setQuery] = useState('')
   const accounts = useAccountPages({
     limit: 50,
@@ -88,14 +66,14 @@ function ScopePage({
   return (
     <div className="space-y-6">
       <PageHeader
-        tour={tours.accounts}
-        items={crumbs}
-        title={title}
-        subtitle={subtitle}
+        tour={copy.tour}
+        items={copy.items}
+        title={copy.title}
+        subtitle={copy.subtitle}
         action={
           <Link to={newTo} className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}>
             <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
-            {newLabel}
+            {copy.newLabel}
           </Link>
         }
       />
@@ -120,12 +98,12 @@ function ScopePage({
         <Panel>
           <div className="space-y-3 p-5 sm:p-6">
             <Text as="p" tone="muted">
-              {accounts.isPending ? 'Loading' : emptyLabel}
+              {accounts.isPending ? 'Loading' : copy.emptyLabel}
             </Text>
             {accounts.isPending ? null : (
               <Link to={newTo} className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}>
                 <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
-                {newLabel}
+                {copy.newLabel}
               </Link>
             )}
           </div>
@@ -152,7 +130,7 @@ function ScopePage({
       )}
 
       <Text as="p" tone="caption" className="text-text-faint">
-        {otherLabel}{' '}
+        {copy.otherLabel}{' '}
         <Link to={otherTo} className="hover:text-text underline underline-offset-4">
           Open {otherTo === '/manage/categories' ? 'categories' : 'accounts'}
         </Link>

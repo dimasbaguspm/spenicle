@@ -12,7 +12,7 @@ import { useMoney } from '@/hooks/use-money'
 import { DateFormat, formatDate } from '@/lib/date'
 import { absent } from '@/lib/text'
 import { DetailHeading } from '@/components/primitives'
-import { EntryMovements, accountIndex, payeeRows, tours } from '@/modules'
+import { EntryMovements, accountIndex, payeeDetailCopy, payeeRows } from '@/modules'
 
 /** One payee: the defaults it carries, and everything paid to it, narrowed like the register. */
 export function PayeeDetailPage() {
@@ -40,13 +40,7 @@ export function PayeeDetailPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        tour={tours.payees}
-        items={[
-          { label: 'Manage', to: '/manage' },
-          { label: 'Payees', to: '/manage/payees' },
-        ]}
-        title={row?.name ?? absent}
-        subtitle="What this payee cost, and at which accounts."
+        {...payeeDetailCopy(row?.name ?? absent)}
         action={
           <DetailHeading
             caption={row?.archived === true ? 'archived' : undefined}

@@ -11,7 +11,7 @@ import { useMoney } from '@/hooks/use-money'
 import { formatMoney } from '@/lib/money'
 import { absent } from '@/lib/text'
 import { DetailHeading } from '@/components/primitives'
-import { EntryMovements, accountIndex, tours } from '@/modules'
+import { EntryMovements, accountIndex, categoryDetailCopy } from '@/modules'
 
 /** One category and what it filed, with the register's filters: the month question lives here. */
 export function CategoryDetailPage() {
@@ -40,13 +40,7 @@ export function CategoryDetailPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        tour={tours.categories}
-        items={[
-          { label: 'Manage', to: '/manage' },
-          { label: 'Categories', to: '/manage/categories' },
-        ]}
-        title={account?.name ?? absent}
-        subtitle="What this category took, entry by entry."
+        {...categoryDetailCopy(account?.name ?? absent)}
         action={
           <DetailHeading
             figure={

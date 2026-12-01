@@ -10,10 +10,7 @@ import { DebounceForm, TextField } from '@/components/primitives/form'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { usePayeePages } from '@/hooks/queries/use-payees'
 import { cn } from '@/lib/cn'
-import { PayeeList, payeeRows, tours } from '@/modules'
-
-/** Stable crumbs: a new array on every render would re-render the trail for nothing. */
-const payeeCrumbs = [{ label: 'Manage', to: '/manage' }, { label: 'Payees' }] as const
+import { PayeeList, payeeRows, payeesPage } from '@/modules'
 
 export function PayeesPage() {
   const [query, setQuery] = useState('')
@@ -30,18 +27,7 @@ export function PayeesPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        tour={tours.payees}
-        items={payeeCrumbs}
-        title="Who you pay"
-        subtitle="A name, and the account and category it defaults to."
-        action={
-          <Link to="/manage/payees/new" className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}>
-            <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
-            New payee
-          </Link>
-        }
-      />
+      <PageHeader {...payeesPage} />
 
       <DebounceForm<{ q: string }>
         className="max-w-sm"
