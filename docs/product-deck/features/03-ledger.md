@@ -61,9 +61,11 @@ Filters, all optional: `from`, `to`, `account_ref` (list), `payee_ref` (list), `
 (list), `currency`, `query`, `refs` (list), `reversed`, `amount_min`, `amount_max`,
 `cursor`, `limit`. `amount_min`/`amount_max` compare `ABS(base_amount_minor)`, so the
 bounds are base-currency and an income of 18 000 matches the same window as a spend.
-`reversed` takes `false` (live entries only), `true` (only the pairs a correction replaced)
-or absent (both); the register sends `false` by default, so the list reads as the live
-ledger and a reversal is one filter away — the Reversals control, whose chip names it.
+`reversed` treats a correction as one pair: the entry it replaced carries `reversed_at`, the
+replacement carries `reversal_of_ref`, and the flag answers for both halves at once. `false`
+is the live ledger, `true` is the pairs alone, absent is everything; the register sends
+`false` by default, so a corrected entry disappears with its replacement instead of leaving
+one half behind — the Reversals filter is one click away, and its chip names what is shown.
 
 ### 2.3 Correct it — three actions, one at a time
 

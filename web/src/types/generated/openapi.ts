@@ -553,7 +553,7 @@ export interface paths {
     }
     /**
      * One entry with its postings
-     * @description A reversed entry still answers and carries `reversed_at`; the reversal is a separate entry.
+     * @description A reversed entry still answers and carries `reversed_at`; its replacement carries `reversal_of_ref`, and `reversed` treats the two halves as one pair.
      */
     get: operations['getApiEntriesByRef']
     put?: never
@@ -3697,7 +3697,7 @@ export interface operations {
         query?: string
         /** @description entry refs, comma-separated */
         refs?: string
-        /** @description true only reversed entries, false only live ones, absent both */
+        /** @description true the reversal pairs, false only live entries, absent both */
         reversed?: string
         /** @description true only reconciled entries, false only unreconciled ones, absent both */
         reconciled?: string

@@ -61,6 +61,7 @@ func newRunner(ctx context.Context, process *config.Process) (*handlers.Runner, 
 	)
 
 	runner.Sifter = captured
+	runner.RateSheet = process.Rates
 	runner.Intake = intake.New(store, captured, store, process.Sealer,
 		gmailmail.New(nil, "", connector))
 

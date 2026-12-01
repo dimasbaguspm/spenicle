@@ -163,6 +163,8 @@ func generatedPassword() (string, error) {
 	const (
 		secretBytes = 20
 		alphabet    = "abcdefghjkmnpqrstuvwxyz23456789"
+		uppercase   = "ABCDEFGHJKLMNPQRSTUVWXYZ"
+		symbols     = "!#%*+-?"
 	)
 
 	buf := make([]byte, secretBytes)
@@ -175,6 +177,12 @@ func generatedPassword() (string, error) {
 	for index, value := range buf {
 		out[index] = alphabet[int(value)%len(alphabet)]
 	}
+
+	// the printed password is a credential like any other, so it carries an upper case letter
+	// and a symbol too: a first boot that could not be replaced by the wizard's own rule would be
+	// a password the instance itself refuses
+	out[0] = uppercase[int(buf[0])%len(uppercase)]
+	out[1] = symbols[int(buf[1])%len(symbols)]
 
 	return string(out), nil
 }

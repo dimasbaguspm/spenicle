@@ -209,7 +209,7 @@ renames it and replaces the hash in place — it never inserts a second row.
 | `id` | INTEGER PK | |
 | `ref` | TEXT UNIQUE | dashless UUID |
 | `name` | TEXT | the owner's display name, 1–80 characters; decorative, identifies nobody, and the only field `PATCH /api/settings` accepts |
-| `password_hash` | TEXT | self-describing `pbkdf2-sha256$600000$salt$key`; changing the password rewrites it and revokes every session in the same transaction |
+| `password_hash` | TEXT | self-describing `pbkdf2-sha256$600000$salt$key`; changing the password rewrites it and revokes every session in the same transaction. The rule is stated once (`entity.ValidatePassword`): 8–200 characters, and all four of a lower case letter, an upper case letter, a digit and a symbol |
 | `password_changed_at` | TEXT | |
 | `created_at` | TEXT | |
 

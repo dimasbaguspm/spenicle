@@ -3,7 +3,7 @@ import { PasswordInput } from '@/components/primitives/password-input'
 import { Text } from '@/components/primitives/text'
 import { TextInput } from '@/components/primitives/text-input'
 
-import { passwordMin } from './steps'
+import { passwordMin, passwordProblem } from './steps'
 
 /** Who owns this ledger and what opens it: the printed password is replaced here. */
 export function OwnerStep({
@@ -36,7 +36,10 @@ export function OwnerStep({
           }}
         />
       </Field>
-      <Field label="Your new password">
+      <Field
+        label="Your new password"
+        error={password === '' ? undefined : passwordProblem(password)}
+      >
         <PasswordInput
           name="new-password"
           value={password}

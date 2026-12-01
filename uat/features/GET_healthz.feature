@@ -24,7 +24,7 @@ Feature: GET /healthz
     And the response header "Vary" contains "Origin"
 
   Scenario: A browser preflight needs no credential even with a password
-    Given the instance password is "uat-password-1234"
+    Given the instance password is "Uat-password-1234"
     And a running API
     When I send an OPTIONS to "/healthz" with headers/query:
       | type   | key                            | value                      |

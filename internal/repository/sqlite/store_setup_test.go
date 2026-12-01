@@ -218,7 +218,7 @@ func TestCompleteSetupRenamesTheOwnerItInherits(t *testing.T) {
 	store := newStore(t)
 	ctx := t.Context()
 
-	generated, err := entity.NewPasswordHash("generated-password-1")
+	generated, err := entity.NewPasswordHash("Generated-password-1")
 	if err != nil {
 		t.Fatalf("hash: %v", err)
 	}
@@ -227,7 +227,7 @@ func TestCompleteSetupRenamesTheOwnerItInherits(t *testing.T) {
 		t.Fatalf("create the boot owner: %v", createErr)
 	}
 
-	chosen, err := entity.NewPasswordHash("chosen-password-123")
+	chosen, err := entity.NewPasswordHash("Chosen-password-123")
 	if err != nil {
 		t.Fatalf("hash: %v", err)
 	}
@@ -250,12 +250,12 @@ func TestCompleteSetupRenamesTheOwnerItInherits(t *testing.T) {
 		t.Fatal("the chosen password must replace the generated one")
 	}
 
-	if err := user.PasswordHash.Verify("generated-password-1"); !errors.Is(
+	if err := user.PasswordHash.Verify("Generated-password-1"); !errors.Is(
 		err, entity.ErrPasswordMismatch) {
 		t.Fatalf("the printed password must stop working, got %v", err)
 	}
 
-	if err := user.PasswordHash.Verify("chosen-password-123"); err != nil {
+	if err := user.PasswordHash.Verify("Chosen-password-123"); err != nil {
 		t.Fatalf("the chosen password must work: %v", err)
 	}
 }

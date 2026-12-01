@@ -54,7 +54,8 @@ is the one that ends them all.
 
 ## Errors
 
-`422 weak_password` when the password is under 12 characters or over 200, and for a `name`
+`422 weak_password` when the password is under 8 characters, over 200, or misses one of a lower
+case letter, an upper case letter, a digit and a symbol, and for a `name`
 that is absent or over 80 characters;
 `422 empty_setup` when `base_currency` is absent; `422 unsupported_currency` when the stored
 sheet carries no rate for that code, so the ledger could not price a foreign entry at all (the

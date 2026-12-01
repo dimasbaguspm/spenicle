@@ -30,6 +30,8 @@ type Store interface {
 	EndRecurring(ctx context.Context, ref string) error
 	FindAccount(ctx context.Context, name, kind string) (entity.Account, bool, error)
 	SetSetting(ctx context.Context, key, value string) error
+	Setting(ctx context.Context, key string) (string, bool, error)
+	RateDays(ctx context.Context, limit int) ([]time.Time, error)
 	OptimizeStats(ctx context.Context) error
 }
 
@@ -63,6 +65,7 @@ type Runner struct {
 	queue       captures.Queue
 	Intake      intake.Contract
 	Sifter      Sifter
+	RateSheet   RateSheet
 	artifacts   repository.Artifacts
 	imports     repository.Imports
 	files       ArtifactFiles

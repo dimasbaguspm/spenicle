@@ -189,7 +189,7 @@ func entryQuery(filter entity.EntryFilter) (string, []any) {
 	builder.inList("ref", filter.Refs)
 	builder.inSubquery("payee_ref", payeeSubquery, filter.PayeeRefs...)
 	entryAmountRange(builder, filter.AmountMin, filter.AmountMax)
-	builder.nullFlag("reversed_at", filter.Reversed)
+	builder.pairFlag("reversed_at", "reversal_of_ref", filter.Reversed)
 	builder.nullFlag("reconciled_at", filter.Reconciled)
 
 	builder.beforeDay("entries.occurred_on", "entries.id", "entries", filter.Cursor)

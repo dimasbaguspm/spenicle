@@ -95,6 +95,32 @@ func TestListQuery(t *testing.T) {
 			args:  nil,
 		},
 		{
+			name: "pairFlag false drops both halves of a reversal",
+			build: func() *listQuery {
+				query := newList("entries", "id")
+				query.pairFlag("entries.reversed_at", "entries.reversal_of_ref", "false")
+
+				return query
+			},
+			limit: 50,
+			want: `SELECT id FROM entries WHERE 1 = 1 AND entries.reversed_at IS NULL` +
+				` AND entries.reversal_of_ref IS NULL LIMIT 51`,
+			args: nil,
+		},
+		{
+			name: "pairFlag true keeps the pairs alone",
+			build: func() *listQuery {
+				query := newList("entries", "id")
+				query.pairFlag("entries.reversed_at", "entries.reversal_of_ref", "true")
+
+				return query
+			},
+			limit: 50,
+			want: `SELECT id FROM entries WHERE 1 = 1 AND (entries.reversed_at IS NOT NULL` +
+				` OR entries.reversal_of_ref IS NOT NULL) LIMIT 51`,
+			args: nil,
+		},
+		{
 			name: "every filter keeps its own argument",
 			build: func() *listQuery {
 				query := newList("entries", "id")

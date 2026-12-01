@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -19,7 +20,7 @@ const (
 	hashKeyBytes   = 32
 	hashFields     = 4
 
-	passwordMin = 12
+	passwordMin = 8
 	passwordMax = 200
 )
 
@@ -31,14 +32,45 @@ const (
 type PasswordHash string
 
 // ValidatePassword is the one rule the API states about a password, enforced
-// everywhere a hash is made so a weak one cannot reach a row.
+// everywhere a hash is made so a weak one cannot reach a row: eight characters at
+// least, and all four of a lower case letter, an upper case letter, a digit and a
+// symbol. The classes are what a person is told, and what the SPA checks before it
+// sends, so a rejected password is never a surprise.
 func ValidatePassword(password string) error {
-	count := utf8.RuneCountInString(strings.TrimSpace(password))
+	trimmed := strings.TrimSpace(password)
+	count := utf8.RuneCountInString(trimmed)
+
 	if count < passwordMin || count > passwordMax {
 		return ErrWeakPassword
 	}
 
+	if !hasEveryClass(trimmed) {
+		return ErrWeakPassword
+	}
+
 	return nil
+}
+
+// hasEveryClass answers the four questions a password has to pass: lower case, upper case, a
+// digit and a symbol. A letter that carries no case (a Han character, say) counts as lower, so a
+// passphrase is never refused for being in the wrong script.
+func hasEveryClass(password string) bool {
+	var lower, upper, digit, symbol bool
+
+	for _, char := range password {
+		switch {
+		case unicode.IsUpper(char):
+			upper = true
+		case unicode.IsLetter(char):
+			lower = true
+		case unicode.IsDigit(char):
+			digit = true
+		case !unicode.IsSpace(char):
+			symbol = true
+		}
+	}
+
+	return lower && upper && digit && symbol
 }
 
 func NewPasswordHash(password string) (PasswordHash, error) {

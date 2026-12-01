@@ -19,7 +19,7 @@ import {
   SetupProgress,
   currencyCode,
   namedOpenings,
-  passwordMin,
+  passwordProblem,
   steps,
   type OpeningDraft,
   type Step,
@@ -87,7 +87,7 @@ export function SetupPage() {
 
   const index = steps.findIndex((step) => step.id === at)
   const ready = {
-    you: name.trim() !== '' && password.length >= passwordMin && password === confirm,
+    you: name.trim() !== '' && passwordProblem(password) === undefined && password === confirm,
     money: currencyCode.test(currency),
     start: startReady,
     review: true,

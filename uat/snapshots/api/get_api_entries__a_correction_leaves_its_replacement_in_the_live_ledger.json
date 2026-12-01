@@ -1,0 +1,41 @@
+{
+  "entries": [
+    {
+      "currency": "IDR",
+      "note": "wrong amount",
+      "occurred_on": "2026-02-03",
+      "postings": [
+        {
+          "account": {
+            "kind": "asset",
+            "name": "Cash",
+            "ref": "<ref>"
+          },
+          "account_ref": "<ref>",
+          "amount_minor": "-2500",
+          "base_amount_minor": "-2500",
+          "fx_rate": "1",
+          "fx_source": "identity"
+        },
+        {
+          "account": {
+            "kind": "expense",
+            "name": "Unsorted",
+            "ref": "<ref>"
+          },
+          "account_ref": "<ref>",
+          "amount_minor": "2500",
+          "base_amount_minor": "2500",
+          "fx_rate": "1",
+          "fx_source": "identity"
+        }
+      ],
+      "ref": "<ref>",
+      "source": "adjustment"
+    }
+  ],
+  "meta": {
+    "has_more": false,
+    "limit": 50
+  }
+}

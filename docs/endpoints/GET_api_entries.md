@@ -28,7 +28,7 @@ one query for the whole page's postings, and — with `with_balance` — one
 | `currency` | string | — | ISO 4217, the entry's own currency |
 | `query` | string | — | substring of the note or of the payee name |
 | `refs` | ref list | — | comma-separated entry refs |
-| `reversed` | bool | — | `true` only reversed entries, `false` only live ones, absent both |
+| `reversed` | bool | — | `true` the reversal pairs alone (the entry a correction replaced **and** its replacement), `false` only live entries, absent both |
 | `reconciled` | bool | — | `true` only ticked-off entries, `false` only the ones still to audit, absent both |
 | `ref` | string | — | substring of the entry ref, for finding one row by the ref a statement or a report quoted |
 | `amount_min` | money | — | smallest absolute posting amount to match |

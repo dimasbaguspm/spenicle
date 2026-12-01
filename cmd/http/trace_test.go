@@ -58,7 +58,7 @@ func newServer(t *testing.T) (http.Handler, string) {
 
 	authService := auth.New(store, sealer, clock.System{})
 
-	if _, _, userErr := authService.EnsureUser(ctx, "trace-password-1234"); userErr != nil {
+	if _, _, userErr := authService.EnsureUser(ctx, "Trace-password-1234"); userErr != nil {
 		t.Fatalf("seed owner: %v", userErr)
 	}
 

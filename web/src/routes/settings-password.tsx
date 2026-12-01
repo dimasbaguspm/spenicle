@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { passwordCopy } from '@/modules'
+import { passwordCopy, passwordProblem } from '@/modules'
 
 import { Button } from '@/components/primitives/button'
 import { Field } from '@/components/primitives/field'
@@ -63,9 +63,19 @@ export function PasswordPage() {
                 setNext(event.target.value)
               }}
             />
+            {next === '' ? null : (
+              <Text as="p" tone="caption" className="text-text-faint">
+                {passwordProblem(next) ??
+                  'Eight characters with upper and lower case, a digit and a symbol.'}
+              </Text>
+            )}
           </Field>
           <div className="space-y-2 sm:col-span-2">
-            <Button type="submit" loading={rotate.isPending} disabled={next.length < 12}>
+            <Button
+              type="submit"
+              loading={rotate.isPending}
+              disabled={passwordProblem(next) !== undefined}
+            >
               {rotate.isPending ? 'Saving' : 'Rotate password'}
             </Button>
             {rotate.isSuccess ? (

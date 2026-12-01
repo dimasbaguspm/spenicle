@@ -159,7 +159,7 @@ func (l *logSink) failure() string {
 
 // defaultPassword is the owner UAT boots with. There is no open mode, so a scenario that
 // wants to be someone has to be someone; setting a different password is still allowed.
-const defaultPassword = "uat-password-1234"
+const defaultPassword = "Uat-password-1234"
 
 func newWorld(options Options) *world {
 	return &world{

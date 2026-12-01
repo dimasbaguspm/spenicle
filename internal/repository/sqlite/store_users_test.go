@@ -16,7 +16,7 @@ func TestCreateUserRefusesASecondOwner(t *testing.T) {
 	ctx := t.Context()
 	now := time.Now().UTC()
 
-	first, err := entity.NewPasswordHash("initial-password-123")
+	first, err := entity.NewPasswordHash("Initial-password-123")
 	if err != nil {
 		t.Fatalf("hash: %v", err)
 	}
@@ -27,7 +27,7 @@ func TestCreateUserRefusesASecondOwner(t *testing.T) {
 		t.Fatalf("first owner: %v", createErr)
 	}
 
-	second, err := entity.NewPasswordHash("another-password-456")
+	second, err := entity.NewPasswordHash("Another-password-456")
 	if err != nil {
 		t.Fatalf("hash: %v", err)
 	}

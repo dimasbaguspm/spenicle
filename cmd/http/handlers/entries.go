@@ -92,7 +92,7 @@ type entryPatchRequest struct {
 // @Param       currency    query string false "ISO 4217 of the entry"
 // @Param       query       query string false "substring of the note or of the payee name"
 // @Param       refs        query string false "entry refs, comma-separated"
-// @Param       reversed      query string false "true only reversed entries, false only live ones, absent both"
+// @Param       reversed      query string false "true the reversal pairs, false only live entries, absent both"
 // @Param       reconciled    query string false "true only reconciled entries, false only unreconciled ones, absent both"
 // @Param       amount_min  query string false "smallest absolute posting amount to match"
 // @Param       amount_max  query string false "largest absolute posting amount to match"
@@ -130,7 +130,7 @@ func (s *Server) ListEntries(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary     One entry with its postings
-// @Description A reversed entry still answers and carries `reversed_at`; the reversal is a separate entry.
+// @Description A reversed entry still answers and carries `reversed_at`; its replacement carries `reversal_of_ref`, and `reversed` treats the two halves as one pair.
 // @Tags        entries
 // @Produce     json
 // @Param       ref path string true "entry ref"

@@ -3,7 +3,7 @@ Feature: GET /api/settings
   One file per route: every scenario here calls GET /api/settings.
 
   Scenario: The settings payload carries the owner and the locked pair
-    Given the instance password is "uat-password-1234"
+    Given the instance password is "Uat-password-1234"
     And a running API
     When I send a GET to "/api/settings"
     Then the response status is 200

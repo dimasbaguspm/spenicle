@@ -144,6 +144,10 @@ func (s *stubStore) SetSetting(context.Context, string, string) error { return n
 
 func (s *stubStore) OptimizeStats(context.Context) error { return nil }
 
+func (s *stubStore) Setting(context.Context, string) (string, bool, error) { return "", false, nil }
+
+func (s *stubStore) RateDays(context.Context, int) ([]time.Time, error) { return nil, nil }
+
 func TestRunRuleStopsAtEndsOn(t *testing.T) {
 	ends := parseDay(t, "2026-04-10")
 
@@ -350,6 +354,12 @@ func (s *recordingStore) SetSetting(_ context.Context, key, value string) error 
 	return nil
 }
 
+func (s *recordingStore) Setting(context.Context, string) (string, bool, error) {
+	return "", false, nil
+}
+
+func (s *recordingStore) RateDays(context.Context, int) ([]time.Time, error) { return nil, nil }
+
 func (s *recordingStore) OptimizeStats(context.Context) error {
 	s.calls = append(s.calls, "optimize")
 
@@ -486,5 +496,36 @@ func TestExtractionHasTwoPasses(t *testing.T) {
 	if ExtractionEvery >= PollEvery {
 		t.Fatalf("ExtractionEvery = %s, PollEvery = %s: submit must be the faster of the two",
 			ExtractionEvery, PollEvery)
+	}
+}
+
+func TestBusinessDay(t *testing.T) {
+	loc := time.UTC
+	day := func(iso string) time.Time {
+		at, err := time.ParseInLocation(constant.DateLayout, iso, loc)
+		if err != nil {
+			t.Fatalf("parse %s: %v", iso, err)
+		}
+
+		return at
+	}
+
+	tests := []struct {
+		name string
+		now  time.Time
+		want string
+	}{
+		{name: "a monday is its own business day", now: day("2026-03-02"), want: "2026-03-02"},
+		{name: "a saturday is friday", now: day("2026-03-07"), want: "2026-03-06"},
+		{name: "a sunday is friday", now: day("2026-03-08"), want: "2026-03-06"},
+		{name: "a friday stays friday", now: day("2026-03-06"), want: "2026-03-06"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := businessDay(tc.now).Format(constant.DateLayout); got != tc.want {
+				t.Fatalf("businessDay(%s) = %s, want %s", tc.now.Format(constant.DateLayout), got, tc.want)
+			}
+		})
 	}
 }

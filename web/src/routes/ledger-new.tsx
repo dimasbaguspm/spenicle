@@ -1,5 +1,6 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
+import { X } from 'lucide-react'
 import { Controller, type UseFormReturn } from 'react-hook-form'
 
 import type { Account, Payee } from '@/api/types'
@@ -11,6 +12,7 @@ import { Panel, PanelBody } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { SelectInput } from '@/components/primitives/select-input'
 import { Form } from '@/components/primitives/form'
+import { useDebounced } from '@/components/primitives/form/use-debounced'
 import { useQueueCapture } from '@/hooks/queries/use-captures'
 import { useSuggestion } from '@/hooks/queries/use-rules'
 import { useCreateEntry } from '@/hooks/queries/use-entries'
@@ -267,16 +269,34 @@ function CategoryField({
   options: { label: string; value: string }[]
 }) {
   const note = form.watch('note')
+  const payeeRef = form.watch('payeeRef')
   const chosen = form.watch('categoryRef')
-  const answer = useSuggestion(note.trim().length < 3 ? {} : { text: note.trim(), kind: direction })
+  const [typed, setTyped] = useState('')
+  const [dismissed, setDismissed] = useState('')
 
-  const offered = answer.data
+  // one request per settled thought: the hint is the note once it says something, otherwise the
+  // payee, and a keystroke in between is not worth a round trip
+  useDebounced(`${payeeRef}|${note.trim()}`, setTyped, 400)
+
+  const [hintPayee = '', hintText = ''] = typed.split('|')
+  const asking = chosen === '' && (hintText.length >= 3 || hintPayee !== '')
+  const answer = useSuggestion(
+    asking ? { text: hintText, payee_ref: hintPayee, kind: direction } : {},
+  )
+
+  const offered = asking ? answer.data : undefined
   const suggested =
     offered === undefined
       ? undefined
       : accounts.find(
           (account) => account.ref === offered.account_ref && isCategoryKind(account.kind),
         )
+
+  // a suggestion is a proposal, not a nudge: once it is taken or put aside, it stops asking
+  const shown =
+    suggested === undefined || suggested.ref === dismissed || suggested.ref === chosen
+      ? undefined
+      : suggested
 
   return (
     <Controller
@@ -294,20 +314,32 @@ function CategoryField({
               }}
             />
 
-            {suggested === undefined || offered === undefined || suggested.ref === chosen ? null : (
-              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                <Text as="span" tone="caption" className="text-text-muted">
+            {shown === undefined || offered === undefined ? null : (
+              <div className="flex min-w-0 items-center gap-2">
+                <Text as="span" tone="caption" className="text-accent truncate">
                   {offered.why}
                 </Text>
                 <Button
                   tone="ghost"
                   size="sm"
+                  className="text-text-muted shrink-0 px-1.5 text-[0.75rem]"
                   onClick={() => {
-                    field.onChange(suggested.ref)
+                    field.onChange(shown.ref)
+                    setDismissed(shown.ref)
                   }}
                 >
-                  Use {suggested.name}
+                  Use {shown.name}
                 </Button>
+                <button
+                  type="button"
+                  aria-label="Put the suggestion aside"
+                  className="text-text-faint hover:text-danger shrink-0"
+                  onClick={() => {
+                    setDismissed(shown.ref)
+                  }}
+                >
+                  <X className="size-3.5" aria-hidden="true" strokeWidth={2} />
+                </button>
               </div>
             )}
           </div>

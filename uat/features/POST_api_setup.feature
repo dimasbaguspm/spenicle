@@ -9,7 +9,7 @@ Feature: POST /api/setup
     When I sign in with the instance password
     And I send a POST to "/api/setup" with:
       """json
-      {"name":"Ucup","password":"chosen-password-123","base_currency":"IDR"}
+      {"name":"Ucup","password":"Chosen-password-123","base_currency":"IDR"}
       """
     Then the response status is 200
     When the browser session is cleared
@@ -21,7 +21,7 @@ Feature: POST /api/setup
     Given a running API
     When I send a POST to "/api/setup" with:
       """json
-      {"name":"Ucup","password":"chosen-password-123","base_currency":"usd"}
+      {"name":"Ucup","password":"Chosen-password-123","base_currency":"usd"}
       """
     Then the response status is 200
     And the response JSON matches the snapshot "post_api_setup__the_base_currency_is_chosen_before_the_first_entry"
@@ -51,7 +51,7 @@ Feature: POST /api/setup
     Given a running API
     When I send a POST to "/api/setup" with:
       """json
-      {"name":"Ucup","password":"chosen-password-123"}
+      {"name":"Ucup","password":"Chosen-password-123"}
       """
     Then the response status is 422
     And the response JSON matches the snapshot "post_api_setup__a_currency_less_setup_is_refused"
@@ -67,7 +67,7 @@ Feature: POST /api/setup
       | header | Content-Type | application/json |
     And the request body is:
       """json
-      {"name":"Ucup","password":"chosen-password-123","base_currency":"USD"}
+      {"name":"Ucup","password":"Chosen-password-123","base_currency":"USD"}
       """
     When I send a POST to "/api/setup" with headers/query:
       | type   | key          | value            |
@@ -80,7 +80,7 @@ Feature: POST /api/setup
     Given a running API
     When I send a POST to "/api/setup" with:
       """json
-      {"name":"Ucup","password":"chosen-password-123","base_currency":"USD","accounts":[{"name":"Cash","kind":"asset","opening_balance_minor":"125000"},{"name":"Card","kind":"liability","opening_balance_minor":"-50000"}]}
+      {"name":"Ucup","password":"Chosen-password-123","base_currency":"USD","accounts":[{"name":"Cash","kind":"asset","opening_balance_minor":"125000"},{"name":"Card","kind":"liability","opening_balance_minor":"-50000"}]}
       """
     Then the response status is 200
     And the response JSON matches the snapshot "post_api_setup__opening_balances_create_a_locked_ledger_in_one_write"
@@ -99,12 +99,12 @@ Feature: POST /api/setup
     Given a running API
     When I send a POST to "/api/setup" with:
       """json
-      {"name":"Ucup","password":"chosen-password-123","base_currency":"USD"}
+      {"name":"Ucup","password":"Chosen-password-123","base_currency":"USD"}
       """
     Then the response status is 200
     When the request body is:
       """json
-      {"name":"Ucup","password":"chosen-password-123","base_currency":"EUR"}
+      {"name":"Ucup","password":"Chosen-password-123","base_currency":"EUR"}
       """
     When I send a POST to "/api/setup" with headers/query:
       | type   | key          | value            |
@@ -116,7 +116,7 @@ Feature: POST /api/setup
     Given a running API
     When I send a POST to "/api/setup" with:
       """json
-      {"name":"Ucup","password":"chosen-password-123","base_currency":"USD","accounts":<accounts>}
+      {"name":"Ucup","password":"Chosen-password-123","base_currency":"USD","accounts":<accounts>}
       """
     Then the response status is 422
     And the response JSON matches the snapshot "post_api_setup__invalid_opening_account_<name>"
@@ -143,7 +143,7 @@ Feature: POST /api/setup
       | header | Content-Type | application/json |
     And the request body is:
       """json
-      {"name":"Ucup","password":"chosen-password-123","base_currency":"USD","accounts":[{"name":"New bank","kind":"asset","opening_balance_minor":"100"},{"name":"Cash","kind":"asset","opening_balance_minor":"200"}]}
+      {"name":"Ucup","password":"Chosen-password-123","base_currency":"USD","accounts":[{"name":"New bank","kind":"asset","opening_balance_minor":"100"},{"name":"Cash","kind":"asset","opening_balance_minor":"200"}]}
       """
     When I send a POST to "/api/setup" with headers/query:
       | type   | key          | value            |
@@ -160,7 +160,7 @@ Feature: POST /api/setup
     Given a running API
     When I send a POST to "/api/setup" with:
       """json
-      {"name":"Ucup","password":"chosen-password-123","base_currency":"GBP"}
+      {"name":"Ucup","password":"Chosen-password-123","base_currency":"GBP"}
       """
     Then the response status is 422
     And the response JSON matches the snapshot "post_api_setup__a_base_currency_the_sheet_cannot_price_is_refused"

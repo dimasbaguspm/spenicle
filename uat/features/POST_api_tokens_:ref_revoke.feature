@@ -3,7 +3,7 @@ Feature: POST /api/tokens/{ref}/revoke
   uses a token it revoked.
 
   Scenario: A revoked token stops authenticating
-    Given the instance password is "uat-password-1234"
+    Given the instance password is "Uat-password-1234"
     And a running API
     When I sign in with the instance password
     When the request body is:
@@ -28,7 +28,7 @@ Feature: POST /api/tokens/{ref}/revoke
     And the response JSON matches the snapshot "post_api_tokens_ref_revoke__the_revoked_token_is_unauthorized"
 
   Scenario: Revoking something that is not there answers 404
-    Given the instance password is "uat-password-1234"
+    Given the instance password is "Uat-password-1234"
     And a running API
     When I sign in with the instance password
     When I send a POST to "/api/tokens/00000000000000000000000000000000/revoke"

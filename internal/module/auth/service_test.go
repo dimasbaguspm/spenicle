@@ -56,7 +56,7 @@ func newService(t *testing.T) (*auth.Service, *sqlite.Store) {
 func seed(t *testing.T, service *auth.Service) {
 	t.Helper()
 
-	if _, _, err := service.EnsureUser(t.Context(), "initial-password-123"); err != nil {
+	if _, _, err := service.EnsureUser(t.Context(), "Initial-password-123"); err != nil {
 		t.Fatalf("seed: %v", err)
 	}
 }
@@ -68,7 +68,7 @@ func TestEnsureUser(t *testing.T) {
 		wantUser bool
 		wantErr  bool
 	}{
-		{name: "a password seeds the owner", password: "initial-password-123", wantUser: true},
+		{name: "a password seeds the owner", password: "Initial-password-123", wantUser: true},
 		{name: "an empty password seeds nothing", password: "", wantUser: false},
 		{name: "a short password is refused", password: "short", wantErr: true},
 	}
@@ -110,7 +110,7 @@ func assertSecondBootKeepsTheHash(t *testing.T, service *auth.Service, first ent
 		t.Fatal("the seeded user must carry a password hash")
 	}
 
-	again, created, err := service.EnsureUser(t.Context(), "another-password-456")
+	again, created, err := service.EnsureUser(t.Context(), "Another-password-456")
 	if err != nil {
 		t.Fatalf("ensure again: %v", err)
 	}
@@ -129,7 +129,7 @@ func TestAuthenticate(t *testing.T) {
 		password string
 		wantErr  error
 	}{
-		{name: "the right password", password: "initial-password-123"},
+		{name: "the right password", password: "Initial-password-123"},
 		{name: "a wrong password", password: "wrong-password-123", wantErr: entity.ErrPasswordMismatch},
 		{name: "empty", password: "", wantErr: entity.ErrPasswordMismatch},
 	}
@@ -156,7 +156,7 @@ func TestSignInAndVerify(t *testing.T) {
 	service, _ := newService(t)
 	seed(t, service)
 
-	session, credential, err := service.SignIn(t.Context(), "initial-password-123",
+	session, credential, err := service.SignIn(t.Context(), "Initial-password-123",
 		auth.Device{UserAgent: "firefox", IP: "10.0.0.1"})
 	if err != nil {
 		t.Fatalf("sign in: %v", err)
@@ -258,7 +258,7 @@ func TestSetPasswordSignsEveryDeviceOut(t *testing.T) {
 		t.Fatalf("issue: %v", err)
 	}
 
-	if _, err := service.SetPassword(t.Context(), "initial-password-123", "my-own-password-456"); err != nil {
+	if _, err := service.SetPassword(t.Context(), "Initial-password-123", "My-own-password-456"); err != nil {
 		t.Fatalf("change: %v", err)
 	}
 
@@ -268,12 +268,12 @@ func TestSetPasswordSignsEveryDeviceOut(t *testing.T) {
 		}
 	}
 
-	if _, err := service.Authenticate(t.Context(), "initial-password-123"); !errors.Is(
+	if _, err := service.Authenticate(t.Context(), "Initial-password-123"); !errors.Is(
 		err, entity.ErrPasswordMismatch) {
 		t.Fatalf("the old password must stop working, got %v", err)
 	}
 
-	if _, err := service.Authenticate(t.Context(), "my-own-password-456"); err != nil {
+	if _, err := service.Authenticate(t.Context(), "My-own-password-456"); err != nil {
 		t.Fatalf("the new password must work: %v", err)
 	}
 }
@@ -282,7 +282,7 @@ func TestSetPasswordRefusesAShortOne(t *testing.T) {
 	service, _ := newService(t)
 	seed(t, service)
 
-	if _, err := service.SetPassword(t.Context(), "initial-password-123", "short"); !errors.Is(
+	if _, err := service.SetPassword(t.Context(), "Initial-password-123", "short"); !errors.Is(
 		err, entity.ErrWeakPassword) {
 		t.Fatalf("a short password must be refused, got %v", err)
 	}
@@ -307,7 +307,7 @@ func TestVerifyRefusesAnExpiredSession(t *testing.T) {
 func TestAdoptLegacyPasswordKeepsTheOldPasswordWorking(t *testing.T) {
 	service, _ := newService(t)
 
-	legacy, err := entity.NewPasswordHash("initial-password-123")
+	legacy, err := entity.NewPasswordHash("Initial-password-123")
 	if err != nil {
 		t.Fatalf("hash: %v", err)
 	}
@@ -317,11 +317,11 @@ func TestAdoptLegacyPasswordKeepsTheOldPasswordWorking(t *testing.T) {
 		t.Fatalf("adopt: adopted=%v err=%v", adopted, adoptErr)
 	}
 
-	if _, authErr := service.Authenticate(t.Context(), "initial-password-123"); authErr != nil {
+	if _, authErr := service.Authenticate(t.Context(), "Initial-password-123"); authErr != nil {
 		t.Fatalf("the password the instance was claimed with must keep working: %v", authErr)
 	}
 
-	other, err := entity.NewPasswordHash("another-password-456")
+	other, err := entity.NewPasswordHash("Another-password-456")
 	if err != nil {
 		t.Fatalf("hash: %v", err)
 	}
@@ -331,7 +331,7 @@ func TestAdoptLegacyPasswordKeepsTheOldPasswordWorking(t *testing.T) {
 		t.Fatalf("a claimed instance must refuse a second adoption: adopted=%v err=%v", adopted, adoptErr)
 	}
 
-	if _, authErr := service.Authenticate(t.Context(), "another-password-456"); !errors.Is(
+	if _, authErr := service.Authenticate(t.Context(), "Another-password-456"); !errors.Is(
 		authErr, entity.ErrPasswordMismatch) {
 		t.Fatalf("the second hash must not be adopted, got %v", authErr)
 	}

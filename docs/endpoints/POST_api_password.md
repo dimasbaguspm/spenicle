@@ -23,7 +23,7 @@ None.
 | field | type | required | notes |
 | --- | --- | --- | --- |
 | `current_password` | string | yes | verified first |
-| `new_password` | string | yes | ≥ 12 characters |
+| `new_password` | string | yes | ≥ 8 characters, with a lower case letter, an upper case letter, a digit and a symbol |
 | `token` | object | no | `{name, scopes, expires_at?}`, the same shape `POST /api/tokens` takes; when present the plaintext is returned once in this response |
 
 ## Response
@@ -37,7 +37,7 @@ With `token`, the settings block plus the minted credential:
 ## Errors
 
 `401 invalid_password` (wrong current, or no password set); `422 invalid_request` for a
-`new_password` under 12 or over 200 characters (binding); `422 weak_password` when the raw
+`new_password` under 8 or over 200 characters (binding); `422 weak_password` when the raw
 value passes but trims below 12; `400 invalid_json`.
 
 ## Limitations

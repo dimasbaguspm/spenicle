@@ -453,11 +453,13 @@ assembles the draft on the last chunk (`409 import_conflict` when the total disa
 a replayed commit resumes from the rows whose ledger `idempotency_key` is still missing. A row
 edit while `committing` is `409 import_committing`.
 
-The worker runs on two cadences. Every `APP_WORKER_INTERVAL` (default `1h`) it does seven things,
+The worker runs on two cadences. Every `APP_WORKER_INTERVAL` (default `1h`) it does eight things,
 in this order: queue a capture for each due recurring rule (never an entry), reclaim the artifacts
 of rejected captures, drop expired import drafts and `open` uploads older than 24h, claim up to 5
 export jobs and sweep the queue, poll the configured mailbox (`Module.Intake.Poll`), which queues
-captures and never posts an entry, refresh the query planner's statistics (`PRAGMA optimize`, where
+captures and never posts an entry, keep the reference-rate sheet on the newest business day
+(`Module.Rates.Refresh` when the newest stored sheet is older than the last TARGET weekday, at most
+one attempt a day, stamped in `settings.rates_checked_on`), refresh the query planner's statistics (`PRAGMA optimize`, where
 SQLite decides which tables have moved enough to re-`ANALYZE`), and stamp the heartbeat it reports
 as `worker_last_run_at`. Between those runs it works the capture queue on two faster cadences:
 every `handlers.ExtractionEvery` (5s) it submits the artifacts nothing has claimed yet

@@ -3,7 +3,7 @@ Feature: POST /api/tokens
   it was created with, and it can never mint another one.
 
   Scenario: The root session mints a capture-only agent token
-    Given the instance password is "uat-password-1234"
+    Given the instance password is "Uat-password-1234"
     And a running API
     When I sign in with the instance password
     When the request body is:
@@ -19,7 +19,7 @@ Feature: POST /api/tokens
 
   Scenario: An expired token is refused and its expiry is exposed
     Given the API clock is "2026-03-01"
-    And the instance password is "uat-password-1234"
+    And the instance password is "Uat-password-1234"
     And a running API
     When I sign in with the instance password
     When the request body is:
@@ -36,7 +36,7 @@ Feature: POST /api/tokens
     Then the response status is 401
     And the response JSON matches the snapshot "post_api_tokens__an_expired_token_is_refused"
   Scenario: A token stays inside its scopes and cannot mint another token
-    Given the instance password is "uat-password-1234"
+    Given the instance password is "Uat-password-1234"
     And a running API
     When I sign in with the instance password
     When the request body is:
@@ -71,7 +71,7 @@ Feature: POST /api/tokens
     And the response JSON matches the snapshot "post_api_tokens__a_token_cannot_mint_another_token"
 
   Scenario Outline: An unusable token request is refused before a token exists
-    Given the instance password is "uat-password-1234"
+    Given the instance password is "Uat-password-1234"
     And a running API
     When I sign in with the instance password
     When the request body is:
@@ -93,7 +93,7 @@ Feature: POST /api/tokens
       | {"name":"agent","scopes":["ledger:read"]}      | 422    |
 
   Scenario: A capture token cannot approve, and the refusal names the scope it lacks
-    Given the instance password is "uat-password-1234"
+    Given the instance password is "Uat-password-1234"
     And a running API
     When I sign in with the instance password
     And the request body is:

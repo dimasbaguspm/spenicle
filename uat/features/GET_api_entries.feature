@@ -203,6 +203,21 @@ Feature: GET /api/entries
     Then the response status is 200
     And the response JSON matches the snapshot "get_api_entries__several_sources_answer_in_one_listing"
 
+  Scenario: A correction leaves its replacement in the live ledger
+    Given a running API
+    And I send a POST to "/api/entries" with:
+      """json
+      {"occurred_on":"2026-02-03","currency":"IDR","note":"wrong amount","postings":[{"account_ref":"{{account:Cash}}","amount_minor":"-1500"},{"account_ref":"{{account:Unsorted}}","amount_minor":"1500"}]}
+      """
+    And the last ref is remembered as "original"
+    And I send a PATCH to "/api/entries/{{ref:original}}" with:
+      """json
+      {"postings":[{"account_ref":"{{account:Cash}}","amount_minor":"-2500"},{"account_ref":"{{account:Unsorted}}","amount_minor":"2500"}]}
+      """
+    When I send a GET to "/api/entries?reversed=false"
+    Then the response status is 200
+    And the response JSON matches the snapshot "get_api_entries__a_correction_leaves_its_replacement_in_the_live_ledger"
+
   Scenario: The reversed flag asks for what was reversed
     Given a running API
     And I send a POST to "/api/entries" with:

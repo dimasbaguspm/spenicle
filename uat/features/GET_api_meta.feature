@@ -43,7 +43,7 @@ Feature: GET /api/meta
     And the response JSON matches the snapshot "get_api_meta__payees_and_recurring_rules_arrive_with_the_bootstrap_payload"
 
   Scenario: The bootstrap payload carries the settings block
-    Given the instance password is "uat-password-1234"
+    Given the instance password is "Uat-password-1234"
     And a running API
     And I sign in with the instance password
     When I send a GET to "/api/meta"

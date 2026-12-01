@@ -154,6 +154,18 @@ func (q *listQuery) whereSet(column string) {
 	q.where = append(q.where, column+` IS NOT NULL`)
 }
 
+// pairFlag keeps or drops the two halves of a reversal: an entry that was reversed carries
+// `reversed_at`, its replacement carries `reversal_of_ref`. `false` is the live ledger — neither
+// half — and `true` is the pairs alone, which is what a correction is read as.
+func (q *listQuery) pairFlag(reversed, linked, want string) {
+	switch want {
+	case "true":
+		q.and("(" + reversed + ` IS NOT NULL OR ` + linked + ` IS NOT NULL)`)
+	case "false":
+		q.and(reversed + ` IS NULL AND ` + linked + ` IS NULL`)
+	}
+}
+
 // whereUnset keeps the rows where a nullable column has none.
 func (q *listQuery) whereUnset(column string) {
 	q.where = append(q.where, column+` IS NULL`)

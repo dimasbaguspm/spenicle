@@ -12,12 +12,13 @@ const DefaultTimezone = "UTC"
 var (
 	ErrPasswordMismatch   = errors.New("password does not match")
 	ErrBaseCurrencyLocked = errors.New("base currency is locked once setup is complete")
-	ErrWeakPassword       = errors.New("password must be at least 12 characters")
-	ErrSetupConflict      = errors.New("setup changed while it was being saved")
-	ErrTimezoneSetOnce    = errors.New("timezone is set once")
-	ErrTimezoneRequired   = errors.New("timezone is required")
-	ErrNameRequired       = errors.New("a name is 1 to 80 characters")
-	ErrNameTooLong        = errors.New("a name is at most 80 characters")
+	ErrWeakPassword       = errors.New("password must be at least 8 characters and mix " +
+		"upper case, lower case, a digit and a symbol")
+	ErrSetupConflict    = errors.New("setup changed while it was being saved")
+	ErrTimezoneSetOnce  = errors.New("timezone is set once")
+	ErrTimezoneRequired = errors.New("timezone is required")
+	ErrNameRequired     = errors.New("a name is 1 to 80 characters")
+	ErrNameTooLong      = errors.New("a name is at most 80 characters")
 )
 
 type Settings struct {
