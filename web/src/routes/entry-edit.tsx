@@ -2,24 +2,13 @@ import { useNavigate, useParams } from '@tanstack/react-router'
 
 import type { EntryPatch } from '@/api/types'
 import { PageHeader } from '@/components/primitives/page-header'
-import { Panel, PanelBody, PanelHead } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
-import { ComboboxField, DateField, Form, TextField } from '@/components/primitives/form'
 import { useEntry, usePatchEntry } from '@/hooks/queries/use-entries'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { usePayees } from '@/hooks/queries/use-payees'
 import { useMoney } from '@/hooks/use-money'
-import { formatMoney, parseMoney } from '@/lib/money'
-import { accountIndex, editEntryCopy, isCategoryKind, isMoneyKind } from '@/modules'
-
-type EntryEditValues = {
-  note: string
-  occurredOn: string
-  payeeRef: string
-  amount: string
-  accountRef: string
-  categoryRef: string
-}
+import { parseMoney } from '@/lib/money'
+import { EntryEditForm, editDraft, editEntryCopy, type EntryEditValues } from '@/modules'
 
 /**
  * One form for everything a client may change on an entry: the day, the words, the merchant and the
@@ -35,59 +24,15 @@ export function EntryEditPage() {
   const money = useMoney()
   const patch = usePatchEntry()
 
-  const accounts = meta.data?.accounts ?? []
-  const index = accountIndex(accounts)
   // the form reads its defaults once, so it may only mount when the entry and the account index are
   // both here: a mount that raced the index showed an empty amount and no refs
   const row = entry.data !== undefined && meta.data !== undefined ? entry.data : undefined
-  const legs =
-    row === undefined
-      ? undefined
-      : {
-          money: row.postings.find((posting) => isMoneyKind(index.get(posting.account_ref)?.kind)),
-          category: row.postings.find((posting) =>
-            isCategoryKind(index.get(posting.account_ref)?.kind),
-          ),
-        }
-
-  // a two-leg entry is the shape every screen writes; anything else keeps its money read-only here
-  const editable =
-    row !== undefined &&
-    row.postings.length === 2 &&
-    legs?.money !== undefined &&
-    legs.category !== undefined
-
-  const values =
-    row === undefined
-      ? undefined
-      : {
-          note: row.note ?? '',
-          occurredOn: row.occurred_on,
-          payeeRef: row.payee?.ref ?? '',
-          amount:
-            legs?.category === undefined
-              ? ''
-              : formatMoney(legs.category.amount_minor, money.scale.units).absolute().toDecimal(),
-          accountRef: legs?.money?.account_ref ?? '',
-          categoryRef: legs?.category?.account_ref ?? '',
-        }
-
-  // a currency is the transaction's, so the money leg is offered only accounts that hold it: the
-  // picker never invites a USD entry onto an IDR balance, which no rule would refuse later
-  const sameCurrency = accounts.filter((account) => account.currency === row?.currency)
-  const moneyAccounts = sameCurrency.filter((account) => isMoneyKind(account.kind))
-  const moneyOptions = (
-    moneyAccounts.length === 0
-      ? accounts.filter((account) => isMoneyKind(account.kind))
-      : moneyAccounts
-  ).map((account) => ({ label: account.name, value: account.ref }))
-  const categoryOptions = accounts
-    .filter((account) => isCategoryKind(account.kind) && !account.archived)
-    .map((account) => ({ label: account.name, value: account.ref }))
-  const payeeOptions = [
-    { label: 'No payee', value: '' },
-    ...(payees.data?.payees ?? []).map((payee) => ({ label: payee.name, value: payee.ref })),
-  ]
+  const draft = editDraft({
+    entry: row,
+    accounts: meta.data?.accounts ?? [],
+    payees: payees.data?.payees ?? [],
+    scale: money.scale,
+  })
 
   const submit = (next: EntryEditValues) => {
     const body: EntryPatch = {
@@ -96,12 +41,11 @@ export function EntryEditPage() {
       payee_ref: next.payeeRef,
     }
 
-    if (editable && legs?.category !== undefined && legs.money !== undefined) {
+    if (draft.editable) {
       const magnitude = parseMoney(next.amount, money.scale.units).toMinor()
       const size = BigInt(magnitude) < 0n ? -BigInt(magnitude) : BigInt(magnitude)
       // the direction is the entry's own: an income credits the category and debits the account
-      const incoming = BigInt(legs.money.amount_minor) > 0n
-      const categoryMinor = incoming ? -size : size
+      const categoryMinor = draft.incoming ? -size : size
 
       body.postings = [
         { account_ref: next.accountRef, amount_minor: (-categoryMinor).toString() },
@@ -130,65 +74,18 @@ export function EntryEditPage() {
         </Text>
       )}
 
-      {values === undefined ? null : (
-        <Panel>
-          <PanelBody>
-            <PanelHead eyebrow="Entry" />
-            <Form<EntryEditValues>
-              className="mt-4"
-              defaultValues={values}
-              submitLabel="Save entry"
-              onCancel={() => void navigate({ to: '/ledger/$ref', params: { ref } })}
-              onSubmit={submit}
-            >
-              {() => (
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <TextField<EntryEditValues> name="note" label="Note" />
-                  <DateField<EntryEditValues> name="occurredOn" label="Day" />
-                  <ComboboxField<EntryEditValues>
-                    name="payeeRef"
-                    label="Paid to"
-                    options={payeeOptions}
-                    placeholder="nobody in particular"
-                  />
-                  {editable ? (
-                    <>
-                      <TextField<EntryEditValues>
-                        name="amount"
-                        label={`Amount ${money.scale.currency}`}
-                        placeholder="0"
-                        inputMode="decimal"
-                      />
-                      <ComboboxField<EntryEditValues>
-                        name="accountRef"
-                        label="Paid from"
-                        options={moneyOptions}
-                        placeholder="pick an account"
-                      />
-                      <ComboboxField<EntryEditValues>
-                        name="categoryRef"
-                        label="Category"
-                        options={categoryOptions}
-                        placeholder="pick a category"
-                      />
-                    </>
-                  ) : null}
-                </div>
-              )}
-            </Form>
-            {editable ? null : (
-              <Text as="p" tone="caption" className="text-text-faint pt-3">
-                This entry carries more than one money leg, so its postings are a reversal: change
-                the day, the words and the merchant here, or reverse it and write the entry again.
-              </Text>
-            )}
-            {patch.error === null ? null : (
-              <Text as="p" tone="caption" className="text-danger pt-3" role="alert">
-                {patch.error.message}
-              </Text>
-            )}
-          </PanelBody>
-        </Panel>
+      {draft.values === undefined ? null : (
+        <EntryEditForm
+          values={draft.values}
+          editable={draft.editable}
+          currency={money.scale.currency}
+          payeeOptions={draft.payeeOptions}
+          moneyOptions={draft.moneyOptions}
+          categoryOptions={draft.categoryOptions}
+          error={patch.error?.message}
+          onSubmit={submit}
+          onCancel={() => void navigate({ to: '/ledger/$ref', params: { ref } })}
+        />
       )}
     </div>
   )
