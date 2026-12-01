@@ -9,11 +9,14 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
+	"net/url"
 	"path/filepath"
+	"sync"
 	"time"
 
 	httpcmd "github.com/dimasbaguspm/spenicle/cmd/http"
 	"github.com/dimasbaguspm/spenicle/cmd/http/handlers"
+	"github.com/dimasbaguspm/spenicle/internal/common/actor"
 	"github.com/dimasbaguspm/spenicle/internal/common/clock"
 	"github.com/dimasbaguspm/spenicle/internal/common/config"
 	"github.com/dimasbaguspm/spenicle/internal/common/logging"
@@ -49,22 +52,108 @@ const (
 	faultBroken faultType = "broken"
 )
 
+// uatUserAgent is the device the harness signs in as, set on every request so the suite never
+// depends on Go's default and a snapshot of the session list stays readable.
+const uatUserAgent = "spenicle-uat/1.0"
+
+// The owner row carries the same password in almost every scenario, so each distinct one is hashed
+// once per process: PBKDF2 at 600k rounds is a cost the suite pays for the sign-in feature, not 260
+// times over.
+var (
+	ownerHashesMu sync.Mutex
+	ownerHashes   = map[string]entity.PasswordHash{}
+)
+
+func ownerHash(password string) (entity.PasswordHash, error) {
+	ownerHashesMu.Lock()
+	defer ownerHashesMu.Unlock()
+
+	if hash, cached := ownerHashes[password]; cached {
+		return hash, nil
+	}
+
+	hash, err := entity.NewPasswordHash(password)
+	if err != nil {
+		return "", err
+	}
+
+	ownerHashes[password] = hash
+
+	return hash, nil
+}
+
+type userAgentTransport struct{ next http.RoundTripper }
+
+func (t userAgentTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	if req.Header.Get("User-Agent") == "" {
+		req.Header.Set("User-Agent", uatUserAgent)
+	}
+
+	return t.next.RoundTrip(req)
+}
+
 // openServer starts the API and gives its client a cookie jar: a session is a
-// cookie, and a scenario signs in once rather than repeating the password.
+// cookie, and a scenario is handed one session rather than repeating the password.
 func (w *world) openServer(deps handlers.Deps) {
 	w.server = httptest.NewServer(httpcmd.New(deps))
 
-	w.server.Client().Jar, _ = cookiejar.New(nil)
+	client := w.server.Client()
+	client.Jar, _ = cookiejar.New(nil)
+	client.Transport = userAgentTransport{next: client.Transport}
 }
 
-func (w *world) seedUser(ctx context.Context, store *sqlite.Store, sealer *seal.AES) error {
+// seedUser writes the owner row from the one hash the suite makes, instead of hashing the same
+// password again per scenario.
+func (w *world) seedUser(ctx context.Context, service *auth.Service) error {
 	if w.password == "" {
 		return nil
 	}
 
-	_, _, err := auth.New(store, sealer, settingsClock{at: w.apiAsOf}).EnsureUser(ctx, w.password)
+	if _, found, err := service.User(ctx); err != nil || found {
+		return err
+	}
+
+	hash, err := ownerHash(w.password)
+	if err != nil {
+		return err
+	}
+
+	_, _, err = service.AdoptLegacyPassword(ctx, hash)
 
 	return err
+}
+
+// mintSession is the cookie the sign-in route would have handed back. The route has its own
+// feature; every other scenario only needs to be the owner, and proving the password with PBKDF2
+// is the single slowest thing a scenario does.
+func (w *world) mintSession(ctx context.Context) error {
+	if w.password == "" || w.auth == nil {
+		return nil
+	}
+
+	// the sign-in route attributes the session to the owner, and so does this: without it the
+	// journal would call the harness's session a system write
+	ctx = actor.With(ctx, actor.From{Kind: constant.AuditActorUser})
+
+	_, credential, err := w.auth.Issue(ctx, auth.Device{UserAgent: uatUserAgent})
+	if err != nil {
+		return fmt.Errorf("mint session: %w", err)
+	}
+
+	target, err := url.Parse(w.server.URL)
+	if err != nil {
+		return fmt.Errorf("server url: %w", err)
+	}
+
+	w.server.Client().Jar.SetCookies(target, []*http.Cookie{{
+		Name:     auth.CookieName,
+		Value:    credential,
+		Path:     "/",
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+	}})
+
+	return nil
 }
 
 func (w *world) boot(ctx context.Context) error {
@@ -109,7 +198,10 @@ func (w *world) boot(ctx context.Context) error {
 		return settingsErr
 	}
 
-	if userErr := w.seedUser(ctx, store, sealer); userErr != nil {
+	authService := auth.New(store, sealer, settingsClock{at: w.apiAsOf})
+	w.auth = authService
+
+	if userErr := w.seedUser(ctx, authService); userErr != nil {
 		_ = store.Close(ctx)
 
 		return userErr
@@ -205,8 +297,8 @@ func (w *world) boot(ctx context.Context) error {
 		Health:         store,
 		Audit:          store,
 		Tokens:         tokens.New(store, sealer, settingsClock{at: w.apiAsOf}),
-		Auth:           auth.New(store, sealer, settingsClock{at: w.apiAsOf}),
-		Sessions:       auth.New(store, sealer, settingsClock{at: w.apiAsOf}),
+		Auth:           authService,
+		Sessions:       authService,
 		Connections: connections.New(store, store, sealer,
 			google.New(nil, "", w.options.GoogleTokenEndpoint,
 				w.options.GoogleRevokeEndpoint), clockSystem),
@@ -224,7 +316,7 @@ func (w *world) boot(ctx context.Context) error {
 		Logger:            logging.From(slog.New(w.logs), telemetry.ComponentHTTP),
 	})
 
-	return w.signIn(ctx)
+	return w.mintSession(ctx)
 }
 
 // signIn gives the scenario a session: the harness holds a cookie jar, so every later

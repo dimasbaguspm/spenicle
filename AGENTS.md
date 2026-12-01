@@ -648,6 +648,13 @@ SnapToJSON only today. A new dependency needs a reason in the MR, not a `go get`
   `cmd/worker/handlers.New`. Adding a dependency to `config.Start` means adding it to
   `uat/world_graph.go` too. Seeds, schema and first-boot settings live in the adapter
   (`sqlite.EnsureBaseline`), not in a module.
+- **Speed is part of the suite's design.** A scenario is handed its session
+  (`auth.Issue` + the cookie in the jar) instead of proving the password, because PBKDF2
+  at 600k rounds per scenario would be most of the run; `POST /api/auth/sign-in` keeps its
+  own feature. The owner's hash is made once per distinct password, every request carries
+  one user agent (`spenicle-uat/1.0`) so a session snapshot is readable, and godog runs
+  four scenarios at a time. Adding a step that hashes a password, or a global a scenario
+  writes, undoes that.
 
 ## Where the rest lives
 

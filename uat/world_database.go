@@ -117,11 +117,11 @@ func (w *world) clearDatabase(ctx context.Context) error {
 
 	// a cleared database is a first boot again: the owner row comes back and so does the
 	// session, because there is no open mode for the next step to lean on
-	if err := w.seedUser(ctx, w.store, w.sealer); err != nil {
+	if err := w.seedUser(ctx, w.auth); err != nil {
 		return fmt.Errorf("seed the owner again: %w", err)
 	}
 
-	return w.signIn(ctx)
+	return w.mintSession(ctx)
 }
 
 func (w *world) countTable(ctx context.Context, table string) (int, error) {

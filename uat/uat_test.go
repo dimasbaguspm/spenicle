@@ -24,10 +24,13 @@ func TestFeatures(t *testing.T) {
 			})
 		},
 		Options: &godog.Options{
-			Format:   "pretty",
-			Paths:    []string{"features"},
-			TestingT: t,
-			Strict:   true,
+			// four scenarios at a time: each world owns its temp dir, its database and its
+			// server, so the only thing they share is the mock container, which only reads
+			Concurrency: 4,
+			Format:      "pretty",
+			Paths:       []string{"features"},
+			TestingT:    t,
+			Strict:      true,
 		},
 	}
 

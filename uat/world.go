@@ -18,6 +18,7 @@ import (
 	workerhandlers "github.com/dimasbaguspm/spenicle/cmd/worker/handlers"
 	"github.com/dimasbaguspm/spenicle/internal/common/seal"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
+	"github.com/dimasbaguspm/spenicle/internal/module/auth"
 	"github.com/dimasbaguspm/spenicle/internal/module/export"
 	"github.com/dimasbaguspm/spenicle/internal/module/exports"
 	"github.com/dimasbaguspm/spenicle/internal/module/ledger"
@@ -106,6 +107,7 @@ type world struct {
 	parts          *filestore.Parts
 	location       *time.Location
 	sealer         *seal.AES
+	auth           *auth.Service
 	commitChunk    int
 	exports        exports.Contract
 	exportDeps     export.Deps

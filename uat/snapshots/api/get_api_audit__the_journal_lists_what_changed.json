@@ -35,7 +35,7 @@
       "entity_ref": "<ref>",
       "ref": "<ref>",
       "to": {
-        "user_agent": "Go-http-client/1.1"
+        "user_agent": "spenicle-uat/1.0"
       }
     },
     {
