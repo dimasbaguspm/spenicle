@@ -171,6 +171,12 @@ Under it, two cards that are links rather than statistics — captures waiting f
 biggest category of the window (which opens that category). The register's own ticker closes the
 page with the last six entries.
 
+The month plate also draws its out-against-in as one band (`components/primitives/ratio-band`):
+two lengths and a percentage legend, because a proportion is read faster as a length than as two
+numbers. An empty instance is the one plate a new user judges the product by, so it wears a drawn
+mark and one way onward (`components/primitives/empty`, five brass line glyphs) rather than a grey
+sentence.
+
 ## Filters live in the URL
 
 One abstraction, four parts, and every list shares it:
@@ -198,6 +204,26 @@ none. Because the state is the URL, a narrowed view is a link:
 
 The route validates the search (`validateSearch: entrySearch`), so an unknown or empty param is
 dropped rather than sent, and `/manage/accounts/$ref` pins `account_ref` to the account in the path.
+
+`reversed` is the one param with a default that is not "absent": the register asks for live entries
+(`reversed=false`) unless the URL says otherwise, so the list reads as the ledger rather than as the
+ledger plus every pair a correction already replaced. `reversed=true` shows only those pairs and
+`reversed=all` shows both — three answers, one control, and the chip names whichever is on.
+
+## The register is read a month at a time
+
+`EntryRegister` groups its rows by calendar month (`modules/entry/month-groups.ts`) and each group
+carries a sticky bar: the month, its row count and its net. The rows themselves are the same data —
+this is derivation, not a second request — and the bar is what turns a long list into chapters with
+a verdict each.
+
+## ⌘K
+
+`providers/command-palette.tsx` builds one jump list from what the instance already holds: nine
+screens, every account, every payee and the newest six entries. `components/primitives/command-palette`
+is the list itself and knows none of them — every row is a key the provider resolves, so the palette
+opens a screen, an account, a payee or an entry without importing a route. `⌘K` and `Ctrl+K` both
+open it, and the header's Search button is the same control for a pointer.
 
 A window is one field, not two: `DateRangePickerField` puts the two native date inputs under a
 single `When` label, joined by the word between them, and writes the `from` and `to` names the query
