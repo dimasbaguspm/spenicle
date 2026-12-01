@@ -23,11 +23,11 @@ optionally one opening account. Nothing else is asked at boot.
 The dashboard answers one question: what did this month cost, and what is still waiting
 for me.
 
-![The dashboard: this month's net, six months in cash, the review queue and the last entries](./docs/screens/dashboard.webp)
+![The dashboard: what the month did, six months in cash, the queue waiting for you, the biggest category and the newest entries](./docs/screens/dashboard.webp)
 
 | The register | One capture, one decision |
 | --- | --- |
-| ![Every entry, newest first, filtered by account, category, payee or reference](./docs/screens/ledger.webp) | ![A capture arrives as text or a photo, and approving it writes the entry](./docs/screens/capture.webp) |
+| ![Every entry, grouped by month with that month's total, narrowed by the filter rail](./docs/screens/ledger.webp) | ![A capture arrives as text or a photo, and approving it writes the entry](./docs/screens/capture.webp) |
 
 Analytics keeps the same numbers, split by month, category, payee and account.
 

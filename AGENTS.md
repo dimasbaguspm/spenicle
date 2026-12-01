@@ -126,7 +126,13 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        is the whole switch. Screens: `/` sign in, `/setup` the claim
                        wizard (password, base currency, one optional opening account),
                        `/dashboard`, `/ledger` (+ `/ledger/new`: one form and three intakes —
-                       type it, hand over a photo or a PDF, say it — behind `?mode=`),
+                       type it, snap it, say it — behind `?mode=`. Snap opens the camera as a
+                       full-screen scanner with the shutter in the middle of the bottom row and a
+                       file button beside it that takes any file; say is the same full-height stage
+                       around a dictation orb. Sending either one shows a hand-off stage and lands
+                       on the capture it made, while a failure keeps the stage and offers the same
+                       file again; the way out of a stage is Swap, back to the other two, never a
+                       close that leaves the ledger),
                        `/ledger/{ref}`, `/analytics`,
                       and `/manage` (the index plus everything it owns: `/manage/accounts` (+
                       `/new`, `/{ref}`, `/{ref}/edit`: asset, liability, equity),
@@ -146,13 +152,19 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       `/settings/appearance` and `/settings/password`). The shell has
                        two shapes: from `lg` a header with Register, Analytics and Manage on the
                        left and Settings plus Log out on the right; below `lg` no header at all,
-                       and a five-slot bottom bar: register, analytics, a new entry in the middle,
-                       manage and settings. A screen opens with `PageHeader`: a breadcrumb, then
+                       and a five-slot bottom bar: register, analytics, a new entry in the middle —
+                       a plus that spreads the three intakes into a triangle around it, staggered
+                       with animejs, inert while shut, and standing over the bar rather than
+                       dimming it (the other four slots keep working) — manage and settings. A screen opens with `PageHeader`: a breadcrumb, then
                        a title that is not the last crumb read aloud again, then one sentence for
-                       what the screen is for (`lg` and up only), then one transparent action. The
+                       what the screen is for (`lg` and up only), then one transparent action. An
+                       amount a person types is grouped for the eye and plain in the form — a dot
+                       between the thousands in a currency with no minor units, a comma in one with
+                       a fraction — so a separator never reaches the wire as a decimal comma. The
                        claim screen at `/setup` is two fields: password and currency, the second a
                        list of codes rather than a typed one. The footer carries the build's
-                       version and a theme toggle, beside the theme control in Settings.
+                       version, a theme toggle, beside the theme control in Settings, and — on the
+                       signed-out shell only — the repository link.
                        palette ramps, two self-hosted fonts (Inter for everything, JetBrains
                        Mono for every figure) behind a semantic token layer, light and dark
                        theme blocks whose default follows the client, and the base layer. A screen composes `Panel`, `Field`,
@@ -464,7 +476,8 @@ captures and never posts an entry, keep the reference-rate sheet on the newest b
 one attempt a day, stamped in `settings.rates_checked_on`), refresh the query planner's statistics (`PRAGMA optimize`, where
 SQLite decides which tables have moved enough to re-`ANALYZE`), and stamp the heartbeat it reports
 as `worker_last_run_at`. Between those runs it works the capture queue on two faster cadences:
-every `handlers.ExtractionEvery` (5s) it submits the artifacts nothing has claimed yet
+every `handlers.ExtractionEvery` (5s) it submits what nothing has claimed yet — the document when
+the capture has one, the dictated sentence as `dictation.txt` when it does not
 (`Worker.Captures.Submit`), and every `handlers.PollEvery` (20s) it asks about the ones the rail
 accepted (`Worker.Captures.Poll`). The submission in the request that stored the document is what
 an interactive capture waits on (`Module.Captures.SubmitNow`); the sweep is the net under a mailbox
