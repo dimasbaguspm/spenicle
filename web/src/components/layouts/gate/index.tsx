@@ -21,9 +21,9 @@ export function Gate({
   children: ReactNode
 }) {
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 py-6 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-center lg:gap-16">
-      <div className="space-y-6">
-        <div className="space-y-3">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 py-4 sm:gap-8 sm:py-6 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:items-center lg:gap-16">
+      <div className="space-y-4 sm:space-y-6">
+        <div className="space-y-2 sm:space-y-3">
           <Text as="h1" tone="display">
             {title}
           </Text>

@@ -27,6 +27,8 @@ export function OwnerStep({
         <TextInput
           name="owner-name"
           autoComplete="name"
+          autoCapitalize="words"
+          enterKeyHint="next"
           placeholder="Your name"
           value={name}
           onChange={(event) => {

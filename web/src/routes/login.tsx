@@ -47,7 +47,7 @@ export function LoginPage() {
   return (
     <Gate
       title="Sign in"
-      description="One password opens this instance. It buys a session cookie this tab cannot read, and signing out ends it on this device only."
+      description="One password opens this instance. Signing out ends the session on this device only."
       aside={
         <Facts className="text-text-muted hidden max-w-xs grid-cols-2 gap-3 text-xs sm:grid">
           <Fact label="Currency" value={bootstrap.base_currency} />
@@ -67,6 +67,7 @@ export function LoginPage() {
             name="password"
             placeholder="Instance password"
             autoComplete="current-password"
+            enterKeyHint="go"
             value={password}
             onChange={(event) => {
               setPassword(event.target.value)

@@ -17,8 +17,20 @@ export function PasswordInput({ size, className, ...rest }: PasswordInputProps) 
   return (
     <ArkPasswordInput.Root className="w-full">
       <ArkPasswordInput.Control className="relative">
-        <ArkPasswordInput.Input className={cn(control({ size }), 'pr-12', className)} {...rest} />
-        <ArkPasswordInput.VisibilityTrigger className="text-text-muted hover:text-accent absolute inset-y-0 right-2 my-auto flex items-center">
+        <ArkPasswordInput.Input
+          // a phone keyboard capitalises the first letter and corrects a password into nonsense:
+          // both are turned off here so the credit is the one that was typed
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="go"
+          className={cn(control({ size }), 'pr-12', className)}
+          {...rest}
+        />
+        <ArkPasswordInput.VisibilityTrigger
+          aria-label="Show password"
+          className="text-text-muted hover:text-accent absolute inset-y-0 right-2 my-auto flex items-center"
+        >
           <ArkPasswordInput.Indicator
             fallback={<Eye className="size-4" aria-hidden="true" strokeWidth={1.75} />}
           >
