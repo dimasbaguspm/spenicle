@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { List, ListItem } from '@/components/primitives/list'
 import { buttonStyles } from '@/components/primitives/button'
 import { Text } from '@/components/primitives/text'
+import { deeplink } from '@/lib/deeplink'
 import { cn } from '@/lib/cn'
 import { absent } from '@/lib/text'
 
@@ -69,8 +70,7 @@ export function StatementTable({
               )}
               {row.clashRef === undefined ? null : (
                 <Link
-                  to="/ledger/$ref"
-                  params={{ ref: row.clashRef }}
+                  {...deeplink.entry(row.clashRef)}
                   className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
                 >
                   Entry

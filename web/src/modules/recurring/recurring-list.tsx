@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 
 import { List, ListItem } from '@/components/primitives/list'
 import { Text } from '@/components/primitives/text'
+import { deeplink } from '@/lib/deeplink'
 import { cn } from '@/lib/cn'
 
 import type { RecurringRow } from './row'
@@ -25,8 +26,7 @@ export function RecurringList({ rows }: { rows: readonly RecurringRow[] }) {
         {rows.map((row) => (
           <ListItem key={row.ref} className="border-border/70 border-t first:border-t-0">
             <Link
-              to="/manage/recurring/$ref"
-              params={{ ref: row.ref }}
+              {...deeplink.recur(row.ref)}
               className="hover:bg-surface-raised/60 flex items-center gap-3 px-4 py-3 text-sm transition-colors sm:grid sm:grid-cols-[minmax(0,1fr)_7rem_7rem_6rem] sm:px-6"
             >
               <span className="min-w-0 flex-1 space-y-0.5">

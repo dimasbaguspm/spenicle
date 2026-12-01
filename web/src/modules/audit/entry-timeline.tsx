@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { deeplink } from '@/lib/deeplink'
 
 import { List, ListItem } from '@/components/primitives/list'
 import { Text } from '@/components/primitives/text'
@@ -40,8 +41,7 @@ export function EntryTimeline({ rows }: { rows: readonly TimelineRow[] }) {
                 </Text>
               ) : (
                 <Link
-                  to="/ledger/$ref"
-                  params={{ ref: row.related }}
+                  {...deeplink.entry(row.related)}
                   className="text-text-muted hover:text-accent block font-mono text-[0.8125rem] tracking-tight underline-offset-4 hover:underline"
                 >
                   {row.detail}

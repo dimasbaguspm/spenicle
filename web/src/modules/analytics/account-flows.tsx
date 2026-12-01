@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 
 import { List, ListItem } from '@/components/primitives/list'
 import { Text } from '@/components/primitives/text'
+import { deeplink } from '@/lib/deeplink'
 import { formatMoney, sumMinor, type MoneyScale } from '@/lib/money'
 
 /** Six accounts is where a brief stops being a brief; the register is one click away for the rest. */
@@ -49,8 +50,7 @@ export function AccountFlows({
             <ListItem key={flow.account_ref} className="space-y-1.5 py-2.5">
               <div className="flex items-baseline justify-between gap-4">
                 <Link
-                  to="/manage/accounts/$ref"
-                  params={{ ref: flow.account_ref }}
+                  {...deeplink.account(flow.account_ref)}
                   className="text-text hover:text-accent min-w-0 truncate text-sm underline-offset-4 hover:underline"
                 >
                   {flow.account_name}

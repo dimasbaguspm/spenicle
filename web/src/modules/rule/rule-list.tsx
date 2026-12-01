@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 
 import { List, ListItem } from '@/components/primitives/list'
 import { Text } from '@/components/primitives/text'
+import { deeplink } from '@/lib/deeplink'
 import { cn } from '@/lib/cn'
 
 import type { RuleRow } from './row'
@@ -25,8 +26,7 @@ export function RuleList({ rows }: { rows: readonly RuleRow[] }) {
         {rows.map((row) => (
           <ListItem key={row.ref}>
             <Link
-              to="/manage/rules/$ref"
-              params={{ ref: row.ref }}
+              {...deeplink.rule(row.ref)}
               className="hover:bg-surface-raised/60 flex items-center gap-3 px-4 py-3 text-sm transition-colors sm:grid sm:grid-cols-[minmax(0,1fr)_10rem_10rem_3rem] sm:px-6"
             >
               <span className="min-w-0 flex-1 space-y-0.5">

@@ -1,3 +1,5 @@
+import { storageKeys } from '@/constant/storage'
+
 import {
   createContext,
   useCallback,
@@ -22,7 +24,7 @@ type ThemeState = {
   toggle: () => void
 }
 
-const storageKey = 'spenicle.theme'
+const storageKey = storageKeys.theme
 const prefersLight = '(prefers-color-scheme: light)'
 
 function storedChoice(): ThemeChoice {

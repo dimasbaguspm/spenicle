@@ -1,4 +1,6 @@
-const key = 'spenicle.signed-in'
+import { storageKeys } from '@/constant/storage'
+
+const key = storageKeys.signedIn
 
 /**
  * Whether this browser has a session is the server's decision, not ours: the credential is an

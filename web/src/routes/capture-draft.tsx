@@ -10,6 +10,7 @@ import { Form } from '@/components/ui/form'
 import { useCaptures, useReviewCapture } from '@/hooks/queries/use-captures'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { useMoney } from '@/hooks/use-money'
+import { deeplink } from '@/lib/deeplink'
 import { cn } from '@/lib/cn'
 import { parseMoney } from '@/lib/money'
 import {
@@ -109,8 +110,7 @@ function DraftForm({
         />
         <Panel pad="md">
           <Link
-            to="/manage/captures/$ref"
-            params={{ ref: captureRef }}
+            {...deeplink.capture(captureRef)}
             className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
           >
             <ArrowLeft className="size-3.5" aria-hidden="true" strokeWidth={2} />
@@ -142,8 +142,7 @@ function DraftForm({
           footer={
             <div className="border-border flex flex-wrap items-center justify-end gap-2 border-t pt-4">
               <Link
-                to="/manage/captures/$ref"
-                params={{ ref: captureRef }}
+                {...deeplink.capture(captureRef)}
                 className={cn(buttonStyles({ tone: 'quiet', size: 'md' }))}
               >
                 Cancel

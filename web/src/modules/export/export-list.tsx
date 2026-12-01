@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { buttonStyles } from '@/components/primitives/button'
 import { List, ListItem } from '@/components/primitives/list'
 import { Text } from '@/components/primitives/text'
+import { deeplink } from '@/lib/deeplink'
 import { cn } from '@/lib/cn'
 import { absent } from '@/lib/text'
 
@@ -34,8 +35,7 @@ export function ExportList({
           >
             <span className="min-w-0 space-y-0.5">
               <Link
-                to="/manage/exports/$ref"
-                params={{ ref: row.ref }}
+                {...deeplink.exportJob(row.ref)}
                 className="text-text hover:text-accent block truncate text-sm underline-offset-4 hover:underline"
               >
                 {row.label}

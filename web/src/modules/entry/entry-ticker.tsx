@@ -4,6 +4,7 @@ import type { Entry } from '@/api/types'
 import { Icon } from '@/components/primitives/icon'
 import { List, ListItem } from '@/components/primitives/list'
 import { Text } from '@/components/primitives/text'
+import { deeplink } from '@/lib/deeplink'
 import type { MoneyScale } from '@/lib/money'
 import { kindIcon, type AccountIndex } from '@/modules/account'
 
@@ -27,8 +28,7 @@ export function EntryTicker({
       {rows.map((row) => (
         <ListItem key={row.ref}>
           <Link
-            to="/ledger/$ref"
-            params={{ ref: row.ref }}
+            {...deeplink.entry(row.ref)}
             className="hover:bg-surface-raised/60 flex items-center gap-4 px-5 py-3 text-sm transition-colors sm:px-6"
           >
             <Text as="span" tone="figure" className="text-text-muted w-16 shrink-0 text-xs">

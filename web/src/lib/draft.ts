@@ -1,9 +1,11 @@
+import { storageKeys } from '@/constant/storage'
+
 /**
  * A half-typed entry, kept for the tab that typed it. Capture is the point of the product, so
  * losing a form to a reload costs more than a stale value does — and the key is session-scoped,
  * so closing the tab throws the draft away and a second tab starts clean.
  */
-const key = 'spenicle.entry-draft'
+const key = storageKeys.entryDraft
 
 export function readDraft<Value>(): Partial<Value> | null {
   try {

@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { deeplink } from '@/lib/deeplink'
 
 import { List, ListItem } from '@/components/primitives/list'
 import { Text } from '@/components/primitives/text'
@@ -28,8 +29,7 @@ export function CaptureList({ rows }: { rows: readonly CaptureRow[] }) {
         {rows.map((row) => (
           <ListItem key={row.ref}>
             <Link
-              to="/manage/captures/$ref"
-              params={{ ref: row.ref }}
+              {...deeplink.capture(row.ref)}
               className={`hover:bg-surface-raised/40 grid gap-1 px-1 py-3 text-sm transition-colors sm:items-center sm:gap-4 ${columns}`}
             >
               <span className="order-2 flex items-baseline gap-2 sm:order-none">

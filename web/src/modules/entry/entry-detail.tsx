@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router'
 import { Panel } from '@/components/primitives/panel'
 import { Facts, Fact } from '@/components/primitives/facts'
 import { Text } from '@/components/primitives/text'
+import { deeplink } from '@/lib/deeplink'
 import { DateFormat, formatDate } from '@/lib/date'
 import type { MoneyScale } from '@/lib/money'
 import { absent } from '@/lib/text'
@@ -17,8 +18,7 @@ function Chain({ label, target }: { label: string; target: string }) {
   return (
     <Fact label={label} layout="inline">
       <Link
-        to="/ledger/$ref"
-        params={{ ref: target }}
+        {...deeplink.entry(target)}
         className="text-text-muted hover:text-accent font-mono underline-offset-4 hover:underline"
       >
         {target.slice(0, 8)}
@@ -89,8 +89,7 @@ export function EntryDetail({
               absent
             ) : (
               <Link
-                to="/manage/payees/$ref"
-                params={{ ref: entry.payee.ref }}
+                {...deeplink.payee(entry.payee.ref)}
                 className="hover:text-accent underline-offset-4 hover:underline"
               >
                 {entry.payee.name}
@@ -114,8 +113,7 @@ export function EntryDetail({
           {typeof entry.recurring_rule_ref === 'string' && entry.recurring_rule_ref !== '' ? (
             <Fact label="Schedule" layout="inline">
               <Link
-                to="/manage/recurring/$ref"
-                params={{ ref: entry.recurring_rule_ref }}
+                {...deeplink.recur(entry.recurring_rule_ref)}
                 className="hover:text-accent underline-offset-4 hover:underline"
               >
                 From a recurring rule

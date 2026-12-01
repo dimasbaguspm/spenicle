@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router'
 
 import { List, ListItem } from '@/components/primitives/list'
 import { Text } from '@/components/primitives/text'
+import { deeplink } from '@/lib/deeplink'
 import { cn } from '@/lib/cn'
 
 import { batchRow, type BatchLike } from './row'
@@ -22,8 +23,7 @@ export function ImportList({ batches }: { batches: readonly BatchLike[] }) {
           return (
             <ListItem key={row.ref}>
               <Link
-                to="/manage/imports/$ref"
-                params={{ ref: row.ref }}
+                {...deeplink.importJob(row.ref)}
                 className="hover:bg-surface-raised/60 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-3 text-sm transition-colors sm:grid-cols-[minmax(0,1fr)_6rem] sm:px-6"
               >
                 <span className="min-w-0 space-y-0.5">

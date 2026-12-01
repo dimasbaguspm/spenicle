@@ -6,6 +6,7 @@ import { Icon } from '@/components/primitives/icon'
 import { List, ListItem } from '@/components/primitives/list'
 import { Text } from '@/components/primitives/text'
 import { Time } from '@/components/primitives/time'
+import { deeplink } from '@/lib/deeplink'
 import type { MoneyScale } from '@/lib/money'
 import { kindIcon, type AccountIndex } from '@/modules/account'
 
@@ -44,8 +45,7 @@ export function EntryRegister({
         {rows.map((row) => (
           <ListItem key={row.ref}>
             <Link
-              to="/ledger/$ref"
-              params={{ ref: row.ref }}
+              {...deeplink.entry(row.ref)}
               className="hover:bg-surface-raised/60 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3 text-sm transition-colors sm:grid-cols-[5.5rem_minmax(0,1fr)_8rem_7rem] sm:px-6"
             >
               <Text

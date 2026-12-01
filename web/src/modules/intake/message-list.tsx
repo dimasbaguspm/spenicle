@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { List, ListItem } from '@/components/primitives/list'
 import { buttonStyles } from '@/components/primitives/button'
 import { Text } from '@/components/primitives/text'
+import { deeplink } from '@/lib/deeplink'
 import { cn } from '@/lib/cn'
 
 import { messageRow, type MessageLike } from './row'
@@ -54,8 +55,7 @@ export function MessageList({
               <span className="flex w-40 shrink-0 items-center justify-end gap-2">
                 {row.captureRef === undefined ? null : (
                   <Link
-                    to="/manage/captures/$ref"
-                    params={{ ref: row.captureRef }}
+                    {...deeplink.capture(row.captureRef)}
                     className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
                   >
                     Capture
