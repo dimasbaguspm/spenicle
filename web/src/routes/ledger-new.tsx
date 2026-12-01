@@ -1,50 +1,40 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { useEffect, useRef, useState } from 'react'
-import { Camera, Keyboard, Mic } from 'lucide-react'
+import { useState } from 'react'
 import { Controller, type UseFormReturn } from 'react-hook-form'
 
 import type { Account, Payee } from '@/api/types'
 import { BreakpointDesktop } from '@/components/primitives/breakpoint'
 import { Button } from '@/components/primitives/button'
 import { Field } from '@/components/primitives/field'
-import { FileUpload } from '@/components/primitives/file-upload'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel, PanelBody } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { SelectInput } from '@/components/primitives/select-input'
-import { TextAreaInput } from '@/components/primitives/text-area-input'
 import { Form } from '@/components/primitives/form'
 import { useQueueCapture } from '@/hooks/queries/use-captures'
 import { useSuggestion } from '@/hooks/queries/use-rules'
 import { useCreateEntry } from '@/hooks/queries/use-entries'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { useSettings } from '@/hooks/queries/use-settings'
-import { useApp } from '@/providers'
 import { useDesktop } from '@/hooks/use-desktop'
+import { useApp } from '@/providers'
 import { useMoney } from '@/hooks/use-money'
-import { cn } from '@/lib/cn'
 import { clearDraft, readDraft } from '@/lib/draft'
 import { parseMoney } from '@/lib/money'
-import { formatBytes } from '@/lib/text'
 import {
-  CameraShot,
-  cameraSupported,
-  canDictate,
-  dictate,
-  dictationLocale,
+  PhotoPanel,
   emptyEntryForm,
   entryResolver,
   isCategoryKind,
   isMoneyKind,
   ManualFields,
   type Direction,
-  languageName,
+  IntakeChooser,
   newEntryCopy,
-  type Dictation,
+  type Mode,
+  VoicePanel,
   type EntryFormValues,
 } from '@/modules'
-
-type Mode = 'choose' | 'manual' | 'photo' | 'voice'
 
 /**
  * Three ways in, and a fourth that is not built yet. The list is the screen: typing posts an entry
@@ -52,23 +42,6 @@ type Mode = 'choose' | 'manual' | 'photo' | 'voice'
  * them, and voice is a text box with the keyboard's own dictation behind it until a transcription
  * rail exists. Nothing here writes a ledger entry on its own except the form.
  */
-const intakes = [
-  {
-    mode: 'manual',
-    label: 'Type it',
-    Icon: Keyboard,
-  },
-  {
-    mode: 'photo',
-    label: 'Snap it',
-    Icon: Camera,
-  },
-  {
-    mode: 'voice',
-    label: 'Say it',
-    Icon: Mic,
-  },
-] as const
 
 /**
  * A desk opens the form and keeps the three intakes in a rail beside it, so switching is one click
@@ -90,6 +63,31 @@ export function NewEntryPage() {
 
   const queued = () => {
     void navigate({ to: '/manage/captures' })
+  }
+
+  const money = useMoney()
+  const park = useQueueCapture()
+  const upload = useQueueCapture()
+  const settings = useSettings()
+  const shot = {
+    maxBytes: useApp().bootstrap.artifact_max_bytes ?? 0,
+    extractionEnabled: settings.data?.extraction_enabled === true,
+    pending: upload.isPending,
+    error: upload.error?.message,
+    onQueue: (file: File) => {
+      upload.mutate(
+        { file, kind: file.type.startsWith('image/') ? 'image' : 'statement' },
+        { onSuccess: queued },
+      )
+    },
+  }
+  const voice = {
+    currency: money.scale.currency,
+    pending: park.isPending,
+    error: park.error?.message,
+    onQueue: (text: string) => {
+      park.mutate({ kind: 'manual', rawText: text }, { onSuccess: queued })
+    },
   }
 
   return (
@@ -120,8 +118,8 @@ export function NewEntryPage() {
             />
           ) : null}
 
-          {active === 'photo' ? <PhotoPanel onQueued={queued} /> : null}
-          {active === 'voice' ? <VoicePanel onQueued={queued} /> : null}
+          {active === 'photo' ? <PhotoPanel {...shot} /> : null}
+          {active === 'voice' ? <VoicePanel {...voice} /> : null}
         </div>
 
         <BreakpointDesktop>
@@ -138,46 +136,6 @@ export function NewEntryPage() {
           </div>
         </BreakpointDesktop>
       </div>
-    </div>
-  )
-}
-
-/** The three ways in, as cards: a phone gets the page, a desk gets the rail. */
-function IntakeChooser({
-  active,
-  onPick,
-  big,
-}: {
-  active: Mode
-  onPick: (mode: Mode) => void
-  big?: boolean
-}) {
-  return (
-    <div className="grid gap-2">
-      {intakes.map((intake) => (
-        <button
-          key={intake.mode}
-          type="button"
-          aria-label={intake.label}
-          onClick={() => {
-            onPick(intake.mode)
-          }}
-          className={cn(
-            'border-border flex items-start gap-3 rounded-lg border text-left transition-colors',
-            big === true ? 'p-5' : 'p-4',
-            active === intake.mode
-              ? 'border-border-strong bg-surface'
-              : 'bg-surface-sunken hover:border-border-strong',
-          )}
-        >
-          <intake.Icon
-            className="text-text-muted mt-0.5 size-4 shrink-0"
-            aria-hidden="true"
-            strokeWidth={1.75}
-          />
-          <span className="min-w-0 text-sm font-medium">{intake.label}</span>
-        </button>
-      ))}
     </div>
   )
 }
@@ -296,260 +254,6 @@ function ManualEntry({
  * The fields, in the order the device deserves. Both orders are the same seven elements, so this
  * is a reordering and never a second form; `kind` and `amount` are the two that move.
  */
-function PhotoPanel({ onQueued }: { onQueued: () => void }) {
-  const max = useApp().bootstrap.artifact_max_bytes ?? 0
-  const [shot, setShot] = useState<File>()
-  const [preview, setPreview] = useState('')
-  const oversized = shot !== undefined && max > 0 && shot.size > max
-
-  useEffect(() => {
-    return () => {
-      if (preview !== '') {
-        URL.revokeObjectURL(preview)
-      }
-    }
-  }, [preview])
-
-  const take = (file: File) => {
-    setShot(file)
-    setPreview(URL.createObjectURL(file))
-  }
-
-  const discard = () => {
-    if (preview !== '') {
-      URL.revokeObjectURL(preview)
-    }
-
-    setPreview('')
-    setShot(undefined)
-  }
-
-  const settings = useSettings()
-
-  const upload = useQueueCapture()
-
-  const queue = () => {
-    if (shot === undefined) {
-      return
-    }
-
-    upload.mutate(
-      { file: shot, kind: shot.type.startsWith('image/') ? 'image' : 'statement' },
-      { onSuccess: onQueued },
-    )
-  }
-
-  return (
-    <Panel>
-      <form
-        className="space-y-4 p-5 sm:p-6"
-        onSubmit={(event) => {
-          event.preventDefault()
-          queue()
-        }}
-      >
-        {settings.data?.extraction_enabled === true ? null : (
-          <Text as="p" tone="caption" className="text-text-muted">
-            No extraction rail is configured, so the picture is kept and the entry is typed. Set
-            SNAPTOJSON_API_KEY to have the receipt read for you.
-          </Text>
-        )}
-
-        {shot === undefined || preview === '' ? (
-          <div className="space-y-3">
-            {cameraSupported() ? <CameraShot onCapture={take} /> : null}
-            <FileUpload
-              accept={{
-                'image/*': ['.png', '.jpg', '.jpeg', '.heic', '.webp'],
-                'application/pdf': ['.pdf'],
-              }}
-              label={
-                cameraSupported()
-                  ? 'Or pick a photo, or a PDF statement'
-                  : 'Take a photo, or pick a photo or a PDF'
-              }
-              onFilesChange={(files) => {
-                const file = files[0]
-
-                if (file !== undefined) {
-                  take(file)
-                }
-              }}
-            />
-          </div>
-        ) : (
-          <div className="space-y-3">
-            <img
-              src={preview}
-              alt="The receipt you took"
-              className="bg-surface-sunken max-h-[58dvh] w-full rounded-lg object-contain sm:max-h-96"
-            />
-            {oversized ? (
-              <Text as="p" tone="caption" className="text-danger" role="alert">
-                {formatBytes(shot.size)} is over this instance's {formatBytes(max)} limit for one
-                file.
-              </Text>
-            ) : null}
-
-            <Button tone="quiet" size="sm" onClick={discard}>
-              Take another
-            </Button>
-          </div>
-        )}
-
-        <Button
-          type="submit"
-          size="lg"
-          block
-          loading={upload.isPending}
-          disabled={shot === undefined || oversized}
-        >
-          {upload.isPending ? 'Queueing' : 'Queue capture'}
-        </Button>
-
-        {upload.error === null ? null : (
-          <Text as="p" tone="caption" className="text-danger" role="alert">
-            {upload.error.message}
-          </Text>
-        )}
-      </form>
-    </Panel>
-  )
-}
-
-/**
- * The voice path: a record button that dictates into the box below, with the words arriving as you
- * speak and settling when you pause. The audio is never kept — the recogniser lives in the browser,
- * and what the queue receives is the sentence, editable, exactly like something typed. A device
- * without a recogniser simply does not get the button; the box still works.
- */
-function VoicePanel({ onQueued }: { onQueued: () => void }) {
-  const money = useMoney()
-  const [line, setLine] = useState('')
-  const [listening, setListening] = useState(false)
-  // the ledger's currency is the only signal an instance gives about who is talking
-  const locale = dictationLocale(money.scale.currency)
-  const session = useRef<Dictation | undefined>(undefined)
-  const settled = useRef('')
-
-  useEffect(() => {
-    return () => {
-      session.current?.stop()
-      session.current = undefined
-    }
-  }, [])
-
-  const stop = () => {
-    session.current?.stop()
-    session.current = undefined
-    setListening(false)
-  }
-
-  const start = () => {
-    settled.current = line === '' ? '' : `${line} `
-
-    const started = dictate({
-      locale,
-      onText: (text, final) => {
-        if (final) {
-          settled.current = `${settled.current}${text} `.replace(/\s+/g, ' ')
-          setLine(settled.current)
-        } else {
-          setLine(`${settled.current}${text}`)
-        }
-      },
-      onEnd: () => {
-        session.current = undefined
-        setListening(false)
-      },
-    })
-
-    if (started === undefined) {
-      return
-    }
-
-    session.current = started
-    setListening(true)
-  }
-
-  const park = useQueueCapture()
-
-  const queue = () => {
-    park.mutate({ kind: 'manual', rawText: line.trim() }, { onSuccess: onQueued })
-  }
-
-  return (
-    <Panel>
-      <form
-        className="space-y-4 p-5 sm:p-6"
-        onSubmit={(event) => {
-          event.preventDefault()
-          queue()
-        }}
-      >
-        <Field label="Say it">
-          <TextAreaInput
-            rows={4}
-            value={line}
-            placeholder="25k coffee at the corner shop"
-            readOnly
-            onChange={() => {
-              // the recogniser owns this text: a keyboard edit would disagree with what was said
-            }}
-          />
-        </Field>
-
-        <div className="flex flex-wrap items-center gap-3">
-          {canDictate() ? (
-            <Button
-              tone={listening ? 'danger' : 'quiet'}
-              aria-pressed={listening}
-              onClick={listening ? stop : start}
-            >
-              {listening ? (
-                <>
-                  <span className="flex h-3.5 items-end gap-0.5" aria-hidden="true">
-                    {[0, 1, 2, 3, 4].map((bar) => (
-                      <span
-                        key={bar}
-                        className="listening-bar bg-current w-0.5 rounded-full"
-                        style={{ animationDelay: `${String(bar * 110)}ms` }}
-                      />
-                    ))}
-                  </span>
-                  Stop
-                </>
-              ) : (
-                <>
-                  <Mic className="size-4" aria-hidden="true" strokeWidth={1.75} />
-                  Record
-                </>
-              )}
-            </Button>
-          ) : null}
-
-          {canDictate() ? (
-            <Text as="p" tone="caption" className="text-text-muted">
-              {listening
-                ? `Listening in ${languageName(locale)}`
-                : `Speech: ${languageName(locale)}`}
-            </Text>
-          ) : null}
-
-          <Button type="submit" loading={park.isPending} disabled={line.trim().length < 3}>
-            {park.isPending ? 'Queueing' : 'Queue it'}
-          </Button>
-        </div>
-
-        {park.error === null ? null : (
-          <Text as="p" tone="caption" className="text-danger" role="alert">
-            {park.error.message}
-          </Text>
-        )}
-      </form>
-    </Panel>
-  )
-}
 
 function CategoryField({
   form,
