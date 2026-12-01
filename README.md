@@ -59,7 +59,7 @@ journal you can read on `/settings/activity`.
 ```yaml
 services:
   spenicle:
-    image: ghcr.io/dimasbaguspm/spenicle:1.3.4
+    image: ghcr.io/dimasbaguspm/spenicle:1.3.5
     container_name: spenicle
     restart: unless-stopped
     ports: ["8080:8080"]
