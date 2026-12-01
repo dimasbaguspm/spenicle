@@ -3,6 +3,7 @@ import { Plus, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button, buttonStyles } from '@/components/primitives/button'
+import { EmptyState, ExportGlyph, SearchGlyph } from '@/components/primitives/empty'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
@@ -73,22 +74,31 @@ export function ExportsPage() {
       )}
 
       {jobs.length === 0 ? (
-        <Panel gap="3" pad="md">
-          <Text as="p" tone="muted">
-            {exports.isPending
-              ? 'Loading'
-              : needle === ''
-                ? 'No exports yet. A job renders the ledger and keeps the file for a month.'
-                : 'No job matches that search.'}
-          </Text>
-          {exports.isPending ? null : (
-            <Link
-              to="/manage/exports/new"
-              className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
+        <Panel>
+          {exports.isPending ? (
+            <EmptyState glyph={<ExportGlyph />} title="Reading the queue">
+              The jobs this instance has run are on their way.
+            </EmptyState>
+          ) : (
+            <EmptyState
+              glyph={needle === '' ? <ExportGlyph /> : <SearchGlyph />}
+              title={needle === '' ? 'No exports yet' : 'Nothing matches'}
+              action={
+                needle === '' ? (
+                  <Link
+                    to="/manage/exports/new"
+                    className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
+                  >
+                    <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
+                    New export
+                  </Link>
+                ) : undefined
+              }
             >
-              <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
-              New export
-            </Link>
+              {needle === ''
+                ? 'A job renders the ledger — one JSON document, or a zip of sheets — and keeps the file for a month.'
+                : 'No job matches that search.'}
+            </EmptyState>
           )}
         </Panel>
       ) : (

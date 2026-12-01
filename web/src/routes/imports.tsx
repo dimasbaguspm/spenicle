@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react'
 import { useState } from 'react'
 
 import { buttonStyles } from '@/components/primitives/button'
+import { EmptyState, ImportGlyph, SearchGlyph } from '@/components/primitives/empty'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
@@ -59,22 +60,31 @@ export function ImportsPage() {
       )}
 
       {rows.length === 0 ? (
-        <Panel gap="3" pad="md">
-          <Text as="p" tone="muted">
-            {batches.isPending
-              ? 'Loading'
-              : needle === ''
-                ? 'No statements yet. A CSV needs the columns occurred_on, amount_minor and description.'
-                : 'No statement matches that name or ref.'}
-          </Text>
-          {batches.isPending ? null : (
-            <Link
-              to="/manage/imports/new"
-              className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
+        <Panel>
+          {batches.isPending ? (
+            <EmptyState glyph={<ImportGlyph />} title="Reading the queue">
+              The statements this instance has taken are on their way.
+            </EmptyState>
+          ) : (
+            <EmptyState
+              glyph={needle === '' ? <ImportGlyph /> : <SearchGlyph />}
+              title={needle === '' ? 'No statements yet' : 'Nothing matches'}
+              action={
+                needle === '' ? (
+                  <Link
+                    to="/manage/imports/new"
+                    className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
+                  >
+                    <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
+                    New import
+                  </Link>
+                ) : undefined
+              }
             >
-              <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
-              New import
-            </Link>
+              {needle === ''
+                ? 'A statement is a CSV with the columns occurred_on, amount_minor and description. It lands as a draft, and nothing posts until you say so.'
+                : 'No statement matches that name or ref.'}
+            </EmptyState>
           )}
         </Panel>
       ) : (

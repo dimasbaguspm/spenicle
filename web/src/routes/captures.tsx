@@ -4,6 +4,7 @@ import { useState } from 'react'
 
 import { buttonStyles } from '@/components/primitives/button'
 import { Field } from '@/components/primitives/field'
+import { EmptyState, ReceiptGlyph, SearchGlyph } from '@/components/primitives/empty'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel, PanelHead } from '@/components/primitives/panel'
 import { SelectInput } from '@/components/primitives/select-input'
@@ -102,19 +103,10 @@ export function CapturesPage() {
 
       <Panel pad="md">
         {rows.length === 0 ? (
-          <div className="max-w-prose space-y-2.5">
-            <Text as="p" tone="section">
-              Captures
-            </Text>
-            <Text as="h2" tone="title" className="text-2xl">
-              {needle === '' ? 'Empty queue' : 'Nothing matches'}
-            </Text>
-            <Text as="p" tone="muted" className="leading-relaxed">
-              {needle === ''
-                ? 'A receipt photo, a share sheet, a forwarded mail. It lands here until you decide what it was. Nothing posts itself.'
-                : 'No capture carries that text or that ref. Clear the search to see the whole queue.'}
-            </Text>
-            <div className="pt-3">
+          <EmptyState
+            glyph={needle === '' ? <ReceiptGlyph /> : <SearchGlyph />}
+            title={needle === '' ? 'Empty queue' : 'Nothing matches'}
+            action={
               <Link
                 to={needle === '' ? '/manage/captures/new' : '/ledger'}
                 className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
@@ -122,8 +114,12 @@ export function CapturesPage() {
                 {needle === '' ? 'Capture one' : 'Open register'}
                 <ArrowRight className="size-3.5" aria-hidden="true" strokeWidth={2} />
               </Link>
-            </div>
-          </div>
+            }
+          >
+            {needle === ''
+              ? 'A receipt photo, a share sheet, a forwarded mail. It lands here until you decide what it was. Nothing posts itself.'
+              : 'No capture carries that text or that ref. Clear the search to see the whole queue.'}
+          </EmptyState>
         ) : (
           <>
             <PanelHead eyebrow="Captures" />

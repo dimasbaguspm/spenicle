@@ -1,8 +1,9 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
+import { EmptyState, SearchGlyph } from '@/components/primitives/empty'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Button } from '@/components/primitives/button'
 
-import { Panel, PanelHead } from '@/components/primitives/panel'
+import { Panel } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { useEntryPages } from '@/hooks/queries/use-entries'
 import { useMeta } from '@/hooks/queries/use-meta'
@@ -103,12 +104,9 @@ export function LedgerPage() {
             ) : null}
 
             {rows.length === 0 && entries.isSuccess ? (
-              <div className="space-y-2 p-5 sm:p-6">
-                <PanelHead eyebrow="Register" title="Nothing matched" />
-                <Text as="p" tone="muted">
-                  Widen the filter, or write the first entry for this window.
-                </Text>
-              </div>
+              <EmptyState glyph={<SearchGlyph />} title="Nothing matched">
+                Widen the filter, or write the first entry for this window.
+              </EmptyState>
             ) : null}
 
             {rows.length === 0 ? null : (

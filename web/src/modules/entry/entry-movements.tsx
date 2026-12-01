@@ -3,6 +3,7 @@ import { BreakpointTablet } from '@/components/primitives/breakpoint'
 import { Button } from '@/components/primitives/button'
 import type { ReactNode } from 'react'
 
+import { EmptyState, SearchGlyph } from '@/components/primitives/empty'
 import { Panel, PanelBody } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import type { MoneyScale } from '@/lib/money'
@@ -124,9 +125,9 @@ export function EntryMovements({
           ) : null}
 
           {view.rows.length === 0 && view.settled ? (
-            <Text as="p" tone="muted" className="p-5 sm:p-6">
-              Nothing in this window.
-            </Text>
+            <EmptyState glyph={<SearchGlyph />} title="Nothing in this window">
+              Every entry this page would list sits outside the days it is showing.
+            </EmptyState>
           ) : null}
 
           {view.rows.length === 0 ? null : mode === 'payee' ? (
