@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -126,7 +127,7 @@ func (s *Server) CreateCapture(w http.ResponseWriter, r *http.Request) {
 
 	r.Body = http.MaxBytesReader(w, r.Body, s.deps.MaxBodyBytes)
 
-	request, err := readCapture(w, r, s.deps.MaxArtifactBytes)
+	request, err := readCapture(ctx, w, r, s.deps.MaxArtifactBytes)
 	if err != nil {
 		writeInvalid(w, err)
 
@@ -156,6 +157,21 @@ func (s *Server) CreateCapture(w http.ResponseWriter, r *http.Request) {
 	if !created {
 		status = http.StatusOK
 	}
+
+	s.respond(ctx, w, status, capture)
+}
+
+// respond is the second half of the create: the suggestion, the envelope and the bytes on the wire.
+// It has its own span because the first half is the body and the second is the answer, and once the
+// rail stops running inside the request these are the two things left to time.
+func (s *Server) respond(
+	ctx context.Context,
+	w http.ResponseWriter,
+	status int,
+	capture entity.Capture,
+) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Handler.Captures.Respond")
+	defer endSpan()
 
 	response := toCaptureResponse(capture)
 	if s.deps.Categorization != nil {
@@ -322,9 +338,17 @@ func attachmentFilename(name string) string {
 	return cleaned
 }
 
-func readCapture(w http.ResponseWriter, r *http.Request, limit int64) (captureRequest, error) {
+func readCapture(
+	ctx context.Context,
+	w http.ResponseWriter,
+	r *http.Request,
+	limit int64,
+) (captureRequest, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Handler.Captures.Read")
+	defer endSpan()
+
 	if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
-		return readCaptureForm(w, r, limit)
+		return readCaptureForm(ctx, w, r, limit)
 	}
 
 	var request captureRequest
@@ -346,7 +370,15 @@ func (c captureRequest) input() captures.CreateInput {
 	}
 }
 
-func readCaptureForm(w http.ResponseWriter, r *http.Request, limit int64) (captureRequest, error) {
+func readCaptureForm(
+	ctx context.Context,
+	w http.ResponseWriter,
+	r *http.Request,
+	limit int64,
+) (captureRequest, error) {
+	_, endSpan := telemetry.StartSpan(ctx, "Handler.Captures.ReadForm")
+	defer endSpan()
+
 	// the body carries a boundary, a filename and the small fields beside the file, so the cap is the
 	// artifact limit plus room for the envelope: capping at the limit alone fails the parse before the
 	// file can be measured, and answers "request body too large" instead of naming the real ceiling

@@ -45,6 +45,13 @@ One span per boundary method, named `<Layer>.<Receiver>.<Method>`:
 none. Outgoing vendor calls (ECB, SnapToJSON, OpenAI) are wrapped in
 `otelhttp.NewTransport`, so each is its own child span with the vendor's real status.
 
+A handler that does real work on both sides of the module call splits it, because a request whose
+child spans cover 0.4 ms of 10 s cannot be read: `Handler.Captures.Create` reads its body under
+`Handler.Captures.Read` (and `Handler.Captures.ReadForm` for the multipart half: parse, copy,
+sha256) and writes its answer under `Handler.Captures.Respond` (the suggestion, the envelope, the
+bytes), so the time left directly in the handler is small by construction and the trace says which
+half owns it.
+
 The HTTP entry span belongs to `httpx.Observe`: it names the request with the router's
 **pattern** (`GET /api/entries/{ref}` never the raw path), sets `http.request.method`,
 `http.route`, `http.response.status_code`, and marks a 5xx with `codes.Error`.
