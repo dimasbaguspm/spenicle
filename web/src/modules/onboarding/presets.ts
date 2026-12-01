@@ -3,6 +3,9 @@
  * rather than as an empty form. Nothing here is created until it is ticked, and a name that already
  * exists is skipped, so the wizard is safe to open twice.
  */
+/** What creating one preset produced: the list says it beside the name. */
+export type Outcome = 'pending' | 'created' | 'existed' | 'failed'
+
 export type PresetKind = 'asset' | 'liability' | 'expense' | 'income' | 'payee'
 
 export type Preset = {

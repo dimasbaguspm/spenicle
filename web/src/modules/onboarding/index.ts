@@ -4,6 +4,7 @@ export {
   starterNames,
   type Preset,
   type PresetGroup,
+  type Outcome,
   type PresetKind,
 } from './presets'
 export {
@@ -22,3 +23,4 @@ export { CurrencyStep } from './currency-step'
 export { OpeningStep } from './opening-step'
 export { ReviewStep } from './review-step'
 export { welcomePage } from './page'
+export { PresetPicker } from './preset-picker'
