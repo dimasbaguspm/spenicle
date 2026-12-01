@@ -3,6 +3,8 @@ import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import { Gate } from '@/components/layouts'
+import { ActionBar } from '@/components/primitives/action-bar'
+import { Text } from '@/components/primitives/text'
 import { Button } from '@/components/primitives/button'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { useSetup } from '@/hooks/queries/use-setup'
@@ -159,7 +161,14 @@ export function SetupPage() {
           />
         ) : null}
 
-        <div className="border-border flex items-center gap-3 border-t pt-6">
+        <ActionBar
+          className="pt-4"
+          hint={
+            <Text as="p" tone="caption" className="text-text-faint truncate">
+              {`${String(index + 1)} of ${String(steps.length)} · ${steps[index]?.label ?? ''}`}
+            </Text>
+          }
+        >
           {index === 0 ? null : (
             <Button tone="quiet" onClick={back} leadingIcon={ArrowLeft} disabled={finish.isPending}>
               Back
@@ -179,7 +188,7 @@ export function SetupPage() {
                 : 'Open the ledger'
               : 'Continue'}
           </Button>
-        </div>
+        </ActionBar>
       </form>
     </Gate>
   )

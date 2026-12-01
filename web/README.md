@@ -145,7 +145,11 @@ migrate. A screen writes the shape once and never wires a `Controller`:
 ```
 
 - `Form` owns the `<form>`, the `FormProvider`, the submit binding and the action row
-  (`submitLabel`, optional `onCancel`, or your own `footer`). `resolver` is where an Effect
+  (`submitLabel`, optional `onCancel`, or your own `footer`). The row is an
+  `ActionBar`: below `lg` it sticks to the bottom of the scrollport so a thumb reaches Save
+  without scrolling past the fields, and the submit button takes the row's remaining width.
+  It parks above the phone's thumb bar rather than under it — the private shell states that
+  height once as `--bottom-bar`, and a screen without a nav leaves the variable at zero. `resolver` is where an Effect
   schema turns into per-field errors; the callback is handed the form instance but does not
   need it.
 - `DebounceForm` is the sibling for a screen that saves as it types: same provider, no submit

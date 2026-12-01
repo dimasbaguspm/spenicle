@@ -8,6 +8,7 @@ import {
   type UseFormReturn,
 } from 'react-hook-form'
 
+import { ActionBar } from '@/components/primitives/action-bar'
 import { Button } from '@/components/primitives/button'
 import { Text } from '@/components/primitives/text'
 import { cn } from '@/lib/cn'
@@ -62,16 +63,16 @@ export function Form<Schema extends FieldValues>({
           </Text>
         )}
         {footer ?? (
-          <div className="border-border flex items-center justify-end gap-2 border-t pt-4">
+          <ActionBar>
             {onCancel === undefined ? null : (
               <Button type="button" tone="quiet" onClick={onCancel}>
                 {cancelLabel}
               </Button>
             )}
-            <Button type="submit" disabled={form.formState.isSubmitting}>
+            <Button type="submit" className="flex-1" disabled={form.formState.isSubmitting}>
               {form.formState.isSubmitting ? 'Saving' : submitLabel}
             </Button>
-          </div>
+          </ActionBar>
         )}
       </form>
     </FormProvider>

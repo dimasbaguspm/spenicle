@@ -49,7 +49,7 @@ export function LoginPage() {
       title="Sign in"
       description="One password opens this instance. It buys a session cookie this tab cannot read, and signing out ends it on this device only."
       aside={
-        <Facts className="text-text-muted grid max-w-xs grid-cols-2 gap-3 text-xs">
+        <Facts className="text-text-muted hidden max-w-xs grid-cols-2 gap-3 text-xs sm:grid">
           <Fact label="Currency" value={bootstrap.base_currency} />
           <Fact label="Timezone" value={bootstrap.timezone} />
         </Facts>
