@@ -1,32 +1,41 @@
 import { Send, Square, Mic } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 
 import { Button } from '@/components/primitives/button'
 import { Text } from '@/components/primitives/text'
 import { cn } from '@/lib/cn'
 import {
-  canDictate,
-  dictate,
   dictationLocale,
+  dictationSupport,
   languageName,
-  type Dictation,
+  type DictationFailure,
 } from '@/modules/capture/dictation'
 
+import { useDictation } from './dictation-session'
 import { IntakeStage, StageCluster, StageControls, StageRound, StageSwap } from './intake-stage'
-import { useVoiceMeter } from './listening'
 
 const chip =
   'bg-ink-950/70 rounded-full border border-white/25 px-2.5 py-1 text-[0.625rem] tracking-[0.12em] text-white/70 uppercase'
+
+/** One sentence per cause, because a refusal a person cannot name is a refusal they cannot fix. */
+const why: Record<DictationFailure, string> = {
+  insecure:
+    'The microphone needs a secure page. Open this instance over https and tap again — a phone will not listen over plain http.',
+  unsupported: 'This browser has no speech recogniser. Type it instead, using the form beside it.',
+  blocked: 'The browser is blocking the microphone. Allow it for this site, then tap again.',
+  'no-mic': 'No microphone answered. Check the device, then tap again.',
+  offline: 'The recogniser could not reach its service. Check the connection, then tap again.',
+}
 
 /**
  * The voice path, holding the screen. The stage is the microphone: one tap opens it, another closes
  * it, and what a person watches while they talk is the words themselves, arriving word by word, over
  * a meter that only lifts when sound reaches it.
  *
- * Sending is deliberate. The recogniser stops on a pause and keeps what it heard, so nothing is
- * taken from under a thumb that was still talking; the send button in the bottom row hands the
- * sentence over. What lands is a capture, never a ledger entry, so a sentence that came out wrong
- * costs one edit instead of one receipt.
+ * Sending is deliberate. A pause ends the recogniser on a phone, so the pause is not treated as a
+ * decision: the session reopens and keeps listening. The send button in the bottom row is the only
+ * thing that hands the sentence over. What lands is a capture, never a ledger entry, so a sentence
+ * that came out wrong costs one edit instead of one receipt.
  *
  * The audio is never kept: the recogniser lives in the browser, the meter is an analyser with no
  * destination, and what the intake receives is the words.
@@ -41,56 +50,13 @@ export function VoicePanel({
   onSwap: () => void
   onSend: (text: string) => void
 }) {
-  const [line, setLine] = useState('')
-  const [listening, setListening] = useState(false)
-  const [tried, setTried] = useState(false)
   const locale = dictationLocale(currency)
-  const session = useRef<Dictation | undefined>(undefined)
-  const settled = useRef('')
-  const levels = useVoiceMeter(listening)
+  const [support] = useState(dictationSupport)
+  const { phase, failure, line, tried, levels, listening, start, stop } = useDictation({ locale })
+
   const spoken = line.trim()
   const ready = spoken.length >= 3
-
-  useEffect(() => {
-    return () => {
-      session.current?.stop()
-      session.current = undefined
-    }
-  }, [])
-
-  const stop = () => {
-    session.current?.stop()
-    session.current = undefined
-    setListening(false)
-  }
-
-  const start = () => {
-    settled.current = spoken === '' ? '' : `${spoken} `
-
-    const started = dictate({
-      locale,
-      onText: (text, final) => {
-        if (final) {
-          settled.current = `${settled.current}${text} `.replace(/\s+/g, ' ')
-          setLine(settled.current.trim())
-        } else {
-          setLine(`${settled.current}${text}`.trim())
-        }
-      },
-      onEnd: () => {
-        session.current = undefined
-        setListening(false)
-      },
-    })
-
-    if (started === undefined) {
-      return
-    }
-
-    session.current = started
-    setTried(true)
-    setListening(true)
-  }
+  const deaf = support !== 'ok'
 
   const send = () => {
     if (!ready) {
@@ -101,6 +67,25 @@ export function VoicePanel({
     onSend(spoken)
   }
 
+  const words =
+    spoken !== ''
+      ? spoken
+      : listening
+        ? 'Listening. Say the amount and where it went.'
+        : failure === undefined
+          ? 'Say what you spent: “25k coffee at the corner shop”.'
+          : why[failure]
+
+  const hint = listening
+    ? phase === 'retrying'
+      ? 'Still listening'
+      : 'Listening'
+    : spoken !== ''
+      ? 'Not sent yet'
+      : tried
+        ? 'Nothing came through. Tap to try again.'
+        : 'Tap anywhere to speak'
+
   return (
     <IntakeStage>
       <div className="from-ink-950/85 pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-3 bg-gradient-to-b to-transparent px-4 pt-4 pb-10">
@@ -109,12 +94,13 @@ export function VoicePanel({
         </div>
 
         <Text as="span" tone="caption" className={chip}>
-          {canDictate() ? languageName(locale) : 'no speech here'}
+          {deaf ? 'no speech here' : languageName(locale)}
         </Text>
       </div>
 
       <Button
         onClick={listening ? stop : start}
+        disabled={deaf}
         className="absolute inset-0 z-0 h-full w-full rounded-none border-0 bg-transparent p-0 hover:bg-transparent"
       >
         <Text as="span" className="sr-only">
@@ -134,13 +120,7 @@ export function VoicePanel({
                 : 'text-[1.375rem] leading-snug text-white/95 sm:text-[1.625rem]',
             )}
           >
-            {spoken === ''
-              ? listening
-                ? 'Listening. Say the amount and where it went.'
-                : canDictate()
-                  ? 'Say what you spent: “25k coffee at the corner shop”.'
-                  : 'This browser has no speech recogniser. Use the form beside it.'
-              : spoken}
+            {words}
           </Text>
 
           {spoken === '' ? null : (
@@ -153,13 +133,7 @@ export function VoicePanel({
         <Meter levels={levels} active={listening} />
 
         <Text as="p" tone="caption" className="text-[0.75rem] text-white/35">
-          {listening
-            ? 'Listening'
-            : spoken === ''
-              ? tried
-                ? 'Nothing came through. Tap to try again.'
-                : 'Tap anywhere to speak'
-              : 'Tap anywhere to say more'}
+          {hint}
         </Text>
       </div>
 
@@ -169,7 +143,7 @@ export function VoicePanel({
             label={listening ? 'Stop listening' : 'Keep listening'}
             Icon={listening ? Square : Mic}
             onClick={listening ? stop : start}
-            disabled={!canDictate()}
+            disabled={deaf}
           />
         </StageCluster>
 
@@ -194,7 +168,7 @@ export function VoicePanel({
 const BAR_IDS = Array.from({ length: 26 }, (_, index) => `bar-${String(index)}`)
 
 /**
- * The microphone, drawn: one bar per band of the voice, rising with it. Quiet it lies flat, and a
+ * The microphone, drawn: one bar per slice of the voice, rising with it. Quiet it lies flat, and a
  * person can tell at a glance whether the room is getting through.
  */
 function Meter({ levels, active }: { levels: number[]; active: boolean }) {

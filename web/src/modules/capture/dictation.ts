@@ -1,11 +1,15 @@
 /**
- * Dictation through the Web Speech API, typed down to the two members this product calls. Chromium
- * and Safari ship it behind their own prefix, Firefox does not ship it at all, so everything here
- * answers "is there a recogniser" first and the screen falls back to typing when there is not.
+ * Dictation through the Web Speech API, typed down to the members this product calls. Chromium and
+ * Safari ship it behind their own prefix, Firefox does not ship it at all, and every browser refuses
+ * the microphone to a page that is not a secure context — a phone reached over plain http gets
+ * silence, not an error. Everything here answers "can this page dictate at all" first, and the
+ * screen falls back to typing when the answer is no.
  */
 type Result = { isFinal: boolean; 0: { transcript: string } }
 
 type ResultEvent = { resultIndex: number; results: ArrayLike<Result | undefined> }
+
+type ErrorEvent = { error?: string }
 
 type Recogniser = EventTarget & {
   continuous: boolean
@@ -33,7 +37,27 @@ const ctorOf = (): RecogniserCtor | undefined => {
   return scope.SpeechRecognition ?? scope.webkitSpeechRecognition
 }
 
-export const canDictate = (): boolean => ctorOf() !== undefined
+/**
+ * The three answers a screen has to tell apart, because each one needs a different sentence: a
+ * browser with no recogniser, a page a microphone cannot be opened on, and one that can dictate.
+ */
+export type DictationSupport = 'ok' | 'insecure' | 'unsupported'
+
+export function dictationSupport(): DictationSupport {
+  if (ctorOf() === undefined) {
+    return 'unsupported'
+  }
+
+  // the refusal is not an error the browser reports: `start()` answers nothing and the session ends,
+  // so the page has to say why before a thumb taps a microphone that was never allowed to open
+  if (typeof window !== 'undefined' && window.isSecureContext === false) {
+    return 'insecure'
+  }
+
+  return 'ok'
+}
+
+export const canDictate = (): boolean => dictationSupport() === 'ok'
 
 /**
  * The speech locale a base currency implies. A currency is not a language, but it is the one signal
@@ -90,16 +114,43 @@ export function languageName(locale: string): string {
   }
 }
 
-export type Dictation = { stop: () => void }
+/**
+ * The ways a session dies, each with one cause: a refused permission, no capture device, a service
+ * the page cannot reach, or a browser that has none of this at all. A recoverable end is not here —
+ * a pause is not a failure, and it is the session's job to keep listening through one.
+ */
+export type DictationFailure = 'insecure' | 'unsupported' | 'blocked' | 'no-mic' | 'offline'
+
+/** Why a session stopped. `silence` and `ended` are the recogniser's own pauses, not the person's. */
+export type DictationEnd =
+  | { kind: 'stopped' }
+  | { kind: 'silence' }
+  | { kind: 'ended' }
+  | { kind: 'failed'; failure: DictationFailure }
+
+const failures: Record<string, DictationFailure> = {
+  'not-allowed': 'blocked',
+  'service-not-allowed': 'blocked',
+  'audio-capture': 'no-mic',
+  network: 'offline',
+  'language-not-supported': 'unsupported',
+  'bad-grammar': 'unsupported',
+}
+
+export type Dictation = { stop: () => void; abort: () => void }
 
 /**
- * One session: the recogniser streams interim words while the person talks and a final word when
- * it settles, then ends itself on silence. `onText` gets both, so the screen can show the sentence
- * forming; `onEnd` fires whichever way it stopped, including the microphone being denied.
+ * One session: the recogniser streams interim words while the person talks and a final word when it
+ * settles, then ends itself on silence. `onText` gets both, so the screen can show the sentence
+ * forming; `onEnd` fires exactly once, whichever way it stopped, and says which way that was.
+ *
+ * `stop` asks for the words it has heard and ends; `abort` drops the session where it stands, which
+ * is what an unmount wants — a phone that keeps a recogniser open in a closed screen keeps its
+ * microphone light on.
  */
 export function dictate(handlers: {
   onText: (text: string, final: boolean) => void
-  onEnd: () => void
+  onEnd: (end: DictationEnd) => void
   /** what to listen for; absent, the browser's own language */
   locale?: string | undefined
 }): Dictation | undefined {
@@ -111,17 +162,34 @@ export function dictate(handlers: {
 
   const recogniser = new Ctor()
   let ended = false
+  let stopping = false
+  let silence = false
+  let failure: DictationFailure | undefined
 
-  const end = () => {
-    if (!ended) {
-      ended = true
-      handlers.onEnd()
+  const finish = () => {
+    if (ended) {
+      return
     }
+
+    ended = true
+
+    if (stopping) {
+      handlers.onEnd({ kind: 'stopped' })
+      return
+    }
+
+    if (failure !== undefined) {
+      handlers.onEnd({ kind: 'failed', failure })
+      return
+    }
+
+    handlers.onEnd(silence ? { kind: 'silence' } : { kind: 'ended' })
   }
 
   recogniser.continuous = true
   recogniser.interimResults = true
   recogniser.lang = handlers.locale ?? browserLocale()
+
   recogniser.addEventListener('result', (event) => {
     const { resultIndex, results } = event as unknown as ResultEvent
 
@@ -133,13 +201,60 @@ export function dictate(handlers: {
       }
     }
   })
-  recogniser.addEventListener('error', end)
-  recogniser.addEventListener('end', end)
-  recogniser.start()
+
+  recogniser.addEventListener('error', (event) => {
+    const named = (event as unknown as ErrorEvent).error ?? ''
+
+    // a pause is the one "error" every phone reports: it is the end of a sentence, not a refusal
+    if (named === 'no-speech') {
+      silence = true
+      return
+    }
+
+    // `aborted` is what a stop, a screen going away and a phone reclaiming its microphone all look
+    // like, so it is not a cause a screen can name: `finish` reports the end it already knows
+    const mapped = failures[named]
+
+    if (mapped !== undefined) {
+      failure = mapped
+    }
+  })
+
+  recogniser.addEventListener('end', finish)
+
+  try {
+    recogniser.start()
+  } catch (cause) {
+    // a recogniser that is already running is the state this call wanted; anything else means the
+    // page was refused before it ever opened a microphone
+    const named = (cause as { name?: string }).name ?? ''
+
+    if (named !== 'InvalidStateError') {
+      failure = failure ?? 'blocked'
+      finish()
+    }
+  }
 
   return {
     stop: () => {
-      recogniser.stop()
+      stopping = true
+
+      try {
+        recogniser.stop()
+      } catch {
+        finish()
+      }
+    },
+    abort: () => {
+      stopping = true
+
+      try {
+        recogniser.abort()
+      } catch {
+        /* an aborted session that was already over has nothing left to close */
+      }
+
+      finish()
     },
   }
 }
