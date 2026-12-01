@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 
 import type { Account } from '@/api/types'
+import { List, ListItem } from '@/components/primitives/list'
 import { Panel } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { formatMoney, sumMinor, type MoneyScale } from '@/lib/money'
@@ -66,9 +67,9 @@ export function AccountBalances({
               <span className="w-32 shrink-0 text-right">Balance</span>
             </div>
 
-            <ul>
+            <List>
               {held.map((account) => (
-                <li key={account.ref} className="border-border/70 border-t first:border-t-0">
+                <ListItem key={account.ref} className="border-border/70 border-t first:border-t-0">
                   <Link
                     to={detailPath[scope]}
                     params={{ ref: account.ref }}
@@ -91,9 +92,9 @@ export function AccountBalances({
                       {figure(account.base_amount_minor)}
                     </Text>
                   </Link>
-                </li>
+                </ListItem>
               ))}
-            </ul>
+            </List>
           </Panel>
         )
       })}

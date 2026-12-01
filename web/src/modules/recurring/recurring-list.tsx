@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 
+import { List, ListItem } from '@/components/primitives/list'
 import { Text } from '@/components/primitives/text'
 import { cn } from '@/lib/cn'
 
@@ -20,9 +21,9 @@ export function RecurringList({ rows }: { rows: readonly RecurringRow[] }) {
         <span className="w-24 shrink-0" />
       </div>
 
-      <ul>
+      <List>
         {rows.map((row) => (
-          <li key={row.ref} className="border-border/70 border-t first:border-t-0">
+          <ListItem key={row.ref} className="border-border/70 border-t first:border-t-0">
             <Link
               to="/manage/recurring/$ref"
               params={{ ref: row.ref }}
@@ -57,9 +58,9 @@ export function RecurringList({ rows }: { rows: readonly RecurringRow[] }) {
                 </span>
               </span>
             </Link>
-          </li>
+          </ListItem>
         ))}
-      </ul>
+      </List>
     </>
   )
 }

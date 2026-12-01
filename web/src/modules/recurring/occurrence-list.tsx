@@ -1,3 +1,4 @@
+import { List, ListItem } from '@/components/primitives/list'
 import { Text } from '@/components/primitives/text'
 import { DateFormat, formatDate } from '@/lib/date'
 
@@ -30,9 +31,9 @@ export function OccurrenceList({
       <Text as="p" tone="section">
         {times > 0 ? `Next due days, ${String(times)} in total` : 'Next due days'}
       </Text>
-      <ol className="flex flex-wrap gap-2">
+      <List as="ol" className="flex flex-wrap gap-2">
         {days.map((day, index) => (
-          <li
+          <ListItem
             key={day}
             className="border-border text-text-muted rounded-full border px-2 py-0.5 text-[0.6875rem]"
           >
@@ -40,9 +41,9 @@ export function OccurrenceList({
               {formatDate(day, DateFormat.Day)}
             </Text>
             {index === 0 ? <span className="text-text-faint"> first</span> : null}
-          </li>
+          </ListItem>
         ))}
-      </ol>
+      </List>
     </div>
   )
 }

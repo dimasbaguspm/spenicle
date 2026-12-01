@@ -1,6 +1,7 @@
 import { X } from 'lucide-react'
 import { Controller, type FieldPath, type FieldValues } from 'react-hook-form'
 
+import { List, ListItem } from '@/components/primitives/list'
 import { Field } from '@/components/primitives/field'
 import { SelectInput } from '@/components/primitives/select-input'
 import { useFormProvider } from '@/components/ui/form/use-form-provider'
@@ -57,9 +58,9 @@ export function MultiSelectField<Schema extends FieldValues>({
               />
 
               {chosen.length === 0 ? null : (
-                <ul className="flex flex-wrap gap-1.5">
+                <List className="flex flex-wrap gap-1.5">
                   {chosen.map((value) => (
-                    <li key={value}>
+                    <ListItem key={value}>
                       <button
                         type="button"
                         className="bg-surface-sunken text-text hover:text-danger inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs transition-colors"
@@ -70,9 +71,9 @@ export function MultiSelectField<Schema extends FieldValues>({
                         {labelOf(value)}
                         <X className="size-3" aria-hidden="true" strokeWidth={1.75} />
                       </button>
-                    </li>
+                    </ListItem>
                   ))}
-                </ul>
+                </List>
               )}
             </div>
           </Field>
