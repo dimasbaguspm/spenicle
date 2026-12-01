@@ -23,6 +23,7 @@ type AuditFilter struct {
 	EntityRef  string
 	Action     string
 	ActorKind  string
+	ActorRef   string
 	From       time.Time
 	To         time.Time
 	Cursor     string

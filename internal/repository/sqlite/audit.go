@@ -66,6 +66,7 @@ func (s *Store) ListAudit(ctx context.Context, filter entity.AuditFilter) ([]ent
 	builder.eq("entity_ref", filter.EntityRef)
 	builder.eq("action", filter.Action)
 	builder.eq("actor_kind", filter.ActorKind)
+	builder.eq("actor_ref", filter.ActorRef)
 	builder.before("audit_log.id", "audit_log", filter.Cursor)
 
 	if !filter.From.IsZero() {

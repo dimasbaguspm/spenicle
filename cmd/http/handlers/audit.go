@@ -20,6 +20,7 @@ type auditQuery struct {
 	EntityRef  string `query:"entity_ref"  validate:"omitempty,max=64"`
 	Action     string `query:"action"      validate:"omitempty,auditaction"`
 	ActorKind  string `query:"actor_kind"  validate:"omitempty,auditactor"`
+	ActorRef   string `query:"actor_ref"   validate:"omitempty,ref"`
 	From       string `query:"from"        validate:"omitempty,momentstr"`
 	To         string `query:"to"          validate:"omitempty,momentstr"`
 }
@@ -44,6 +45,7 @@ type auditResponse struct {
 // @Param       entity_ref query string false "one row's ref"
 // @Param       action query string false "created, updated, reversed, revoked and friends"
 // @Param       actor_kind query string false "user or worker"
+// @Param       actor_ref query string false "one credential's ref: what this token or this session did"
 // @Param       from query string false "window start"
 // @Param       to query string false "window end"
 // @Param       cursor query string false "return rows after this ref"
@@ -84,6 +86,7 @@ func auditFilterOf(query auditQuery, loc *time.Location) (entity.AuditFilter, er
 		EntityRef:  query.EntityRef,
 		Action:     query.Action,
 		ActorKind:  query.ActorKind,
+		ActorRef:   query.ActorRef,
 		Cursor:     query.Cursor,
 		Limit:      list.ClampLimit(query.Limit),
 	}

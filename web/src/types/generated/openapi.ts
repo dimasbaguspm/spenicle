@@ -2652,6 +2652,8 @@ export interface operations {
         action?: string
         /** @description user or worker */
         actor_kind?: string
+        /** @description one credential's ref: what this token or this session did */
+        actor_ref?: string
         /** @description window start */
         from?: string
         /** @description window end */

@@ -3449,6 +3449,14 @@
             }
           },
           {
+            "description": "one credential's ref: what this token or this session did",
+            "in": "query",
+            "name": "actor_ref",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "description": "window start",
             "in": "query",
             "name": "from",
