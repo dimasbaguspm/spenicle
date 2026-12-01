@@ -3,30 +3,24 @@ import { ArrowLeft } from 'lucide-react'
 
 import type { Account, Payee } from '@/api/types'
 import { Button, buttonStyles } from '@/components/primitives/button'
-import { Field } from '@/components/primitives/field'
 import { PageHeader } from '@/components/primitives/page-header'
-import { Panel, PanelHead } from '@/components/primitives/panel'
-import { SegmentGroup } from '@/components/primitives/segment-group'
-import { SelectInput } from '@/components/primitives/select-input'
+import { Panel } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
-import { DateField, Form, TextField } from '@/components/ui/form'
+import { Form } from '@/components/ui/form'
 import { useCaptures, useReviewCapture } from '@/hooks/queries/use-captures'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { useMoney } from '@/hooks/use-money'
 import { cn } from '@/lib/cn'
 import { parseMoney } from '@/lib/money'
 import {
-  directions,
   emptyEntryForm,
   entryResolver,
   isCategoryKind,
   isMoneyKind,
   type EntryFormValues,
 } from '@/modules'
+import { DraftFields } from '@/modules/capture/draft-fields'
 import { draftPrefill, parseDraft } from '@/modules/capture/draft'
-import { Controller } from 'react-hook-form'
-
-type Direction = 'expense' | 'income'
 
 /**
  * The draft page: what the rail read, in the form an entry is typed in, with every field it could
@@ -198,117 +192,16 @@ function DraftForm({
             )
           }}
         >
-          {(form) => {
-            const categoryRef = form.watch('categoryRef')
-            const direction: Direction =
-              accounts.find((row) => row.ref === categoryRef)?.kind === 'income'
-                ? 'income'
-                : 'expense'
-            const income = direction === 'income'
-
-            return (
-              <>
-                <PanelHead eyebrow="The entry it will write" />
-
-                <Field label="Kind">
-                  <SegmentGroup
-                    block
-                    value={direction}
-                    options={[...directions]}
-                    onValueChange={(next) => {
-                      form.setValue(
-                        'categoryRef',
-                        accounts.find(
-                          (row) => row.kind === (next === 'income' ? 'income' : 'expense'),
-                        )?.ref ?? '',
-                        { shouldDirty: true },
-                      )
-                    }}
-                  />
-                </Field>
-
-                <Controller
-                  control={form.control}
-                  name="categoryRef"
-                  render={({ field, fieldState }) => (
-                    <Field label="Category" error={fieldState.error?.message}>
-                      <SelectInput
-                        value={field.value}
-                        options={categoryOptions}
-                        placeholder="pick a category"
-                        onChange={(next) => {
-                          field.onChange(next)
-                        }}
-                      />
-                    </Field>
-                  )}
-                />
-
-                <TextField<EntryFormValues>
-                  name="note"
-                  label="What was it"
-                  placeholder="coffee, taxi, salary"
-                />
-
-                <Controller
-                  control={form.control}
-                  name="payeeRef"
-                  render={({ field, fieldState }) => (
-                    <Field
-                      label={income ? 'Received from' : 'Paid to'}
-                      error={fieldState.error?.message}
-                    >
-                      <SelectInput
-                        value={field.value}
-                        options={[
-                          { label: 'No payee', value: '' },
-                          ...payees.map((payee) => ({ label: payee.name, value: payee.ref })),
-                        ]}
-                        placeholder="nobody in particular"
-                        onChange={(next) => {
-                          field.onChange(next)
-                        }}
-                      />
-                    </Field>
-                  )}
-                />
-
-                <Controller
-                  control={form.control}
-                  name="accountRef"
-                  render={({ field, fieldState }) => (
-                    <Field
-                      label={income ? 'Received in' : 'Paid from'}
-                      error={fieldState.error?.message}
-                    >
-                      <SelectInput
-                        value={field.value}
-                        options={accountOptions}
-                        placeholder="pick an account"
-                        onChange={(next) => {
-                          field.onChange(next)
-                        }}
-                      />
-                    </Field>
-                  )}
-                />
-
-                <TextField<EntryFormValues>
-                  name="amount"
-                  label="Amount"
-                  placeholder="0"
-                  inputMode="decimal"
-                />
-                <DateField<EntryFormValues> name="occurredOn" label="Day" />
-
-                {review.error === null ? null : (
-                  <Text as="p" tone="caption" className="text-danger" role="alert">
-                    {review.error.message}
-                  </Text>
-                )}
-              </>
-            )
-          }}
+          {(form) => (
+            <DraftFields
+              form={form}
+              accounts={accounts}
+              payees={payees}
+              categoryOptions={categoryOptions}
+              accountOptions={accountOptions}
+              error={review.error?.message}
+            />
+          )}
         </Form>
       </Panel>
     </div>
