@@ -73,8 +73,8 @@ export function PayeeDetailPage() {
         }
       />
 
-      <Panel>
-        <Facts className="divide-border grid divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+      <Panel pad="md">
+        <Facts className="grid gap-4 sm:grid-cols-3 sm:gap-6">
           <Fact label="Default account" value={row?.account ?? absent} />
           <Fact label="Default category" value={row?.category ?? absent} />
           <Fact
