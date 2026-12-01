@@ -40,6 +40,7 @@ import { PayeeEditPage } from '@/routes/payee-edit'
 import { NewPayeePage } from '@/routes/payee-new'
 import { PayeesPage } from '@/routes/payees'
 import { RatesPage } from '@/routes/rates'
+import { SessionsPage } from '@/routes/manage-sessions'
 import { RecurringPage } from '@/routes/recurring'
 import { RecurringDetailPage } from '@/routes/recurring-detail'
 import { EditRecurringPage } from '@/routes/recurring-edit'
@@ -290,6 +291,12 @@ const ratesRoute = createRoute({
   component: RatesPage,
 })
 
+const sessionsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/sessions',
+  component: SessionsPage,
+})
+
 const welcomeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/welcome',
@@ -487,6 +494,7 @@ export const routeTree = rootRoute.addChildren([
   ruleDetailRoute,
   editRuleRoute,
   ratesRoute,
+  sessionsRoute,
   settingsRoute,
   settingsActivityRoute,
   settingsAppearanceRoute,

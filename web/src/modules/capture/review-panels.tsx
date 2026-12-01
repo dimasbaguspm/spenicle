@@ -115,7 +115,7 @@ export function ReadPanel({
 }
 
 /** The answer as the rail wrote it, indented when it parses and verbatim when it does not. */
-export function pretty(raw: string): string {
+function pretty(raw: string): string {
   try {
     return JSON.stringify(JSON.parse(raw), null, 2)
   } catch {

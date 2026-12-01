@@ -4,6 +4,7 @@ import { Facts, Fact } from '@/components/primitives/facts'
 import { Panel, PanelBody } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { cn } from '@/lib/cn'
+import { deeplink } from '@/lib/deeplink'
 import { absent } from '@/lib/text'
 import type { MoneyScale } from '@/lib/money'
 import { YearFlow } from './year-flow'
@@ -67,7 +68,7 @@ export function MonthPanel({
           <Text as="p" tone="section">
             Six months in cash
           </Text>
-          <Link to="/analytics" className="text-text-muted hover:text-accent text-xs">
+          <Link {...deeplink.analytics()} className="text-text-muted hover:text-accent text-xs">
             Analytics
           </Link>
         </div>

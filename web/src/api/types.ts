@@ -223,3 +223,6 @@ export type RecurringPatch =
 /** A job as the queue takes it: a format, and an optional window. */
 export type ExportCreate =
   Paths['/api/exports']['post']['requestBody']['content']['application/json']
+
+/** One signed-in device: the session row, never the credential. */
+export type Session = Fixed<Schemas['sessionResponse']>

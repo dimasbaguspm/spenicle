@@ -48,6 +48,7 @@ export const paths = {
   exportsNew: '/manage/exports/new',
   exportJob: '/manage/exports/$ref',
   rates: '/manage/rates',
+  sessions: '/manage/sessions',
   settings: '/settings',
   settingsActivity: '/settings/activity',
   settingsIntake: '/settings/intake',

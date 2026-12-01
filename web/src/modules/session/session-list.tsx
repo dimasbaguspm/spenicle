@@ -1,0 +1,59 @@
+import { Button } from '@/components/primitives/button'
+import { List, ListItem } from '@/components/primitives/list'
+import type { Session } from '@/api/types'
+
+import { sessionRow } from './row'
+
+/**
+ * Every device that holds a session, newest first. A revoked device keeps its row: the journal is
+ * the record, and a ticked-off line is what tells a reader the phone was signed out on purpose.
+ */
+export function SessionList({
+  sessions,
+  onRevoke,
+  pending,
+}: {
+  sessions: readonly Session[]
+  onRevoke: (ref: string) => void
+  pending: boolean
+}) {
+  return (
+    <List variant="divided">
+      {sessions.map((session) => {
+        const row = sessionRow(session)
+
+        return (
+          <ListItem
+            key={row.ref}
+            className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 sm:px-6"
+          >
+            <span className="min-w-0 space-y-0.5">
+              <span className="text-text block truncate text-sm">{row.device}</span>
+              <span className="text-text-faint block text-[0.6875rem]">
+                {row.isRevoked
+                  ? `signed out, opened ${row.opened}`
+                  : `last used ${row.lastUsed}, expires ${row.expires}`}
+              </span>
+            </span>
+            {row.isRevoked ? (
+              <span className="text-text-faint text-[0.6875rem] tracking-[0.12em] uppercase">
+                revoked
+              </span>
+            ) : (
+              <Button
+                tone="quiet"
+                size="sm"
+                loading={pending}
+                onClick={() => {
+                  onRevoke(row.ref)
+                }}
+              >
+                Sign this device out
+              </Button>
+            )}
+          </ListItem>
+        )
+      })}
+    </List>
+  )
+}

@@ -4,7 +4,7 @@ import { tours } from '@/lib/tour'
 export const managePage = {
   items: [{ label: 'Manage' }] as const,
   title: 'Everything you keep',
-  subtitle: 'Accounts, categories, payees and the queues the worker fills.',
+  subtitle: 'Accounts, categories, payees, the queues the worker fills, and the devices signed in.',
 }
 
 /** The rates screen lives under manage: the sheet, one row per pair, for the day picked. */

@@ -52,6 +52,7 @@ export const deeplink = {
   newExport: () => ({ to: paths.exportsNew }) as const,
   exportJob: (ref: string) => ({ to: paths.exportJob, params: { ref } }) as const,
   rates: () => ({ to: paths.rates }) as const,
+  sessions: () => ({ to: paths.sessions }) as const,
   settings: () => ({ to: paths.settings }) as const,
   settingsActivity: () => ({ to: paths.settingsActivity }) as const,
   settingsIntake: () => ({ to: paths.settingsIntake }) as const,

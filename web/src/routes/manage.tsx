@@ -77,6 +77,12 @@ export function ManagePage() {
       count: exports.isSuccess ? String(exports.data.exports.length) : '',
     },
     {
+      to: '/manage/sessions',
+      label: 'Sessions',
+      caption: 'Every device signed in here, and the way to end one.',
+      count: '',
+    },
+    {
       to: '/manage/rates',
       label: 'Rates',
       caption: 'What one currency is worth in another, on a day.',

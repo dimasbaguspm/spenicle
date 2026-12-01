@@ -21,13 +21,14 @@ export type Draft = {
   violations: readonly string[]
 }
 
+/** The rail's answer is text or nothing, and every call site wants a string. */
+const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '')
+
 type RawResult = {
   data?: unknown
   valid?: unknown
   violations?: readonly { pointer?: unknown; error?: unknown }[]
 }
-
-const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '')
 
 /** an integer in minor units, or nothing: a grouped or decimal figure is refused, not rounded */
 const minorOf = (value: unknown): string => {

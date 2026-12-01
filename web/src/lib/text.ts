@@ -20,3 +20,8 @@ export function formatBytes(bytes: number): string {
 
   return `${rounded} ${units[unit]}`
 }
+
+/** What a wire field is, when it claims to be a string: trimmed, or nothing at all. */
+export function text(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined
+}

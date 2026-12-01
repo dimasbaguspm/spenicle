@@ -1,5 +1,6 @@
 import type { EntryFilters } from '@/api/types'
 import type { FilterSpec } from '@/lib/filter'
+import { text } from '@/lib/text'
 
 /** What a ledger URL may carry. Strings only, because a URL is text and a filter is optional. */
 export type EntrySearch = {
@@ -15,9 +16,6 @@ export type EntrySearch = {
 }
 
 export const noEntryFilters: EntrySearch = {}
-
-const text = (value: unknown): string | undefined =>
-  typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined
 
 /** A URL is untrusted text: keep the keys the ledger understands and drop everything else. */
 export function entrySearch(raw: Record<string, unknown>): EntrySearch {
