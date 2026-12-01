@@ -1,15 +1,9 @@
 import { useState } from 'react'
 
 import type { ConnectionStart } from '@/api/types'
-import { Button } from '@/components/primitives/button'
-import { Field } from '@/components/primitives/field'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel } from '@/components/primitives/panel'
-import { PasswordInput } from '@/components/primitives/password-input'
-import { SwitchInput } from '@/components/primitives/switch-input'
-import { TagsInput } from '@/components/primitives/tags-input'
 import { Text } from '@/components/primitives/text'
-import { TextInput } from '@/components/primitives/text-input'
 import {
   useConnection,
   useIntakeConfig,
@@ -21,7 +15,7 @@ import {
   useStartConnection,
 } from '@/hooks/queries/use-intake'
 import { DateFormat, formatDate } from '@/lib/date'
-import { MessageList } from '@/modules'
+import { GoogleGrantPanel, MessageList, PollingPanel } from '@/modules'
 
 /** Stable crumbs: a new array on every render would re-render the trail for nothing. */
 const crumbs = [{ label: 'Settings', to: '/settings' }, { label: 'Mailbox' }] as const
@@ -32,20 +26,6 @@ const crumbs = [{ label: 'Settings', to: '/settings' }, { label: 'Mailbox' }] as
  * session cookie already is that credential.
  */
 export function MailboxPage() {
-  return (
-    <div className="space-y-6">
-      <PageHeader
-        items={crumbs}
-        title="What the mail turns into"
-        subtitle="The Google grant, what intake polls, and the mail it has seen."
-      />
-
-      <Mailbox />
-    </div>
-  )
-}
-
-function Mailbox() {
   const connection = useConnection()
   const config = useIntakeConfig()
   const messages = useMessages({ limit: 50 })
@@ -67,198 +47,65 @@ function Mailbox() {
   const redirectUrl = `${window.location.origin}/api/connections/google/callback`
 
   return (
-    <>
-      <Panel>
-        <section className="space-y-4 p-5 sm:p-6">
-          <Text as="p" tone="section">
-            Google mailbox
-          </Text>
+    <div className="space-y-6">
+      <PageHeader
+        items={crumbs}
+        title="What the mail turns into"
+        subtitle="The Google grant, what intake polls, and the mail it has seen."
+      />
 
-          {connection.data === undefined ? (
-            <Text as="p" tone="muted">
-              {connection.isPending ? 'Reading the connection' : (connection.error?.message ?? '')}
-            </Text>
-          ) : (
-            <Text as="p" tone="muted">
-              {connected
-                ? `Connected as ${connection.data.account ?? 'an unnamed account'}, granted ${(
-                    connection.data.scopes ?? []
-                  ).join(', ')}.`
-                : status === 'reauth_required'
-                  ? 'The grant expired: authorise Google again.'
-                  : 'No mailbox is connected. Polling stays off until one is.'}
-              {[
-                connection.data.revoked_at === undefined
-                  ? ''
-                  : ` Revoked ${formatDate(connection.data.revoked_at, DateFormat.Timestamp)}.`,
-                connection.data.access_expires_at === undefined
-                  ? ''
-                  : ` Access until ${formatDate(connection.data.access_expires_at, DateFormat.Timestamp)}.`,
-                connection.data.last_refreshed_at === undefined
-                  ? ''
-                  : ` Refreshed ${formatDate(connection.data.last_refreshed_at, DateFormat.Timestamp)}.`,
-              ].join('')}
-            </Text>
-          )}
+      <GoogleGrantPanel
+        summary={grantSummary(connection.data, connected, status)}
+        connected={connection.data?.ref !== undefined && connected}
+        clientID={clientId}
+        clientSecret={clientSecret}
+        redirectURL={redirectUrl}
+        authorizeURL={authorize?.authorize_url}
+        pending={{ start: start.isPending, revoke: revoke.isPending }}
+        errors={{ start: start.error?.message, revoke: revoke.error?.message }}
+        onClientID={setClientId}
+        onClientSecret={setClientSecret}
+        onStart={() => {
+          start.mutate(
+            {
+              client_id: clientId,
+              client_secret: clientSecret,
+              redirect_url: redirectUrl,
+            },
+            {
+              onSuccess: (answer) => {
+                setAuthorize(answer)
+              },
+            },
+          )
+        }}
+        onRevoke={() => {
+          if (connection.data?.ref !== undefined) {
+            revoke.mutate(connection.data.ref)
+          }
+        }}
+      />
 
-          {connection.data?.ref === undefined || !connected ? (
-            <form
-              className="grid gap-4 sm:grid-cols-2"
-              onSubmit={(event) => {
-                event.preventDefault()
-                start.mutate(
-                  {
-                    client_id: clientId,
-                    client_secret: clientSecret,
-                    redirect_url: redirectUrl,
-                  },
-                  {
-                    onSuccess: (answer) => {
-                      setAuthorize(answer)
-                    },
-                  },
-                )
-              }}
-            >
-              <Field label="Client id">
-                <TextInput
-                  name="google-client-id"
-                  value={clientId}
-                  onChange={(event) => {
-                    setClientId(event.target.value)
-                  }}
-                />
-              </Field>
-              <Field label="Client secret">
-                <PasswordInput
-                  name="google-client-secret"
-                  autoComplete="off"
-                  value={clientSecret}
-                  onChange={(event) => {
-                    setClientSecret(event.target.value)
-                  }}
-                />
-              </Field>
-              <div className="sm:col-span-2">
-                <Field label="Redirect URL">
-                  <TextInput name="google-redirect" value={redirectUrl} readOnly />
-                </Field>
-              </div>
-              <div>
-                <Button
-                  type="submit"
-                  tone="quiet"
-                  loading={start.isPending}
-                  disabled={clientId === '' || clientSecret === ''}
-                >
-                  Start authorisation
-                </Button>
-              </div>
-            </form>
-          ) : (
-            <Button
-              tone="quiet"
-              loading={revoke.isPending}
-              onClick={() => {
-                if (connection.data?.ref !== undefined) {
-                  revoke.mutate(connection.data.ref)
-                }
-              }}
-            >
-              Revoke the grant
-            </Button>
-          )}
-
-          {authorize === undefined ? null : (
-            <div className="border-border space-y-1 rounded-md border p-4">
-              <Text as="p" tone="section">
-                Grant it in Google
-              </Text>
-              <Text as="p" tone="code" className="break-all">
-                {authorize.authorize_url}
-              </Text>
-              <Text as="p" tone="caption">
-                The callback writes the grant; come back here to see it connected.
-              </Text>
-            </div>
-          )}
-
-          {start.error === null ? null : (
-            <Text as="p" tone="caption" className="text-danger" role="alert">
-              {start.error.message}
-            </Text>
-          )}
-          {revoke.error === null ? null : (
-            <Text as="p" tone="caption" className="text-danger" role="alert">
-              {revoke.error.message}
-            </Text>
-          )}
-        </section>
-      </Panel>
-
-      <Panel>
-        <section className="space-y-4 p-5 sm:p-6">
-          <Text as="p" tone="section">
-            Polling
-          </Text>
-
-          <SwitchInput
-            checked={enabled}
-            label="Poll the mailbox"
-            onCheckedChange={(next) => {
-              setEnabled(next)
-            }}
-          />
-
-          <Field label="Allowed senders">
-            <TagsInput
-              value={allowlist}
-              placeholder="bank.example"
-              onValueChange={(next) => {
-                setAllowlist(next)
-              }}
-            />
-          </Field>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              tone="quiet"
-              loading={patch.isPending}
-              onClick={() => {
-                patch.mutate({ enabled, allowlist })
-              }}
-            >
-              Save
-            </Button>
-            <Button
-              loading={run.isPending}
-              disabled={!connected}
-              onClick={() => {
-                run.mutate()
-              }}
-            >
-              Poll now
-            </Button>
-            {run.data === undefined ? null : (
-              <Text as="span" tone="caption" className="text-text-muted">
-                {run.data.created} created, {run.data.skipped} skipped, {run.data.unchanged}{' '}
-                unchanged, {run.data.failed} failed
-              </Text>
-            )}
-          </div>
-
-          {patch.error === null ? null : (
-            <Text as="p" tone="caption" className="text-danger" role="alert">
-              {patch.error.message}
-            </Text>
-          )}
-          {run.error === null ? null : (
-            <Text as="p" tone="caption" className="text-danger" role="alert">
-              {run.error.message}
-            </Text>
-          )}
-        </section>
-      </Panel>
+      <PollingPanel
+        enabled={enabled}
+        allowlist={allowlist}
+        connected={connected}
+        summary={
+          run.data === undefined
+            ? undefined
+            : `${String(run.data.created)} created, ${String(run.data.skipped)} skipped, ${String(run.data.unchanged)} unchanged, ${String(run.data.failed)} failed`
+        }
+        pending={{ save: patch.isPending, poll: run.isPending }}
+        errors={{ save: patch.error?.message, poll: run.error?.message }}
+        onEnabled={setEnabled}
+        onAllowlist={setAllowlist}
+        onSave={() => {
+          patch.mutate({ enabled, allowlist })
+        }}
+        onPoll={() => {
+          run.mutate()
+        }}
+      />
 
       <Panel>
         <section className="space-y-3 p-5 sm:p-6">
@@ -287,6 +134,46 @@ function Mailbox() {
           )}
         </section>
       </Panel>
-    </>
+    </div>
   )
+}
+
+/** The grant as one sentence: who it is, what was granted, and when the token last moved. */
+function grantSummary(
+  connection:
+    | {
+        account?: string | undefined
+        scopes?: readonly string[] | undefined
+        revoked_at?: string | undefined
+        access_expires_at?: string | undefined
+        last_refreshed_at?: string | undefined
+      }
+    | undefined,
+  connected: boolean,
+  status: string,
+): string {
+  if (connection === undefined) {
+    return 'Reading the connection'
+  }
+
+  if (!connected) {
+    return status === 'reauth_required'
+      ? 'The grant expired: authorise Google again.'
+      : 'No mailbox is connected. Polling stays off until one is.'
+  }
+
+  const parts = [
+    `Connected as ${connection.account ?? 'an unnamed account'}, granted ${(connection.scopes ?? []).join(', ')}.`,
+    connection.revoked_at === undefined
+      ? ''
+      : ` Revoked ${formatDate(connection.revoked_at, DateFormat.Timestamp)}.`,
+    connection.access_expires_at === undefined
+      ? ''
+      : ` Access until ${formatDate(connection.access_expires_at, DateFormat.Timestamp)}.`,
+    connection.last_refreshed_at === undefined
+      ? ''
+      : ` Refreshed ${formatDate(connection.last_refreshed_at, DateFormat.Timestamp)}.`,
+  ]
+
+  return parts.join('')
 }
