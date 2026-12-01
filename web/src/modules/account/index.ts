@@ -29,3 +29,5 @@ export {
   categoryDetailCopy,
   newAccountCopy,
 } from './page'
+export { AccountHeadingActions } from './heading-actions'
+export { auditCaption } from './heading'

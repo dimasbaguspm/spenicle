@@ -1,8 +1,6 @@
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
-import { Archive, ArchiveRestore, ChartLine, Pencil } from 'lucide-react'
 
-import type { Account } from '@/api/types'
 import { PageHeader } from '@/components/primitives/page-header'
 import { useAccounts, usePatchAccount } from '@/hooks/queries/use-accounts'
 import { useReconcileEntries } from '@/hooks/queries/use-entries'
@@ -13,14 +11,15 @@ import { useMoney } from '@/hooks/use-money'
 
 import { formatMoney } from '@/lib/money'
 import { absent } from '@/lib/text'
-import { DetailHeading } from '@/components/primitives'
 import {
+  AccountHeadingActions,
   EntryMovements,
   ReconcileDialog,
   ReconcileToolbar,
   accountDetailCopy,
   accountIndex,
   allTicked,
+  auditCaption,
   isReversalPair,
   reconcileShift,
   toggleTicked,
@@ -31,15 +30,6 @@ import {
  * the gap runs instead of printing a minus sign a reader has to decode: everything ticked but a few
  * expenses is not "0 to audit", it is money the book holds that no statement has matched yet.
  */
-function auditCaption(account: Account, units: number): string {
-  const gap = BigInt(account.base_amount_minor) - BigInt(account.reconciled_minor)
-  const figure = formatMoney((gap < 0n ? -gap : gap).toString(), units).toDisplay()
-  const reconciled = formatMoney(account.reconciled_minor, units).toDisplay()
-  const state = gap < 0n ? `${figure} ticked beyond the book` : `${figure} still to audit`
-
-  return `${reconciled} reconciled, ${state}`
-}
-
 /**
  * One account's movements, narrowed the way the register is narrowed: the account is pinned by
  * the route, the rest comes from the URL, and every row carries the balance it left behind.
@@ -90,40 +80,15 @@ export function AccountDetailPage() {
       <PageHeader
         {...accountDetailCopy(account?.name ?? absent)}
         action={
-          <DetailHeading
-            figure={
-              account === undefined
-                ? absent
-                : formatMoney(account.base_amount_minor, money.scale.units).toDisplay(
-                    money.scale.currency,
-                  )
-            }
+          <AccountHeadingActions
+            accountRef={ref}
+            figure={account === undefined ? absent : money.figure(account.base_amount_minor)}
             caption={account === undefined ? absent : auditCaption(account, money.scale.units)}
-            actions={[
-              {
-                key: 'analytics',
-                label: 'Analytics',
-                icon: ChartLine,
-                to: '/manage/accounts/$ref/analytics',
-                params: { ref },
-              },
-              {
-                key: 'edit',
-                label: 'Edit',
-                icon: Pencil,
-                to: '/manage/accounts/$ref/edit',
-                params: { ref },
-              },
-              {
-                key: 'archive',
-                label: account?.archived === true ? 'Restore' : 'Archive',
-                icon: account?.archived === true ? ArchiveRestore : Archive,
-                pending: patchAccount.isPending,
-                onSelect: () => {
-                  patchAccount.mutate({ ref, body: { archived: account?.archived !== true } })
-                },
-              },
-            ]}
+            archived={account?.archived === true}
+            pending={patchAccount.isPending}
+            onArchive={(archived) => {
+              patchAccount.mutate({ ref, body: { archived } })
+            }}
           />
         }
       />
