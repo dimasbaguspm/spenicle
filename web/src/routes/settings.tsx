@@ -49,12 +49,6 @@ export function SettingsPage() {
       caption: 'The root credential. Rotating it signs every device out.',
       count: '',
     },
-    {
-      to: '/settings/tokens',
-      label: 'API tokens',
-      caption: 'Named, scoped credentials for a script or a phone.',
-      count: '',
-    },
   ] as const
 
   return (

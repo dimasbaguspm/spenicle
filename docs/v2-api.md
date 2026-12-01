@@ -628,7 +628,8 @@ sequenceDiagram
                  "interval_n":1, "business_day_shift":"none",
                  "next_due_on":"2026-03-02", "origin":"user", "state":"active",
                  "created_at":"2026-02-14T08:00:00Z" }],
-  "currencies": [{ "code":"IDR", "minor_units":0, "symbol":"Rp" }] }
+  "currencies": [{ "code":"IDR", "minor_units":0, "symbol":"Rp" }],
+  "scopes": ["*", "admin", "entries:read", "entries:write", "..."] }
 ```
 
 The settings block is shared with `GET /api/settings` and carries the owner's display name.

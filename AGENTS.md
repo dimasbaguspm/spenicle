@@ -138,10 +138,12 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       (+ `/new`, which signs posts to `/ledger/new?mode=photo`, `/{ref}` to read one,
                       and `/{ref}/draft` to confirm it into an entry), `/manage/imports` (+ `/new`, and `/{ref}` to review a statement's
                       draft), `/manage/exports` (+ `/new`, and `/{ref}` for one job and its events),
-                      `/manage/rates`), plus
+                      `/manage/rates`, `/manage/access` — the two kinds of credential: `/manage/access/session`
+                      (one row per signed-in device) and `/manage/access/token` (+ `/new`, the scope
+                      picker; the plaintext is shown once, after minting)), plus
                       `/settings` (an index over `/settings/activity` — the instance-wide journal,
                       each line a link to the row that changed — `/settings/intake`,
-                      `/settings/appearance`, `/settings/password` and `/settings/tokens`). The shell has
+                      `/settings/appearance` and `/settings/password`). The shell has
                        two shapes: from `lg` a header with Register, Analytics and Manage on the
                        left and Settings plus Log out on the right; below `lg` no header at all,
                        and a five-slot bottom bar: register, analytics, a new entry in the middle,

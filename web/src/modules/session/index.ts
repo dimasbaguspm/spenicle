@@ -1,3 +1,3 @@
 export { SessionList } from './session-list'
 export { sessionRow, type SessionRow } from './row'
-export { sessionsPage } from './page'
+export { sessionsHeadingItem } from './page'

@@ -1372,6 +1372,13 @@
             "type": "array",
             "uniqueItems": false
           },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": false
+          },
           "settings": {
             "$ref": "#/components/schemas/settingsResponse"
           }
@@ -7258,7 +7265,7 @@
             "Bearer": []
           }
         ],
-        "summary": "Bootstrap payload: settings, accounts, payees, recurring rules, currencies",
+        "summary": "Bootstrap payload: settings, accounts, payees, recurring rules, currencies, token scopes",
         "tags": [
           "settings"
         ],

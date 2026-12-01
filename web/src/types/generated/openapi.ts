@@ -852,7 +852,7 @@ export interface paths {
       cookie?: never
     }
     /**
-     * Bootstrap payload: settings, accounts, payees, recurring rules, currencies
+     * Bootstrap payload: settings, accounts, payees, recurring rules, currencies, token scopes
      * @description Everything the shell needs before its first screen, in one response.
      */
     get: operations['getApiMeta']
@@ -1612,6 +1612,7 @@ export interface components {
       currencies?: components['schemas']['currencyResponse'][]
       payees?: components['schemas']['payeeResponse'][]
       recurring?: components['schemas']['recurringResponse'][]
+      scopes?: string[]
       settings?: components['schemas']['settingsResponse']
     }
     monthTotalResponse: {

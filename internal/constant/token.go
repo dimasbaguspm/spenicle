@@ -36,3 +36,26 @@ const (
 	TokenUsed   = "used"
 	TokenUnused = "never"
 )
+
+// Scopes is the catalogue a token may be minted with, in the order a person picks them: the
+// wildcard and `admin` first, then each group read before write. `internal/constant` owns it, so
+// the API that validates a scope and the screen that offers one cannot disagree.
+func Scopes() []string {
+	return []string{
+		ScopeAll,
+		ScopeAdmin,
+		ScopeEntriesRead, ScopeEntriesWrite,
+		ScopeAccountsRead, ScopeAccountsWrite,
+		ScopePayeesRead, ScopePayeesWrite,
+		ScopeCapturesRead, ScopeCapturesWrite,
+		ScopeRecurringRead, ScopeRecurringWrite,
+		ScopeImportsRead, ScopeImportsWrite,
+		ScopeExportsRead, ScopeExportsWrite,
+		ScopeAnalyticsRead, ScopeAnalyticsWrite,
+		ScopeCategorizationRead, ScopeCategorizationWrite,
+		ScopeRatesRead,
+		ScopeDashboardRead,
+		ScopeSettingsRead,
+		ScopeAuditRead,
+	}
+}

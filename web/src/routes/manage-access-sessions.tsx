@@ -8,7 +8,7 @@ import { SessionList, sessionsPage } from '@/modules'
  * Where this instance is signed in. The credential is an HttpOnly cookie this browser cannot read,
  * so the list is the server's answer: one row per device, revoked ones kept as evidence.
  */
-export function SessionsPage() {
+export function AccessSessionsPage() {
   const sessions = useSessions()
   const revoke = useRevokeSession()
 

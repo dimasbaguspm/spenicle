@@ -901,6 +901,32 @@
       "state": "active"
     }
   ],
+  "scopes": [
+    "*",
+    "admin",
+    "entries:read",
+    "entries:write",
+    "accounts:read",
+    "accounts:write",
+    "payees:read",
+    "payees:write",
+    "captures:read",
+    "captures:write",
+    "recurring:read",
+    "recurring:write",
+    "imports:read",
+    "imports:write",
+    "exports:read",
+    "exports:write",
+    "analytics:read",
+    "analytics:write",
+    "categorization:read",
+    "categorization:write",
+    "rates:read",
+    "dashboard:read",
+    "settings:read",
+    "audit:read"
+  ],
   "settings": {
     "ai_assistance": false,
     "base_currency": "IDR",

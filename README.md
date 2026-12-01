@@ -155,7 +155,8 @@ deliberate.
 ## API and agents
 
 Every screen is the same HTTP API an agent would use. Create a scoped token in
-`/settings/tokens`, then:
+`/manage/access/token/new` — the scope catalogue is `GET /api/meta`'s `scopes`, so the picker
+cannot offer a scope the API would refuse — then:
 
 ```bash
 # queue a receipt

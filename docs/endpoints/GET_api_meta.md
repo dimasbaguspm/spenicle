@@ -23,7 +23,7 @@ PWA bootstrap and agents discovering account, payee and recurring-rule refs.
 `Module.Settings.Load`; `Repository.Sqlite.ListAccounts`;
 `Repository.Sqlite.BalancesByAccount` (`SUM(base_amount_minor)` grouped by account);
 `Repository.Sqlite.ListPayees`; `Repository.Sqlite.ListRecurring`;
-`entity.Currencies()` (compiled-in list, no table).
+`entity.Currencies()`; `constant.Scopes()` (compiled-in scope catalogue, no table).
 
 ## Path / query params
 
@@ -116,3 +116,8 @@ sequenceDiagram
     H->>H: attach embedded currency list
     H-->>UI: 200 settings, accounts, payees, recurring, currencies
 ```
+
+`scopes` is the catalogue a token may be minted with: `*` and `admin` first, then each group read
+before write — the same list `POST /api/tokens` validates against (`422 invalid_scope` otherwise).
+The SPA's token screen renders it rather than keeping its own copy, so the screen cannot offer a
+scope the API would refuse.

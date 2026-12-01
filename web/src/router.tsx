@@ -40,7 +40,10 @@ import { PayeeEditPage } from '@/routes/payee-edit'
 import { NewPayeePage } from '@/routes/payee-new'
 import { PayeesPage } from '@/routes/payees'
 import { RatesPage } from '@/routes/rates'
-import { SessionsPage } from '@/routes/manage-sessions'
+import { AccessPage } from '@/routes/manage-access'
+import { AccessSessionsPage } from '@/routes/manage-access-sessions'
+import { AccessTokenNewPage } from '@/routes/manage-access-token-new'
+import { AccessTokensPage } from '@/routes/manage-access-tokens'
 import { RecurringPage } from '@/routes/recurring'
 import { RecurringDetailPage } from '@/routes/recurring-detail'
 import { EditRecurringPage } from '@/routes/recurring-edit'
@@ -55,7 +58,6 @@ import { WelcomePage } from '@/routes/welcome'
 import { AppearancePage } from '@/routes/settings-appearance'
 import { MailboxPage } from '@/routes/settings-intake'
 import { PasswordPage } from '@/routes/settings-password'
-import { TokensPage } from '@/routes/settings-tokens'
 import { SetupPage } from '@/routes/setup'
 
 /** The windows an entity page offers: a comparison needs at least a year to halve. */
@@ -291,10 +293,28 @@ const ratesRoute = createRoute({
   component: RatesPage,
 })
 
-const sessionsRoute = createRoute({
+const accessRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/manage/sessions',
-  component: SessionsPage,
+  path: '/manage/access',
+  component: AccessPage,
+})
+
+const accessSessionsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/access/session',
+  component: AccessSessionsPage,
+})
+
+const accessTokensRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/access/token',
+  component: AccessTokensPage,
+})
+
+const accessTokenNewRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/access/token/new',
+  component: AccessTokenNewPage,
 })
 
 const welcomeRoute = createRoute({
@@ -325,12 +345,6 @@ const settingsPasswordRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/settings/password',
   component: PasswordPage,
-})
-
-const settingsTokensRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/settings/tokens',
-  component: TokensPage,
 })
 
 const settingsIntakeRoute = createRoute({
@@ -494,12 +508,14 @@ export const routeTree = rootRoute.addChildren([
   ruleDetailRoute,
   editRuleRoute,
   ratesRoute,
-  sessionsRoute,
+  accessRoute,
+  accessSessionsRoute,
+  accessTokensRoute,
+  accessTokenNewRoute,
   settingsRoute,
   settingsActivityRoute,
   settingsAppearanceRoute,
   settingsPasswordRoute,
-  settingsTokensRoute,
   settingsIntakeRoute,
 ])
 

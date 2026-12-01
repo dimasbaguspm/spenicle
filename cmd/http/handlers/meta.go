@@ -36,9 +36,10 @@ type metaResponse struct {
 	Payees     []payeeResponse     `json:"payees"`
 	Recurring  []recurringResponse `json:"recurring"`
 	Currencies []currencyResponse  `json:"currencies"`
+	Scopes     []string            `json:"scopes"`
 }
 
-// @Summary     Bootstrap payload: settings, accounts, payees, recurring rules, currencies
+// @Summary     Bootstrap payload: settings, accounts, payees, recurring rules, currencies, token scopes
 // @Description Everything the shell needs before its first screen, in one response.
 // @Tags        settings
 // @Produce     json
@@ -111,6 +112,7 @@ func (s *Server) GetMeta(w http.ResponseWriter, r *http.Request) {
 		Payees:     payeeBodies,
 		Recurring:  recurringBodies,
 		Currencies: currencyResponses(),
+		Scopes:     constant.Scopes(),
 	}
 
 	httpx.WriteJSON(w, http.StatusOK, out)
