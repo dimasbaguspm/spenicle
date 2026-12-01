@@ -3,11 +3,7 @@ import { useState } from 'react'
 import { Archive, ArchiveRestore, ChartLine, Pencil } from 'lucide-react'
 
 import type { Account } from '@/api/types'
-import { Button } from '@/components/primitives/button'
-import { Dialog } from '@/components/primitives/dialog'
 import { PageHeader } from '@/components/primitives/page-header'
-import { Facts, Fact } from '@/components/primitives/facts'
-import { Text } from '@/components/primitives/text'
 import { useAccounts, usePatchAccount } from '@/hooks/queries/use-accounts'
 import { useReconcileEntries } from '@/hooks/queries/use-entries'
 import { useMeta } from '@/hooks/queries/use-meta'
@@ -18,7 +14,17 @@ import { useMoney } from '@/hooks/use-money'
 import { formatMoney } from '@/lib/money'
 import { absent } from '@/lib/text'
 import { DetailHeading } from '@/components/ui'
-import { EntryMovements, ReconcileBox, accountIndex, isReversalPair, tours } from '@/modules'
+import {
+  EntryMovements,
+  ReconcileDialog,
+  ReconcileToolbar,
+  accountIndex,
+  allTicked,
+  isReversalPair,
+  reconcileShift,
+  toggleTicked,
+  tours,
+} from '@/modules'
 
 /**
  * The audit gap is a subtraction, and unmatched spending is negative, so the caption says which way
@@ -65,47 +71,18 @@ export function AccountDetailPage() {
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set<string>())
   const [ask, setAsk] = useState<boolean>()
 
-  const rows = movements.rows
-  const tickable = rows.filter((entry) => !isReversalPair(entry))
-  const allSelected = tickable.length > 0 && tickable.every((entry) => selected.has(entry.ref))
+  const candidates = movements.rows.filter((entry) => !isReversalPair(entry))
+  const allSelected = allTicked(candidates, selected)
 
   const toggleAll = () => {
-    setSelected(allSelected ? new Set<string>() : new Set(tickable.map((entry) => entry.ref)))
-  }
-
-  // the reconciled balance moves by the postings of the rows whose state actually changes; a
-  // reversal pair counts on neither side, so ticking one of its rows moves nothing
-  const shift = (target: boolean): bigint => {
-    let total = 0n
-
-    for (const entry of tickable) {
-      if (!selected.has(entry.ref) || (entry.reconciled_at !== undefined) === target) {
-        continue
-      }
-
-      const posting = (entry.postings ?? []).find((row) => row.account_ref === ref)
-      const amount = BigInt(posting?.base_amount_minor ?? '0')
-      total += target ? amount : -amount
-    }
-
-    return total
+    setSelected(allSelected ? new Set<string>() : new Set(candidates.map((entry) => entry.ref)))
   }
 
   const reconciledBefore = BigInt(account?.reconciled_minor ?? '0')
-  const reconciledAfter = reconciledBefore + shift(ask === true)
+  const reconciledAfter = reconciledBefore + reconcileShift(candidates, selected, ref, ask === true)
 
   const toggle = (entryRef: string) => {
-    setSelected((previous) => {
-      const next = new Set(previous)
-
-      if (next.has(entryRef)) {
-        next.delete(entryRef)
-      } else {
-        next.add(entryRef)
-      }
-
-      return next
-    })
+    setSelected((previous) => toggleTicked(previous, [entryRef]))
   }
 
   return (
@@ -170,105 +147,47 @@ export function AccountDetailPage() {
           onSelectAll: toggleAll,
           toolbar:
             selected.size === 0 ? null : (
-              <div className="border-border-strong bg-surface-raised flex flex-wrap items-center gap-2 rounded-full border px-3 py-1.5 shadow-xl">
-                <span className="sm:hidden">
-                  <ReconcileBox
-                    reconciled={allSelected}
-                    label={allSelected ? 'Untick every loaded row' : 'Tick every loaded row'}
-                    onToggle={toggleAll}
-                  />
-                </span>
-                <Text as="p" tone="caption" className="text-text-muted px-1">
-                  {selected.size} selected
-                </Text>
-                <Button
-                  tone="quiet"
-                  size="sm"
-                  onClick={() => {
-                    setAsk(true)
-                  }}
-                >
-                  Reconcile
-                </Button>
-                <Button
-                  tone="quiet"
-                  size="sm"
-                  onClick={() => {
-                    setAsk(false)
-                  }}
-                >
-                  Unreconcile
-                </Button>
-              </div>
+              <ReconcileToolbar
+                count={selected.size}
+                allSelected={allSelected}
+                onToggleAll={toggleAll}
+                onAsk={setAsk}
+              />
             ),
         }}
       />
 
-      <Dialog
-        open={ask !== undefined}
-        onOpenChange={(open) => {
-          if (!open) {
-            setAsk(undefined)
+      <ReconcileDialog
+        ask={ask}
+        count={selected.size}
+        scale={money.scale}
+        reconciledBefore={reconciledBefore}
+        reconciledAfter={reconciledAfter}
+        book={
+          account === undefined
+            ? ''
+            : formatMoney(account.base_amount_minor, money.scale.units).toDisplay()
+        }
+        pending={batch.isPending}
+        onConfirm={() => {
+          if (ask === undefined) {
+            return
           }
-        }}
-        trigger={<span className="hidden" />}
-        title={
-          ask === true
-            ? `Tick ${String(selected.size)} ${selected.size === 1 ? 'row' : 'rows'} off?`
-            : `Untick ${String(selected.size)} ${selected.size === 1 ? 'row' : 'rows'}?`
-        }
-        description={
-          ask === true
-            ? 'These rows have been matched against the statement. The money does not move: not one posting changes.'
-            : 'These rows go back into the audit queue. The money does not move: not one posting changes.'
-        }
-        footer={
-          <Button
-            tone={ask === true ? 'primary' : 'quiet'}
-            size="sm"
-            loading={batch.isPending}
-            onClick={() => {
-              if (ask === undefined) {
-                return
-              }
 
-              batch.mutate(
-                { refs: [...selected], reconciled: ask },
-                {
-                  onSuccess: () => {
-                    setAsk(undefined)
-                    setSelected(new Set<string>())
-                  },
-                },
-              )
-            }}
-          >
-            {ask === true ? `Tick ${String(selected.size)} off` : 'Untick'}
-          </Button>
-        }
-      >
-        <Facts className="border-border divide-border grid divide-y">
-          <Fact label="Reconciled" layout="inline" className="py-2">
-            <span className="text-right">
-              <Text as="span" tone="figure" className="text-text-muted text-xs">
-                {formatMoney(reconciledBefore.toString(), money.scale.units).toDisplay()}
-              </Text>
-              <span className="text-text-faint px-2 text-xs">to</span>
-              <Text as="span" tone="figure" className="text-success text-sm">
-                {formatMoney(reconciledAfter.toString(), money.scale.units).toDisplay()}
-              </Text>
-            </span>
-          </Fact>
-          <Fact label="Book" layout="inline" className="py-2">
-            <Text as="span" tone="figure" className="text-text-muted text-xs">
-              {account === undefined
-                ? absent
-                : formatMoney(account.base_amount_minor, money.scale.units).toDisplay()}
-              <span className="text-text-faint pl-2">unchanged</span>
-            </Text>
-          </Fact>
-        </Facts>
-      </Dialog>
+          batch.mutate(
+            { refs: [...selected], reconciled: ask },
+            {
+              onSuccess: () => {
+                setAsk(undefined)
+                setSelected(new Set<string>())
+              },
+            },
+          )
+        }}
+        onClose={() => {
+          setAsk(undefined)
+        }}
+      />
     </div>
   )
 }
