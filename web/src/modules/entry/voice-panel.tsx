@@ -1,4 +1,3 @@
-import { Mic, Send, Square } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '@/components/primitives/button'
@@ -13,18 +12,22 @@ import {
 } from '@/modules/capture/dictation'
 
 import { IntakeStage, StageSwap } from './intake-stage'
+import { useVoiceMeter } from './listening'
 
 const chip =
   'bg-ink-950/70 rounded-full border border-white/25 px-2.5 py-1 text-[0.625rem] tracking-[0.12em] text-white/70 uppercase'
 
 /**
- * The voice path, holding the screen: the words arrive as they are spoken, and the sentence is the
- * page rather than a box on it — this is the one intake where reading back what was said is the whole
- * job, so it gets the room. The audio is never kept: the recogniser lives in the browser, and what
- * the intake receives is the sentence, which the rail reads exactly as it reads a receipt.
+ * The voice path, holding the screen. The stage is the control — one tap opens the microphone,
+ * another closes it — and what a person watches while they talk is the microphone itself: bars that
+ * move with the room, not a button pretending to listen.
  *
- * A device with no recogniser keeps the screen and loses only the orb, which is why the sentence is
- * allowed to be empty and the Send button is the only thing that needs words.
+ * There is no send button, because there is nothing to press: when the recogniser settles, the
+ * sentence is handed over and the capture opens. What lands is a capture, never a ledger entry, so
+ * a sentence that came out wrong costs one edit instead of one receipt.
+ *
+ * The audio is never kept: the recogniser lives in the browser, the meter is an analyser with no
+ * destination, and what the intake receives is the words.
  */
 export function VoicePanel({
   currency,
@@ -41,6 +44,8 @@ export function VoicePanel({
   const locale = dictationLocale(currency)
   const session = useRef<Dictation | undefined>(undefined)
   const settled = useRef('')
+  const handed = useRef(false)
+  const levels = useVoiceMeter(listening)
 
   useEffect(() => {
     return () => {
@@ -48,6 +53,18 @@ export function VoicePanel({
       session.current = undefined
     }
   }, [])
+
+  // the recogniser settled: hand the sentence over, once
+  const hand = () => {
+    const said = settled.current.trim()
+
+    if (handed.current || said.length < 3) {
+      return
+    }
+
+    handed.current = true
+    onSend(said)
+  }
 
   const stop = () => {
     session.current?.stop()
@@ -57,20 +74,22 @@ export function VoicePanel({
 
   const start = () => {
     settled.current = line === '' ? '' : `${line} `
+    handed.current = false
 
     const started = dictate({
       locale,
       onText: (text, final) => {
         if (final) {
           settled.current = `${settled.current}${text} `.replace(/\s+/g, ' ')
-          setLine(settled.current)
+          setLine(settled.current.trim())
         } else {
-          setLine(`${settled.current}${text}`)
+          setLine(`${settled.current}${text}`.trim())
         }
       },
       onEnd: () => {
         session.current = undefined
         setListening(false)
+        hand()
       },
     })
 
@@ -82,9 +101,11 @@ export function VoicePanel({
     setListening(true)
   }
 
+  const spoken = line.trim()
+
   return (
     <IntakeStage>
-      <div className="from-ink-950/85 pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 bg-gradient-to-b to-transparent px-4 pt-4 pb-10">
+      <div className="from-ink-950/85 pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-3 bg-gradient-to-b to-transparent px-4 pt-4 pb-10">
         <div className="pointer-events-auto">
           <StageSwap onClick={onSwap} />
         </div>
@@ -94,86 +115,84 @@ export function VoicePanel({
         </Text>
       </div>
 
-      <div className="flex flex-1 flex-col items-center justify-center gap-9 px-6 text-center">
-        <Text
-          as="p"
-          aria-live="polite"
-          className={cn(
-            'text-pretty transition-colors duration-300',
-            line === ''
-              ? 'max-w-xs text-base leading-relaxed text-white/40'
-              : 'text-[1.375rem] leading-snug text-white/95 sm:text-2xl',
-          )}
-        >
-          {line === '' ? 'Say what you spent — “25k coffee at the corner shop”.' : line.trim()}
+      <Button
+        onClick={listening ? stop : start}
+        className="absolute inset-0 z-0 h-full w-full rounded-none border-0 bg-transparent p-0 hover:bg-transparent"
+      >
+        <Text as="span" className="sr-only">
+          {listening ? 'Stop listening' : 'Start listening'}
         </Text>
+      </Button>
+
+      <div className="pointer-events-none relative flex flex-1 flex-col items-center justify-center gap-10 px-6 text-center">
+        <div className="space-y-3">
+          <Text
+            as="p"
+            aria-live="polite"
+            className={cn(
+              'text-pretty transition-all duration-300',
+              spoken === ''
+                ? 'mx-auto max-w-xs text-base leading-relaxed text-white/45'
+                : 'text-[1.5rem] leading-snug text-white/95 sm:text-[1.75rem]',
+            )}
+          >
+            {spoken === ''
+              ? listening
+                ? 'Listening. Say the amount and where it went.'
+                : 'Say what you spent: “25k coffee at the corner shop”.'
+              : spoken}
+          </Text>
+
+          {spoken === '' ? null : (
+            <Text as="p" tone="caption" className="text-white/40">
+              {listening ? 'Tap to stop' : 'Tap to say more'}
+            </Text>
+          )}
+        </div>
+
+        <Meter levels={levels} active={listening} />
 
         {canDictate() ? (
-          <div className="relative flex items-center justify-center">
-            {listening ? (
-              <>
-                <span
-                  aria-hidden="true"
-                  className="absolute size-24 animate-ping rounded-full bg-white/15"
-                />
-                <span
-                  aria-hidden="true"
-                  className="absolute size-24 animate-ping rounded-full bg-white/10 [animation-delay:450ms]"
-                />
-              </>
-            ) : null}
-
-            <Button
-              aria-label={listening ? 'Stop listening' : 'Start listening'}
-              aria-pressed={listening}
-              onClick={listening ? stop : start}
-              className={cn(
-                'relative size-24 rounded-full p-0 transition-all duration-300 active:scale-95',
-                listening
-                  ? 'bg-cherry-500 hover:bg-cherry-500 border-cherry-300 scale-105 text-white shadow-[0_0_0_10px_rgba(178,58,63,0.18)]'
-                  : 'bg-porcelain-50 text-ink-950 border-porcelain-100 hover:bg-white',
-              )}
-            >
-              {listening ? (
-                <span className="flex h-5 items-end gap-1" aria-hidden="true">
-                  {[0, 1, 2, 3, 4, 5, 6].map((bar) => (
-                    <span
-                      key={bar}
-                      className="listening-bar w-1 rounded-full bg-current"
-                      style={{ animationDelay: `${String(bar * 90)}ms` }}
-                    />
-                  ))}
-                </span>
-              ) : (
-                <Mic className="size-9" aria-hidden="true" strokeWidth={1.5} />
-              )}
-            </Button>
-          </div>
-        ) : null}
-
-        {canDictate() ? null : (
+          <Text as="p" tone="caption" className="text-[0.75rem] text-white/35">
+            {listening
+              ? 'Listening'
+              : spoken === ''
+                ? 'Tap anywhere to speak'
+                : 'Tap anywhere to keep going'}
+          </Text>
+        ) : (
           <Text as="p" tone="caption" className="max-w-xs text-xs leading-relaxed text-white/45">
-            This browser has no speech recogniser. The keyboard's own dictation still works, and so
-            does the form beside it.
+            This browser has no speech recogniser. Use the form beside it.
           </Text>
         )}
       </div>
-
-      <div className="from-ink-950/90 relative z-10 bg-gradient-to-t to-transparent px-5 pt-6 pb-4">
-        <Button
-          block
-          size="lg"
-          disabled={line.trim().length < 3}
-          leadingIcon={listening ? Square : Send}
-          className="bg-porcelain-50 text-ink-950 border-porcelain-100 hover:bg-white rounded-full py-3.5"
-          onClick={() => {
-            stop()
-            onSend(line.trim())
-          }}
-        >
-          {listening ? 'Stop first, then send' : 'Send'}
-        </Button>
-      </div>
     </IntakeStage>
+  )
+}
+
+/** Fixed identities for the bars: the meter is positional, so its keys never move. */
+const BAR_IDS = Array.from({ length: 26 }, (_, index) => `bar-${String(index)}`)
+
+/**
+ * The microphone, drawn: one bar per band of the voice, rising with it. Idle it breathes, listening
+ * it answers — and a person can tell at a glance whether the room is getting through.
+ */
+function Meter({ levels, active }: { levels: number[]; active: boolean }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={cn(
+        'flex h-24 items-center justify-center gap-[3px] transition-opacity duration-300',
+        active ? 'opacity-100' : 'opacity-45',
+      )}
+    >
+      {levels.map((level, index) => (
+        <span
+          key={BAR_IDS[index] ?? 'bar'}
+          className="bg-porcelain-100 w-[3px] rounded-full transition-[height] duration-75 ease-out"
+          style={{ height: `${String(Math.round(Math.max(0.08, Math.min(1, level)) * 100))}%` }}
+        />
+      ))}
+    </div>
   )
 }

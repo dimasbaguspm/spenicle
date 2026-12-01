@@ -240,6 +240,46 @@
     }
   }
 
+  /* the hand-off: a beam sweeps the plate while the rail reads, and three dots think in turn */
+  .scan-beam {
+    top: -3.5rem;
+    animation: scan-beam 2.1s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+  }
+
+  @keyframes scan-beam {
+    0% {
+      transform: translateY(0);
+      opacity: 0;
+    }
+    15% {
+      opacity: 1;
+    }
+    85% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(10rem);
+      opacity: 0;
+    }
+  }
+
+  .thinking-dot {
+    animation: thinking 1.3s ease-in-out infinite;
+  }
+
+  @keyframes thinking {
+    0%,
+    70%,
+    100% {
+      transform: translateY(0) scale(0.75);
+      opacity: 0.35;
+    }
+    35% {
+      transform: translateY(-3px) scale(1);
+      opacity: 1;
+    }
+  }
+
   /* the dictation meter: five bars breathing while the microphone is open */
   .listening-bar {
     height: 100%;

@@ -126,8 +126,7 @@ export function NewEntryPage() {
           {active === 'photo' ? (
             sent?.kind === 'photo' ? (
               <IntakeProgress
-                title="Reading the receipt"
-                caption="It is on its way in. The capture opens as soon as it lands."
+                kind="photo"
                 error={intake.error?.message}
                 onRetry={() => {
                   hand(sent.kind, sent.body)
@@ -154,8 +153,7 @@ export function NewEntryPage() {
           {active === 'voice' ? (
             sent?.kind === 'voice' ? (
               <IntakeProgress
-                title="Sending what you said"
-                caption="The line is on its way in. The capture opens as soon as it lands."
+                kind="voice"
                 error={intake.error?.message}
                 onRetry={() => {
                   hand(sent.kind, sent.body)

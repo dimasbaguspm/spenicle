@@ -128,11 +128,14 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        `/dashboard`, `/ledger` (+ `/ledger/new`: one form and three intakes —
                        type it, snap it, say it — behind `?mode=`. Snap opens the camera as a
                        full-screen scanner with the shutter in the middle of the bottom row and a
-                       file button beside it that takes any file; say is the same full-height stage
-                       around a dictation orb. Sending either one shows a hand-off stage and lands
-                       on the capture it made, while a failure keeps the stage and offers the same
-                       file again; the way out of a stage is Swap, back to the other two, never a
-                       close that leaves the ledger),
+                       file button beside it that takes any file; say is the same stage, where the
+                       stage itself is the control, a live microphone meter is what moves while it
+                       listens, and the sentence hands itself over when the recogniser settles,
+                       because there is no send button to press. Sent, either one shows a hand-off
+                       stage — a receipt under a sweeping beam, three thinking dots, and what is
+                       being read — and lands on the capture it made; a failure keeps the stage and
+                       offers the same file again, and the way out is Swap, back to the other two,
+                       never a close that leaves the ledger),
                        `/ledger/{ref}`, `/analytics`,
                       and `/manage` (the index plus everything it owns: `/manage/accounts` (+
                       `/new`, `/{ref}`, `/{ref}/edit`: asset, liability, equity),

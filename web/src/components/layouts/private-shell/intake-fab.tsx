@@ -10,7 +10,7 @@ import { cn } from '@/lib/cn'
 /** The three ways in, in the order the intake chooser lists them. */
 const intakes = [
   { mode: 'manual', label: 'Type it', Icon: Keyboard, place: 'bottom-0 left-0' },
-  { mode: 'photo', label: 'Snap it', Icon: Camera, place: 'bottom-9 left-1/2 -ml-8' },
+  { mode: 'photo', label: 'Snap it', Icon: Camera, place: 'bottom-9 left-1/2 -ml-10' },
   { mode: 'voice', label: 'Say it', Icon: Mic, place: 'bottom-0 right-0' },
 ] as const
 
@@ -103,7 +103,7 @@ export function IntakeFab() {
           inert={!open}
           aria-hidden={!open}
           className={cn(
-            'absolute bottom-full left-1/2 z-40 -ml-28 mb-7 h-24 w-56',
+            'absolute bottom-full left-1/2 z-40 -ml-32 mb-7 h-24 w-64',
             open ? '' : 'pointer-events-none',
           )}
         >
@@ -112,7 +112,7 @@ export function IntakeFab() {
               key={intake.mode}
               data-intake
               className={cn(
-                'absolute flex w-16 flex-col items-center gap-1 opacity-0',
+                'absolute flex w-20 flex-col items-center gap-1.5 opacity-0',
                 intake.place,
               )}
             >
@@ -130,7 +130,7 @@ export function IntakeFab() {
               <Text
                 as="span"
                 tone="caption"
-                className="text-[0.625rem] tracking-[0.12em] uppercase"
+                className="border-border bg-surface text-text-muted rounded-full border px-2.5 py-0.5 text-[0.625rem] tracking-[0.12em] uppercase shadow-[0_4px_12px_-6px_rgba(0,0,0,0.8)]"
               >
                 {intake.label}
               </Text>
