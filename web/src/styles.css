@@ -291,3 +291,79 @@
     }
   }
 }
+
+/*
+ * Motion. Three rules and no library: a row that lifts when the pointer is on it, a list that
+ * arrives one line after another the first time it paints, and a screen change that carries the
+ * page rather than replacing it. Everything here is inside one reduced-motion guard — a person who
+ * asked their machine for stillness gets stillness, and it is the browser that decides.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) {
+    animation: 120ms ease-out both view-out;
+  }
+
+  ::view-transition-new(root) {
+    animation: 180ms ease-out both view-in;
+  }
+
+  @keyframes view-out {
+    to {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+
+  @keyframes view-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+
+  /* the first eleven lines of a list, then the rest together: a register does not march forever */
+  .stagger > * {
+    animation: rise 200ms ease-out both;
+  }
+
+  .stagger > :nth-child(1) {
+    animation-delay: 0ms;
+  }
+  .stagger > :nth-child(2) {
+    animation-delay: 12ms;
+  }
+  .stagger > :nth-child(3) {
+    animation-delay: 24ms;
+  }
+  .stagger > :nth-child(4) {
+    animation-delay: 36ms;
+  }
+  .stagger > :nth-child(5) {
+    animation-delay: 48ms;
+  }
+  .stagger > :nth-child(6) {
+    animation-delay: 60ms;
+  }
+  .stagger > :nth-child(7) {
+    animation-delay: 72ms;
+  }
+  .stagger > :nth-child(8) {
+    animation-delay: 84ms;
+  }
+  .stagger > :nth-child(9) {
+    animation-delay: 96ms;
+  }
+  .stagger > :nth-child(10) {
+    animation-delay: 108ms;
+  }
+  .stagger > :nth-child(n + 11) {
+    animation-delay: 120ms;
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+}

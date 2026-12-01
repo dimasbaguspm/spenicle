@@ -503,7 +503,12 @@ export const routeTree = rootRoute.addChildren([
   settingsIntakeRoute,
 ])
 
-export const router = createRouter({ routeTree, defaultPreload: 'intent' })
+export const router = createRouter({
+  routeTree,
+  defaultPreload: 'intent',
+  // a screen change is one page becoming another: the browser's own transition, not a spinner
+  defaultViewTransition: true,
+})
 
 declare module '@tanstack/react-router' {
   // oxlint-disable-next-line typescript/consistent-type-definitions -- module augmentation is always an interface

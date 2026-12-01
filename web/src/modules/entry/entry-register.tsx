@@ -62,17 +62,23 @@ export function EntryRegister({
               </Text>
             </div>
           </div>
-          <List variant="divided" className="border-t-0">
+          <List variant="divided" className="stagger border-t-0">
             {group.rows.map((row) => (
               <ListItem key={row.ref}>
                 <Link
                   {...deeplink.entry(row.ref)}
-                  className="hover:bg-surface-raised/60 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3 text-sm transition-colors sm:grid-cols-[5.5rem_minmax(0,1fr)_8rem_7rem] sm:px-6"
+                  className="hover:bg-surface-raised/60 focus-visible:bg-surface-raised/60 group relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3 text-sm transition-colors sm:grid-cols-[5.5rem_minmax(0,1fr)_8rem_7rem] sm:px-6"
                 >
+                  {row.outgoing ? null : (
+                    <span
+                      aria-hidden="true"
+                      className="bg-success/70 absolute inset-y-1.5 left-0 w-[2px] rounded-full"
+                    />
+                  )}
                   <Text
                     as="span"
                     tone="figure"
-                    className="text-text-faint order-3 text-xs sm:order-none"
+                    className="text-text-faint order-3 text-[0.6875rem] leading-4 sm:order-none"
                   >
                     <Time dateTime={row.iso} title={row.iso}>
                       {row.day}
@@ -110,7 +116,7 @@ export function EntryRegister({
                   </span>
                   <span className="order-4 hidden min-w-0 sm:order-none sm:block">
                     {row.category === '' ? null : (
-                      <span className="text-text-muted border-border inline-block max-w-full truncate rounded-full border px-2 py-0.5 text-[0.6875rem]">
+                      <span className="bg-surface-raised text-text-muted inline-block max-w-full truncate rounded-md px-2 py-0.5 text-[0.6875rem]">
                         {row.category}
                       </span>
                     )}
