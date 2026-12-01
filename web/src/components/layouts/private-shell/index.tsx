@@ -4,7 +4,7 @@ import { BookOpen, ChartLine, Layers, LogOut, Plus, Settings as SettingsIcon } f
 import { Brand } from '@/components/layouts/brand'
 import { ShellFooter } from '@/components/layouts/footer'
 import { buttonStyles, Button } from '@/components/primitives/button'
-import { useAuth } from '@/providers'
+import { CommandPaletteHost, useAuth } from '@/providers'
 import { cn } from '@/lib/cn'
 
 /** The three screens the desk nav carries; everything else is one click from Manage. */
@@ -91,6 +91,7 @@ function DeskHeader() {
         </nav>
 
         <div className="flex shrink-0 items-center gap-1">
+          <CommandPaletteHost />
           <Link
             to="/settings"
             className={cn(buttonStyles({ tone: 'ghost', size: 'sm' }), 'px-2')}
