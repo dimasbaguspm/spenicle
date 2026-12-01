@@ -131,10 +131,10 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        file button beside it that takes any file; the lens is the person's to steer
                        — a tap focuses where they tapped, a switch swaps the camera, and a zoom
                        button cycles the steps the track reports — each control drawn only when the
-                       track admits it has one; say is the same stage, where the
-                       stage itself is the control, a live microphone meter is what moves while it
-                       listens, and the sentence hands itself over when the recogniser settles,
-                       because there is no send button to press. Sent, either one shows a hand-off
+                       track admits it has one; say is the same stage, where a tap starts and stops
+                       the microphone, the words land on screen as they arrive, the meter lifts only
+                       when sound reaches it, and the send button in the bottom row hands the sentence
+                       over, because a pause is not a decision. Sent, either one shows a hand-off
                        stage — a receipt under a sweeping beam, three thinking dots, and what is
                        being read — and lands on the capture it made; a failure keeps the stage and
                        offers the same file again, and the way out is Swap, back to the other two,
