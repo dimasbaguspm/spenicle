@@ -2,7 +2,7 @@ import { Controller, type FieldPath, type FieldValues } from 'react-hook-form'
 
 import { DateInput } from '@/components/primitives/date-input'
 import { Field } from '@/components/primitives/field'
-import { useFormProvider } from '@/components/ui/form/use-form-provider'
+import { useFormProvider } from '@/components/primitives/form/use-form-provider'
 
 type DateFieldProps<Schema extends FieldValues> = {
   name: FieldPath<Schema>

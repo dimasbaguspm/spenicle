@@ -2,11 +2,11 @@ import { Schema } from 'effect'
 import { useNavigate } from '@tanstack/react-router'
 import type { Resolver } from 'react-hook-form'
 
-import type { ExportCreate } from '@/api/exports'
+import type { ExportCreate } from '@/api/types'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel, PanelBody, PanelHead } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
-import { Form, SelectField } from '@/components/ui/form'
+import { Form, SelectField } from '@/components/primitives/form'
 import { useCreateExport } from '@/hooks/queries/use-exports'
 import { exportBounds, exportWindows, type ExportWindow } from '@/modules'
 

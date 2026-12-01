@@ -133,7 +133,12 @@
       }
     },
     {
-      "files": ["src/components/ui/**/*.tsx", "src/components/ui/**/*.ts"],
+      "files": [
+        "src/components/primitives/**/*.tsx",
+        "src/components/primitives/**/*.ts",
+        "src/components/ui/**/*.tsx",
+        "src/components/ui/**/*.ts"
+      ],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -147,8 +152,12 @@
             "patterns": [
               { "group": ["@ark-ui/*"], "message": "compose a primitives component instead" },
               {
-                "group": ["@/components/layouts/*", "@/modules/*"],
-                "message": "ui sits above primitives and below layouts and modules: it may not reach up"
+                "group": ["@/modules/*"],
+                "message": "components are the design system: they render what they are handed and never know an entity"
+              },
+              {
+                "group": ["@/hooks/*", "@/api/*"],
+                "message": "components read no API and open no query: a route owns the data and passes it down"
               }
             ]
           }
@@ -172,6 +181,38 @@
               {
                 "group": ["@/routes/*", "@/router", "@/hooks/*"],
                 "message": "a module owns its entity and is placed by a route; it never reaches for one"
+              },
+              {
+                "group": ["@/modules/*"],
+                "message": "a module may not import another module: shared domain vocabulary lives in @/lib, shared UI in @/components"
+              },
+              {
+                "group": [
+                  "@/api/accounts",
+                  "@/api/analytics",
+                  "@/api/audit",
+                  "@/api/auth",
+                  "@/api/bootstrap",
+                  "@/api/captures",
+                  "@/api/client",
+                  "@/api/connections",
+                  "@/api/dashboard",
+                  "@/api/entries",
+                  "@/api/exports",
+                  "@/api/imports",
+                  "@/api/intake",
+                  "@/api/meta",
+                  "@/api/payees",
+                  "@/api/query",
+                  "@/api/rates",
+                  "@/api/recurring",
+                  "@/api/rules",
+                  "@/api/session",
+                  "@/api/settings",
+                  "@/api/setup",
+                  "@/api/tokens"
+                ],
+                "message": "a module reads no API: the route owns the query and hands the module its data (only @/api/types is shared)"
               }
             ]
           }
@@ -195,6 +236,57 @@
               {
                 "group": ["@/routes/*", "@/router"],
                 "message": "a provider wraps the router and its pages; it may not reach into them"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/routes/**/*.tsx", "src/routes/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@ark-ui/react",
+                "message": "compose a primitives component instead of importing Ark directly"
+              }
+            ],
+            "patterns": [
+              { "group": ["@ark-ui/*"], "message": "compose a primitives component instead" },
+              {
+                "group": ["@/components/ui/*"],
+                "message": "a route places modules: composed UI comes from a module, not from components/ui"
+              },
+              {
+                "group": [
+                  "@/api/accounts",
+                  "@/api/analytics",
+                  "@/api/audit",
+                  "@/api/auth",
+                  "@/api/bootstrap",
+                  "@/api/captures",
+                  "@/api/client",
+                  "@/api/connections",
+                  "@/api/dashboard",
+                  "@/api/entries",
+                  "@/api/exports",
+                  "@/api/imports",
+                  "@/api/intake",
+                  "@/api/meta",
+                  "@/api/payees",
+                  "@/api/query",
+                  "@/api/rates",
+                  "@/api/recurring",
+                  "@/api/rules",
+                  "@/api/session",
+                  "@/api/settings",
+                  "@/api/setup",
+                  "@/api/tokens"
+                ],
+                "message": "a route reads through a hook: the query is the seam, not the client"
               }
             ]
           }

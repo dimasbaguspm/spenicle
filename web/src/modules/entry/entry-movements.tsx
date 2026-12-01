@@ -6,7 +6,7 @@ import type { ReactNode } from 'react'
 import { Panel, PanelBody } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import type { MoneyScale } from '@/lib/money'
-import type { AccountIndex } from '@/modules/account'
+import type { AccountIndex } from '@/lib/account'
 
 import { AccountRegister } from './account-register'
 import { EntryFilterChips } from './entry-filter-chips'

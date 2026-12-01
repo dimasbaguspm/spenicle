@@ -3,7 +3,7 @@ import createClient from 'openapi-fetch'
 import type { paths } from '@/types/generated/openapi'
 
 import { apiError } from './error'
-import { clearSession } from './session'
+import { clearSession } from '@/lib/session'
 
 /**
  * One client, same origin. In production `spenicle http` serves the built SPA and

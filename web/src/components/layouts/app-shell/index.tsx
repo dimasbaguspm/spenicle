@@ -3,7 +3,7 @@ import { useRouterState } from '@tanstack/react-router'
 import { PrivateShell } from '@/components/layouts/private-shell'
 import { UpdatePrompt } from '@/components/layouts/update-prompt'
 import { PublicShell } from '@/components/layouts/public-shell'
-import { hasSession } from '@/api/session'
+import { hasSession } from '@/lib/session'
 
 /** The one screen a visitor without a session is allowed to see. */
 const openPaths = new Set(['/'])

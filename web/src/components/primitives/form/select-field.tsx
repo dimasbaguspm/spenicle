@@ -1,7 +1,7 @@
 import { Controller, type FieldPath, type FieldValues } from 'react-hook-form'
 
 import { Field } from '@/components/primitives/field'
-import { useFormProvider } from '@/components/ui/form/use-form-provider'
+import { useFormProvider } from '@/components/primitives/form/use-form-provider'
 import { SelectInput } from '@/components/primitives/select-input'
 
 type SelectFieldOption = {

@@ -11,8 +11,8 @@ import {
   QueryForm,
   SelectField,
   TextField,
-} from '@/components/ui/form'
-import { accountName, isCategoryKind, isMoneyKind } from '@/modules/account'
+} from '@/components/primitives/form'
+import { accountName, isCategoryKind, isMoneyKind } from '@/lib/account'
 
 import { entryDraft, filterCount, type EntrySearch } from './filters'
 

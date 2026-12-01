@@ -1,6 +1,6 @@
 import type { Account } from '@/api/types'
-import { SelectField, TextField } from '@/components/ui/form'
-import { isCategoryKind, isMoneyKind } from '@/modules/account'
+import { SelectField, TextField } from '@/components/primitives/form'
+import { isCategoryKind, isMoneyKind } from '@/lib/account'
 
 import type { PayeeFormValues } from './schema'
 

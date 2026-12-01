@@ -7,9 +7,9 @@ import { PanelHead } from '@/components/primitives/panel'
 import { SegmentGroup } from '@/components/primitives/segment-group'
 import { SelectInput } from '@/components/primitives/select-input'
 import { Text } from '@/components/primitives/text'
-import { DateField, TextField } from '@/components/ui/form'
-import { directions } from '@/modules/account'
-import type { EntryFormValues } from '@/modules/entry'
+import { DateField, TextField } from '@/components/primitives/form'
+import { directions } from '@/lib/account'
+import type { EntryFormValues } from '@/lib/entry-form'
 
 /**
  * The fields the rail filled in, in the order a person checks them: what kind of money it is, which

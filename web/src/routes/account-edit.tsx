@@ -4,7 +4,7 @@ import { useMemo } from 'react'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel, PanelBody, PanelHead } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
-import { Form, TextField } from '@/components/ui/form'
+import { Form, TextField } from '@/components/primitives/form'
 import { useAccounts, usePatchAccount } from '@/hooks/queries/use-accounts'
 
 type AccountEditValues = {

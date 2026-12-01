@@ -10,7 +10,7 @@ import { useMoney } from '@/hooks/use-money'
 
 import { formatMoney } from '@/lib/money'
 import { absent } from '@/lib/text'
-import { DetailHeading } from '@/components/ui'
+import { DetailHeading } from '@/components/primitives'
 import { EntryMovements, accountIndex, tours } from '@/modules'
 
 /** One category and what it filed, with the register's filters: the month question lives here. */

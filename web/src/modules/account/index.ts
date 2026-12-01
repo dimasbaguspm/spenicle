@@ -15,7 +15,7 @@ export {
   type AccountGroup,
   type AccountIndex,
   type AccountScope,
-} from './kinds'
+} from '@/lib/account'
 export { reconcileShift, allTicked, toggleTicked } from './selection'
 export { ReconcileDialog } from './reconcile-dialog'
 export { ReconcileToolbar } from './reconcile-toolbar'

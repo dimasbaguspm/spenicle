@@ -2,7 +2,7 @@ import { X } from 'lucide-react'
 
 import type { Account, Payee } from '@/api/types'
 import { Text } from '@/components/primitives/text'
-import { accountName } from '@/modules/account'
+import { accountName } from '@/lib/account'
 
 import type { EntrySearch } from './filters'
 

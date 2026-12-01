@@ -1,4 +1,4 @@
-import type { EntryFilters } from '@/api/entries'
+import type { EntryFilters } from '@/api/types'
 import type { FilterSpec } from '@/lib/filter'
 
 /** What a ledger URL may carry. Strings only, because a URL is text and a filter is optional. */

@@ -6,7 +6,7 @@ import { Panel } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { formatMoney, sumMinor, type MoneyScale } from '@/lib/money'
 
-import { categoryGroups, moneyGroups, type AccountScope } from './kinds'
+import { categoryGroups, moneyGroups, type AccountScope } from '@/lib/account'
 
 /** One screen per scope: a money row and a category row do not open the same page. */
 const detailPath = {

@@ -8,11 +8,11 @@ import { Text } from '@/components/primitives/text'
 import { Time } from '@/components/primitives/time'
 import { deeplink } from '@/lib/deeplink'
 import type { MoneyScale } from '@/lib/money'
-import { kindIcon, type AccountIndex } from '@/modules/account'
+import { kindIcon, type AccountIndex } from '@/lib/account'
 
 import { EntryAmount } from './entry-amount'
 import { EntrySource } from './entry-source'
-import { ReconciledMark } from './reconcile-box'
+import { ReconciledMark } from '@/components/ui/reconcile-box'
 import { entryRow } from './row'
 
 /**

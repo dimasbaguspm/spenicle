@@ -10,11 +10,11 @@ import { Time } from '@/components/primitives/time'
 import { deeplink } from '@/lib/deeplink'
 import { cn } from '@/lib/cn'
 import { formatMoney, type MoneyScale } from '@/lib/money'
-import { kindIcon, type AccountIndex } from '@/modules/account'
+import { kindIcon, type AccountIndex } from '@/lib/account'
 
 import { EntryAmount } from './entry-amount'
 import { EntrySource } from './entry-source'
-import { ReconcileBox, ReconciledMark } from './reconcile-box'
+import { ReconcileBox, ReconciledMark } from '@/components/ui/reconcile-box'
 import { entryRow, isReversalPair } from './row'
 
 /** The category column earns its width on an account page; a category's own page would repeat it. */

@@ -1,6 +1,6 @@
 import type { AuditRow } from '@/api/types'
 import { DateFormat, formatDate } from '@/lib/date'
-import type { TimelineRow } from '@/modules/audit'
+import type { TimelineRow } from '@/lib/timeline'
 
 /** What a captured row is, as far as the timeline needs it. */
 export type TimelineCapture = {

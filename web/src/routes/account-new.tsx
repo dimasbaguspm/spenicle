@@ -5,7 +5,7 @@ import type { Resolver } from 'react-hook-form'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel, PanelBody, PanelHead } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
-import { Form, SelectField, TextField } from '@/components/ui/form'
+import { Form, SelectField, TextField } from '@/components/primitives/form'
 import { useCreateAccount } from '@/hooks/queries/use-accounts'
 import { defaultKind, kindOptions, type AccountScope } from '@/modules'
 

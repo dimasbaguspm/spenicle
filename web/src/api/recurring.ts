@@ -1,14 +1,11 @@
 import { api } from './client'
 import { apiError } from './error'
-import type { Paged, Paths, RecurringRule } from './types'
+import type { Paged, Paths, RecurringCreate, RecurringPatch, RecurringRule } from './types'
 
 type RecurringBody = Paths['/api/recurring']['get']['responses'][200]['content']['application/json']
 
 export type RecurringFilters = NonNullable<Paths['/api/recurring']['get']['parameters']['query']>
-export type RecurringCreate =
-  Paths['/api/recurring']['post']['requestBody']['content']['application/json']
-export type RecurringPatch =
-  Paths['/api/recurring/{ref}']['patch']['requestBody']['content']['application/json']
+export type { RecurringCreate, RecurringPatch } from './types'
 export type RecurringList = Paged<RecurringBody, 'recurring', RecurringRule>
 
 export async function listRecurring(filters: RecurringFilters = {}): Promise<RecurringList> {

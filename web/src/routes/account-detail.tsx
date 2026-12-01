@@ -13,7 +13,7 @@ import { useMoney } from '@/hooks/use-money'
 
 import { formatMoney } from '@/lib/money'
 import { absent } from '@/lib/text'
-import { DetailHeading } from '@/components/ui'
+import { DetailHeading } from '@/components/primitives'
 import {
   EntryMovements,
   ReconcileDialog,

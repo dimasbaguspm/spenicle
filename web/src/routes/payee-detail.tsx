@@ -11,7 +11,7 @@ import { useMoney } from '@/hooks/use-money'
 
 import { DateFormat, formatDate } from '@/lib/date'
 import { absent } from '@/lib/text'
-import { DetailHeading } from '@/components/ui'
+import { DetailHeading } from '@/components/primitives'
 import { EntryMovements, accountIndex, payeeRows, tours } from '@/modules'
 
 /** One payee: the defaults it carries, and everything paid to it, narrowed like the register. */

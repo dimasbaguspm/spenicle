@@ -2,7 +2,7 @@ import type { Entry } from '@/api/types'
 import { DateFormat, formatDate } from '@/lib/date'
 import { formatMoney, type MoneyScale } from '@/lib/money'
 import { absent } from '@/lib/text'
-import { accountName, isCategoryKind, isMoneyKind, type AccountIndex } from '@/modules/account'
+import { accountName, isCategoryKind, isMoneyKind, type AccountIndex } from '@/lib/account'
 
 /** One entry, already answered: the day, the label, the category and the signed figure. */
 export type EntryRow = {

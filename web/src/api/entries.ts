@@ -1,10 +1,10 @@
 import { api } from './client'
 import { apiError } from './error'
-import type { Entry, EntryCreate, EntryPatch, Paged, Paths } from './types'
+import type { Entry, EntryCreate, EntryFilters, EntryPatch, Paged, Paths } from './types'
 
 type EntriesPage = Paths['/api/entries']['get']['responses'][200]['content']['application/json']
 
-export type EntryFilters = NonNullable<Paths['/api/entries']['get']['parameters']['query']>
+export type { EntryFilters }
 
 export type EntryList = Paged<EntriesPage, 'entries', Entry>
 

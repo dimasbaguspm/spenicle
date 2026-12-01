@@ -29,19 +29,25 @@ convenience.
 | **tsgo** (`@typescript/native-preview`) | TypeScript's native compiler: the same `tsc` semantics, ~10x faster on this tree. It already rejected a `baseUrl` that `tsc` still tolerates, so the config is future-proof                                                     |
 | **mise**                                | `node` + `pnpm` are pinned in `mise.toml` next to `go`, so a clone is one `mise install`                                                                                                                                        |
 
-## Layers — four under `components/`, one above it
+## Layers — the design system, the entities, and the shell
 
-Composition runs one way and the linter holds the line: **primitives → ui → layouts**, and above
-them **modules/**, one folder per entity, which a page composes. A layer may import the layers
-below it and never the ones above, so a primitive can never grow a page's idea of what an amount
-means and a module never learns to fetch.
+Composition runs one way and the linter holds the line: **primitives (with `ui/` inside them) →
+layouts**, and above them **modules/**, one folder per entity, which a page composes. A route is the
+shell: it owns the query and the URL, hands a module its data, and imports no API client. A module
+imports `@/components`, `@/lib`, `@/constant` and `@/api/types` — never another module, never a
+hook, never a route. Shared domain vocabulary lives in `lib/` (`account.ts` for kinds, `entry-form.ts`
+for the form contract, `timeline.ts` for a journal row) because that is the one place two modules may
+both reach.
 
-| layer         | what it is                                                                                                                            | example                                                                  |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `primitives/` | the lowest UI layer: Ark headless wiring + our palette. One props type of our own, one export per file, wiring and theme only         | `Button`, `TextInput`, `Dialog`, `Text`                                  |
-| `ui/`         | domain-agnostic presentation, composed from primitives                                                                                | `Form`, `DebounceForm`, the twenty `*Field` bindings                     |
-| `modules/`    | (a sibling of `components/`) one folder per entity: the component a page drops in, plus the fallbacks, flags and tone it answers with | `entry`, `account`, `capture`, `month`, `analytics`, `token`, `settings` |
-| `layouts/`    | structure only: chrome, navigation, the outlet                                                                                        | `AppShell`                                                               |
+| layer         | what it is                                                                                                                       | example                                                                     |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `primitives/` | the lowest UI layer: Ark headless wiring + our palette. One props type of our own, one export per file, wiring and theme only    | `Button`, `TextInput`, `Dialog`, `Text`, `Form` + the six `*Field` bindings |
+| `ui/`         | the one composed widget a module shares: a statement tickbox                                                                     | `ReconcileBox`                                                              |
+| `modules/`    | (a sibling of `components/`) one folder per entity: the component a page drops in, plus the fallbacks, flags, tone and page copy | `entry`, `account`, `capture`, `month`, `analytics`, `intake`, `onboarding` |
+| `layouts/`    | structure only: chrome, navigation, the outlet                                                                                   | `AppShell`                                                                  |
+| `routes/`     | the shell: the URL, the query, the composition                                                                                   | `ledger.tsx`, `capture-draft.tsx`                                           |
+| `constant/`   | every static value: the route paths and the three storage keys                                                                   | `constant/routes.ts`, `constant/storage.ts`                                 |
+| `lib/`        | pure helpers, the shared domain vocabulary, and `deeplink` — the one way to build a link                                         | `money.ts`, `account.ts`, `deeplink.ts`                                     |
 
 The shell is one of two shapes, not one that shrinks: from `lg` up a header carries the three
 working sections (Register, Accounts, Analytics) on the left and New entry plus Settings on the
@@ -50,10 +56,11 @@ the register in the middle, Analytics, and a More menu (Captures, Settings, them
 screen opens with a breadcrumb instead of an eyebrow, so "Manage / Accounts" says where you are
 without repeating the title underneath it.
 
-`oxlint`'s `no-restricted-imports` carries one override per layer, so an upward import (`ui/` into
-`primitives/`, `modules/` into `ui/`) is a lint error with a message saying why, `@ark-ui/*` stays
-unreachable outside `primitives/`, and a module cannot reach for a route or a hook. The boundary is
-enforced, not documented.
+`oxlint`'s `no-restricted-imports` carries one override per layer, and every branch is an error with
+a message saying why: a primitive cannot reach up, a component reads no API and opens no query, a
+module cannot import another module or a hook, and a route reads through a hook and imports no API
+client. A module links with `deeplink.entry(ref)` rather than a URL, so a moved screen is one file.
+The boundary is enforced, not documented: `import/no-cycle` is only the net under it.
 
 28 primitives, by the job a screen hires them for:
 

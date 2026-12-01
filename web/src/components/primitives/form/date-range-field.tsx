@@ -2,7 +2,7 @@ import { Controller, type FieldPath, type FieldValues } from 'react-hook-form'
 
 import { DateRangePicker } from '@/components/primitives/date-range-picker'
 import { Field } from '@/components/primitives/field'
-import { useFormProvider } from '@/components/ui/form/use-form-provider'
+import { useFormProvider } from '@/components/primitives/form/use-form-provider'
 
 type DateRangeFieldProps<Schema extends FieldValues> = {
   /** the first day, as the query spells it */

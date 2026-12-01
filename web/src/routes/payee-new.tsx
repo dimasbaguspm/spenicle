@@ -3,7 +3,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel, PanelBody, PanelHead } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
-import { Form } from '@/components/ui/form'
+import { Form } from '@/components/primitives/form'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { useCreatePayee } from '@/hooks/queries/use-payees'
 import {

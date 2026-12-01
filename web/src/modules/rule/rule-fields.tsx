@@ -2,8 +2,8 @@ import { Schema } from 'effect'
 import type { Resolver } from 'react-hook-form'
 
 import type { Account, Rule, RuleCreate, RulePatch } from '@/api/types'
-import { SelectField, TextField } from '@/components/ui/form'
-import { isCategoryKind } from '@/modules/account'
+import { SelectField, TextField } from '@/components/primitives/form'
+import { isCategoryKind } from '@/lib/account'
 
 export const ruleForm = Schema.Struct({
   pattern: Schema.String.pipe(Schema.check(Schema.isMinLength(2))),

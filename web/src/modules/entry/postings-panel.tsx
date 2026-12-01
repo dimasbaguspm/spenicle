@@ -13,7 +13,7 @@ import {
   isMoneyKind,
   kindIcon,
   type AccountIndex,
-} from '@/modules/account'
+} from '@/lib/account'
 
 /** One posting of an entry: which account, whether that account holds money or classifies it. */
 function postingLine(

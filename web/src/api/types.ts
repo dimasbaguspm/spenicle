@@ -210,3 +210,16 @@ export type ExportJob = Omitted<
   Fixed<Schemas['exportResponse']>,
   'counts' | 'error_message' | 'expires_at' | 'finished_at' | 'from' | 'started_at' | 'to'
 >
+
+/** The register's query, as the wire takes it: what a URL may narrow. */
+export type EntryFilters = NonNullable<Paths['/api/entries']['get']['parameters']['query']>
+
+/** A rule as the two writes take it: one shape for the create, one for the patch. */
+export type RecurringCreate =
+  Paths['/api/recurring']['post']['requestBody']['content']['application/json']
+export type RecurringPatch =
+  Paths['/api/recurring/{ref}']['patch']['requestBody']['content']['application/json']
+
+/** A job as the queue takes it: a format, and an optional window. */
+export type ExportCreate =
+  Paths['/api/exports']['post']['requestBody']['content']['application/json']

@@ -6,7 +6,7 @@ import { List, ListItem } from '@/components/primitives/list'
 import { Text } from '@/components/primitives/text'
 import { deeplink } from '@/lib/deeplink'
 import type { MoneyScale } from '@/lib/money'
-import { kindIcon, type AccountIndex } from '@/modules/account'
+import { kindIcon, type AccountIndex } from '@/lib/account'
 
 import { EntryAmount } from './entry-amount'
 import { entryRow } from './row'

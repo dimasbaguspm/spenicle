@@ -6,7 +6,7 @@ import {
   redirect,
 } from '@tanstack/react-router'
 
-import { hasSession } from '@/api/session'
+import { hasSession } from '@/lib/session'
 import { entrySearch } from '@/modules'
 import { AppShell } from '@/components/layouts/app-shell'
 import { AccountAnalyticsPage } from '@/routes/account-analytics'

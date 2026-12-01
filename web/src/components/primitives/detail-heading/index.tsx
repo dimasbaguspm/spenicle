@@ -1,6 +1,6 @@
 import { Text } from '@/components/primitives/text'
 
-import { PageActions, type PageAction } from './page-actions'
+import { PageActions, type PageAction } from '@/components/primitives/page-actions'
 
 /**
  * The right side of a detail header, in one shape everywhere: the figure, one line about it, and the

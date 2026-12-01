@@ -1,16 +1,15 @@
 import { api } from './client'
 import { apiError } from './error'
-import type { components, ExportJob, Fixed, Paged, Paths } from './types'
+import type { components, ExportCreate, ExportJob, Fixed, Paged, Paths } from './types'
 
 type ExportsPage = Paths['/api/exports']['get']['responses'][200]['content']['application/json']
 
 type ExportEventsPage =
   Paths['/api/exports/{ref}/events']['get']['responses'][200]['content']['application/json']
 
-export type ExportFilters = NonNullable<Paths['/api/exports']['get']['parameters']['query']>
+export type { ExportCreate }
 
-export type ExportCreate =
-  Paths['/api/exports']['post']['requestBody']['content']['application/json']
+export type ExportFilters = NonNullable<Paths['/api/exports']['get']['parameters']['query']>
 
 export type ExportList = Paged<ExportsPage, 'exports', ExportJob>
 

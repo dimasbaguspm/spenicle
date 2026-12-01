@@ -1,6 +1,6 @@
 import type { Account, Entry } from '@/api/types'
 import { formatMoney, type MoneyScale } from '@/lib/money'
-import { isCategoryKind, isMoneyKind } from '@/modules/account'
+import { isCategoryKind, isMoneyKind } from '@/lib/account'
 
 /** The four answers a rule starts from, spelled as the new-rule page reads them. */
 export type RecurringPrefill = {

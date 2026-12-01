@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 
 import { signOut as endSession } from '@/api/auth'
 import { queryClient } from '@/api/query'
-import { clearSession, hasSession, markSession } from '@/api/session'
+import { clearSession, hasSession, markSession } from '@/lib/session'
 
 type AuthState = {
   /** whether the last answer from the API was "you are signed in"; the cookie itself is unreadable */

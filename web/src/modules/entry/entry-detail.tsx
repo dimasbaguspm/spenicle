@@ -8,7 +8,7 @@ import { deeplink } from '@/lib/deeplink'
 import { DateFormat, formatDate } from '@/lib/date'
 import type { MoneyScale } from '@/lib/money'
 import { absent } from '@/lib/text'
-import type { AccountIndex } from '@/modules/account'
+import type { AccountIndex } from '@/lib/account'
 
 import { entryRow } from './row'
 import { PostingsPanel } from './postings-panel'

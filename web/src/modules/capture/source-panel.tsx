@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { Button } from '@/components/primitives/button'
 import { Dialog } from '@/components/primitives/dialog'
 import { Text } from '@/components/primitives/text'
-import { useCaptureArtifactURL, useSaveArtifact } from '@/hooks/queries/use-captures'
 import { DateFormat, formatDate } from '@/lib/date'
 
 /**
@@ -13,14 +12,21 @@ import { DateFormat, formatDate } from '@/lib/date'
  * it, because the reviewer's copy is the evidence.
  */
 export function CaptureSource({
-  captureRef,
+  url,
+  saving,
+  error,
+  onSave,
   kind,
   receivedAt,
   rail,
   model,
   text,
 }: {
-  captureRef: string
+  /** the document as an object URL, read by the route that owns the query */
+  url: string | undefined
+  saving: boolean
+  error: string | undefined
+  onSave: () => void
   kind: string
   receivedAt: string | undefined
   rail: string | undefined
@@ -29,10 +35,7 @@ export function CaptureSource({
   text: string | undefined
 }) {
   const image = kind === 'image'
-  const artifact = useCaptureArtifactURL(captureRef, image)
-  const url = artifact.data
   const [open, setOpen] = useState(false)
-  const save = useSaveArtifact()
 
   return (
     <section className="border-border bg-surface-sunken space-y-4 rounded-lg border p-5 sm:p-6">
@@ -66,9 +69,9 @@ export function CaptureSource({
                 <Button
                   tone="quiet"
                   size="sm"
-                  loading={save.isPending}
+                  loading={saving}
                   onClick={() => {
-                    save.mutate(captureRef)
+                    onSave()
                   }}
                 >
                   Download file
@@ -92,9 +95,9 @@ export function CaptureSource({
           <Button
             tone="ghost"
             size="sm"
-            loading={save.isPending}
+            loading={saving}
             onClick={() => {
-              save.mutate(captureRef)
+              onSave()
             }}
           >
             Download
@@ -129,15 +132,15 @@ export function CaptureSource({
         </button>
       ) : null}
 
-      {artifact.error === null ? null : (
+      {error === undefined ? null : (
         <Text as="p" tone="caption" className="text-danger" role="alert">
-          {artifact.error.message}
+          {error}
         </Text>
       )}
 
-      {save.error === null ? null : (
+      {error === undefined ? null : (
         <Text as="p" tone="caption" className="text-danger" role="alert">
-          {save.error.message}
+          {error}
         </Text>
       )}
     </section>

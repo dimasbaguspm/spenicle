@@ -2,15 +2,9 @@ import type { AuditRow } from '@/api/types'
 import { DateFormat, formatDate } from '@/lib/date'
 
 /** A journal line as a screen reads it: what happened, what it points at, who and when. */
-export type TimelineRow = {
-  ref: string
-  label: string
-  detail: string | undefined
-  /** the other row this line is about, so the timeline can link instead of printing a hash */
-  related: string | undefined
-  actor: string
-  when: string
-}
+import type { TimelineRow } from '@/lib/timeline'
+
+export type { TimelineRow }
 
 const labels: Record<string, string> = {
   create: 'Logged',

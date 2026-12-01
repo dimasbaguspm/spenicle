@@ -1,4 +1,3 @@
-import { CaptureSource } from '@/components/ui/capture-source'
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { Repeat } from 'lucide-react'
 import { useState } from 'react'
@@ -16,14 +15,19 @@ import { Facts, Fact } from '@/components/primitives/facts'
 import { Text } from '@/components/primitives/text'
 import { TextInput } from '@/components/primitives/text-input'
 import { useEntityAudit } from '@/hooks/queries/use-audit'
-import { useCaptures, useReviewCapture } from '@/hooks/queries/use-captures'
+import {
+  useCaptureArtifactURL,
+  useCaptures,
+  useReviewCapture,
+  useSaveArtifact,
+} from '@/hooks/queries/use-captures'
 import { useEntry } from '@/hooks/queries/use-entries'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { useMoney } from '@/hooks/use-money'
 import { cn } from '@/lib/cn'
 import { DateFormat, formatDate } from '@/lib/date'
 import { type Draft, draftFacts, parseDraft } from '@/modules/capture/draft'
-import { captureTimeline, EntryTimeline, recurringPrefill } from '@/modules'
+import { CaptureSource, captureTimeline, EntryTimeline, recurringPrefill } from '@/modules'
 
 const tabs = [
   { label: 'Source', value: 'source' },
@@ -42,6 +46,8 @@ export function CaptureReviewPage() {
   const money = useMoney()
 
   const [tab, setTab] = useState<'source' | 'rail'>('source')
+  const artifact = useCaptureArtifactURL(ref, true)
+  const save = useSaveArtifact()
 
   const capture = held.data?.captures[0]
   const draft = parseDraft(capture?.draft_json)
@@ -144,7 +150,12 @@ export function CaptureReviewPage() {
           {tab === 'source' ? (
             capture === undefined ? null : (
               <CaptureSource
-                captureRef={ref}
+                url={artifact.data}
+                saving={save.isPending}
+                error={save.error?.message}
+                onSave={() => {
+                  save.mutate(ref)
+                }}
                 kind={capture.kind}
                 receivedAt={capture.received_at}
                 rail={capture.extraction_rail}
