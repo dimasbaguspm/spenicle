@@ -59,6 +59,18 @@ const (
 
 const meterName = "spenicle"
 
+// Latency boundaries in seconds. The SDK's default bounds are the numbers you would write in
+// milliseconds — 0, 5, 10, 25 … 10000 — and the instrument records seconds, so every request under
+// five seconds lands in one bucket and histogram_quantile answers the same midpoint for every
+// route: ten routes with ten different speeds all report a p95 of 4.75 s. These are the same ladder
+// in the unit the instrument actually records, so a percentile falls inside a 5–10 ms or 25–50 ms
+// band instead of across the whole server.
+var latencyBounds = []float64{0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10}
+
+// Byte boundaries for the same reason: the default ladder stops measuring a document once it passes
+// ten kilobytes, which is where every export starts.
+var byteBounds = []float64{1 << 10, 4 << 10, 16 << 10, 64 << 10, 256 << 10, 1 << 20, 4 << 20, 16 << 20}
+
 const (
 	unitRequest    = "{request}"
 	unitRun        = "{run}"
@@ -107,7 +119,7 @@ func newInstruments() *instrumentSet {
 		httpRequests: mustCounter(meter, "spenicle.http.server.requests", unitRequest,
 			"HTTP requests served"),
 		httpDuration: mustFloatHistogram(meter, "spenicle.http.server.duration", unitSecond,
-			"Wall-clock time to answer an HTTP request"),
+			"Wall-clock time to answer an HTTP request", latencyBounds...),
 		httpInFlight: mustUpDownCounter(meter, "spenicle.http.server.in_flight", unitRequest,
 			"HTTP requests being served right now"),
 		workerRuns: mustCounter(meter, "spenicle.worker.runs", unitRun,
@@ -115,7 +127,7 @@ func newInstruments() *instrumentSet {
 		workerItems: mustCounter(meter, "spenicle.worker.items", unitItem,
 			"Items a worker step handled, by job and outcome"),
 		workerDuration: mustFloatHistogram(meter, "spenicle.worker.run.duration", unitSecond,
-			"Wall-clock time one worker step took"),
+			"Wall-clock time one worker step took", latencyBounds...),
 		entries: mustCounter(meter, "spenicle.entries", unitEntry,
 			"Ledger entries posted, by source"),
 		postings: mustCounter(meter, "spenicle.postings", unitPosting,
@@ -127,7 +139,7 @@ func newInstruments() *instrumentSet {
 		importClashes: mustCounter(meter, "spenicle.imports.clashes", unitClash,
 			"Statement rows flagged as a clash, by kind"),
 		exportBytes: mustIntHistogram(meter, "spenicle.exports.bytes", unitByte,
-			"Size of a rendered export document"),
+			"Size of a rendered export document", byteBounds...),
 		sqliteLocked: mustCounter(meter, "spenicle.sqlite.locked", unitRetry,
 			"SQLite operations that lost the write lock, by operation"),
 	}
@@ -160,8 +172,10 @@ func mustUpDownCounter(
 func mustFloatHistogram(
 	meter metric.Meter,
 	name, unit, description string,
+	bounds ...float64,
 ) metric.Float64Histogram {
-	histogram, err := meter.Float64Histogram(name, metric.WithUnit(unit), metric.WithDescription(description))
+	histogram, err := meter.Float64Histogram(name, metric.WithUnit(unit), metric.WithDescription(description),
+		metric.WithExplicitBucketBoundaries(bounds...))
 	if err != nil {
 		otel.Handle(err)
 	}
@@ -172,8 +186,10 @@ func mustFloatHistogram(
 func mustIntHistogram(
 	meter metric.Meter,
 	name, unit, description string,
+	bounds ...float64,
 ) metric.Int64Histogram {
-	histogram, err := meter.Int64Histogram(name, metric.WithUnit(unit), metric.WithDescription(description))
+	histogram, err := meter.Int64Histogram(name, metric.WithUnit(unit), metric.WithDescription(description),
+		metric.WithExplicitBucketBoundaries(bounds...))
 	if err != nil {
 		otel.Handle(err)
 	}

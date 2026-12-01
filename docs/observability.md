@@ -90,6 +90,16 @@ The instrument set is created once, lazily, against the provider `Setup` install
 (`internal/common/otel/metrics.go`). A test asserts the attribute mapping functions, not the
 exporter.
 
+**Bucket boundaries are explicit, and they are in the unit the instrument records.** The SDK's
+default ladder is the numbers you would write in milliseconds — `0, 5, 10, 25 … 10000` — while
+`spenicle.http.server.duration` records seconds. Left alone, every request under five seconds
+falls into one bucket and `histogram_quantile` returns that bucket's midpoint for every route:
+ten routes with ten different speeds all report the same p95, and an SLO built on it measures the
+bucket, not the server. The two duration histograms therefore carry the same ladder in seconds
+(`5ms … 10s`, `latencyBounds`) and `spenicle.exports.bytes` carries byte bounds up to 16 MiB
+(`byteBounds`). Adding an instrument means choosing boundaries for its unit; a test
+(`buckets_internal_test.go`) collects the instruments and fails when they drift.
+
 ### Logs
 
 One logger, `internal/common/logging`, levels fixed (no knob): `Debug` hot-loop detail, `Info`

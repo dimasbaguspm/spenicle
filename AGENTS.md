@@ -553,7 +553,10 @@ Rules that bind every change:
   never in the name (`_seconds`, `By`, `1`): `spenicle.http.server.requests|duration|in_flight`,
   `spenicle.worker.runs|items|run.duration`, `spenicle.entries|postings`,
   `spenicle.captures.transitions`, `spenicle.imports.rows|clashes`, `spenicle.exports.bytes`,
-  `spenicle.sqlite.locked`, plus `otelruntime`. Attributes are bounded enums only (`job`,
+  `spenicle.sqlite.locked`, plus `otelruntime`. A histogram carries explicit bucket boundaries
+  in the unit it records — the SDK default is the millisecond ladder, which collapses every
+  request under five seconds into one bucket and makes `histogram_quantile` report the bucket
+  instead of the server. Attributes are bounded enums only (`job`,
   `outcome`, `operation`, `source`, `clash.kind`, `http.route`); a ref, a name or an amount in
   an attribute is a defect. Lock losses are recorded on `open`, `begin`, `write` and `commit`.
 - **The dashboard and its alerts are code**:
