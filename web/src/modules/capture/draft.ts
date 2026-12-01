@@ -1,4 +1,6 @@
 import type { Account, Payee } from '@/api/types'
+import { isCategoryKind, isMoneyKind } from '@/lib/account'
+import { emptyEntryForm, type EntryFormValues } from '@/lib/entry-form'
 import { formatMoney } from '@/lib/money'
 
 /**
@@ -196,4 +198,42 @@ export function draftFacts(
     { label: 'Paid with', value: draft.paymentMethod },
     { label: 'Reference', value: draft.reference },
   ].filter((row) => row.value !== '')
+}
+
+/** The categories and accounts a draft may pick from, and the income account its kind implies. */
+export function draftChoices(accounts: readonly Account[]) {
+  return {
+    categoryOptions: accounts
+      .filter((account) => isCategoryKind(account.kind) && !account.archived)
+      .map((account) => ({ label: account.name, value: account.ref })),
+    accountOptions: accounts
+      .filter((account) => isMoneyKind(account.kind) && !account.archived)
+      .map((account) => ({ label: `${account.name} (${account.kind})`, value: account.ref })),
+    incomeRef: accounts.find((account) => account.kind === 'income')?.ref,
+  }
+}
+
+/** The form's own starting value: what the rail read, what is left of the raw text, and the kind. */
+export function draftDefaults({
+  draft,
+  read,
+  choices,
+  rawText,
+}: {
+  draft: Draft | undefined
+  read: Partial<EntryFormValues>
+  choices: ReturnType<typeof draftChoices>
+  rawText: string | undefined
+}): EntryFormValues {
+  const income = draft?.income === true
+
+  return {
+    ...emptyEntryForm(undefined, {
+      accountRef: choices.accountOptions[0]?.value,
+      categoryRef: income ? choices.incomeRef : choices.categoryOptions[0]?.value,
+    }),
+    ...read,
+    ...(income && choices.incomeRef !== undefined ? { categoryRef: choices.incomeRef } : {}),
+    ...(read.note === undefined ? { note: rawText ?? '' } : {}),
+  }
 }

@@ -13,17 +13,9 @@ import { useMoney } from '@/hooks/use-money'
 import { deeplink } from '@/lib/deeplink'
 import { cn } from '@/lib/cn'
 import { parseMoney } from '@/lib/money'
-import {
-  draftCopy,
-  emptyEntryForm,
-  entryResolver,
-  isCategoryKind,
-  isMoneyKind,
-  settledCopy,
-  type EntryFormValues,
-} from '@/modules'
+import { draftCopy, entryResolver, settledCopy, type EntryFormValues } from '@/modules'
 import { DraftFields } from '@/modules/capture/draft-fields'
-import { draftPrefill, parseDraft } from '@/modules/capture/draft'
+import { draftChoices, draftDefaults, draftPrefill, parseDraft } from '@/modules/capture/draft'
 
 /**
  * The draft page: what the rail read, in the form an entry is typed in, with every field it could
@@ -79,23 +71,14 @@ function DraftForm({
     currency: money.scale.currency,
     units: money.scale.units,
   })
-  const categoryOptions = accounts
-    .filter((account) => isCategoryKind(account.kind) && !account.archived)
-    .map((account) => ({ label: account.name, value: account.ref }))
-  const accountOptions = accounts
-    .filter((account) => isMoneyKind(account.kind) && !account.archived)
-    .map((account) => ({ label: `${account.name} (${account.kind})`, value: account.ref }))
-
-  const incomeRef = accounts.find((account) => account.kind === 'income')?.ref
-  const defaults = {
-    ...emptyEntryForm(undefined, {
-      accountRef: accountOptions[0]?.value,
-      categoryRef: draft?.income === true ? incomeRef : categoryOptions[0]?.value,
-    }),
-    ...read,
-    ...(draft?.income === true && incomeRef !== undefined ? { categoryRef: incomeRef } : {}),
-    ...(read.note === undefined ? { note: capture.raw_text ?? '' } : {}),
-  }
+  const choices = draftChoices(accounts)
+  const defaults = draftDefaults({
+    draft,
+    read,
+    choices,
+    rawText: capture.raw_text,
+  })
+  const { categoryOptions, accountOptions } = choices
 
   const pending = capture.status === 'pending' || capture.status === 'duplicate'
 
