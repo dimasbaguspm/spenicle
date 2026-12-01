@@ -10,3 +10,5 @@ export {
   type RankRow,
 } from './overview'
 export { YearFlow } from './year-flow'
+export { MonthPanel } from './month-panel'
+export { CounterTile } from './counter-tile'
