@@ -1,6 +1,6 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
+import { useEffect, useRef, useState } from 'react'
 import { Camera, Keyboard, Mic } from 'lucide-react'
-import { Fragment, useEffect, useRef, useState } from 'react'
 import { Controller, type UseFormReturn } from 'react-hook-form'
 
 import type { Account, Payee } from '@/api/types'
@@ -10,21 +10,20 @@ import { Field } from '@/components/primitives/field'
 import { FileUpload } from '@/components/primitives/file-upload'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel, PanelBody } from '@/components/primitives/panel'
-import { SegmentGroup } from '@/components/primitives/segment-group'
-import { SelectInput } from '@/components/primitives/select-input'
 import { Text } from '@/components/primitives/text'
+import { SelectInput } from '@/components/primitives/select-input'
 import { TextAreaInput } from '@/components/primitives/text-area-input'
-import { DateField, Form, TextField } from '@/components/primitives/form'
+import { Form } from '@/components/primitives/form'
 import { useQueueCapture } from '@/hooks/queries/use-captures'
+import { useSuggestion } from '@/hooks/queries/use-rules'
 import { useCreateEntry } from '@/hooks/queries/use-entries'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { useSettings } from '@/hooks/queries/use-settings'
 import { useApp } from '@/providers'
-import { useSuggestion } from '@/hooks/queries/use-rules'
 import { useDesktop } from '@/hooks/use-desktop'
 import { useMoney } from '@/hooks/use-money'
 import { cn } from '@/lib/cn'
-import { clearDraft, readDraft, writeDraft } from '@/lib/draft'
+import { clearDraft, readDraft } from '@/lib/draft'
 import { parseMoney } from '@/lib/money'
 import { formatBytes } from '@/lib/text'
 import {
@@ -37,6 +36,8 @@ import {
   entryResolver,
   isCategoryKind,
   isMoneyKind,
+  ManualFields,
+  type Direction,
   languageName,
   newEntryCopy,
   type Dictation,
@@ -44,7 +45,6 @@ import {
 } from '@/modules'
 
 type Mode = 'choose' | 'manual' | 'photo' | 'voice'
-type Direction = 'expense' | 'income'
 
 /**
  * Three ways in, and a fourth that is not built yet. The list is the screen: typing posts an entry
@@ -182,21 +182,6 @@ function IntakeChooser({
   )
 }
 
-/** The two kinds a person can mean, in the words the ledger files them under. */
-const directions = [
-  { label: 'Money out', value: 'expense' },
-  { label: 'Money in', value: 'income' },
-]
-
-/**
- * The manual form reads top to bottom as one sentence: money out or in, what it was for, what it
- * was, who it was with, where it came from, how much and when. A phone leads with the amount and
- * opens a digit keyboard, because that is the one thing a person already knows when they reach for
- * the screen; a desk keeps the sentence in order, since the keyboard is not the bottleneck there.
- *
- * The draft is the tab's: a reload, a back gesture or a crash restores what was typed, and posting
- * or cancelling throws it away.
- */
 function ManualEntry({
   accounts,
   payees,
@@ -209,6 +194,7 @@ function ManualEntry({
   const navigate = useNavigate()
   const money = useMoney()
   const post = useCreateEntry()
+  const desktop = useDesktop()
   const [draft] = useState(() => readDraft<EntryFormValues>())
 
   const categoriesOf = (kind: Direction) =>
@@ -278,7 +264,22 @@ function ManualEntry({
             )
           }}
         >
-          {(form) => <ManualFields form={form} accounts={accounts} payees={payees} />}
+          {(form) => (
+            <ManualFields
+              form={form}
+              accounts={accounts}
+              payees={payees}
+              desktop={desktop}
+              renderCategory={({ direction, options }) => (
+                <CategoryField
+                  form={form}
+                  accounts={accounts}
+                  direction={direction}
+                  options={options}
+                />
+              )}
+            />
+          )}
         </Form>
 
         {post.error === null ? null : (
@@ -294,242 +295,6 @@ function ManualEntry({
 /**
  * The fields, in the order the device deserves. Both orders are the same seven elements, so this
  * is a reordering and never a second form; `kind` and `amount` are the two that move.
- */
-function ManualFields({
-  form,
-  accounts,
-  payees,
-}: {
-  form: UseFormReturn<EntryFormValues>
-  accounts: readonly Account[]
-  payees: readonly Payee[]
-}) {
-  const desktop = useDesktop()
-
-  const categoriesOf = (kind: Direction) =>
-    accounts
-      .filter((account) => account.kind === kind)
-      .map((account) => ({ label: account.name, value: account.ref }))
-
-  const accountOptions = accounts
-    .filter((account) => isMoneyKind(account.kind) && !account.archived)
-    .map((account) => ({ label: `${account.name} (${account.kind})`, value: account.ref }))
-
-  // the category is the direction: an expense category means money out, automatically
-  const categoryRef = form.watch('categoryRef')
-  const direction: Direction =
-    accounts.find((account) => account.ref === categoryRef)?.kind === 'income'
-      ? 'income'
-      : 'expense'
-  const income = direction === 'income'
-
-  useEffect(() => {
-    const subscription = form.watch((values) => {
-      writeDraft(values)
-    })
-
-    return () => {
-      subscription.unsubscribe()
-    }
-  }, [form])
-
-  const fields = {
-    amount: (
-      <TextField<EntryFormValues>
-        name="amount"
-        label="Amount"
-        placeholder="0"
-        inputMode="decimal"
-      />
-    ),
-    kind: (
-      <Field label="Kind">
-        <SegmentGroup
-          block
-          value={direction}
-          options={directions}
-          onValueChange={(next) => {
-            form.setValue(
-              'categoryRef',
-              categoriesOf(next === 'income' ? 'income' : 'expense')[0]?.value ?? '',
-              {
-                shouldDirty: true,
-              },
-            )
-          }}
-        />
-      </Field>
-    ),
-    category: (
-      <CategoryField
-        form={form}
-        accounts={accounts}
-        direction={direction}
-        options={categoriesOf(direction)}
-      />
-    ),
-    note: (
-      <TextField<EntryFormValues>
-        name="note"
-        label="What was it"
-        placeholder="coffee, taxi, salary"
-      />
-    ),
-    payee: <PayeeField form={form} payees={payees} label={income ? 'Received from' : 'Paid to'} />,
-    account: (
-      <Controller
-        control={form.control}
-        name="accountRef"
-        render={({ field, fieldState }) => (
-          <Field label={income ? 'Received in' : 'Paid from'} error={fieldState.error?.message}>
-            <SelectInput
-              value={field.value}
-              options={accountOptions}
-              placeholder="pick an account"
-              onChange={(next) => {
-                field.onChange(next)
-              }}
-            />
-          </Field>
-        )}
-      />
-    ),
-    day: <DateField<EntryFormValues> name="occurredOn" label="Day" />,
-  }
-
-  const order: readonly (keyof typeof fields)[] = desktop
-    ? ['kind', 'category', 'note', 'payee', 'account', 'amount', 'day']
-    : ['amount', 'kind', 'category', 'note', 'payee', 'account', 'day']
-
-  return (
-    <>
-      {order.map((name) => (
-        <Fragment key={name}>{fields[name]}</Fragment>
-      ))}
-    </>
-  )
-}
-
-/**
- * The category, half at a time, with the rule engine answering underneath. The rules only ever
- * *offer*: the line says which category the note looks like and why, and adopting it is a click.
- * Filling the field in on its own would be deciding for the person who just typed the note, and a
- * suggestion that overwrites is indistinguishable from a mistake.
- */
-function CategoryField({
-  form,
-  accounts,
-  direction,
-  options,
-}: {
-  form: UseFormReturn<EntryFormValues>
-  accounts: readonly Account[]
-  direction: Direction
-  options: { label: string; value: string }[]
-}) {
-  const note = form.watch('note')
-  const chosen = form.watch('categoryRef')
-  const answer = useSuggestion(note.trim().length < 3 ? {} : { text: note.trim(), kind: direction })
-
-  const offered = answer.data
-  const suggested =
-    offered === undefined
-      ? undefined
-      : accounts.find(
-          (account) => account.ref === offered.account_ref && isCategoryKind(account.kind),
-        )
-
-  return (
-    <Controller
-      control={form.control}
-      name="categoryRef"
-      render={({ field, fieldState }) => (
-        <Field label="Category" error={fieldState.error?.message}>
-          <div className="space-y-1.5">
-            <SelectInput
-              value={field.value}
-              options={options}
-              placeholder="pick a category"
-              onChange={(next) => {
-                field.onChange(next)
-              }}
-            />
-
-            {suggested === undefined || offered === undefined || suggested.ref === chosen ? null : (
-              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                <Text as="span" tone="caption" className="text-text-muted">
-                  {offered.why}
-                </Text>
-                <Button
-                  tone="ghost"
-                  size="sm"
-                  onClick={() => {
-                    field.onChange(suggested.ref)
-                  }}
-                >
-                  Use {suggested.name}
-                </Button>
-              </div>
-            )}
-          </div>
-        </Field>
-      )}
-    />
-  )
-}
-
-/**
- * The payee is the shortcut: picking one writes the defaults it carries into the two refs below,
- * and both stay editable, because a default is a starting point and not a decision.
- */
-function PayeeField({
-  form,
-  payees,
-  label,
-}: {
-  form: UseFormReturn<EntryFormValues>
-  payees: readonly Payee[]
-  label: string
-}) {
-  const options = [
-    { label: 'No payee', value: '' },
-    ...payees.map((payee) => ({ label: payee.name, value: payee.ref })),
-  ]
-
-  return (
-    <Controller
-      control={form.control}
-      name="payeeRef"
-      render={({ field, fieldState }) => (
-        <Field label={label} error={fieldState.error?.message}>
-          <SelectInput
-            value={field.value}
-            options={options}
-            placeholder="nobody in particular"
-            onChange={(next) => {
-              field.onChange(next)
-
-              const payee = payees.find((row) => row.ref === next)
-
-              if (payee?.default_account_ref !== undefined) {
-                form.setValue('accountRef', payee.default_account_ref, { shouldDirty: true })
-              }
-
-              if (payee?.default_category_ref !== undefined) {
-                form.setValue('categoryRef', payee.default_category_ref, { shouldDirty: true })
-              }
-            }}
-          />
-        </Field>
-      )}
-    />
-  )
-}
-
-/**
- * The photo path: the camera when the device has one, a chosen file when it does not, and one note
- * beside either. The frame comes back as a JPEG through a canvas, so what was on screen is what
- * reaches the queue; a PDF picked from disk stays a `statement` capture, a photo an `image` one.
  */
 function PhotoPanel({ onQueued }: { onQueued: () => void }) {
   const max = useApp().bootstrap.artifact_max_bytes ?? 0
@@ -785,3 +550,70 @@ function VoicePanel({ onQueued }: { onQueued: () => void }) {
     </Panel>
   )
 }
+
+function CategoryField({
+  form,
+  accounts,
+  direction,
+  options,
+}: {
+  form: UseFormReturn<EntryFormValues>
+  accounts: readonly Account[]
+  direction: Direction
+  options: { label: string; value: string }[]
+}) {
+  const note = form.watch('note')
+  const chosen = form.watch('categoryRef')
+  const answer = useSuggestion(note.trim().length < 3 ? {} : { text: note.trim(), kind: direction })
+
+  const offered = answer.data
+  const suggested =
+    offered === undefined
+      ? undefined
+      : accounts.find(
+          (account) => account.ref === offered.account_ref && isCategoryKind(account.kind),
+        )
+
+  return (
+    <Controller
+      control={form.control}
+      name="categoryRef"
+      render={({ field, fieldState }) => (
+        <Field label="Category" error={fieldState.error?.message}>
+          <div className="space-y-1.5">
+            <SelectInput
+              value={field.value}
+              options={options}
+              placeholder="pick a category"
+              onChange={(next) => {
+                field.onChange(next)
+              }}
+            />
+
+            {suggested === undefined || offered === undefined || suggested.ref === chosen ? null : (
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                <Text as="span" tone="caption" className="text-text-muted">
+                  {offered.why}
+                </Text>
+                <Button
+                  tone="ghost"
+                  size="sm"
+                  onClick={() => {
+                    field.onChange(suggested.ref)
+                  }}
+                >
+                  Use {suggested.name}
+                </Button>
+              </div>
+            )}
+          </div>
+        </Field>
+      )}
+    />
+  )
+}
+
+/**
+ * The payee is the shortcut: picking one writes the defaults it carries into the two refs below,
+ * and both stay editable, because a default is a starting point and not a decision.
+ */

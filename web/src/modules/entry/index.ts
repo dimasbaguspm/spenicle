@@ -20,3 +20,4 @@ export { EntryMovements, type EntryMovementView, type MovementsMode } from './en
 export { EntrySource } from './entry-source'
 export { ReconcileBox, ReconciledMark } from '@/components/primitives/reconcile-box'
 export { editEntryCopy, ledgerPage, newEntryCopy } from './page'
+export { ManualFields, type Direction } from './new-entry-fields'
