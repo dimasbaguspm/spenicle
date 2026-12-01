@@ -3,15 +3,12 @@ import { Repeat } from 'lucide-react'
 import { useState } from 'react'
 
 import type { Capture } from '@/api/types'
-import { List, ListItem } from '@/components/primitives/list'
 import { Button, buttonStyles } from '@/components/primitives/button'
-import { Clipboard } from '@/components/primitives/clipboard'
 import { Dialog } from '@/components/primitives/dialog'
 import { Field } from '@/components/primitives/field'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel, PanelHead } from '@/components/primitives/panel'
 import { SegmentGroup } from '@/components/primitives/segment-group'
-import { Facts, Fact } from '@/components/primitives/facts'
 import { Text } from '@/components/primitives/text'
 import { TextInput } from '@/components/primitives/text-input'
 import { useEntityAudit } from '@/hooks/queries/use-audit'
@@ -25,11 +22,12 @@ import { useEntry } from '@/hooks/queries/use-entries'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { useMoney } from '@/hooks/use-money'
 import { cn } from '@/lib/cn'
-import { DateFormat, formatDate } from '@/lib/date'
-import { type Draft, draftFacts, parseDraft } from '@/modules/capture/draft'
+import { draftFacts, parseDraft } from '@/modules/capture/draft'
 import {
+  CaptureDetails,
   CaptureSource,
   EntryTimeline,
+  ReadPanel,
   captureTimeline,
   recurringPrefill,
   reviewCopy,
@@ -297,111 +295,6 @@ function RejectDialog({ captureRef }: { captureRef: string }) {
 }
 
 /** The row's own facts, in the rail: what it is, who read it, and how to find it again. */
-function CaptureDetails({ capture }: { capture: Capture | undefined }) {
-  const rows = [
-    { label: 'Status', value: capture?.status ?? '' },
-    { label: 'Kind', value: capture?.kind ?? '' },
-    { label: 'Ref', value: capture?.ref ?? '', copy: true, mono: true },
-    {
-      label: 'Arrived',
-      value:
-        capture?.received_at === undefined
-          ? ''
-          : formatDate(capture.received_at, DateFormat.Timestamp),
-    },
-    { label: 'Rail', value: capture?.extraction_rail ?? '' },
-    { label: 'Model', value: capture?.extraction_model ?? '', copy: true },
-    { label: 'Job', value: capture?.job_ref ?? '', copy: true, mono: true },
-    {
-      label: 'Resolved',
-      value:
-        capture?.resolved_at === undefined
-          ? ''
-          : formatDate(capture.resolved_at, DateFormat.Timestamp),
-    },
-  ].filter((row) => row.value !== '')
-
-  return (
-    <Panel gap="3" pad="md">
-      <PanelHead eyebrow="Capture" />
-
-      <Facts className="space-y-2">
-        {rows.map((row) => (
-          <Fact
-            key={row.label}
-            label={row.label}
-            value={row.value}
-            copy={row.copy ?? false}
-            mono={row.mono ?? false}
-          />
-        ))}
-      </Facts>
-    </Panel>
-  )
-}
-
-/** What the rail answered, printed so every figure is checked against the document. */
-function ReadPanel({
-  draft,
-  facts,
-  raw,
-}: {
-  draft: Draft
-  facts: { label: string; value: string }[]
-  raw: string | undefined
-}) {
-  return (
-    <Panel gap="4" pad="md">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <PanelHead eyebrow="Read by the rail" />
-        <span
-          className={`text-[0.625rem] tracking-[0.12em] uppercase ${
-            draft.valid ? 'text-success' : 'text-warning'
-          }`}
-        >
-          {draft.valid ? 'complete' : 'with doubts'}
-        </span>
-      </div>
-
-      {facts.length === 0 ? (
-        <Text as="p" tone="muted">
-          The rail answered, but nothing in it is a field the form can use.
-        </Text>
-      ) : (
-        <Facts className="grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-2">
-          {facts.map((fact) => (
-            <Fact key={fact.label} label={fact.label} value={fact.value} copy />
-          ))}
-        </Facts>
-      )}
-
-      {draft.violations.length === 0 ? null : (
-        <List className="space-y-1">
-          {draft.violations.map((line) => (
-            <ListItem key={line}>
-              <Text as="p" tone="caption" className="text-danger">
-                Unsure about {line}
-              </Text>
-            </ListItem>
-          ))}
-        </List>
-      )}
-
-      {raw === undefined || raw === '' ? null : (
-        <details className="group" open={!draft.valid}>
-          <summary className="text-text-muted hover:text-text flex cursor-pointer items-center gap-2 text-[0.625rem] tracking-[0.12em] uppercase">
-            Raw answer
-            <Clipboard compact value={pretty(raw)} />
-          </summary>
-          <pre className="border-border bg-surface mt-2 max-h-72 overflow-auto rounded-md border p-3 text-xs whitespace-pre-wrap">
-            {pretty(raw)}
-          </pre>
-        </details>
-      )}
-    </Panel>
-  )
-}
-
 /** The journal's side of the story: when it arrived, when the rail was asked, who decided. */
 function CaptureTimeline({ capture }: { capture: Capture | undefined }) {
   const audit = useEntityAudit('capture', capture?.ref ?? '')
@@ -421,13 +314,5 @@ function ruleRefOf(draft: string | undefined): string {
     return typeof ref === 'string' ? ref : ''
   } catch {
     return ''
-  }
-}
-
-const pretty = (raw: string): string => {
-  try {
-    return JSON.stringify(JSON.parse(raw), null, 2)
-  } catch {
-    return raw
   }
 }
