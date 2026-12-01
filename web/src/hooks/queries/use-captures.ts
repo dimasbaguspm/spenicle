@@ -7,7 +7,6 @@ import {
   createCapture,
   downloadArtifact,
   listCaptures,
-  parkCapture,
   reviewCapture,
   type CaptureFilters,
   type CaptureUpload,
@@ -36,20 +35,10 @@ export function useReviewCapture() {
   })
 }
 
-/** A photo, a statement or a share: the document is stored and the capture is queued behind it. */
+/** A photo, a statement or a line of dictation: the capture is queued, never posted. */
 export function useQueueCapture() {
   return useMutation({
     mutationFn: (input: CaptureUpload) => createCapture(input),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['captures'] })
-    },
-  })
-}
-
-/** Say it instead: the words are sealed on the capture, and the same worker rail reads them. */
-export function useParkCapture() {
-  return useMutation({
-    mutationFn: (input: { kind: string; rawText: string }) => parkCapture(input),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['captures'] })
     },

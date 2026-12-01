@@ -3824,12 +3824,40 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/captureRequest",
-                "description": "the capture to park",
+                "description": "the capture to park, as JSON",
                 "summary": "body"
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "description": "the document, when the capture carries one",
+                    "format": "binary",
+                    "type": "string"
+                  },
+                  "group_label": {
+                    "description": "what groups several captures into one review",
+                    "type": "string"
+                  },
+                  "idempotency_key": {
+                    "description": "replays a stored capture instead of writing a second",
+                    "type": "string"
+                  },
+                  "kind": {
+                    "description": "image, statement or manual",
+                    "type": "string"
+                  },
+                  "raw_text": {
+                    "description": "the words beside the document",
+                    "type": "string"
+                  }
+                },
+                "type": "object"
               }
             }
           },
-          "description": "the capture to park",
+          "description": "the capture to park, as JSON",
           "required": true
         },
         "responses": {

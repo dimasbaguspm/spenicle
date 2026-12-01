@@ -35,50 +35,44 @@ export async function reviewCapture(
   return data as CaptureReviewResult
 }
 
-/** What a client can hand the intake: one file, a kind, optionally the text beside it. */
+/** What a client can hand the intake: a document, the words beside it, or both. */
 export type CaptureUpload = {
-  file: File
+  /** the photo, the statement: absent for something dictated or typed */
+  file?: File | undefined
+  /** `image`, `statement`, `manual` — what the queue shows beside the row */
   kind?: string | undefined
   rawText?: string | undefined
 }
 
 /**
- * A photo or a forwarded file. This is the one multipart route in the app, so it goes through
- * `fetch` rather than the typed client; the envelope stays the same, so the error reads the same.
+ * The one write that queues a capture, and the one multipart-shaped body in the app. A capture with
+ * a file is `multipart/form-data`; one without is the same fields as JSON. Both answer the capture
+ * and both read the error envelope the same way, so a screen never learns which transport ran.
  */
 export async function createCapture(input: CaptureUpload): Promise<Capture> {
-  const body = new FormData()
-  body.set('file', input.file)
-
-  if (input.kind !== undefined) {
-    body.set('kind', input.kind)
+  const fields = {
+    ...(input.kind === undefined ? {} : { kind: input.kind }),
+    ...(input.rawText === undefined ? {} : { raw_text: input.rawText }),
   }
 
-  if (input.rawText !== undefined) {
-    body.set('raw_text', input.rawText)
-  }
-
-  const response = await fetch('/api/captures', {
-    method: 'POST',
-    body,
-  })
-  const payload: unknown = await response.json().catch(() => null)
-
-  if (!response.ok) {
-    throw apiError(response.status, payload)
-  }
-
-  return payload as Capture
-}
-
-/**
- * A line with no file behind it: dictated, pasted, or typed into the intake queue instead of the
- * ledger. It is still a capture, so it is reviewed before it can post, and `kind: 'manual'` is
- * what makes the entry it becomes read `source: manual`.
- */
-export async function parkCapture(input: { kind: string; rawText: string }): Promise<Capture> {
+  // one call, two encoders: the typed client owns the path, the cookie and the error envelope, and
+  // only the multipart encoder is ours — a File cannot be represented in JSON
   const { data, error, response } = await api.POST('/api/captures', {
-    body: { kind: input.kind, raw_text: input.rawText },
+    body: input.file === undefined ? fields : ({ ...fields, file: input.file } as never),
+    ...(input.file === undefined
+      ? {}
+      : {
+          bodySerializer: () => {
+            const form = new FormData()
+            form.set('file', input.file as File)
+
+            for (const [key, value] of Object.entries(fields)) {
+              form.set(key, value)
+            }
+
+            return form
+          },
+        }),
   })
 
   if (error !== undefined) {

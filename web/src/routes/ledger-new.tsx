@@ -15,7 +15,7 @@ import { SelectInput } from '@/components/primitives/select-input'
 import { Text } from '@/components/primitives/text'
 import { TextAreaInput } from '@/components/primitives/text-area-input'
 import { DateField, Form, TextField } from '@/components/ui/form'
-import { useQueueCapture, useParkCapture } from '@/hooks/queries/use-captures'
+import { useQueueCapture } from '@/hooks/queries/use-captures'
 import { useCreateEntry } from '@/hooks/queries/use-entries'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { useSettings } from '@/hooks/queries/use-settings'
@@ -709,7 +709,7 @@ function VoicePanel({ onQueued }: { onQueued: () => void }) {
     setListening(true)
   }
 
-  const park = useParkCapture()
+  const park = useQueueCapture()
 
   const queue = () => {
     park.mutate({ kind: 'manual', rawText: line.trim() }, { onSuccess: onQueued })

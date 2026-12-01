@@ -105,9 +105,14 @@ func (s *Server) ListCaptures(w http.ResponseWriter, r *http.Request) {
 // @Summary     Park something unconfirmed
 // @Description Writes no ledger entry: a capture is the two-second capture path. The document is submitted to the rail before the answer, so `202` carries `extracting` with a `job_ref`, or `pending` with `draft_json` when the rail read it in one call; `200` when `idempotency_key` replays a stored capture.
 // @Tags        captures
-// @Accept      json
+// @Accept      json,mpfd
 // @Produce     json
-// @Param       body body captureRequest true "the capture to park"
+// @Param       body body captureRequest false "the capture to park, as JSON"
+// @Param       file formData file false "the document, when the capture carries one"
+// @Param       kind formData string false "image, statement or manual"
+// @Param       raw_text formData string false "the words beside the document"
+// @Param       idempotency_key formData string false "replays a stored capture instead of writing a second"
+// @Param       group_label formData string false "what groups several captures into one review"
 // @Success     202 {object} captureResponse
 // @Success     200 {object} captureResponse
 // @Failure     401 {object} httpx.ErrorBody

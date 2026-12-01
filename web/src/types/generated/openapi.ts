@@ -2912,10 +2912,25 @@ export interface operations {
       path?: never
       cookie?: never
     }
-    /** @description the capture to park */
+    /** @description the capture to park, as JSON */
     requestBody: {
       content: {
         'application/json': components['schemas']['captureRequest']
+        'multipart/form-data': {
+          /**
+           * Format: binary
+           * @description the document, when the capture carries one
+           */
+          file?: string
+          /** @description what groups several captures into one review */
+          group_label?: string
+          /** @description replays a stored capture instead of writing a second */
+          idempotency_key?: string
+          /** @description image, statement or manual */
+          kind?: string
+          /** @description the words beside the document */
+          raw_text?: string
+        }
       }
     }
     responses: {
