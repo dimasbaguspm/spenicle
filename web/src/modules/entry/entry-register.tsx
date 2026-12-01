@@ -12,7 +12,7 @@ import { kindIcon, type AccountIndex } from '@/lib/account'
 
 import { EntryAmount } from './entry-amount'
 import { EntrySource } from './entry-source'
-import { ReconciledMark } from '@/components/ui/reconcile-box'
+import { ReconciledMark } from '@/components/primitives/reconcile-box'
 import { entryRow } from './row'
 
 /**

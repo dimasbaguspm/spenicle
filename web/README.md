@@ -31,8 +31,7 @@ convenience.
 
 ## Layers — the design system, the entities, and the shell
 
-Composition runs one way and the linter holds the line: **primitives (with `ui/` inside them) →
-layouts**, and above them **modules/**, one folder per entity, which a page composes. A route is the
+Composition runs one way and the linter holds the line: **primitives → layouts**, and above them **modules/**, one folder per entity, which a page composes. A route is the
 shell: it owns the query and the URL, hands a module its data, and imports no API client. A module
 imports `@/components`, `@/lib`, `@/constant` and `@/api/types` — never another module, never a
 hook, never a route. Shared domain vocabulary lives in `lib/` (`account.ts` for kinds, `entry-form.ts`

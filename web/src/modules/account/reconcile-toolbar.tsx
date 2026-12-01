@@ -1,6 +1,6 @@
 import { Button } from '@/components/primitives/button'
 import { Text } from '@/components/primitives/text'
-import { ReconcileBox } from '@/components/ui/reconcile-box'
+import { ReconcileBox } from '@/components/primitives/reconcile-box'
 
 /**
  * The floating batch bar: how many rows are ticked, and the one decision a selection exists for. It

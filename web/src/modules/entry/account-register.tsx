@@ -14,7 +14,7 @@ import { kindIcon, type AccountIndex } from '@/lib/account'
 
 import { EntryAmount } from './entry-amount'
 import { EntrySource } from './entry-source'
-import { ReconcileBox, ReconciledMark } from '@/components/ui/reconcile-box'
+import { ReconcileBox, ReconciledMark } from '@/components/primitives/reconcile-box'
 import { entryRow, isReversalPair } from './row'
 
 /** The category column earns its width on an account page; a category's own page would repeat it. */
