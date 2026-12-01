@@ -50,6 +50,12 @@ export function useQueueCapture() {
 /**
  * The document a reviewer is judging, as an object URL. The URL is the data: one stable string per
  * capture, so nothing has to be kept in step with a blob in state.
+ *
+ * `enabled` is the gate, not a hint: the artifact row is written before the create answers, so a
+ * capture that has a document always has it, and a capture that does not (a dictation, something
+ * typed) never grows one. Asking anyway costs a 404 on every visit to a capture that arrived as
+ * words, so the route only asks when there is something to ask for — and one refusal is an answer,
+ * not a transient failure, so it is not retried.
  */
 export function useCaptureArtifactURL(captureRef: string, enabled: boolean) {
   return useQuery({
@@ -60,6 +66,7 @@ export function useCaptureArtifactURL(captureRef: string, enabled: boolean) {
       return URL.createObjectURL(file.blob)
     },
     enabled,
+    retry: false,
     staleTime: Infinity,
   })
 }

@@ -42,11 +42,13 @@ export function CaptureReviewPage() {
   const money = useMoney()
 
   const navigate = useNavigate({ from: '/manage/captures/$ref' })
-  const artifact = useCaptureArtifactURL(ref, true)
   const save = useSaveArtifact()
   const review = useReviewCapture()
 
   const capture = held.data?.captures[0]
+  // a dictation or something typed has no document, and no query would find one: the artifact is
+  // fetched once the capture says what arrived, never before
+  const artifact = useCaptureArtifactURL(ref, capture !== undefined && capture.kind !== 'manual')
   const draft = parseDraft(capture?.draft_json)
   const unitsOf = (code: string): number =>
     meta.data?.currencies.find((row) => row.code === code)?.minor_units ?? money.scale.units

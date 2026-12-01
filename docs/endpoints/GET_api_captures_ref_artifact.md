@@ -50,6 +50,12 @@ writes.
 | `410` | `gone` | `artifacts.deleted_at` is set: the worker reclaimed the file |
 | `422` | `invalid_request` | the path `ref` is not 32 lowercase hex |
 
+A `404` is an answer, never a "not yet". `Module.Captures.Create` writes the `artifacts`
+row before it answers, so a capture that carries a document always has one by the time a
+client holds its ref; a capture that carries no document — a dictation, something typed —
+never grows one, and that is what most `404`s on this route are. The client asks only when
+the capture says a document arrived, and treats the refusal as final rather than retrying.
+
 ## Limitations
 
 One artifact per capture (`UNIQUE (capture_id)`) and no range requests: the whole
