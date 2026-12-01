@@ -7,6 +7,9 @@ import { cn } from '@/lib/cn'
 
 const sourceURL = 'https://github.com/dimasbaguspm/spenicle'
 
+/** The product in three words: what comes in, what is kept, and what it tells you. */
+const slogan = 'Capture. Keep. Know.'
+
 /** lucide dropped the brand marks, so the one logo this app shows is its path. */
 function GithubMark() {
   return (
@@ -45,7 +48,7 @@ export function ShellFooter({
         <div className="flex items-center gap-3">
           <Brand size="sm" />
           <Text as="span" tone="caption" className="text-text-faint">
-            Open source. Self-hosted. One SQLite file.
+            {slogan}
           </Text>
         </div>
         <div className="flex items-center gap-3">

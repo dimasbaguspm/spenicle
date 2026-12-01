@@ -162,9 +162,10 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        between the thousands in a currency with no minor units, a comma in one with
                        a fraction — so a separator never reaches the wire as a decimal comma. The
                        claim screen at `/setup` is two fields: password and currency, the second a
-                       list of codes rather than a typed one. The footer carries the build's
-                       version, a theme toggle, beside the theme control in Settings, and — on the
-                       signed-out shell only — the repository link.
+                       list of codes rather than a typed one. The footer carries the slogan
+                       (`Capture. Keep. Know.`, three words for intake, ledger and insight),
+                       the build's version, a theme toggle, beside the theme control in
+                       Settings, and — on the signed-out shell only — the repository link.
                        palette ramps, two self-hosted fonts (Inter for everything, JetBrains
                        Mono for every figure) behind a semantic token layer, light and dark
                        theme blocks whose default follows the client, and the base layer. A screen composes `Panel`, `Field`,
