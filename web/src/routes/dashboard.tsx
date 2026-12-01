@@ -1,9 +1,8 @@
 import { Link } from '@tanstack/react-router'
-import { ArrowRight, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 
 import { buttonStyles } from '@/components/primitives/button'
 import { PageHeader } from '@/components/primitives/page-header'
-import { Panel } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { useDashboard } from '@/hooks/queries/use-dashboard'
 import { useEntries } from '@/hooks/queries/use-entries'
@@ -14,6 +13,9 @@ import { DateFormat } from '@/lib/date'
 import {
   CounterTile,
   EntryTicker,
+  AssetsPanel,
+  EmptyLedgerPanel,
+  LatestPanel,
   MonthPanel,
   accountIndex,
   dashboardPage,
@@ -67,54 +69,10 @@ export function DashboardPage() {
         </Text>
       )}
 
-      <Panel className="flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
-        <div className="space-y-1">
-          <Text as="p" tone="section">
-            Assets, all time
-          </Text>
-          <Text as="p" tone="figure" className="text-2xl">
-            {money.figure(assets.toString())}
-            <span className="text-text-faint ml-2 text-sm">{money.scale.currency}</span>
-          </Text>
-        </div>
-        <Link to="/manage/accounts" className={cn(buttonStyles({ tone: 'ghost', size: 'sm' }))}>
-          Accounts
-          <ArrowRight className="size-3.5" aria-hidden="true" strokeWidth={2} />
-        </Link>
-      </Panel>
+      <AssetsPanel figure={money.figure(assets.toString())} currency={money.scale.currency} />
 
       {fresh ? (
-        <Panel>
-          <div className="max-w-prose space-y-3 p-6 sm:p-8">
-            <Text as="p" tone="section">
-              An empty ledger
-            </Text>
-            <Text as="h2" tone="title" className="text-2xl">
-              Nothing logged yet
-            </Text>
-            <Text as="p" tone="muted" className="leading-relaxed">
-              Log the next thing you pay for. It takes an amount, a category and the account it
-              left, and the figures on this screen fill themselves in from then on.
-            </Text>
-            <div className="flex flex-wrap items-center gap-2 pt-2">
-              <Link
-                to="/ledger/new"
-                search={{ mode: 'manual' }}
-                className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
-              >
-                <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
-                Log an entry
-              </Link>
-              <Link
-                to="/manage/accounts/new"
-                className={cn(buttonStyles({ tone: 'ghost', size: 'sm' }))}
-              >
-                Add an account
-                <ArrowRight className="size-3.5" aria-hidden="true" strokeWidth={2} />
-              </Link>
-            </div>
-          </div>
-        </Panel>
+        <EmptyLedgerPanel />
       ) : (
         <>
           <MonthPanel
@@ -157,25 +115,9 @@ export function DashboardPage() {
             />
           </div>
 
-          <Panel>
-            <div className="flex items-baseline justify-between gap-4 p-5 pb-0 sm:p-6 sm:pb-0">
-              <Text as="p" tone="section">
-                Latest entries
-              </Text>
-              <Link to="/ledger" className="text-text-muted hover:text-accent text-xs">
-                Register
-              </Link>
-            </div>
-            {rows.length === 0 ? (
-              <Text as="p" tone="muted" className="p-5 sm:p-6">
-                Nothing in this window.
-              </Text>
-            ) : (
-              <div className="mt-3">
-                <EntryTicker entries={rows} accounts={accounts} scale={money.scale} />
-              </div>
-            )}
-          </Panel>
+          <LatestPanel empty={rows.length === 0}>
+            <EntryTicker entries={rows} accounts={accounts} scale={money.scale} />
+          </LatestPanel>
         </>
       )}
     </div>
