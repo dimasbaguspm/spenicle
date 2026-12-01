@@ -13,23 +13,29 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/repository/sqlite"
 )
 
+// wantSchemaVersion is the version the files in migrations/ add up to. A new migration bumps
+// this line, and the fixtures below rewind a real database instead of faking its rows, so a
+// file that alters a table 0001 made fails here instead of in CI.
+const wantSchemaVersion = 4
+
 func TestMigrateRefusesUnsupportedSchemaVersions(t *testing.T) {
 	tests := []struct {
 		name        string
 		versions    []int
+		keep        int
 		wantErr     bool
 		wantMessage string
 	}{
 		{name: "fresh database"},
-		// a released database records 0001 only: the later files build on the tables they
-		// create, so the versions after it must still run in order
-		{name: "a database one release behind", versions: []int{1}},
+		// a released database records 0001 only, and carries the tables 0001 made: the later
+		// files build on them, so the versions after it must still run in order
+		{name: "a database one release behind", keep: 1},
 		{
 			name:     "a database from the future",
 			versions: []int{6},
 			wantErr:  true,
-			wantMessage: "unsupported schema version 6: this build has schema version 3 " +
-				"and does not upgrade an existing database",
+			wantMessage: fmt.Sprintf("unsupported schema version 6: this build has schema version %d "+
+				"and does not upgrade an existing database", wantSchemaVersion),
 		},
 		{
 			name:        "mixed versions",
@@ -49,7 +55,11 @@ func TestMigrateRefusesUnsupportedSchemaVersions(t *testing.T) {
 
 			defer func() { _ = db.Close() }()
 
-			seedMigrationVersions(ctx, t, db, tc.versions)
+			if tc.keep > 0 {
+				rewindTo(ctx, t, db, tc.keep)
+			} else {
+				seedMigrationVersions(ctx, t, db, tc.versions)
+			}
 
 			err = sqlite.Migrate(ctx, db)
 			if tc.wantErr {
@@ -108,8 +118,53 @@ func assertMigrationState(ctx context.Context, t *testing.T, db *sql.DB) {
 		t.Fatalf("read migration state: %v", err)
 	}
 
-	if version != 3 || applied != 3 {
-		t.Fatalf("migration state = %d/%d, want 3/3", version, applied)
+	if version != wantSchemaVersion || applied != wantSchemaVersion {
+		t.Fatalf("migration state = %d/%d, want %d/%d", version, applied,
+			wantSchemaVersion, wantSchemaVersion)
+	}
+}
+
+// rewindTo turns a migrated database back into the shape `keep` left on disk, so a test
+// replays an older instance without hand-writing a schema that drifts away from 0001. Every
+// later file is undone in reverse: one that adds something earns its own undo, and one that
+// only touches a table another undo drops needs none.
+func rewindTo(ctx context.Context, t *testing.T, db *sql.DB, keep int) {
+	t.Helper()
+
+	if err := sqlite.Migrate(ctx, db); err != nil {
+		t.Fatalf("migrate before rewind: %v", err)
+	}
+
+	undos := []struct {
+		version    int
+		statements []string
+	}{
+		// 0003 adds a column to users, which 0002's undo takes away with the table.
+		{version: 4, statements: []string{
+			`ALTER TABLE payees DROP COLUMN lat_e6`,
+			`ALTER TABLE payees DROP COLUMN lng_e6`,
+		}},
+		{version: 2, statements: []string{
+			`DROP TABLE sessions`,
+			`DROP TABLE users`,
+		}},
+	}
+
+	for _, undo := range undos {
+		if undo.version <= keep {
+			continue
+		}
+
+		for _, statement := range undo.statements {
+			if _, err := db.ExecContext(ctx, statement); err != nil {
+				t.Fatalf("undo %d: %s: %v", undo.version, statement, err)
+			}
+		}
+	}
+
+	if _, err := db.ExecContext(ctx,
+		`DELETE FROM schema_migrations WHERE version > ?`, keep); err != nil {
+		t.Fatalf("forget the versions after %d: %v", keep, err)
 	}
 }
 
@@ -126,28 +181,13 @@ func TestMigrateUpgradesAReleasedDatabase(t *testing.T) {
 
 	defer func() { _ = db.Close() }()
 
-	if migrateErr := sqlite.Migrate(ctx, db); migrateErr != nil {
-		t.Fatalf("migrate: %v", migrateErr)
-	}
-
-	for _, statement := range []string{
-		`DROP TABLE sessions`,
-		`DROP TABLE users`,
-		`DELETE FROM schema_migrations WHERE version >= 2`,
-	} {
-		if _, execErr := db.ExecContext(ctx, statement); execErr != nil {
-			t.Fatalf("%s: %v", statement, execErr)
-		}
-	}
+	rewindTo(ctx, t, db, 1)
 
 	if err := sqlite.Migrate(ctx, db); err != nil {
 		t.Fatalf("migrate again: %v", err)
 	}
 
-	if version, applied, stateErr := migrateState(ctx, db); stateErr != nil || version != 3 ||
-		applied != 3 {
-		t.Fatalf("migration state = %d/%d, want 3/3: %v", version, applied, stateErr)
-	}
+	assertMigrationState(ctx, t, db)
 
 	for _, table := range []string{"users", "sessions"} {
 		var exists bool
