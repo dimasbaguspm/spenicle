@@ -16,13 +16,7 @@ import { useMeta } from '@/hooks/queries/use-meta'
 import { useMoney } from '@/hooks/use-money'
 import { DateFormat, formatDate } from '@/lib/date'
 import { absent } from '@/lib/text'
-import { StatementTable, statementRow } from '@/modules'
-
-/** Stable crumbs: a new array on every render would re-render the trail for nothing. */
-const trail = [
-  { label: 'Manage', to: '/manage' },
-  { label: 'Imports', to: '/manage/imports' },
-] as const
+import { StatementTable, importFailureCopy, importJobCopy, statementRow } from '@/modules'
 
 /**
  * One statement as a draft you can overrule: every row is accepted or skipped on its own, and the
@@ -46,7 +40,7 @@ export function ImportReviewPage() {
   if (batch.error !== null) {
     return (
       <div className="space-y-6">
-        <PageHeader items={trail} title="Statement" />
+        <PageHeader {...importFailureCopy} />
         <Panel>
           <PanelBody>
             <Text as="p" tone="muted" role="alert">
@@ -60,11 +54,7 @@ export function ImportReviewPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        items={trail}
-        title={detail?.filename ?? 'Statement'}
-        subtitle="The rows, the clash verdicts, and what the commit did."
-      />
+      <PageHeader {...importJobCopy(detail?.filename)} />
 
       <Panel>
         <PanelBody>

@@ -9,10 +9,7 @@ import { Text } from '@/components/primitives/text'
 import { DebounceForm, TextField } from '@/components/primitives/form'
 import { useImports } from '@/hooks/queries/use-imports'
 import { cn } from '@/lib/cn'
-import { ImportList, tours } from '@/modules'
-
-/** Stable crumbs: a new array on every render would re-render the trail for nothing. */
-const importCrumbs = [{ label: 'Manage', to: '/manage' }, { label: 'Imports' }] as const
+import { ImportList, importsPage } from '@/modules'
 
 /**
  * Every statement this instance has seen. Uploading has its own page; this one searches what is
@@ -33,10 +30,7 @@ export function ImportsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        tour={tours.imports}
-        items={importCrumbs}
-        title="Statements you brought in"
-        subtitle="Each one is a draft you approve row by row."
+        {...importsPage}
         action={
           <Link
             to="/manage/imports/new"

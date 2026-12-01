@@ -9,10 +9,7 @@ import { Text } from '@/components/primitives/text'
 import { DebounceForm, TextField } from '@/components/primitives/form'
 import { useExports, useRefreshExports, useSaveExport } from '@/hooks/queries/use-exports'
 import { cn } from '@/lib/cn'
-import { ExportList, tours } from '@/modules'
-
-/** Stable crumbs: a new array on every render would re-render the trail for nothing. */
-const exportCrumbs = [{ label: 'Manage', to: '/manage' }, { label: 'Exports' }] as const
+import { ExportList, exportsPage } from '@/modules'
 
 /** What the worker has rendered, newest first, with the file saved from a blob. */
 export function ExportsPage() {
@@ -33,10 +30,7 @@ export function ExportsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        tour={tours.exports}
-        items={exportCrumbs}
-        title="Files you asked for"
-        subtitle="The worker renders them, and keeps each one for a month."
+        {...exportsPage}
         action={
           <div className="flex items-center gap-2">
             <Button

@@ -8,7 +8,7 @@ import { Panel, PanelBody, PanelHead } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { Form, SelectField } from '@/components/primitives/form'
 import { useCreateExport } from '@/hooks/queries/use-exports'
-import { exportBounds, exportWindows, type ExportWindow } from '@/modules'
+import { exportBounds, exportWindows, newExportCopy, type ExportWindow } from '@/modules'
 
 const ExportForm = Schema.Struct({
   format: Schema.NonEmptyString,
@@ -32,13 +32,6 @@ const formatOptions = [
   { label: 'CSV', value: 'csv' },
 ]
 
-/** Stable crumbs: a new array on every render would re-render the trail for nothing. */
-const crumbs = [
-  { label: 'Manage', to: '/manage' },
-  { label: 'Exports', to: '/manage/exports' },
-  { label: 'New export' },
-] as const
-
 /** `All time` sends no bounds at all: an absent bound is what tells the job to cover everything. */
 function exportBody(values: ExportFormValues): ExportCreate {
   return {
@@ -54,11 +47,7 @@ export function NewExportPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        items={crumbs}
-        title="A file to render"
-        subtitle="The worker writes it and keeps it for a month."
-      />
+      <PageHeader {...newExportCopy} />
 
       <Panel>
         <PanelBody>

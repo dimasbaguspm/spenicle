@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { ArrowRight, Plus } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { useState } from 'react'
 
 import { buttonStyles } from '@/components/primitives/button'
@@ -13,10 +13,7 @@ import { useCaptures } from '@/hooks/queries/use-captures'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { useMoney } from '@/hooks/use-money'
 import { cn } from '@/lib/cn'
-import { CaptureList, captureRow, tours } from '@/modules'
-
-/** Stable crumbs: a new array on every render would re-render the trail for nothing. */
-const captureCrumbs = [{ label: 'Manage', to: '/manage' }, { label: 'Captures' }] as const
+import { CaptureList, captureRow, capturesPage } from '@/modules'
 
 /** The two questions a queue answers, then the exact states behind them. */
 const statuses = [
@@ -71,21 +68,7 @@ export function CapturesPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        tour={tours.captures}
-        items={captureCrumbs}
-        title="Everything the intake caught"
-        subtitle="A capture is a file until you say what it was; the settled ones stay."
-        action={
-          <Link
-            to="/manage/captures/new"
-            className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
-          >
-            <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
-            New capture
-          </Link>
-        }
-      />
+      <PageHeader {...capturesPage} />
 
       <div className="flex flex-wrap items-end gap-3">
         <Field label="Status">

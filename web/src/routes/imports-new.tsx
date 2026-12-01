@@ -12,14 +12,7 @@ import { Text } from '@/components/primitives/text'
 import { useCreateImport } from '@/hooks/queries/use-imports'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { cn } from '@/lib/cn'
-import { isMoneyKind } from '@/modules'
-
-/** Stable crumbs: a new array on every render would re-render the trail for nothing. */
-const crumbs = [
-  { label: 'Manage', to: '/manage' },
-  { label: 'Imports', to: '/manage/imports' },
-  { label: 'New import' },
-] as const
+import { isMoneyKind, newImportCopy } from '@/modules'
 
 /**
  * One file, one account, one key. The key is minted when the file is chosen, so retrying the same
@@ -44,11 +37,7 @@ export function NewImportPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        items={crumbs}
-        title="A statement to import"
-        subtitle="A CSV line per row. The commit on the review page is what posts."
-      />
+      <PageHeader {...newImportCopy} />
 
       <Panel>
         <PanelBody>

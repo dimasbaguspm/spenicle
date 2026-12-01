@@ -27,7 +27,13 @@ import { useMoney } from '@/hooks/use-money'
 import { cn } from '@/lib/cn'
 import { DateFormat, formatDate } from '@/lib/date'
 import { type Draft, draftFacts, parseDraft } from '@/modules/capture/draft'
-import { CaptureSource, captureTimeline, EntryTimeline, recurringPrefill } from '@/modules'
+import {
+  CaptureSource,
+  EntryTimeline,
+  captureTimeline,
+  recurringPrefill,
+  reviewCopy,
+} from '@/modules'
 
 const tabs = [
   { label: 'Source', value: 'source' },
@@ -91,20 +97,12 @@ export function CaptureReviewPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        items={[
-          { label: 'Manage', to: '/manage' },
-          { label: 'Captures', to: '/manage/captures' },
-        ]}
-        title={title}
-        subtitle={
-          capture === undefined
-            ? 'Reading the capture.'
-            : capture.extraction_error !== undefined && capture.extraction_error !== ''
-              ? `The rail did not answer: ${capture.extraction_error}`
-              : pending
-                ? 'Two ways out: draft the entry the rail read, or reject the capture.'
-                : `This capture is ${capture.status}.`
-        }
+        {...reviewCopy({
+          title,
+          extractionError: capture?.extraction_error,
+          pending,
+          status: capture?.status ?? '',
+        })}
         action={
           pending ? (
             <div className="flex flex-wrap items-center gap-2">

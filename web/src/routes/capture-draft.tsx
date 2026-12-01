@@ -14,10 +14,12 @@ import { deeplink } from '@/lib/deeplink'
 import { cn } from '@/lib/cn'
 import { parseMoney } from '@/lib/money'
 import {
+  draftCopy,
   emptyEntryForm,
   entryResolver,
   isCategoryKind,
   isMoneyKind,
+  settledCopy,
   type EntryFormValues,
 } from '@/modules'
 import { DraftFields } from '@/modules/capture/draft-fields'
@@ -100,14 +102,7 @@ function DraftForm({
   if (!pending) {
     return (
       <div className="space-y-6">
-        <PageHeader
-          items={[
-            { label: 'Manage', to: '/manage' },
-            { label: 'Captures', to: '/manage/captures' },
-          ]}
-          title="This capture is settled"
-          subtitle={`It is ${capture.status}, so there is nothing left to confirm.`}
-        />
+        <PageHeader {...settledCopy(capture.status)} />
         <Panel pad="md">
           <Link
             {...deeplink.capture(captureRef)}
@@ -123,17 +118,7 @@ function DraftForm({
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        items={[
-          { label: 'Manage', to: '/manage' },
-          { label: 'Captures', to: '/manage/captures' },
-          { label: 'Draft' },
-        ]}
-        title={
-          draft?.merchant === undefined || draft.merchant === '' ? 'The draft' : draft.merchant
-        }
-        subtitle="Every field the rail could answer is filled. Confirm writes the entry, and approving is the only thing that does."
-      />
+      <PageHeader {...draftCopy(draft?.merchant)} />
 
       <Panel pad="md">
         <Form<EntryFormValues>

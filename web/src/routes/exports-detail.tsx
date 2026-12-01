@@ -7,6 +7,7 @@ import { Panel, PanelHead } from '@/components/primitives/panel'
 import { Facts, Fact } from '@/components/primitives/facts'
 import { Text } from '@/components/primitives/text'
 import { useExport, useExportEvents, useSaveExport } from '@/hooks/queries/use-exports'
+import { exportJobCopy } from '@/modules'
 import { DateFormat, formatDate } from '@/lib/date'
 import { absent } from '@/lib/text'
 
@@ -26,14 +27,7 @@ export function ExportDetailPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        items={[
-          { label: 'Manage', to: '/manage' },
-          { label: 'Exports', to: '/manage/exports' },
-        ]}
-        title={data === undefined ? 'Export' : `${data.format?.toUpperCase() ?? ''} export`}
-        subtitle="How far the worker got, and the file when there is one."
-      />
+      <PageHeader {...exportJobCopy(data?.format)} />
 
       {job.error === null ? null : (
         <Text as="p" tone="caption" className="text-danger" role="alert">
