@@ -3,22 +3,20 @@ import { ArrowLeft } from 'lucide-react'
 
 import { buttonStyles } from '@/components/primitives/button'
 import { PageHeader } from '@/components/primitives/page-header'
-import { Panel } from '@/components/primitives/panel'
 import { SelectInput } from '@/components/primitives/select-input'
 import { Text } from '@/components/primitives/text'
 import { useFocus } from '@/hooks/queries/use-analytics'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { useMoney } from '@/hooks/use-money'
 import { cn } from '@/lib/cn'
-import { formatMoney, type MoneyScale } from '@/lib/money'
 import {
+  EntityReportPanels,
   entityAnalyticsCopy,
-  flowFromMonths,
-  YearFlow,
+  entityReport,
   scopeWords,
   type AnalyticsScope,
 } from '@/modules/analytics'
-import { monthLabel, monthsBack } from '@/modules/month'
+import { monthsBack } from '@/modules/month'
 
 export type { AnalyticsScope }
 
@@ -33,25 +31,6 @@ export type EntityRange = (typeof entityRanges)[number]['value']
 
 const monthsOf = (range: string): number =>
   entityRanges.find((option) => option.value === range)?.months ?? 12
-
-type Point = { label: string; out: number; income: number; outMinor: string; incomeMinor: string }
-
-function pointsOf(
-  months: readonly { month: string; spend_minor: string; income_minor: string }[],
-  scale: MoneyScale,
-): Point[] {
-  return months.map((row) => ({
-    label: monthLabel(row.month),
-    out: Number(BigInt(row.spend_minor)) / 10 ** scale.units,
-    income: Number(BigInt(row.income_minor)) / 10 ** scale.units,
-    outMinor: row.spend_minor,
-    incomeMinor: row.income_minor,
-  }))
-}
-
-function total(minor: readonly string[]): bigint {
-  return minor.reduce((sum, value) => sum + BigInt(value), 0n)
-}
 
 /**
  * One payee, one account or one category, against its own past: the two directions of its money as
@@ -72,8 +51,7 @@ export function EntityAnalytics({
   const meta = useMeta()
   const money = useMoney()
   const words = scopeWords[scope]
-  const window = monthsOf(range)
-  const { from, to } = monthsBack(window)
+  const { from, to } = monthsBack(monthsOf(range))
   const focused = useFocus(ref, from, to)
 
   const name =
@@ -84,17 +62,6 @@ export function EntityAnalytics({
   const windowLabel = (
     entityRanges.find((option) => option.value === range)?.label ?? 'Past 12 months'
   ).toLowerCase()
-  const months = focused.data?.months ?? []
-  const points = pointsOf(months, money.scale)
-  const half = Math.max(1, Math.floor(points.length / 2))
-  const recent = points.slice(-half)
-  const earlier = points.slice(-half * 2, -half)
-  const spendNow = total(recent.map((point) => point.outMinor))
-  const spendBefore = total(earlier.map((point) => point.outMinor))
-  const share =
-    spendBefore === 0n
-      ? null
-      : Math.round((Number(spendNow - spendBefore) * 100) / Number(spendBefore))
 
   return (
     <div className="space-y-6">
@@ -133,65 +100,22 @@ export function EntityAnalytics({
         </Text>
       )}
 
-      <Panel className="grid gap-6 p-5 sm:grid-cols-2 sm:p-6 lg:grid-cols-4">
-        <Cell label={`Out, ${windowLabel}`} value={focused.data?.spend_minor} scale={money.scale} />
-        <Cell label={`In, ${windowLabel}`} value={focused.data?.income_minor} scale={money.scale} />
-        <Cell label={`Net, ${windowLabel}`} value={focused.data?.net_minor} scale={money.scale} />
-        <Cell
-          label={`Out, last ${String(half)} months`}
-          value={spendNow.toString()}
-          scale={money.scale}
-        />
-      </Panel>
-
-      <Panel gap="4" pad="md">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-0.5">
-            <Text as="p" tone="section">
-              Month by month
-            </Text>
-            <Text as="p" tone="caption" className="text-text-faint">
-              {share === null
-                ? 'Nothing was out in the months before this one.'
-                : `${share >= 0 ? '+' : ''}${String(share)}% out against the ${String(half)} months before`}
-              {` (${formatMoney(spendBefore === 0n ? '0' : spendBefore.toString(), money.scale.units).toDisplay()} then).`}
-            </Text>
-          </div>
-        </div>
-
-        {points.length === 0 ? (
-          <Text as="p" tone="muted">
-            {focused.isPending ? 'Reading the months.' : 'Nothing moved through this one yet.'}
-          </Text>
-        ) : (
-          <YearFlow
-            months={flowFromMonths(months, money.scale, (month) => monthLabel(month))}
-            scale={money.scale}
-          />
-        )}
-      </Panel>
-    </div>
-  )
-}
-
-function Cell({
-  label,
-  value,
-  scale,
-}: {
-  label: string
-  value: string | undefined
-  scale: MoneyScale
-}) {
-  return (
-    <div className="space-y-1">
-      <Text as="p" tone="caption" className="text-text-faint">
-        {label}
-      </Text>
-      <Text as="p" tone="figure" className="text-lg">
-        {value === undefined ? '-' : formatMoney(value, scale.units).toDisplay()}
-        <span className="text-text-faint ml-1.5 text-xs">{scale.currency}</span>
-      </Text>
+      <EntityReportPanels
+        months={focused.data?.months ?? []}
+        report={entityReport(focused.data?.months ?? [])}
+        totals={
+          focused.data === undefined
+            ? {}
+            : {
+                spend: focused.data.spend_minor,
+                income: focused.data.income_minor,
+                net: focused.data.net_minor,
+              }
+        }
+        windowLabel={windowLabel}
+        pending={focused.isPending}
+        scale={money.scale}
+      />
     </div>
   )
 }
