@@ -61,6 +61,9 @@ Filters, all optional: `from`, `to`, `account_ref` (list), `payee_ref` (list), `
 (list), `currency`, `query`, `refs` (list), `reversed`, `amount_min`, `amount_max`,
 `cursor`, `limit`. `amount_min`/`amount_max` compare `ABS(base_amount_minor)`, so the
 bounds are base-currency and an income of 18 000 matches the same window as a spend.
+`reversed` takes `false` (live entries only), `true` (only the pairs a correction replaced)
+or absent (both); the register sends `false` by default, so the list reads as the live
+ledger and a reversal is one filter away — the Reversals control, whose chip names it.
 
 ### 2.3 Correct it — three actions, one at a time
 

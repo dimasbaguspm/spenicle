@@ -10,7 +10,11 @@ export type EntrySearch = {
   category?: string | undefined
   payee?: string | undefined
   q?: string | undefined
-  reversed?: 'true' | 'false' | undefined
+  /**
+   * `false` hides the reversal pairs, `true` shows only them, `all` shows both. Absent is the
+   * default a register wants: the live ledger, without the rows a correction already replaced.
+   */
+  reversed?: 'true' | 'false' | 'all' | undefined
   reconciled?: 'true' | 'false' | undefined
   refs?: string | undefined
 }
@@ -29,7 +33,8 @@ export function entrySearch(raw: Record<string, unknown>): EntrySearch {
     category: text(raw.category),
     payee: text(raw.payee),
     q: text(raw.q),
-    reversed: reversed === 'true' || reversed === 'false' ? reversed : undefined,
+    reversed:
+      reversed === 'true' || reversed === 'false' || reversed === 'all' ? reversed : undefined,
     reconciled: reconciled === 'true' || reconciled === 'false' ? reconciled : undefined,
     refs: text(raw.refs),
   }
@@ -63,8 +68,10 @@ export function entryQuery(search: EntrySearch, limit: number): EntryFilters {
     query.query = search.q
   }
 
-  if (search.reversed !== undefined) {
-    query.reversed = search.reversed
+  // absent is the API's "both", so the screen's default has to be spelled: a register is the
+  // live ledger, and the entry a correction replaced is only shown when it is asked for
+  if (search.reversed !== 'all') {
+    query.reversed = search.reversed ?? 'false'
   }
 
   if (search.reconciled !== undefined) {
@@ -108,6 +115,13 @@ export const entryFilterSpec: FilterSpec<EntrySearch, EntryFilters> = {
   toQuery: entryQuery,
   active: filterCount,
 }
+
+/** The three answers a list may give about reversals, as the words a control shows. */
+export const reversedChoices = [
+  { label: 'Live entries only', value: '' },
+  { label: 'Reversed only', value: 'true' },
+  { label: 'Reversed and live', value: 'all' },
+] as const
 
 /** A draft is a URL waiting to happen: drop the empty fields before it becomes one. */
 export function entryDraft(values: EntrySearch): EntrySearch {

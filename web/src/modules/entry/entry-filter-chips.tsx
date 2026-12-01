@@ -71,6 +71,13 @@ function chipsOf(
     })
   }
 
+  if (value.reversed !== undefined) {
+    chips.push({
+      key: 'reversed',
+      label: value.reversed === 'true' ? 'Reversed only' : 'Reversed and live',
+    })
+  }
+
   if (value.reconciled !== undefined) {
     chips.push({
       key: 'reconciled',

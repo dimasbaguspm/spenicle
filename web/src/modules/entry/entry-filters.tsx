@@ -14,7 +14,7 @@ import {
 } from '@/components/primitives/form'
 import { accountName, isCategoryKind, isMoneyKind } from '@/lib/account'
 
-import { entryDraft, filterCount, type EntrySearch } from './filters'
+import { entryDraft, filterCount, reversedChoices, type EntrySearch } from './filters'
 
 /** One shared empty list: a fresh `[]` on every render would break equality. */
 const none: readonly (keyof EntrySearch)[] = []
@@ -67,6 +67,7 @@ function FilterFields({
         />
       )}
       <TextField<EntrySearch> name="q" label="Text" placeholder="coffee, rent, taxi" />
+      <SelectField<EntrySearch> name="reversed" label="Reversals" options={[...reversedChoices]} />
       <SelectField<EntrySearch>
         name="reconciled"
         label="Reconciled"
