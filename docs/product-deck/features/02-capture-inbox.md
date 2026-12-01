@@ -33,9 +33,9 @@ is visible in it:
 
 1. the payload is sealed (AES-256-GCM, `v1:` envelope) before it touches a column;
 2. the row is inserted and the artifact written;
-3. when SnapToJSON is configured, the request itself submits the document — the uploaded
-   file, or the pasted text as a `capture.txt` — so the `202` already carries what the
-   rail said: `extracting` with a `job_ref`, or `pending` with the sealed `draft_json`
+3. when SnapToJSON is configured, the request itself submits what the rail reads — the uploaded
+   file, or, when the capture carries no file, the sealed line as `dictation.txt` — so the `202`
+   already carries what the rail said: `extracting` with a `job_ref`, or `pending` with the sealed `draft_json`
    written when the rail answered in one call. A refused document comes back `pending` with
    `extraction_error`. `retry` polls a `job_ref` the rail accepted.
 

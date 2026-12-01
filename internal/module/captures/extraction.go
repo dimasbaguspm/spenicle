@@ -28,7 +28,7 @@ func (s *Service) SubmitPending(ctx context.Context, limit int) (ExtractionRun, 
 	}
 
 	for _, capture := range claimed {
-		artifact, ok := s.pendingArtifact(ctx, capture)
+		artifact, ok := s.pendingInput(ctx, capture)
 		if !ok {
 			run.Failed++
 
@@ -155,4 +155,14 @@ func (s *Service) applyReport(
 	}
 
 	return s.captures.UpdateCaptureIfUnresolved(ctx, capture)
+}
+
+// textArtifact is a dictated line filed under the name a text file would carry: the rail reads
+// documents, and one sentence is the smallest document there is.
+func textArtifact(line string) *extraction.Artifact {
+	return &extraction.Artifact{
+		Filename:    "dictation.txt",
+		ContentType: "text/plain; charset=utf-8",
+		Bytes:       []byte(line),
+	}
 }

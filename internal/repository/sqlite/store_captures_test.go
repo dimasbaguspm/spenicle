@@ -566,3 +566,40 @@ func TestClaimExtractionsRetriesAClaimThatOutlivedTheWindow(t *testing.T) {
 		})
 	}
 }
+
+func TestClaimExtractionsTakesACaptureWithNoDocument(t *testing.T) {
+	tests := []struct {
+		name    string
+		rawText string
+		want    int
+	}{
+		{name: "a dictated line is claimed without an artifact", rawText: "coffee 25k", want: 1},
+		{name: "a capture with nothing to read is left for a human"},
+	}
+
+	for _, testCase := range tests {
+		t.Run(testCase.name, func(t *testing.T) {
+			store := newStore(t)
+			ctx := t.Context()
+
+			if _, err := store.InsertCapture(ctx, entity.Capture{
+				Kind:       constant.CaptureKindManual,
+				Status:     constant.CaptureStatusPending,
+				DedupeKey:  uuid.New(),
+				RawText:    testCase.rawText,
+				ReceivedAt: time.Now().UTC(),
+			}); err != nil {
+				t.Fatalf("insert capture: %v", err)
+			}
+
+			claimed, err := store.ClaimExtractions(ctx, 5)
+			if err != nil {
+				t.Fatalf("claim: %v", err)
+			}
+
+			if len(claimed) != testCase.want {
+				t.Fatalf("claimed %d captures, want %d", len(claimed), testCase.want)
+			}
+		})
+	}
+}

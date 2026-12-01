@@ -14,8 +14,10 @@ PWA share target, Shortcut, an agent dumping a receipt, the mailbox poller.
 ## Downstream
 
 `Module.Captures.Create`: dedupe key `sha256(kind|idempotency_key|artifact_hash|raw_text)`, seal
-the payload, store the artifact, insert the row, **then submit the document to the rail before it
-answers** (`Module.Captures.SubmitNow`). The submission is a compare-and-swap — the row goes
+the payload, store the artifact, insert the row, **then submit what the rail reads before it
+answers** (`Module.Captures.SubmitNow`). What it reads is the document when there is one and the
+sentence otherwise: a dictated line with no file goes up as `dictation.txt`, `text/plain`, so saying
+it and snapping it are one path. The submission is a compare-and-swap — the row goes
 `pending → extracting` only if it still carries no `job_ref` — so the request and the worker's sweep
 can never send the same document twice.
 
@@ -26,7 +28,7 @@ screen that took the photo gets `status: "extracting"` plus a `job_ref`, or `sta
 instead of a capture that vanished.
 
 The worker still sweeps, and that is what makes the submit safe to move: every 5 seconds it
-submits any capture that carries an artifact, no `job_ref` and no live claim — including one whose
+submits any capture that carries a document **or a line of text**, no `job_ref` and no live claim — including one whose
 holder died between the swap and the rail, once `ExtractionClaimStale` (10 minutes) has passed — and
 every 20 seconds it polls the ones the rail accepted. SnapToJSON is the only rail; OpenAI is not a
 fallback, so an instance without the key keeps every capture manual (both paths find nothing to
@@ -91,7 +93,7 @@ sequenceDiagram
         Q->>DB: INSERT capture (pending)
         opt artifact present
             Q->>F: Put(bytes), INSERT artifacts row
-            Q->>V: submit artifact (file or capture.txt)
+            Q->>V: submit what it reads (file or dictation.txt)
             V-->>Q: job_ref, or the report
             Q->>DB: UPDATE status/draft/job_ref
         end

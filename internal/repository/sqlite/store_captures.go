@@ -482,8 +482,9 @@ func (s *Store) ClaimExtractions(ctx context.Context, limit int) ([]entity.Captu
 		WHERE COALESCE(captures.extraction_job_ref, '') = ''
 		  AND (captures.status = ?
 		       OR (captures.status = ? AND captures.received_at < ?))
-		  AND EXISTS (SELECT 1 FROM artifacts a
+		  AND (EXISTS (SELECT 1 FROM artifacts a
 		              WHERE a.capture_ref = captures.ref AND a.deleted_at IS NULL)
+		       OR COALESCE(p.raw_text, '') <> '')
 		ORDER BY captures.id ASC LIMIT ?`,
 		constant.CaptureStatusPending, constant.CaptureStatusExtracting, staleBefore, clampLimit(limit))
 	if err != nil {

@@ -19,9 +19,10 @@ import (
 )
 
 type submitExtractor struct {
-	report  extraction.Report
-	err     error
-	submits int
+	report   extraction.Report
+	err      error
+	submits  int
+	artifact extraction.Artifact
 }
 
 func (e *submitExtractor) Rail() string { return "snaptojson" }
@@ -29,9 +30,10 @@ func (e *submitExtractor) Rail() string { return "snaptojson" }
 func (e *submitExtractor) Model() string { return "test-model" }
 
 func (e *submitExtractor) Submit(
-	context.Context, extraction.Artifact,
+	_ context.Context, artifact extraction.Artifact,
 ) (extraction.Report, error) {
 	e.submits++
+	e.artifact = artifact
 
 	return e.report, e.err
 }
@@ -238,5 +240,47 @@ func TestSubmitNowLeavesAClaimedCaptureToItsHolder(t *testing.T) {
 
 	if stub.submits != 0 {
 		t.Fatalf("submits = %d, want 0 for a capture another process holds", stub.submits)
+	}
+}
+
+func TestCreateSendsADictatedLineToTheRail(t *testing.T) {
+	ctx := t.Context()
+
+	stub := &submitExtractor{
+		report: extraction.Report{
+			Rail:   "snaptojson",
+			Model:  "test-model",
+			Status: extraction.StatusCompleted,
+			JobRef: "job-1",
+			Data:   json.RawMessage(`{"amount_minor":"25000"}`),
+			Valid:  true,
+		},
+	}
+
+	service := submitService(t, stub)
+
+	const line = "25k coffee at the corner shop"
+
+	created, ok, err := service.Create(ctx, CreateInput{
+		IdempotencyKey: uuid.New(),
+		Kind:           constant.CaptureKindManual,
+		RawText:        line,
+		ReceivedAt:     time.Date(2026, time.February, 14, 0, 0, 0, 0, time.UTC),
+	})
+	if err != nil || !ok {
+		t.Fatalf("create: created=%v err=%v", ok, err)
+	}
+
+	if stub.submits != 1 {
+		t.Fatalf("submits = %d, want 1", stub.submits)
+	}
+
+	if stub.artifact.Filename != "dictation.txt" || string(stub.artifact.Bytes) != line {
+		t.Fatalf("artifact = %q %q, want the sentence under dictation.txt",
+			stub.artifact.Filename, string(stub.artifact.Bytes))
+	}
+
+	if created.DraftJSON == "" {
+		t.Fatal("the dictated line landed no draft")
 	}
 }

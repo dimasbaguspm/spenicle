@@ -289,7 +289,7 @@ func (s *Service) submitNow(ctx context.Context, capture entity.Capture) (entity
 		return s.open(ctx, capture)
 	}
 
-	artifact, ok := s.pendingArtifact(ctx, capture)
+	artifact, ok := s.pendingInput(ctx, capture)
 	if !ok {
 		return s.open(ctx, capture)
 	}
@@ -309,6 +309,25 @@ func (s *Service) submitNow(ctx context.Context, capture entity.Capture) (entity
 	}
 
 	return s.open(ctx, settled)
+}
+
+// pendingInput is what the rail reads. A photographed receipt is the document; a dictated line is
+// the same capture with its document spelled out, so it goes to the same rail under the name a text
+// file would carry. Without this, saying it parked a capture nothing would ever read.
+func (s *Service) pendingInput(
+	ctx context.Context,
+	capture entity.Capture,
+) (*extraction.Artifact, bool) {
+	if artifact, ok := s.pendingArtifact(ctx, capture); ok {
+		return artifact, true
+	}
+
+	line, err := openTextWith(ctx, s.sealer, capture.RawText)
+	if err != nil || strings.TrimSpace(line) == "" {
+		return nil, false
+	}
+
+	return textArtifact(line), true
 }
 
 func (s *Service) pendingArtifact(
