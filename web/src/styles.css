@@ -269,6 +269,22 @@
     animation: thinking 1.3s ease-in-out infinite;
   }
 
+  /* the phone's meter: the recogniser says when a voice starts and stops, never how loud it is, so
+     the stage breathes on the arrivals instead of drawing a level it never measured */
+  .speech-pulse {
+    animation: speech-pulse 720ms ease-in-out infinite;
+  }
+
+  @keyframes speech-pulse {
+    0%,
+    100% {
+      transform: scaleY(0.45);
+    }
+    50% {
+      transform: scaleY(1);
+    }
+  }
+
   @keyframes thinking {
     0%,
     70%,

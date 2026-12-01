@@ -135,10 +135,14 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        the microphone, the words land on screen as they arrive, the meter lifts only
                        when sound reaches it, and the send button in the bottom row hands the sentence
                        over, because a pause is not a decision — a phone ends a recognition session at
-                       the first one, so the session reopens on a pause and keeps the words, the meter
-                       is the reader that gives way when a device will not share its microphone with
-                       two, and a page that is not a secure origin says so instead of pretending to
-                       listen. Sent, either one shows a hand-off
+                       the first one, so the session reopens on a pause and keeps the words, asks for
+                       one phrase at a time on a touch device (it ignores `continuous` and withholds
+                       results until stopped), never opens the analyser there because a phone gives
+                       its microphone to one reader and the recogniser is the one that matters — the
+                       stage breathes on `speechstart`/`speechend` instead of drawing a level it did
+                       not measure, and the analyser is the reader that gives way on a desk that
+                       refuses it too — and a page that is not a secure origin says so instead of
+                       pretending to listen. Sent, either one shows a hand-off
                        stage — a receipt under a sweeping beam, three thinking dots, and what is
                        being read — and lands on the capture it made; a failure keeps the stage and
                        offers the same file again, and the way out is Swap, back to the other two,

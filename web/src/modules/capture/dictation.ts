@@ -60,6 +60,21 @@ export function dictationSupport(): DictationSupport {
 export const canDictate = (): boolean => dictationSupport() === 'ok'
 
 /**
+ * Whether the device hands its microphone to one reader at a time. A phone does: it gives the stream
+ * to whoever asked last and answers the other with silence, not with an error — so a recogniser and
+ * an analyser cannot both listen, and a session that opens the second one hears nothing while the
+ * meter it opened dances. `any-pointer: coarse` is the closest a page can ask; a laptop that also
+ * has a touch screen counts, which errs on the side of the words.
+ */
+export function singleMicrophone(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false
+  }
+
+  return window.matchMedia('(any-pointer: coarse)').matches
+}
+
+/**
  * The speech locale a base currency implies. A currency is not a language, but it is the one signal
  * an instance gives, and it beats the browser's default: an IDR household dictating into an en-US
  * recogniser gets words nobody typed. EUR is deliberately absent, because it is twenty languages,
@@ -151,6 +166,8 @@ export type Dictation = { stop: () => void; abort: () => void }
 export function dictate(handlers: {
   onText: (text: string, final: boolean) => void
   onEnd: (end: DictationEnd) => void
+  /** the recogniser's own "a voice started" and "it stopped": the one meter a phone can afford */
+  onSpeech?: ((active: boolean) => void) | undefined
   /** what to listen for; absent, the browser's own language */
   locale?: string | undefined
 }): Dictation | undefined {
@@ -172,6 +189,7 @@ export function dictate(handlers: {
     }
 
     ended = true
+    handlers.onSpeech?.(false)
 
     if (stopping) {
       handlers.onEnd({ kind: 'stopped' })
@@ -186,9 +204,21 @@ export function dictate(handlers: {
     handlers.onEnd(silence ? { kind: 'silence' } : { kind: 'ended' })
   }
 
-  recogniser.continuous = true
+  // `continuous` is honoured on a desk and ignored in a pocket: Android holds every result until the
+  // session is stopped, so a phone is better served by one phrase per session and a restart, which
+  // the caller already does. Asking for the behaviour the device does not have is what leaves a
+  // person talking to a screen that never answers.
+  recogniser.continuous = !singleMicrophone()
   recogniser.interimResults = true
   recogniser.lang = handlers.locale ?? browserLocale()
+
+  recogniser.addEventListener('speechstart', () => {
+    handlers.onSpeech?.(true)
+  })
+
+  recogniser.addEventListener('speechend', () => {
+    handlers.onSpeech?.(false)
+  })
 
   recogniser.addEventListener('result', (event) => {
     const { resultIndex, results } = event as unknown as ResultEvent

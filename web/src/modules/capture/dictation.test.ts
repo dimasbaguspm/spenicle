@@ -6,6 +6,7 @@ import {
   dictationLocale,
   dictationSupport,
   languageName,
+  singleMicrophone,
   type DictationEnd,
 } from './dictation'
 
@@ -66,18 +67,46 @@ const uninstall = () => {
   Reflect.deleteProperty(window, 'webkitSpeechRecognition')
 }
 
+const realMatchMedia = window.matchMedia
+
+/** A phone, as far as a page can tell: every pointer it has is a finger. */
+const stubCoarsePointer = (coarse: boolean) => {
+  window.matchMedia = (query: string): MediaQueryList =>
+    ({
+      matches: coarse && query === '(any-pointer: coarse)',
+      media: query,
+      onchange: null,
+      addListener: () => {
+        /* jsdom keeps no listener list: nothing re-evaluates mid-test */
+      },
+      removeListener: () => {
+        /* jsdom keeps no listener list: nothing re-evaluates mid-test */
+      },
+      addEventListener: () => {
+        /* jsdom keeps no listener list: nothing re-evaluates mid-test */
+      },
+      removeEventListener: () => {
+        /* jsdom keeps no listener list: nothing re-evaluates mid-test */
+      },
+      dispatchEvent: () => false,
+    }) as unknown as MediaQueryList
+}
+
 afterEach(() => {
   uninstall()
+  window.matchMedia = realMatchMedia
 })
 
 /** What one session said while it ran. */
 const run = () => {
   const heard: { text: string; final: boolean }[] = []
   const ends: DictationEnd[] = []
+  const speech: boolean[] = []
 
   return {
     heard,
     ends,
+    speech,
     start: (): ReturnType<typeof dictate> =>
       dictate({
         locale: 'id-ID',
@@ -86,6 +115,9 @@ const run = () => {
         },
         onEnd: (end) => {
           ends.push(end)
+        },
+        onSpeech: (active) => {
+          speech.push(active)
         },
       }),
   }
@@ -111,6 +143,20 @@ describe('dictationSupport', () => {
     expect(dictationSupport()).toBe('insecure')
 
     Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true })
+  })
+})
+
+describe('singleMicrophone', () => {
+  it('reads a touch device as a device with one microphone', () => {
+    stubCoarsePointer(true)
+
+    expect(singleMicrophone()).toBe(true)
+  })
+
+  it('leaves a pointer device to run the recogniser continuously', () => {
+    stubCoarsePointer(false)
+
+    expect(singleMicrophone()).toBe(false)
   })
 })
 
@@ -144,6 +190,40 @@ describe('dictate', () => {
     expect(fake.continuous).toBe(true)
     expect(fake.interimResults).toBe(true)
     expect(fake.lang).toBe('id-ID')
+  })
+
+  it('asks a phone for one phrase per session, because it ignores continuous', () => {
+    stubCoarsePointer(true)
+    const fake = install()
+    const session = run()
+
+    session.start()
+
+    expect(fake.continuous).toBe(false)
+    expect(fake.starts).toBe(1)
+  })
+
+  it('reports a voice starting and stopping, which is all a phone meter gets', () => {
+    const fake = install()
+    const session = run()
+
+    session.start()
+    fake.fire('speechstart')
+    fake.fire('speechend')
+
+    expect(session.speech).toEqual([true, false])
+  })
+
+  it('drops the pulse when the session ends, whichever way', () => {
+    const fake = install()
+    const session = run()
+
+    session.start()
+    fake.fire('speechstart')
+    fake.refuses('no-speech')
+
+    expect(session.speech).toEqual([true, false])
+    expect(session.ends).toEqual([{ kind: 'silence' }])
   })
 
   it('hands over the words as they arrive, interim ones included', () => {

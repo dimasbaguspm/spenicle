@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   dictate,
   dictationSupport,
+  singleMicrophone,
   type Dictation,
   type DictationEnd,
   type DictationFailure,
@@ -24,6 +25,9 @@ const RESTART_DELAY = 220
 /** Longer when the meter is dropped, because its stream has to be released first. */
 const CONFLICT_DELAY = 420
 
+/** How long a voice keeps the pulse up, when the recogniser never says it stopped. */
+const SPEECH_HOLD = 1400
+
 export type VoicePhase = 'idle' | 'listening' | 'retrying' | 'blocked' | 'unavailable'
 
 export type VoiceSession = {
@@ -35,6 +39,10 @@ export type VoiceSession = {
   /** whether a session was ever opened, so a first tap that heard nothing reads differently */
   tried: boolean
   levels: number[]
+  /** whether this device can afford an analyser beside the recogniser at all */
+  metered: boolean
+  /** whether a voice is arriving right now, for a stage with no analyser to draw */
+  speaking: boolean
   listening: boolean
   start: () => void
   stop: () => void
@@ -57,20 +65,46 @@ export function useDictation({ locale }: { locale: string }): VoiceSession {
   const [line, setLine] = useState('')
   const [tried, setTried] = useState(false)
   const [conflict, setConflict] = useState(false)
+  const [speaking, setSpeaking] = useState(false)
 
   const session = useRef<Dictation | undefined>(undefined)
   const settled = useRef('')
   const wants = useRef(false)
   const restarts = useRef(0)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const quiet = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
+  // a phone is the device where the meter has to give way before it is even asked
+  const metered = !singleMicrophone()
   const listening = phase === 'listening' || phase === 'retrying'
   // the meter is the reader that loses a fight over the microphone, so it is the one that is dropped
-  const levels = useVoiceMeter(listening && !conflict)
+  const levels = useVoiceMeter(listening && !conflict && metered)
+
+  /**
+   * The pulse, for a stage with no analyser: the recogniser says a voice started and stopped, never
+   * how loud it is, so the phone breathes on the arrivals instead of claiming a level it did not
+   * measure. The hold is the fallback for a browser that forgets `speechend`.
+   */
+  const speak = useCallback((active: boolean) => {
+    clearTimeout(quiet.current)
+    quiet.current = undefined
+    setSpeaking(active)
+
+    if (!active) {
+      return
+    }
+
+    quiet.current = setTimeout(() => {
+      setSpeaking(false)
+    }, SPEECH_HOLD)
+  }, [])
 
   const close = useCallback(() => {
     clearTimeout(timer.current)
     timer.current = undefined
+    clearTimeout(quiet.current)
+    quiet.current = undefined
+    setSpeaking(false)
     session.current?.abort()
     session.current = undefined
   }, [])
@@ -123,7 +157,7 @@ export function useDictation({ locale }: { locale: string }): VoiceSession {
 
       // a second session that ends with nothing heard, while the meter holds the microphone, is the
       // collision rather than a quiet room: give the reader up and let the words be heard
-      if (restarts.current >= 1 && !conflict) {
+      if (restarts.current >= 1 && !conflict && metered) {
         setConflict(true)
         restart(CONFLICT_DELAY)
         return
@@ -131,13 +165,18 @@ export function useDictation({ locale }: { locale: string }): VoiceSession {
 
       restart(RESTART_DELAY)
     },
-    [conflict, restart],
+    [conflict, metered, restart],
   )
 
   const open = useCallback(() => {
     const opened = dictate({
       locale,
+      onSpeech: speak,
       onText: (text, final) => {
+        // words arriving are themselves a voice: a browser that never fires `speechstart` still
+        // gets a pulse, because the pulse follows the thing a person is watching
+        speak(true)
+
         if (final) {
           // a sentence that landed settles the question the restart cap was counting
           restarts.current = 0
@@ -160,7 +199,7 @@ export function useDictation({ locale }: { locale: string }): VoiceSession {
 
     session.current = opened
     setPhase('listening')
-  }, [locale, onEnd])
+  }, [locale, onEnd, speak])
 
   useEffect(() => {
     reopen.current = open
@@ -182,7 +221,9 @@ export function useDictation({ locale }: { locale: string }): VoiceSession {
 
     // the tap is the only moment a phone lets audio start, so the context is born in this handler,
     // before anything is awaited: one born later is suspended and hands the meter zeros forever
-    unlockAudio()
+    if (metered) {
+      unlockAudio()
+    }
 
     wants.current = true
     restarts.current = 0
@@ -190,7 +231,7 @@ export function useDictation({ locale }: { locale: string }): VoiceSession {
     setFailure(undefined)
     setTried(true)
     open()
-  }, [line, open])
+  }, [line, metered, open])
 
   const stop = useCallback(() => {
     wants.current = false
@@ -223,5 +264,5 @@ export function useDictation({ locale }: { locale: string }): VoiceSession {
     }
   }, [close])
 
-  return { phase, failure, line, tried, levels, listening, start, stop }
+  return { phase, failure, line, tried, levels, metered, speaking, listening, start, stop }
 }
