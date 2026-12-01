@@ -1,0 +1,14 @@
+{
+  "income_minor": "0",
+  "months": [
+    {
+      "income_minor": "0",
+      "month": "2026-01",
+      "net_minor": "-30000",
+      "spend_minor": "30000"
+    }
+  ],
+  "net_minor": "-30000",
+  "ref": "<ref>",
+  "spend_minor": "30000"
+}

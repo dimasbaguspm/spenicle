@@ -219,3 +219,27 @@ func TestLedgerStatsOnAnEmptyWindow(t *testing.T) {
 		t.Fatalf("stats = %v, want the zero value", stats)
 	}
 }
+
+func TestFocusMonthsHideBothHalvesOfAReversal(t *testing.T) {
+	fixture := newOverviewFixture(t)
+	january := time.Date(2026, 1, 10, 0, 0, 0, 0, time.UTC)
+	february := time.Date(2026, 2, 4, 0, 0, 0, 0, time.UTC)
+
+	fixture.post(t, january, 30_000, "expense", fixture.payee.Ref)
+	reversed := fixture.post(t, february, 90_000, "expense", fixture.payee.Ref)
+
+	if _, err := fixture.store.ReverseEntry(t.Context(), reversed.Ref, "test", reversed.CreatedAt); err != nil {
+		t.Fatalf("reverse entry: %v", err)
+	}
+
+	months, err := fixture.store.FocusMonths(t.Context(), fixture.payee.Ref,
+		time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
+		time.Date(2026, 2, 28, 0, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatalf("focus months: %v", err)
+	}
+
+	if len(months) != 1 || months[0].Month != "2026-01" || months[0].SpendMinor != 30_000 {
+		t.Fatalf("months = %v, want only the live january spend of 30000", months)
+	}
+}

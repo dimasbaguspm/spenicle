@@ -17,8 +17,9 @@ ref in the URL.
 ## Downstream
 
 `Repository.Sqlite.FocusMonths`: one grouped read over `postings` joined to `entries`, skipping
-reversed entries. A payee ref only counts the expense or income posting of its entries, so one
-payment is never counted twice.
+both halves of a reversal — the reversed entry and the reversal that compensates it — so a
+correction leaves no month behind. A payee ref only counts the expense or income posting of its
+entries, so one payment is never counted twice.
 
 ## Path / query params
 

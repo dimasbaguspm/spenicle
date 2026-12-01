@@ -402,7 +402,7 @@ func (s *Store) FocusMonths(
 		JOIN postings money ON money.entry_ref = e.ref
 		                   AND money.account_ref IN (
 		                         SELECT ref FROM accounts WHERE kind IN ('asset','liability','equity'))
-		WHERE e.reversed_at IS NULL
+		WHERE e.reversed_at IS NULL AND e.reversal_of_ref IS NULL
 		  AND (e.payee_ref = ?
 		       OR EXISTS (SELECT 1 FROM postings p
 		                  WHERE p.entry_ref = e.ref AND p.account_ref = ?))
