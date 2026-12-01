@@ -12,7 +12,7 @@ import { useMoney } from '@/hooks/use-money'
 import { cn } from '@/lib/cn'
 import { formatMoney } from '@/lib/money'
 import { absent } from '@/lib/text'
-import { OccurrenceList, recurringRow } from '@/modules'
+import { OccurrenceList, recurringDetailCopy, recurringRow } from '@/modules'
 
 /**
  * One rule, whole: the schedule it repeats on, what it pays and from where, and the two things a
@@ -38,12 +38,7 @@ export function RecurringDetailPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        items={[
-          { label: 'Manage', to: '/manage' },
-          { label: 'Recurring', to: '/manage/recurring' },
-        ]}
-        title={row?.title ?? 'Recurring rule'}
-        subtitle="The schedule, and the two things you can do to it."
+        {...recurringDetailCopy(row?.title ?? 'Recurring rule')}
         action={
           <Link
             to="/manage/recurring/$ref/edit"

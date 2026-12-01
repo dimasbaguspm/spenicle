@@ -14,3 +14,10 @@ export {
   type RecurringFormValues,
 } from './rule-form'
 export { recurringRow, type RecurringLike, type RecurringRow } from './row'
+export {
+  editRecurringCopy,
+  newRecurringCopy,
+  recurringCrumbs,
+  recurringDetailCopy,
+  recurringPage,
+} from './page'

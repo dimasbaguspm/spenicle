@@ -13,10 +13,7 @@ import { TextInput } from '@/components/primitives/text-input'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { useRules, useSuggestion } from '@/hooks/queries/use-rules'
 import { cn } from '@/lib/cn'
-import { RuleList, ruleRow, tours } from '@/modules'
-
-/** Stable crumbs: a new array on every render would re-render the trail for nothing. */
-const ruleCrumbs = [{ label: 'Manage', to: '/manage' }, { label: 'Rules' }] as const
+import { RuleList, ruleRow, rulesPage } from '@/modules'
 
 /**
  * What the ledger pre-fills, and why. The list is a list: creating, correcting and archiving a rule
@@ -32,10 +29,7 @@ export function RulesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        tour={tours.rules}
-        items={ruleCrumbs}
-        title="What the ledger pre-fills"
-        subtitle="A pattern, where it looks, and the category it answers with."
+        {...rulesPage}
         action={
           <div className="flex items-center gap-2">
             <Playground accounts={accounts} />

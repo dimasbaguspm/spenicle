@@ -38,6 +38,7 @@ import {
   isCategoryKind,
   isMoneyKind,
   languageName,
+  newEntryCopy,
   type Dictation,
   type EntryFormValues,
 } from '@/modules'
@@ -93,10 +94,7 @@ export function NewEntryPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        items={[{ label: 'Ledger', to: '/ledger' }, { label: 'New entry' }]}
-        title="Log something"
-      />
+      <PageHeader {...newEntryCopy} />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start">
         <div className="min-w-0 space-y-3">

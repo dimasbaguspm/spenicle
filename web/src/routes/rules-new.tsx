@@ -6,14 +6,7 @@ import { Text } from '@/components/primitives/text'
 import { Form } from '@/components/primitives/form'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { useCreateRule } from '@/hooks/queries/use-rules'
-import { ruleBody, RuleFields, ruleResolver, type RuleFormValues } from '@/modules'
-
-/** Stable crumbs: a new array on every render would re-render the trail for nothing. */
-const crumbs = [
-  { label: 'Manage', to: '/manage' },
-  { label: 'Rules', to: '/manage/rules' },
-  { label: 'New rule' },
-] as const
+import { RuleFields, newRuleCopy, ruleBody, ruleResolver, type RuleFormValues } from '@/modules'
 
 /** One rule, taught once: a pattern, where to look, how to match and the category it answers. */
 export function NewRulePage() {
@@ -26,11 +19,7 @@ export function NewRulePage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        items={crumbs}
-        title="A rule to teach"
-        subtitle="It suggests a category; approving still decides."
-      />
+      <PageHeader {...newRuleCopy} />
 
       <Panel>
         <PanelBody>

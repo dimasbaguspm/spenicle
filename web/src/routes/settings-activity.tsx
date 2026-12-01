@@ -6,10 +6,7 @@ import { SelectInput } from '@/components/primitives/select-input'
 import { Text } from '@/components/primitives/text'
 import { useActivity } from '@/hooks/queries/use-audit'
 import { useMeta } from '@/hooks/queries/use-meta'
-import { ActivityList, activityRow } from '@/modules'
-
-/** Stable crumbs: a new array on every render would re-render the trail for nothing. */
-const crumbs = [{ label: 'Settings', to: '/settings' }, { label: 'Activity' }] as const
+import { ActivityList, activityCopy, activityRow } from '@/modules'
 
 const kinds = [
   { label: 'Everything', value: '' },
@@ -54,11 +51,7 @@ export function ActivityPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        items={crumbs}
-        title="Every change, in order"
-        subtitle="One journal for the instance, each line a link to the row it changed."
-      />
+      <PageHeader {...activityCopy} />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:max-w-xl">
         <SelectInput

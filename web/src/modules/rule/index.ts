@@ -11,3 +11,4 @@ export {
   type RuleFormValues,
 } from './rule-fields'
 export { ruleRow, type RuleLike, type RuleRow } from './row'
+export { editRuleCopy, newRuleCopy, ruleCrumbs, ruleDetailCopy, rulesPage } from './page'

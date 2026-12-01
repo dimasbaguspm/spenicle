@@ -13,17 +13,14 @@ import {
   AccountFlows,
   MoneyRanks,
   YearFlow,
+  analyticsCopy,
   categoryRanks,
   monthLabel,
   monthlyFlow,
   monthsBack,
   overviewFigures,
   payeeRanks,
-  tours,
 } from '@/modules'
-
-/** Stable crumbs: a new array on every render would re-render the trail for nothing. */
-const analyticsCrumbs = [{ label: 'Analytics' }] as const
 
 /** The five windows, and the title each one earns. `months` is what `monthsBack` turns into a range. */
 const windows = [
@@ -54,10 +51,7 @@ export function AnalyticsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        tour={tours.analytics}
-        items={analyticsCrumbs}
-        title={window.title}
-        subtitle="What came in, what went out, and who moved it."
+        {...analyticsCopy(window.title)}
         action={
           <div className="w-48">
             <SelectInput

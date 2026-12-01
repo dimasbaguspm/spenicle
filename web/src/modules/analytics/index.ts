@@ -12,3 +12,5 @@ export {
 export { YearFlow } from './year-flow'
 export { MonthPanel } from './month-panel'
 export { CounterTile } from './counter-tile'
+export { analyticsCopy, dashboardPage } from './page'
+export { entityAnalyticsCopy, scopeWords, type AnalyticsScope } from './page'

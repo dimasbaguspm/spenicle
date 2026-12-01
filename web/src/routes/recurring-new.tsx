@@ -11,17 +11,11 @@ import { useMoney } from '@/hooks/use-money'
 import { DateFormat, formatDate } from '@/lib/date'
 import {
   RecurringFields,
+  newRecurringCopy,
   recurringBody,
   recurringResolver,
   type RecurringFormValues,
 } from '@/modules'
-
-/** Stable crumbs: a new array on every render would re-render the trail for nothing. */
-const crumbs = [
-  { label: 'Manage', to: '/manage' },
-  { label: 'Recurring', to: '/manage/recurring' },
-  { label: 'New rule' },
-] as const
 
 /**
  * One page for one decision. The date is chosen once and a monthly rule takes its day of the month
@@ -40,11 +34,7 @@ export function NewRecurringPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        items={crumbs}
-        title="A schedule to add"
-        subtitle="A due rule becomes a capture, never an entry."
-      />
+      <PageHeader {...newRecurringCopy} />
 
       <Panel>
         <PanelBody>

@@ -9,6 +9,7 @@ import { usePatchRecurring, useRecurring } from '@/hooks/queries/use-recurring'
 import { useMoney } from '@/hooks/use-money'
 import {
   RecurringFields,
+  editRecurringCopy,
   recurringPatch,
   recurringResolver,
   recurringValues,
@@ -34,14 +35,7 @@ export function EditRecurringPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        items={[
-          { label: 'Manage', to: '/manage' },
-          { label: 'Recurring', to: '/manage/recurring' },
-          { label: 'Edit' },
-        ]}
-        title="Edit rule"
-      />
+      <PageHeader {...editRecurringCopy} />
 
       <Panel>
         <PanelBody>

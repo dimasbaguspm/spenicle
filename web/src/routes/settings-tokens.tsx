@@ -8,10 +8,7 @@ import { Panel } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { TextInput } from '@/components/primitives/text-input'
 import { useCreateToken, useRevokeToken, useTokenList } from '@/hooks/queries/use-tokens'
-import { TokenList } from '@/modules'
-
-/** Stable crumbs: a new array on every render would re-render the trail for nothing. */
-const crumbs = [{ label: 'Settings', to: '/settings' }, { label: 'API tokens' }] as const
+import { TokenList, tokensCopy } from '@/modules'
 
 /**
  * A token is a named, scoped credential, and its plaintext exists exactly once. Minting is a
@@ -48,11 +45,7 @@ export function TokensPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        items={crumbs}
-        title="Credentials for scripts"
-        subtitle="Named, scoped and revocable: a token never reaches the root routes."
-      />
+      <PageHeader {...tokensCopy} />
 
       <Panel className="divide-border divide-y">
         <section className="space-y-3 p-5 sm:p-6">

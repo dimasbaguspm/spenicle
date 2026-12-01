@@ -15,10 +15,7 @@ import {
   useStartConnection,
 } from '@/hooks/queries/use-intake'
 import { DateFormat, formatDate } from '@/lib/date'
-import { GoogleGrantPanel, MessageList, PollingPanel } from '@/modules'
-
-/** Stable crumbs: a new array on every render would re-render the trail for nothing. */
-const crumbs = [{ label: 'Settings', to: '/settings' }, { label: 'Mailbox' }] as const
+import { GoogleGrantPanel, MessageList, PollingPanel, intakeCopy } from '@/modules'
 
 /**
  * The mailbox, in one place: the Google grant, whether intake polls it, which senders may become
@@ -48,11 +45,7 @@ export function MailboxPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        items={crumbs}
-        title="What the mail turns into"
-        subtitle="The Google grant, what intake polls, and the mail it has seen."
-      />
+      <PageHeader {...intakeCopy} />
 
       <GoogleGrantPanel
         summary={grantSummary(connection.data, connected, status)}

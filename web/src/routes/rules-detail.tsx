@@ -9,6 +9,7 @@ import { Text } from '@/components/primitives/text'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { usePatchRule, useRules } from '@/hooks/queries/use-rules'
 import { cn } from '@/lib/cn'
+import { ruleDetailCopy } from '@/modules'
 import { DateFormat, formatDate } from '@/lib/date'
 import { absent } from '@/lib/text'
 
@@ -28,12 +29,7 @@ export function RuleDetailPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        items={[
-          { label: 'Manage', to: '/manage' },
-          { label: 'Rules', to: '/manage/rules' },
-        ]}
-        title={rule?.pattern ?? 'Rule'}
-        subtitle="Where it looks, and what it answers with."
+        {...ruleDetailCopy(rule?.pattern ?? 'Rule')}
         action={
           <Link
             to="/manage/rules/$ref/edit"

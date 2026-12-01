@@ -13,10 +13,7 @@ import { useRateSheet } from '@/hooks/queries/use-rates'
 import { cn } from '@/lib/cn'
 import { DateFormat, formatDate } from '@/lib/date'
 import type { Currency, Rate, RateSheet } from '@/api/types'
-import { tours } from '@/modules'
-
-/** Stable crumbs: a new array on every render would re-render the trail for nothing. */
-const rateCrumbs = [{ label: 'Manage', to: '/manage' }, { label: 'Rates' }] as const
+import { ratesPage } from '@/modules'
 
 /**
  * Everything the instance knows about what money is worth: one row per pair the ECB sheet carries,
@@ -37,12 +34,7 @@ export function RatesPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        tour={tours.rates}
-        items={rateCrumbs}
-        title="What a currency is worth"
-        subtitle="The stored ECB sheet, one row per pair, for the day you pick."
-      />
+      <PageHeader {...ratesPage} />
 
       <Panel>
         <div className="space-y-4 p-5 sm:p-6">

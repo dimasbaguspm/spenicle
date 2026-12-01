@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { passwordCopy } from '@/modules'
 
 import { Button } from '@/components/primitives/button'
 import { Field } from '@/components/primitives/field'
@@ -7,9 +8,6 @@ import { Panel } from '@/components/primitives/panel'
 import { PasswordInput } from '@/components/primitives/password-input'
 import { Text } from '@/components/primitives/text'
 import { useRotatePassword } from '@/hooks/queries/use-auth'
-
-/** Stable crumbs: a new array on every render would re-render the trail for nothing. */
-const crumbs = [{ label: 'Settings', to: '/settings' }, { label: 'Password' }] as const
 
 /**
  * Rotating the root credential. Minted tokens keep working, because a token is its own credential;
@@ -36,11 +34,7 @@ export function PasswordPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        items={crumbs}
-        title="The root credential"
-        subtitle="Rotating it signs every device out and leaves the API tokens working."
-      />
+      <PageHeader {...passwordCopy} />
 
       <Panel>
         <form

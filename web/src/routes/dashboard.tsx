@@ -16,14 +16,11 @@ import {
   EntryTicker,
   MonthPanel,
   accountIndex,
+  dashboardPage,
   flowFromMonths,
   monthLabel,
   monthsBack,
-  tours,
 } from '@/modules'
-
-/** Stable crumbs: a new array on every render would re-render the trail for nothing. */
-const overviewCrumbs = [{ label: 'Overview' }] as const
 
 /**
  * The landing screen: this month's three figures on one plate, the year beside them, the two
@@ -51,10 +48,7 @@ export function DashboardPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        tour={tours.dashboard}
-        items={overviewCrumbs}
-        title="Your month"
-        subtitle="This month's net, six months in cash, and the last few entries."
+        {...dashboardPage}
         action={
           <Link
             to="/ledger/new"

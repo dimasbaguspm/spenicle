@@ -11,10 +11,16 @@ import { useMeta } from '@/hooks/queries/use-meta'
 import { useMoney } from '@/hooks/use-money'
 import { cn } from '@/lib/cn'
 import { formatMoney, type MoneyScale } from '@/lib/money'
-import { flowFromMonths, YearFlow } from '@/modules/analytics'
+import {
+  entityAnalyticsCopy,
+  flowFromMonths,
+  YearFlow,
+  scopeWords,
+  type AnalyticsScope,
+} from '@/modules/analytics'
 import { monthLabel, monthsBack } from '@/modules/month'
 
-export type AnalyticsScope = 'payee' | 'account' | 'category'
+export type { AnalyticsScope }
 
 export const entityRanges = [
   { value: '12m', label: 'Past 12 months', months: 12 },
@@ -27,35 +33,6 @@ export type EntityRange = (typeof entityRanges)[number]['value']
 
 const monthsOf = (range: string): number =>
   entityRanges.find((option) => option.value === range)?.months ?? 12
-
-const scopeWords: Record<
-  AnalyticsScope,
-  {
-    title: string
-    crumb: { label: string; to: '/manage/payees' | '/manage/accounts' | '/manage/categories' }
-    back: '/manage/payees/$ref' | '/manage/accounts/$ref' | '/manage/categories/$ref'
-    backLabel: string
-  }
-> = {
-  payee: {
-    title: 'Payee',
-    crumb: { label: 'Payees', to: '/manage/payees' },
-    back: '/manage/payees/$ref',
-    backLabel: 'Back to the payee',
-  },
-  account: {
-    title: 'Account',
-    crumb: { label: 'Accounts', to: '/manage/accounts' },
-    back: '/manage/accounts/$ref',
-    backLabel: 'Back to the account',
-  },
-  category: {
-    title: 'Category',
-    crumb: { label: 'Categories', to: '/manage/categories' },
-    back: '/manage/categories/$ref',
-    backLabel: 'Back to the category',
-  },
-}
 
 type Point = { label: string; out: number; income: number; outMinor: string; incomeMinor: string }
 
@@ -122,9 +99,7 @@ export function EntityAnalytics({
   return (
     <div className="space-y-6">
       <PageHeader
-        items={[{ label: 'Manage', to: '/manage' }, words.crumb, { label: 'Analytics' }]}
-        title={name}
-        subtitle="Its own months, both directions of the money, and what changed."
+        {...entityAnalyticsCopy(scope, name)}
         action={
           <div className="flex flex-wrap items-center gap-2">
             <div className="w-40">

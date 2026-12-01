@@ -9,7 +9,7 @@ import { Text } from '@/components/primitives/text'
 import { useCreateAccount } from '@/hooks/queries/use-accounts'
 import { useCreatePayee } from '@/hooks/queries/use-payees'
 import { cn } from '@/lib/cn'
-import { presetGroups, type Preset } from '@/modules'
+import { presetGroups, type Preset, welcomePage } from '@/modules'
 import { useApp } from '@/providers'
 
 type Outcome = 'pending' | 'created' | 'existed' | 'failed'
@@ -91,9 +91,7 @@ export function WelcomePage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        items={[{ label: 'Home', to: '/dashboard' }, { label: 'Welcome' }]}
-        title="Four words, then you are set"
-        subtitle="Everything here is a name you can change later: an account is where money sits, a category is what it was for, a payee is who it went to, and an entry is the record that ties them together."
+        {...welcomePage}
         action={
           <Button tone="quiet" size="sm" onClick={() => void navigate({ to: '/dashboard' })}>
             Skip for now

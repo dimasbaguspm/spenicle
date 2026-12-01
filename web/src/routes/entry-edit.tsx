@@ -10,7 +10,7 @@ import { useMeta } from '@/hooks/queries/use-meta'
 import { usePayees } from '@/hooks/queries/use-payees'
 import { useMoney } from '@/hooks/use-money'
 import { formatMoney, parseMoney } from '@/lib/money'
-import { accountIndex, isCategoryKind, isMoneyKind } from '@/modules'
+import { accountIndex, editEntryCopy, isCategoryKind, isMoneyKind } from '@/modules'
 
 type EntryEditValues = {
   note: string
@@ -122,15 +122,7 @@ export function EntryEditPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        items={[
-          { label: 'Ledger', to: '/ledger' },
-          { label: 'Entry', to: `/ledger/${ref}` },
-          { label: 'Edit' },
-        ]}
-        title="Edit entry"
-        subtitle="A save that moves no money rewrites the row; one that moves it keeps both rows and takes the tick back."
-      />
+      <PageHeader {...editEntryCopy(ref)} />
 
       {entry.error === null ? null : (
         <Text as="p" tone="caption" className="text-danger" role="alert">

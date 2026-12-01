@@ -6,7 +6,14 @@ import { Text } from '@/components/primitives/text'
 import { Form } from '@/components/primitives/form'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { usePatchRule, useRules } from '@/hooks/queries/use-rules'
-import { rulePatch, RuleFields, ruleResolver, ruleValues, type RuleFormValues } from '@/modules'
+import {
+  RuleFields,
+  editRuleCopy,
+  rulePatch,
+  ruleResolver,
+  ruleValues,
+  type RuleFormValues,
+} from '@/modules'
 
 /**
  * The pattern, the category and the priority. `field` and `match_kind` are the identity of a rule
@@ -24,14 +31,7 @@ export function EditRulePage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        items={[
-          { label: 'Manage', to: '/manage' },
-          { label: 'Rules', to: '/manage/rules' },
-          { label: 'Edit' },
-        ]}
-        title="Edit rule"
-      />
+      <PageHeader {...editRuleCopy} />
 
       <Panel>
         <PanelBody>

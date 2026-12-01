@@ -9,10 +9,7 @@ import { useCaptures } from '@/hooks/queries/use-captures'
 import { useExports } from '@/hooks/queries/use-exports'
 import { usePayees } from '@/hooks/queries/use-payees'
 import { useRecurring } from '@/hooks/queries/use-recurring'
-import { accountScope } from '@/modules'
-
-/** Stable crumbs: a new array on every render would re-render the trail for nothing. */
-const manageCrumbs = [{ label: 'Manage' }] as const
+import { accountScope, managePage } from '@/modules'
 
 /**
  * The parent of everything you keep rather than everything you read. The desk header carries one
@@ -89,11 +86,7 @@ export function ManagePage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        items={manageCrumbs}
-        title="Everything you keep"
-        subtitle="Accounts, categories, payees and the queues the worker fills."
-      />
+      <PageHeader {...managePage} />
 
       <Panel className="divide-border divide-y">
         {sections.map((section) => (
