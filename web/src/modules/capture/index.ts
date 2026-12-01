@@ -7,3 +7,4 @@ export { canDictate, dictate, dictationLocale, languageName, type Dictation } fr
 export { CaptureSource } from './source-panel'
 export { captureCrumbs, capturesPage, draftCopy, reviewCopy, settledCopy } from './page'
 export { CaptureDetails, ReadPanel } from './review-panels'
+export { RejectDialog } from './reject-dialog'

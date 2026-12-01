@@ -3,14 +3,11 @@ import { Repeat } from 'lucide-react'
 import { useState } from 'react'
 
 import type { Capture } from '@/api/types'
-import { Button, buttonStyles } from '@/components/primitives/button'
-import { Dialog } from '@/components/primitives/dialog'
-import { Field } from '@/components/primitives/field'
+import { buttonStyles } from '@/components/primitives/button'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel, PanelHead } from '@/components/primitives/panel'
 import { SegmentGroup } from '@/components/primitives/segment-group'
 import { Text } from '@/components/primitives/text'
-import { TextInput } from '@/components/primitives/text-input'
 import { useEntityAudit } from '@/hooks/queries/use-audit'
 import {
   useCaptureArtifactURL,
@@ -26,6 +23,7 @@ import { draftFacts, parseDraft } from '@/modules/capture/draft'
 import {
   CaptureDetails,
   CaptureSource,
+  RejectDialog,
   EntryTimeline,
   ReadPanel,
   captureTimeline,
@@ -49,9 +47,11 @@ export function CaptureReviewPage() {
   const meta = useMeta()
   const money = useMoney()
 
+  const navigate = useNavigate({ from: '/manage/captures/$ref' })
   const [tab, setTab] = useState<'source' | 'rail'>('source')
   const artifact = useCaptureArtifactURL(ref, true)
   const save = useSaveArtifact()
+  const review = useReviewCapture()
 
   const capture = held.data?.captures[0]
   const draft = parseDraft(capture?.draft_json)
@@ -104,7 +104,26 @@ export function CaptureReviewPage() {
         action={
           pending ? (
             <div className="flex flex-wrap items-center gap-2">
-              <RejectDialog captureRef={ref} />
+              <RejectDialog
+                pending={review.isPending}
+                error={review.error?.message}
+                onReject={(reason) => {
+                  review.mutate(
+                    {
+                      ref,
+                      body: {
+                        action: 'reject',
+                        ...(reason === '' ? {} : { reason }),
+                      },
+                    },
+                    {
+                      onSuccess: () => {
+                        void navigate({ to: '/manage/captures' })
+                      },
+                    },
+                  )
+                }}
+              />
               <Link
                 to="/manage/captures/$ref/draft"
                 params={{ ref }}
@@ -226,74 +245,6 @@ export function CaptureReviewPage() {
 }
 
 /** Rejecting is a decision, so it asks first: the reason is optional, the confirmation is not. */
-function RejectDialog({ captureRef }: { captureRef: string }) {
-  const navigate = useNavigate()
-  const review = useReviewCapture()
-  const [open, setOpen] = useState(false)
-  const [reason, setReason] = useState('')
-
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={setOpen}
-      title="Reject this capture?"
-      description="Rejecting keeps the file and the words, and writes nothing to the ledger. It cannot be undone; a new capture starts over."
-      trigger={
-        <Button tone="quiet" size="sm" type="button">
-          Reject
-        </Button>
-      }
-      footer={
-        <div className="flex justify-end gap-2">
-          <Button tone="quiet" onClick={() => setOpen(false)}>
-            Keep it
-          </Button>
-          <Button
-            tone="danger"
-            loading={review.isPending}
-            onClick={() => {
-              review.mutate(
-                {
-                  ref: captureRef,
-                  body: {
-                    action: 'reject',
-                    ...(reason.trim() === '' ? {} : { reason: reason.trim() }),
-                  },
-                },
-                {
-                  onSuccess: () => {
-                    setOpen(false)
-                    void navigate({ to: '/manage/captures' })
-                  },
-                },
-              )
-            }}
-          >
-            Reject capture
-          </Button>
-        </div>
-      }
-    >
-      <Field label="Reason">
-        <TextInput
-          value={reason}
-          placeholder="not a receipt, already logged"
-          autoComplete="off"
-          onChange={(event) => {
-            setReason(event.target.value)
-          }}
-        />
-      </Field>
-
-      {review.error === null ? null : (
-        <Text as="p" tone="caption" className="text-danger" role="alert">
-          {review.error.message}
-        </Text>
-      )}
-    </Dialog>
-  )
-}
-
 /** The row's own facts, in the rail: what it is, who read it, and how to find it again. */
 /** The journal's side of the story: when it arrived, when the rail was asked, who decided. */
 function CaptureTimeline({ capture }: { capture: Capture | undefined }) {
