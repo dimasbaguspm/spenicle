@@ -379,3 +379,31 @@ func assertStoredRate(t *testing.T, store *sqlite.Store, entryRef, accountRef st
 
 	t.Fatalf("no posting for account %s", accountRef)
 }
+
+func TestClashCandidatesSkipBothHalvesOfAReversal(t *testing.T) {
+	store := newStore(t)
+	cash := createAccountNamed(t, store, "Cash", "asset")
+	food := createAccountNamed(t, store, "Food", "expense")
+	day := time.Date(2026, time.January, 10, 0, 0, 0, 0, time.UTC)
+
+	live := postCashEntry(t, store, day, 30_000, cash, food)
+	reversed := postCashEntry(t, store, day, 90_000, cash, food)
+
+	if _, err := store.ReverseEntry(t.Context(), reversed.Ref, "test", reversed.CreatedAt); err != nil {
+		t.Fatalf("reverse entry: %v", err)
+	}
+
+	candidates, err := store.ClashCandidates(t.Context(), cash.Ref,
+		day.AddDate(0, 0, -3), day.AddDate(0, 0, 3))
+	if err != nil {
+		t.Fatalf("clash candidates: %v", err)
+	}
+
+	if len(candidates) != 1 {
+		t.Fatalf("candidates = %v, want only the live entry", candidates)
+	}
+
+	if candidates[0].Ref != live.Ref || candidates[0].AmountMinor != 30_000 {
+		t.Fatalf("candidate = %v, want the 30000 that still stands", candidates[0])
+	}
+}

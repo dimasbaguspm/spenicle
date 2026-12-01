@@ -355,7 +355,7 @@ func (s *Store) ClashCandidates(
 		FROM entries e
 		JOIN postings p ON p.entry_ref = e.ref
 		WHERE p.account_ref = ?
-		  AND e.reversed_at IS NULL
+		  AND e.reversed_at IS NULL AND e.reversal_of_ref IS NULL
 		  AND e.occurred_on >= ? AND e.occurred_on <= ?
 		ORDER BY e.occurred_on ASC, e.id ASC`,
 		[]any{accountRef, from.Format(constant.DateLayout), to.Format(constant.DateLayout)},
