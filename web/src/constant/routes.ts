@@ -52,6 +52,8 @@ export const paths = {
   accessSessions: '/manage/access/session',
   accessTokens: '/manage/access/token',
   accessTokenNew: '/manage/access/token/new',
+  accessToken: '/manage/access/token/$ref',
+  accessSession: '/manage/access/session/$ref',
   settings: '/settings',
   settingsActivity: '/settings/activity',
   settingsIntake: '/settings/intake',

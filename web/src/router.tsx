@@ -43,6 +43,8 @@ import { RatesPage } from '@/routes/rates'
 import { AccessPage } from '@/routes/manage-access'
 import { AccessSessionsPage } from '@/routes/manage-access-sessions'
 import { AccessTokenNewPage } from '@/routes/manage-access-token-new'
+import { AccessSessionDetailPage } from '@/routes/manage-access-session-detail'
+import { AccessTokenDetailPage } from '@/routes/manage-access-token-detail'
 import { AccessTokensPage } from '@/routes/manage-access-tokens'
 import { RecurringPage } from '@/routes/recurring'
 import { RecurringDetailPage } from '@/routes/recurring-detail'
@@ -317,6 +319,18 @@ const accessTokenNewRoute = createRoute({
   component: AccessTokenNewPage,
 })
 
+const accessTokenRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/access/token/$ref',
+  component: AccessTokenDetailPage,
+})
+
+const accessSessionRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/access/session/$ref',
+  component: AccessSessionDetailPage,
+})
+
 const welcomeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/welcome',
@@ -512,6 +526,8 @@ export const routeTree = rootRoute.addChildren([
   accessSessionsRoute,
   accessTokensRoute,
   accessTokenNewRoute,
+  accessTokenRoute,
+  accessSessionRoute,
   settingsRoute,
   settingsActivityRoute,
   settingsAppearanceRoute,

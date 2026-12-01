@@ -40,3 +40,27 @@ export const newTokenPage = {
   title: 'Mint a token',
   subtitle: 'Pick what it may do. The plaintext is shown once, on the screen after this one.',
 }
+
+/** One credential, named: the facts it carries and the journal only it can explain. */
+export const tokenDetailPage = (name: string) => ({
+  items: [
+    { label: 'Manage', to: '/manage' },
+    { label: 'Access', to: '/manage/access' },
+    { label: 'Tokens', to: '/manage/access/token' },
+    { label: name },
+  ] as const,
+  title: name,
+  subtitle: 'What this token may do, and everything it has already done.',
+})
+
+/** The same for a device: a session has no name to show, so the screen is the label. */
+export const sessionDetailPage = (device: string) => ({
+  items: [
+    { label: 'Manage', to: '/manage' },
+    { label: 'Access', to: '/manage/access' },
+    { label: 'Sessions', to: '/manage/access/session' },
+    { label: device },
+  ] as const,
+  title: device,
+  subtitle: 'The device behind the cookie, and every change written from it.',
+})

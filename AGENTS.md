@@ -163,9 +163,12 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       the field that is missing and a guess is a thing to undo), `/manage/imports` (+ `/new`, and `/{ref}` to review a statement's
                       draft), `/manage/exports` (+ `/new`, and `/{ref}` for one job and its events),
                       `/manage/rates`, `/manage/access` — the two kinds of credential: `/manage/access/session`
-                      (one row per signed-in device, searchable by the device name the user agent
-                      implies and filterable to those still signed in) and `/manage/access/token`
-                      (+ `/new`, the scope picker; the plaintext is shown once, after minting; the
+                      (+ `/{ref}` for one device: its row and the journal filtered to it, one row per
+                      signed-in device, searchable by the device name the user agent implies and
+                      filterable to those still signed in) and `/manage/access/token` (+ `/new`, the
+                      scope picker, plaintext shown once; and `/{ref}` for one token: facts plus
+                      `GET /api/audit?actor_ref=`, which is "what this credential wrote", because the
+                      journal already records the token's or the session's ref as `actor_ref`; the
                       list narrows on the server by `status` and `used` and on the client by name,
                       preview or scope)), plus
                       `/settings` (an index over `/settings/activity` — the instance-wide journal,

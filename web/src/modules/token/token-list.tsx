@@ -1,7 +1,10 @@
+import { Link } from '@tanstack/react-router'
+
 import type { Token } from '@/api/types'
 import { List, ListItem } from '@/components/primitives/list'
 import { Button } from '@/components/primitives/button'
 import { Text } from '@/components/primitives/text'
+import { deeplink } from '@/lib/deeplink'
 
 import { tokenRow } from './row'
 
@@ -28,7 +31,12 @@ export function TokenList({
             key={row.ref}
             className="border-border/70 flex flex-wrap items-baseline gap-3 border-t py-3 text-sm first:border-t-0"
           >
-            <span className="text-text min-w-0 flex-1 truncate">{row.name}</span>
+            <Link
+              {...deeplink.accessToken(row.ref)}
+              className="text-text hover:text-accent min-w-0 flex-1 truncate transition-colors"
+            >
+              {row.name}
+            </Link>
             <Text as="span" tone="code" className="text-text-muted">
               {row.preview}
             </Text>

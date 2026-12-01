@@ -1,1 +1,8 @@
-export { accessPage, newTokenPage, sessionsPage, tokensPage } from './page'
+export {
+  accessPage,
+  newTokenPage,
+  sessionDetailPage,
+  sessionsPage,
+  tokenDetailPage,
+  tokensPage,
+} from './page'

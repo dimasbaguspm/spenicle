@@ -87,8 +87,12 @@ every intake call as `409 reauth_required` until the user authorises again.
 ### 2.4 Read the journal
 
 `GET /api/audit?entity_kind=ledger_entry&entity_ref=<ref>` — one append-only row per
-state change, filters `entity_kind`, `entity_ref`, `action`, `actor_kind`, `from`, `to`,
-plus the shared cursor/limit. `actor_ref` names the token when a token made the change;
+state change, filters `entity_kind`, `entity_ref`, `action`, `actor_kind`, `actor_ref`,
+`from`, `to`, plus the shared cursor/limit. `actor_ref` names the credential that made the
+change — a token's ref or a session's ref — so `?actor_ref=<ref>` is "everything this
+credential wrote", which is what `/manage/access/token/{ref}` and
+`/manage/access/session/{ref}` read. Reading is not journaled (usage stamps are the
+documented exception), so a credential that only fetched leaves nothing there.
 `from`/`to` are JSON objects, omitted when the change carried no payload.
 
 ## 3. Backend, end to end

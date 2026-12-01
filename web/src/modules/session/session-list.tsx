@@ -1,6 +1,9 @@
+import { Link } from '@tanstack/react-router'
+
 import { Button } from '@/components/primitives/button'
 import { List, ListItem } from '@/components/primitives/list'
 import type { Session } from '@/api/types'
+import { deeplink } from '@/lib/deeplink'
 
 import { sessionRow } from './row'
 
@@ -28,7 +31,12 @@ export function SessionList({
             className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 sm:px-6"
           >
             <span className="min-w-0 space-y-0.5">
-              <span className="text-text block truncate text-sm">{row.device}</span>
+              <Link
+                {...deeplink.accessSession(row.ref)}
+                className="text-text hover:text-accent block truncate text-sm transition-colors"
+              >
+                {row.device}
+              </Link>
               <span className="text-text-faint block text-[0.6875rem]">
                 {row.isRevoked
                   ? `signed out, opened ${row.opened}`
