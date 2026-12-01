@@ -1,7 +1,6 @@
-import { Link, useNavigate, useSearch } from '@tanstack/react-router'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { PageHeader } from '@/components/primitives/page-header'
-import { Button, buttonStyles } from '@/components/primitives/button'
-import { Plus } from 'lucide-react'
+import { Button } from '@/components/primitives/button'
 
 import { Panel, PanelHead } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
@@ -10,7 +9,6 @@ import { useMeta } from '@/hooks/queries/use-meta'
 import { useMoney } from '@/hooks/use-money'
 import { usePayees } from '@/hooks/queries/use-payees'
 import { useFilterQuery } from '@/hooks/use-filter-query'
-import { cn } from '@/lib/cn'
 import {
   EntryFilterChips,
   EntryFilterRail,
@@ -18,7 +16,7 @@ import {
   EntryRegister,
   accountIndex,
   entryFilterSpec,
-  tours,
+  ledgerPage,
 } from '@/modules'
 
 const listLimit = 100
@@ -28,9 +26,6 @@ const listLimit = 100
  * between. The filter itself is the `entryFilterSpec` over the URL, so this screen never spells a
  * query param and a narrowed view is a link.
  */
-/** Stable crumbs: a new array on every render would re-render the trail for nothing. */
-const registerCrumbs = [{ label: 'Ledger' }] as const
-
 export function LedgerPage() {
   const search = useSearch({ from: '/ledger' })
   const navigate = useNavigate({ from: '/ledger' })
@@ -56,22 +51,7 @@ export function LedgerPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        tour={tours.ledger}
-        items={registerCrumbs}
-        title="Everything you logged"
-        subtitle="Every entry, the newest day first. Narrow it with the rail."
-        action={
-          <Link
-            to="/ledger/new"
-            search={{ mode: 'manual' }}
-            className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
-          >
-            <Plus className="size-4" aria-hidden="true" strokeWidth={1.75} />
-            New entry
-          </Link>
-        }
-      />
+      <PageHeader {...ledgerPage} />
 
       <div className="grid gap-6 lg:grid-cols-[20%_minmax(0,1fr)]">
         <aside className="hidden lg:block">

@@ -1,1 +1,1 @@
-export { tours } from './tours'
+export { tours } from '@/lib/tour'
