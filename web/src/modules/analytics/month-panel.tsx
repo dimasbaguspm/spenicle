@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 
 import { Facts, Fact } from '@/components/primitives/facts'
+import { RatioBand } from '@/components/primitives/ratio-band'
 import { Panel, PanelBody } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { cn } from '@/lib/cn'
@@ -61,6 +62,24 @@ export function MonthPanel({
           <Fact label="Spent" value={spend === undefined ? absent : figure(spend)} />
           <Fact label="Received" value={income === undefined ? absent : figure(income)} />
         </Facts>
+
+        <RatioBand
+          ariaLabel={`Money out ${share(spend, income)} of the month, money in ${share(income, spend)}`}
+          segments={[
+            {
+              key: 'out',
+              label: `Out ${share(spend, income)}`,
+              fraction: magnitude(spend),
+              tone: 'out',
+            },
+            {
+              key: 'in',
+              label: `In ${share(income, spend)}`,
+              fraction: magnitude(income),
+              tone: 'in',
+            },
+          ]}
+        />
       </PanelBody>
 
       <PanelBody gap="4">
@@ -76,4 +95,27 @@ export function MonthPanel({
       </PanelBody>
     </Panel>
   )
+}
+
+/** The size of a month's money, unsigned: a band is a length, and a minus is not a width. */
+const magnitude = (minor: string | undefined): number => {
+  if (minor === undefined) {
+    return 0
+  }
+
+  const value = BigInt(minor)
+
+  return Number(value < 0n ? -value : value)
+}
+
+/** The part of the two directions this one is, as a whole-number percentage. */
+const share = (minor: string | undefined, other: string | undefined): string => {
+  const mine = magnitude(minor)
+  const theirs = magnitude(other)
+
+  if (mine + theirs === 0) {
+    return '0%'
+  }
+
+  return `${String(Math.round((mine / (mine + theirs)) * 100))}%`
 }
