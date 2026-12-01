@@ -128,7 +128,10 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        `/dashboard`, `/ledger` (+ `/ledger/new`: one form and three intakes —
                        type it, snap it, say it — behind `?mode=`. Snap opens the camera as a
                        full-screen scanner with the shutter in the middle of the bottom row and a
-                       file button beside it that takes any file; say is the same stage, where the
+                       file button beside it that takes any file; the lens is the person's to steer
+                       — a tap focuses where they tapped, a switch swaps the camera, and a zoom
+                       button cycles the steps the track reports — each control drawn only when the
+                       track admits it has one; say is the same stage, where the
                        stage itself is the control, a live microphone meter is what moves while it
                        listens, and the sentence hands itself over when the recogniser settles,
                        because there is no send button to press. Sent, either one shows a hand-off
@@ -144,8 +147,12 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       name plus an optional default account and category), `/manage/recurring`
                       (the same four: a schedule, pausable on its detail page), `/manage/rules`
                       (the same four, plus a playground dialog over `suggest`), `/manage/captures`
-                      (+ `/new`, which signs posts to `/ledger/new?mode=photo`, `/{ref}` to read one,
-                      and `/{ref}/draft` to confirm it into an entry), `/manage/imports` (+ `/new`, and `/{ref}` to review a statement's
+                      (+ `/new`, which signs posts to `/ledger/new?mode=photo`; `/{ref}` to read one,
+                      where what arrived and what the rail read are stacked and the two decisions
+                      sit in the action bar at the bottom of a phone; and `/{ref}/draft` to confirm
+                      it into an entry, where the form starts with the figures the document printed
+                      and leaves category, payee and account unselected, because the resolver names
+                      the field that is missing and a guess is a thing to undo), `/manage/imports` (+ `/new`, and `/{ref}` to review a statement's
                       draft), `/manage/exports` (+ `/new`, and `/{ref}` for one job and its events),
                       `/manage/rates`, `/manage/access` — the two kinds of credential: `/manage/access/session`
                       (one row per signed-in device) and `/manage/access/token` (+ `/new`, the scope
