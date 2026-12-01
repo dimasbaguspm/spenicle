@@ -112,3 +112,21 @@ export function activityRow(row: AuditRow, accounts: readonly Account[]): Activi
       return base
   }
 }
+
+/**
+ * Whether one journal line answers a search. It matches what the line says — the sentence, the
+ * actor, the entity, the action and either ref — because a person hunting a change remembers the
+ * words they read on the screen, not the column the word is stored in.
+ */
+export function activityMatches(row: ActivityRow, query: string): boolean {
+  const needle = query.trim().toLowerCase()
+
+  if (needle === '') {
+    return true
+  }
+
+  return [row.headline, row.actor, row.entity, row.action, row.ref, row.targetRef ?? '']
+    .join(' ')
+    .toLowerCase()
+    .includes(needle)
+}

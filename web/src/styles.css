@@ -114,7 +114,8 @@
  * stay accusable on a dark ground.
  */
 :root,
-:root[data-theme='dark'] {
+:root[data-theme='dark'],
+[data-theme='dark'] {
   color-scheme: dark;
 
   --app-surface: #1e1b18;
@@ -141,7 +142,8 @@
 }
 
 /* light: the same ledger on paper. Accents darken until they pass on cream. */
-:root[data-theme='light'] {
+:root[data-theme='light'],
+[data-theme='light'] {
   color-scheme: light;
 
   --app-surface: #fbf8f1;

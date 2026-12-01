@@ -1,4 +1,5 @@
 export { SettingsFacts } from './settings-facts'
+export { ThemePicker } from './theme-picker'
 export {
   activityCopy,
   appearanceCopy,
