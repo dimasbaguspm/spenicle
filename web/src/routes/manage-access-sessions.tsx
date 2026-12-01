@@ -1,31 +1,112 @@
+import { useMemo, useState } from 'react'
+import { Search } from 'lucide-react'
+
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel } from '@/components/primitives/panel'
+import { SelectInput } from '@/components/primitives/select-input'
 import { Text } from '@/components/primitives/text'
+import { TextInput } from '@/components/primitives/text-input'
 import { useRevokeSession, useSessions } from '@/hooks/queries/use-sessions'
-import { SessionList, sessionsPage } from '@/modules'
+import { SessionList, sessionMatches, sessionRow, sessionsPage } from '@/modules'
+
+const states = [
+  { label: 'Every device', value: '' },
+  { label: 'Signed in', value: 'signed-in' },
+  { label: 'Signed out', value: 'signed-out' },
+]
 
 /**
  * Where this instance is signed in. The credential is an HttpOnly cookie this browser cannot read,
  * so the list is the server's answer: one row per device, revoked ones kept as evidence.
+ *
+ * Two things make this a screen instead of a dump: it says which devices still open the instance
+ * before you sign the phone out, and a search that reads the derived device name ("android",
+ * "chrome") finds the row a user agent would hide.
  */
 export function AccessSessionsPage() {
+  const [state, setState] = useState('')
+  const [search, setSearch] = useState('')
   const sessions = useSessions()
   const revoke = useRevokeSession()
 
-  const rows = sessions.data ?? []
+  const rows = useMemo(
+    () => (sessions.data ?? []).map((session) => ({ session, row: sessionRow(session) })),
+    [sessions.data],
+  )
+
+  const shown = useMemo(
+    () =>
+      rows.filter(({ row }) => {
+        if (state === 'signed-in' && row.isRevoked) {
+          return false
+        }
+
+        if (state === 'signed-out' && !row.isRevoked) {
+          return false
+        }
+
+        return sessionMatches(row, search)
+      }),
+    [rows, search, state],
+  )
+
+  const open = rows.filter(({ row }) => !row.isRevoked).length
+  const narrowed = search.trim() !== '' || state !== ''
 
   return (
     <div className="space-y-6">
       <PageHeader {...sessionsPage} />
 
+      <div className="space-y-3">
+        <div className="relative">
+          <Search
+            className="text-text-faint pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+            aria-hidden="true"
+            strokeWidth={1.75}
+          />
+          <TextInput
+            value={search}
+            placeholder="Search a device: android, chrome, macos"
+            aria-label="Search the devices"
+            className="pl-9"
+            onChange={(event) => {
+              setSearch(event.target.value)
+            }}
+          />
+        </div>
+
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="w-full sm:w-64">
+            <SelectInput
+              value={state}
+              options={states}
+              placeholder="Every device"
+              aria-label="Which devices"
+              onChange={(next) => {
+                setState(next)
+              }}
+            />
+          </div>
+          <Text as="p" tone="caption" className="text-text-faint">
+            {narrowed
+              ? `${String(shown.length)} of ${String(rows.length)} devices`
+              : `${String(rows.length)} ${rows.length === 1 ? 'device' : 'devices'}, ${String(open)} still signed in`}
+          </Text>
+        </div>
+      </div>
+
       <Panel>
-        {rows.length === 0 ? (
+        {shown.length === 0 ? (
           <Text as="p" tone="muted" className="p-5 sm:p-6">
-            {sessions.isPending ? 'Reading the sessions.' : 'No device is signed in.'}
+            {sessions.isPending
+              ? 'Reading the sessions.'
+              : narrowed
+                ? 'No device matches that.'
+                : 'No device is signed in.'}
           </Text>
         ) : (
           <SessionList
-            sessions={rows}
+            sessions={shown.map(({ session }) => session)}
             pending={revoke.isPending}
             onRevoke={(ref) => {
               revoke.mutate(ref)

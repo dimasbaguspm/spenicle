@@ -6,8 +6,13 @@ type TokensBody = Paths['/api/tokens']['get']['responses'][200]['content']['appl
 
 export type TokenList = Paged<TokensBody, 'tokens', Token>
 
-export async function listTokens(): Promise<TokenList> {
-  const { data, error, response } = await api.GET('/api/tokens')
+/** The two columns the API can narrow on: whether it still opens, and whether it was ever used. */
+export type TokenFilters = { status?: 'active' | 'revoked'; used?: 'used' | 'never' }
+
+export async function listTokens(filters: TokenFilters = {}): Promise<TokenList> {
+  const { data, error, response } = await api.GET('/api/tokens', {
+    params: { query: { ...filters, limit: 200 } },
+  })
   if (error !== undefined) {
     throw apiError(response.status, error)
   }

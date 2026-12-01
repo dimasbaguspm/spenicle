@@ -51,6 +51,22 @@ export function sessionRow(session: Session): SessionRow {
     opened: formatDate(session.created_at, DateFormat.Timestamp),
     lastUsed: formatDate(session.last_used_at, DateFormat.Timestamp),
     expires: formatDate(session.expires_at, DateFormat.Timestamp),
-    isRevoked: session.revoked_at !== undefined,
+    // the field is `omitempty` on the wire, so absence — not a value — is what "still open" means
+    isRevoked: (session.revoked_at ?? '') !== '',
   }
+}
+
+/**
+ * Whether one device answers a search. The label is derived from the user agent, so "android" finds
+ * a phone the same way "chrome" finds a browser — which is what a person hunting their own sign-ins
+ * actually types.
+ */
+export function sessionMatches(row: SessionRow, query: string): boolean {
+  const needle = query.trim().toLowerCase()
+
+  if (needle === '') {
+    return true
+  }
+
+  return [row.device, row.lastUsed, row.opened].join(' ').toLowerCase().includes(needle)
 }

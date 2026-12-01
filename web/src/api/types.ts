@@ -224,5 +224,9 @@ export type RecurringPatch =
 export type ExportCreate =
   Paths['/api/exports']['post']['requestBody']['content']['application/json']
 
-/** One signed-in device: the session row, never the credential. */
-export type Session = Fixed<Schemas['sessionResponse']>
+/**
+ * One signed-in device: the session row, never the credential. `revoked_at` and `last_used_at` are
+ * `omitempty` on the Go struct, so a row that was never revoked and never used arrives without
+ * them — `Fixed` would claim both are there, and every device would read as signed out.
+ */
+export type Session = Omitted<Fixed<Schemas['sessionResponse']>, 'revoked_at' | 'last_used_at'>

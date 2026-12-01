@@ -33,8 +33,12 @@ const contentWidth = 'mx-auto w-full max-w-6xl px-4 sm:px-8'
 
 const tab = 'relative shrink-0 py-3 text-sm text-text-faint transition-colors hover:text-text'
 
+/**
+ * Where the reader is, said once: the accent under the word and in it. A subpage lights its
+ * section, because "Manage, then accounts" is one place and the header is the map of places.
+ */
 const activeTab =
-  'text-text after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-accent'
+  'text-accent after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-accent'
 
 const thumbItem = 'flex items-center justify-center py-4'
 
@@ -66,6 +70,9 @@ export function PrivateShell() {
 function DeskHeader() {
   const { signOut } = useAuth()
   const navigate = useNavigate()
+  const path = useRouterState({ select: (state) => state.location.pathname })
+
+  const inside = (to: string) => path === to || path.startsWith(`${to}/`)
 
   const leave = () => {
     // the row is revoked server-side; a failed call still clears this shell
@@ -86,8 +93,8 @@ function DeskHeader() {
             <Link
               key={section.to}
               to={section.to}
-              className={tab}
-              activeProps={{ className: activeTab }}
+              className={cn(tab, inside(section.to) ? activeTab : undefined)}
+              aria-current={inside(section.to) ? 'page' : undefined}
             >
               {section.label}
             </Link>
@@ -98,9 +105,14 @@ function DeskHeader() {
           <CommandPaletteHost />
           <Link
             to="/settings"
-            className={cn(buttonStyles({ tone: 'ghost', size: 'sm' }), 'px-2')}
+            className={cn(
+              buttonStyles({ tone: 'ghost', size: 'sm' }),
+              'px-2',
+              inside('/settings') ? 'text-accent' : undefined,
+            )}
             aria-label="Settings"
             title="Settings"
+            aria-current={inside('/settings') ? 'page' : undefined}
           >
             <SettingsIcon className="size-4" aria-hidden="true" strokeWidth={1.75} />
           </Link>

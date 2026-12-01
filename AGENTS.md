@@ -163,8 +163,11 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       the field that is missing and a guess is a thing to undo), `/manage/imports` (+ `/new`, and `/{ref}` to review a statement's
                       draft), `/manage/exports` (+ `/new`, and `/{ref}` for one job and its events),
                       `/manage/rates`, `/manage/access` — the two kinds of credential: `/manage/access/session`
-                      (one row per signed-in device) and `/manage/access/token` (+ `/new`, the scope
-                      picker; the plaintext is shown once, after minting)), plus
+                      (one row per signed-in device, searchable by the device name the user agent
+                      implies and filterable to those still signed in) and `/manage/access/token`
+                      (+ `/new`, the scope picker; the plaintext is shown once, after minting; the
+                      list narrows on the server by `status` and `used` and on the client by name,
+                      preview or scope)), plus
                       `/settings` (an index over `/settings/activity` — the instance-wide journal,
                       each line a link to the row that changed, the newest 200 with a search over
                       what each line says and filters for kind, action and actor — `/settings/intake`,
@@ -172,8 +175,9 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       previews) and `/settings/password` (rotating it signs every device out, so the
                       screen hands back a way in)). The shell has
                        two shapes: from `lg` a header with Register, Analytics and Manage on the
-                       left and Settings plus Log out on the right; below `lg` no header at all,
-                       and a five-slot bottom bar: register, analytics, a new entry in the middle —
+                       left and Settings plus Log out on the right — the section a subpage belongs
+                       to carries the accent, in the word and in the hairline under it, because
+                       "Manage, then accounts" is one place — below `lg` no header at all, and a five-slot bottom bar: register, analytics, a new entry in the middle —
                        a plus that spreads the three intakes into a triangle around it, staggered
                        with animejs, inert while shut, and standing over the bar rather than
                        dimming it (the other four slots keep working) — manage and settings. A screen opens with `PageHeader`: a breadcrumb, then

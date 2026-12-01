@@ -7,7 +7,9 @@ type SessionListBody =
 
 /** Every device signed in to this instance, newest first, revoked rows included. */
 export async function listSessions(): Promise<Session[]> {
-  const { data, error, response } = await api.GET('/api/sessions')
+  const { data, error, response } = await api.GET('/api/sessions', {
+    params: { query: { limit: 200 } },
+  })
 
   if (error !== undefined) {
     throw apiError(response.status, error)
