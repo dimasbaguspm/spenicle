@@ -1,12 +1,11 @@
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { Repeat } from 'lucide-react'
-import { useState } from 'react'
 
 import type { Capture } from '@/api/types'
 import { buttonStyles } from '@/components/primitives/button'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel, PanelHead } from '@/components/primitives/panel'
-import { SegmentGroup } from '@/components/primitives/segment-group'
+import { ActionBar } from '@/components/primitives/action-bar'
 import { Text } from '@/components/primitives/text'
 import { useEntityAudit } from '@/hooks/queries/use-audit'
 import {
@@ -31,11 +30,6 @@ import {
   reviewCopy,
 } from '@/modules'
 
-const tabs = [
-  { label: 'Source', value: 'source' },
-  { label: 'Read by the rail', value: 'rail' },
-] as const
-
 /**
  * One capture, as a page: what arrived and what the rail read about it, then the two things a person
  * can do with it. Confirming happens on the draft page, where the form is, so this screen stays a
@@ -48,7 +42,6 @@ export function CaptureReviewPage() {
   const money = useMoney()
 
   const navigate = useNavigate({ from: '/manage/captures/$ref' })
-  const [tab, setTab] = useState<'source' | 'rail'>('source')
   const artifact = useCaptureArtifactURL(ref, true)
   const save = useSaveArtifact()
   const review = useReviewCapture()
@@ -101,49 +94,6 @@ export function CaptureReviewPage() {
           pending,
           status: capture?.status ?? '',
         })}
-        action={
-          pending ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <RejectDialog
-                pending={review.isPending}
-                error={review.error?.message}
-                onReject={(reason) => {
-                  review.mutate(
-                    {
-                      ref,
-                      body: {
-                        action: 'reject',
-                        ...(reason === '' ? {} : { reason }),
-                      },
-                    },
-                    {
-                      onSuccess: () => {
-                        void navigate({ to: '/manage/captures' })
-                      },
-                    },
-                  )
-                }}
-              />
-              <Link
-                to="/manage/captures/$ref/draft"
-                params={{ ref }}
-                className={cn(buttonStyles({ tone: 'primary', size: 'sm' }))}
-              >
-                Draft
-              </Link>
-              {prefill === undefined ? null : (
-                <Link
-                  to="/manage/recurring/new"
-                  search={prefill}
-                  className={cn(buttonStyles({ tone: 'ghost', size: 'sm' }))}
-                >
-                  <Repeat className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
-                  Make it recurring
-                </Link>
-              )}
-            </div>
-          ) : undefined
-        }
       />
 
       {held.error === null ? null : (
@@ -154,41 +104,23 @@ export function CaptureReviewPage() {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
         <div className="space-y-4">
-          <SegmentGroup
-            value={tab}
-            options={[...tabs]}
-            onValueChange={(next) => {
-              setTab(next === 'rail' ? 'rail' : 'source')
-            }}
-          />
+          {capture === undefined ? null : (
+            <CaptureSource
+              url={artifact.data}
+              saving={save.isPending}
+              error={save.error?.message}
+              onSave={() => {
+                save.mutate(ref)
+              }}
+              kind={capture.kind}
+              receivedAt={capture.received_at}
+              rail={capture.extraction_rail}
+              model={capture.extraction_model}
+              text={capture.raw_text}
+            />
+          )}
 
-          {tab === 'source' ? (
-            capture === undefined ? null : (
-              <CaptureSource
-                url={artifact.data}
-                saving={save.isPending}
-                error={save.error?.message}
-                onSave={() => {
-                  save.mutate(ref)
-                }}
-                kind={capture.kind}
-                receivedAt={capture.received_at}
-                rail={capture.extraction_rail}
-                model={capture.extraction_model}
-                text={capture.raw_text}
-              />
-            )
-          ) : draft === undefined ? (
-            <Panel pad="md">
-              <div className="space-y-2">
-                <PanelHead eyebrow="Read by the rail" />
-                <Text as="p" tone="muted">
-                  Nothing was read: the capture has no extraction answer, so the fields are typed by
-                  hand. Draft still opens the form, empty.
-                </Text>
-              </div>
-            </Panel>
-          ) : (
+          {draft === undefined ? null : (
             <ReadPanel draft={draft} facts={facts} raw={capture?.draft_json} />
           )}
 
@@ -221,7 +153,7 @@ export function CaptureReviewPage() {
             <CaptureTimeline capture={capture} />
           </Panel>
 
-          {links.length === 0 ? null : (
+          {links.length === 0 && prefill === undefined ? null : (
             <Panel pad="md">
               <PanelHead eyebrow="Related" />
               <nav className="flex flex-col items-start gap-2 pt-3">
@@ -235,11 +167,59 @@ export function CaptureReviewPage() {
                     {link.label}
                   </Link>
                 ))}
+                {prefill === undefined ? null : (
+                  <Link
+                    to="/manage/recurring/new"
+                    search={prefill}
+                    className={cn(buttonStyles({ tone: 'ghost', size: 'sm' }))}
+                  >
+                    <Repeat className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
+                    Make it recurring
+                  </Link>
+                )}
               </nav>
             </Panel>
           )}
         </aside>
       </div>
+
+      {pending ? (
+        <ActionBar
+          hint={
+            <Text as="p" tone="caption" className="text-text-muted">
+              Nothing is written until you confirm.
+            </Text>
+          }
+        >
+          <RejectDialog
+            pending={review.isPending}
+            error={review.error?.message}
+            onReject={(reason) => {
+              review.mutate(
+                {
+                  ref,
+                  body: {
+                    action: 'reject',
+                    ...(reason === '' ? {} : { reason }),
+                  },
+                },
+                {
+                  onSuccess: () => {
+                    void navigate({ to: '/manage/captures' })
+                  },
+                },
+              )
+            }}
+          />
+          <Link
+            to="/manage/captures/$ref/draft"
+            params={{ ref }}
+            className={cn(buttonStyles({ tone: 'primary', size: 'md' }))}
+          >
+            Draft it
+          </Link>
+        </ActionBar>
+      ) : null}
     </div>
   )
 }
