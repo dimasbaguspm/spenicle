@@ -6,13 +6,15 @@ import { Icon } from '@/components/primitives/icon'
 import { List, ListItem } from '@/components/primitives/list'
 import { Text } from '@/components/primitives/text'
 import { Time } from '@/components/primitives/time'
+import { cn } from '@/lib/cn'
 import { deeplink } from '@/lib/deeplink'
-import type { MoneyScale } from '@/lib/money'
+import { formatMoney, type MoneyScale } from '@/lib/money'
 import { kindIcon, type AccountIndex } from '@/lib/account'
 
 import { EntryAmount } from './entry-amount'
 import { EntrySource } from './entry-source'
 import { ReconciledMark } from '@/components/primitives/reconcile-box'
+import { monthGroups } from './month-groups'
 import { entryRow } from './row'
 
 /**
@@ -31,7 +33,7 @@ export function EntryRegister({
   scale: MoneyScale
   onEditNote?: ((ref: string, note: string) => void) | undefined
 }) {
-  const rows = entries.map((entry) => entryRow(entry, accounts, scale))
+  const groups = monthGroups(entries.map((entry) => entryRow(entry, accounts, scale)))
 
   return (
     <>
@@ -41,64 +43,85 @@ export function EntryRegister({
         <span className="w-32 shrink-0">Category</span>
         <span className="w-28 shrink-0 text-right">Amount ({scale.currency})</span>
       </div>
-      <List variant="divided">
-        {rows.map((row) => (
-          <ListItem key={row.ref}>
-            <Link
-              {...deeplink.entry(row.ref)}
-              className="hover:bg-surface-raised/60 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3 text-sm transition-colors sm:grid-cols-[5.5rem_minmax(0,1fr)_8rem_7rem] sm:px-6"
-            >
+      {groups.map((group) => (
+        <section key={group.key} aria-label={group.label}>
+          <div className="border-border bg-surface/95 sticky top-0 z-20 flex items-baseline justify-between gap-3 border-y px-4 py-2 backdrop-blur-sm sm:px-6 lg:top-14">
+            <Text as="p" tone="caption" decoration="uppercase" className="text-text-muted">
+              {group.label}
+            </Text>
+            <div className="flex items-baseline gap-3">
+              <Text as="span" tone="caption" className="text-text-faint hidden sm:inline">
+                {group.count === 1 ? '1 entry' : `${String(group.count)} entries`}
+              </Text>
               <Text
                 as="span"
                 tone="figure"
-                className="text-text-faint order-3 text-xs sm:order-none"
+                className={cn('text-sm', group.total < 0n ? 'text-text' : 'text-success')}
               >
-                <Time dateTime={row.iso} title={row.iso}>
-                  {row.day}
-                </Time>
+                {formatMoney(group.total.toString(), scale.units).toDisplay()}
               </Text>
-              <span className="order-1 min-w-0 sm:order-none">
-                <span className="text-text flex items-center gap-1.5">
-                  <Icon as={kindIcon(row.kind)} size="xs" variant="muted" />
-                  <EntrySource source={row.source} />
-                  <span className="min-w-0 truncate">{row.title}</span>
-                  {row.isReconciled ? <ReconciledMark /> : null}
-                </span>
-                <span className="text-text-faint flex items-center gap-1.5 text-[0.6875rem]">
-                  <span className="min-w-0 truncate">
-                    {row.counterparty === '' || row.outgoing ? row.account : row.counterparty}
-                  </span>
-                  {row.counterparty === '' ? null : (
-                    <>
-                      <ArrowRight
-                        className="size-3 shrink-0"
-                        aria-hidden="true"
-                        strokeWidth={1.75}
-                      />
-                      <span className="min-w-0 truncate">
-                        {row.outgoing ? row.counterparty : row.account}
-                      </span>
-                    </>
-                  )}
-                  {row.category === '' ? null : (
-                    <span className="border-border text-text-muted shrink-0 truncate rounded-full border px-1.5 py-0.5 text-[0.625rem] sm:hidden">
-                      {row.category}
+            </div>
+          </div>
+          <List variant="divided" className="border-t-0">
+            {group.rows.map((row) => (
+              <ListItem key={row.ref}>
+                <Link
+                  {...deeplink.entry(row.ref)}
+                  className="hover:bg-surface-raised/60 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-4 py-3 text-sm transition-colors sm:grid-cols-[5.5rem_minmax(0,1fr)_8rem_7rem] sm:px-6"
+                >
+                  <Text
+                    as="span"
+                    tone="figure"
+                    className="text-text-faint order-3 text-xs sm:order-none"
+                  >
+                    <Time dateTime={row.iso} title={row.iso}>
+                      {row.day}
+                    </Time>
+                  </Text>
+                  <span className="order-1 min-w-0 sm:order-none">
+                    <span className="text-text flex items-center gap-1.5">
+                      <Icon as={kindIcon(row.kind)} size="xs" variant="muted" />
+                      <EntrySource source={row.source} />
+                      <span className="min-w-0 truncate">{row.title}</span>
+                      {row.isReconciled ? <ReconciledMark /> : null}
                     </span>
-                  )}
-                </span>
-              </span>
-              <span className="order-4 hidden min-w-0 sm:order-none sm:block">
-                {row.category === '' ? null : (
-                  <span className="text-text-muted border-border inline-block max-w-full truncate rounded-full border px-2 py-0.5 text-[0.6875rem]">
-                    {row.category}
+                    <span className="text-text-faint flex items-center gap-1.5 text-[0.6875rem]">
+                      <span className="min-w-0 truncate">
+                        {row.counterparty === '' || row.outgoing ? row.account : row.counterparty}
+                      </span>
+                      {row.counterparty === '' ? null : (
+                        <>
+                          <ArrowRight
+                            className="size-3 shrink-0"
+                            aria-hidden="true"
+                            strokeWidth={1.75}
+                          />
+                          <span className="min-w-0 truncate">
+                            {row.outgoing ? row.counterparty : row.account}
+                          </span>
+                        </>
+                      )}
+                      {row.category === '' ? null : (
+                        <span className="border-border text-text-muted shrink-0 truncate rounded-full border px-1.5 py-0.5 text-[0.625rem] sm:hidden">
+                          {row.category}
+                        </span>
+                      )}
+                    </span>
                   </span>
-                )}
-              </span>
-              <EntryAmount row={row} className="order-2 text-right sm:order-none" />
-            </Link>
-          </ListItem>
-        ))}
-      </List>
+                  <span className="order-4 hidden min-w-0 sm:order-none sm:block">
+                    {row.category === '' ? null : (
+                      <span className="text-text-muted border-border inline-block max-w-full truncate rounded-full border px-2 py-0.5 text-[0.6875rem]">
+                        {row.category}
+                      </span>
+                    )}
+                  </span>
+                  <EntryAmount row={row} className="order-2 text-right sm:order-none" />
+                </Link>
+              </ListItem>
+            ))}
+          </List>
+        </section>
+      ))}
     </>
   )
 }

@@ -16,6 +16,8 @@ export type EntryRow = {
   /** the other money account of a transfer: the register says where the money went, never its mirror */
   counterparty: string
   amount: string
+  /** the signed base-currency figure, so a month can add its rows up without re-reading postings */
+  baseMinor: string
   outgoing: boolean
   isReversed: boolean
   isReconciled: boolean
@@ -82,6 +84,7 @@ export function entryRow(
     account: moneyAccount === undefined ? absent : accountName(moneyAccount),
     counterparty: otherSide === undefined ? '' : accountName(accounts.get(otherSide.account_ref)),
     amount: figure.absolute().toDisplay(),
+    baseMinor: shown?.base_amount_minor ?? shown?.amount_minor ?? '0',
     outgoing: figure.isNegative(),
     isReversed: entry.reversed_at !== undefined,
     isReconciled: entry.reconciled_at !== undefined,
