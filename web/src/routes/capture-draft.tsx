@@ -66,18 +66,11 @@ function DraftForm({
 
   const draft = parseDraft(capture.draft_json)
   const read = draftPrefill(draft, {
-    accounts,
-    payees,
     currency: money.scale.currency,
     units: money.scale.units,
   })
   const choices = draftChoices(accounts)
-  const defaults = draftDefaults({
-    draft,
-    read,
-    choices,
-    rawText: capture.raw_text,
-  })
+  const defaults = draftDefaults({ read, rawText: capture.raw_text })
   const { categoryOptions, accountOptions } = choices
 
   const pending = capture.status === 'pending' || capture.status === 'duplicate'

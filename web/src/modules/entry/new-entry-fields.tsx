@@ -9,7 +9,7 @@ import { SelectInput } from '@/components/primitives/select-input'
 import { DateField, MoneyField, TextField } from '@/components/primitives/form'
 import { isMoneyKind } from '@/lib/account'
 import { writeDraft } from '@/lib/draft'
-import type { EntryFormValues } from '@/lib/entry-form'
+import { entryFieldOrder, entryFieldOrderDesk, type EntryFormValues } from '@/lib/entry-form'
 
 export type Direction = 'expense' | 'income'
 
@@ -123,9 +123,7 @@ export function ManualFields({
     day: <DateField<EntryFormValues> name="occurredOn" label="Day" />,
   }
 
-  const order: readonly (keyof typeof fields)[] = desktop
-    ? ['kind', 'category', 'note', 'payee', 'account', 'amount', 'day']
-    : ['amount', 'kind', 'category', 'note', 'payee', 'account', 'day']
+  const order: readonly (keyof typeof fields)[] = desktop ? entryFieldOrderDesk : entryFieldOrder
 
   return (
     <>

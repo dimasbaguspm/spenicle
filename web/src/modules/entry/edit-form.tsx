@@ -44,8 +44,22 @@ export function EntryEditForm({
         >
           {() => (
             <div className="grid gap-4 sm:grid-cols-2">
+              {editable ? (
+                <MoneyField<EntryEditValues>
+                  name="amount"
+                  label={`Amount ${currency}`}
+                  placeholder="0"
+                />
+              ) : null}
+              {editable ? (
+                <ComboboxField<EntryEditValues>
+                  name="categoryRef"
+                  label="Category"
+                  options={categoryOptions}
+                  placeholder="pick a category"
+                />
+              ) : null}
               <TextField<EntryEditValues> name="note" label="Note" />
-              <DateField<EntryEditValues> name="occurredOn" label="Day" />
               <ComboboxField<EntryEditValues>
                 name="payeeRef"
                 label="Paid to"
@@ -53,26 +67,14 @@ export function EntryEditForm({
                 placeholder="nobody in particular"
               />
               {editable ? (
-                <>
-                  <MoneyField<EntryEditValues>
-                    name="amount"
-                    label={`Amount ${currency}`}
-                    placeholder="0"
-                  />
-                  <ComboboxField<EntryEditValues>
-                    name="accountRef"
-                    label="Paid from"
-                    options={moneyOptions}
-                    placeholder="pick an account"
-                  />
-                  <ComboboxField<EntryEditValues>
-                    name="categoryRef"
-                    label="Category"
-                    options={categoryOptions}
-                    placeholder="pick a category"
-                  />
-                </>
+                <ComboboxField<EntryEditValues>
+                  name="accountRef"
+                  label="Paid from"
+                  options={moneyOptions}
+                  placeholder="pick an account"
+                />
               ) : null}
+              <DateField<EntryEditValues> name="occurredOn" label="Day" />
             </div>
           )}
         </Form>

@@ -1,4 +1,4 @@
-import type { Account, Payee } from '@/api/types'
+import type { Account } from '@/api/types'
 import { isCategoryKind, isMoneyKind } from '@/lib/account'
 import { emptyEntryForm, type EntryFormValues } from '@/lib/entry-form'
 import { formatMoney } from '@/lib/money'
@@ -89,45 +89,15 @@ export function parseDraft(json: string | undefined): Draft | undefined {
 /** a day the ledger can carry: an ISO calendar day, never a timestamp */
 const dayOf = (value: string): string => (/^\d{4}-\d{2}-\d{2}$/.test(value) ? value : '')
 
-const folded = (value: string): string => value.toLowerCase().replace(/\s+/g, ' ').trim()
-
 /**
- * The payee the rail named, when the instance already knows that name. A merchant nobody saved is
- * not invented here: approving would have to create a row, and that is the ledger's decision.
+ * What the form starts with when a rail answered: the figures the document printed, and nothing that
+ * would be a guess. A merchant is not matched to a payee, a payment method is not matched to an
+ * account and a category is not invented, because a confirmation step that has already decided is a
+ * step nobody reads. The form asks, and its validation refuses to post until it is answered.
  */
-function payeeOf(merchant: string, payees: readonly Payee[]): Payee | undefined {
-  if (merchant === '') {
-    return undefined
-  }
-
-  return payees.find((payee) => folded(payee.name) === folded(merchant))
-}
-
-/**
- * The account a payment method names, longest name first: "BCA Debit" is BCA, and "Kartu BCA" is
- * BCA too, but a bare "Cash" does not swallow "Cashback Card".
- */
-function accountOf(method: string, accounts: readonly Account[]): Account | undefined {
-  if (method === '') {
-    return undefined
-  }
-
-  // a receipt prints the local word for cash, and an account is named in English or not at all:
-  // "TUNAI" and "KONTAN" are the two Indonesian ones a household here will meet
-  const haystack = /\b(tunai|kontan)\b/.test(folded(method)) ? 'cash' : folded(method)
-
-  return [...accounts]
-    .filter((account) => account.kind === 'asset' && !account.archived)
-    .toSorted((left, right) => right.name.length - left.name.length)
-    .find((account) => haystack.includes(folded(account.name)))
-}
-
 export type DraftPrefill = {
   amount?: string
   occurredOn?: string
-  payeeRef?: string
-  accountRef?: string
-  categoryRef?: string
   note?: string
 }
 
@@ -138,29 +108,16 @@ const noteOf = (draft: Draft): string => {
   return lines === '' ? draft.merchant : lines.slice(0, 300)
 }
 
-/**
- * What the form starts with when a rail answered. The amount is only applied when the document is
- * already in the instance's currency: a foreign total needs a rate, and the form has no field for
- * one, so it is left for the person to price instead of being converted behind their back.
- */
+/** The amount is only applied when the document is already in the instance's currency: a foreign
+ * total needs a rate the form has no field for, so it is left for the person to price. */
 export function draftPrefill(
   draft: Draft | undefined,
-  context: {
-    accounts: readonly Account[]
-    payees: readonly Payee[]
-    currency: string
-    units: number
-  },
+  context: { currency: string; units: number },
 ): DraftPrefill {
   if (draft === undefined) {
     return {}
   }
 
-  const payee = payeeOf(draft.merchant, context.payees)
-  const account = accountOf(draft.paymentMethod, context.accounts)
-  const category = context.accounts.find(
-    (row) => row.ref === (payee?.default_category_ref ?? '') && !row.archived,
-  )
   const sameCurrency = draft.currency === '' || draft.currency === context.currency
 
   return {
@@ -168,9 +125,6 @@ export function draftPrefill(
       ? { amount: formatMoney(draft.totalMinor.replace(/^-/, ''), context.units).toDecimal() }
       : {}),
     ...(dayOf(draft.occurredOn) === '' ? {} : { occurredOn: dayOf(draft.occurredOn) }),
-    ...(payee === undefined ? {} : { payeeRef: payee.ref }),
-    ...(account === undefined ? {} : { accountRef: account.ref }),
-    ...(category === undefined ? {} : { categoryRef: category.ref }),
     ...(noteOf(draft) === '' ? {} : { note: noteOf(draft) }),
   }
 }
@@ -213,27 +167,21 @@ export function draftChoices(accounts: readonly Account[]) {
   }
 }
 
-/** The form's own starting value: what the rail read, what is left of the raw text, and the kind. */
+/**
+ * The form's own starting value: the figures the rail read, and the raw line a dictated capture
+ * carried as the note. Category, payee and account start unselected and the resolver refuses the
+ * form until they are answered, so a wrong guess never reaches the ledger unnoticed.
+ */
 export function draftDefaults({
-  draft,
   read,
-  choices,
   rawText,
 }: {
-  draft: Draft | undefined
   read: Partial<EntryFormValues>
-  choices: ReturnType<typeof draftChoices>
   rawText: string | undefined
 }): EntryFormValues {
-  const income = draft?.income === true
-
   return {
-    ...emptyEntryForm(undefined, {
-      accountRef: choices.accountOptions[0]?.value,
-      categoryRef: income ? choices.incomeRef : choices.categoryOptions[0]?.value,
-    }),
+    ...emptyEntryForm(),
     ...read,
-    ...(income && choices.incomeRef !== undefined ? { categoryRef: choices.incomeRef } : {}),
     ...(read.note === undefined ? { note: rawText ?? '' } : {}),
   }
 }

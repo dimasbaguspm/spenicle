@@ -1,5 +1,6 @@
 import type { UseFormReturn } from 'react-hook-form'
 import { Controller } from 'react-hook-form'
+import { Fragment } from 'react'
 
 import type { Account, Payee } from '@/api/types'
 import { Field } from '@/components/primitives/field'
@@ -9,12 +10,14 @@ import { SelectInput } from '@/components/primitives/select-input'
 import { Text } from '@/components/primitives/text'
 import { DateField, MoneyField, TextField } from '@/components/primitives/form'
 import { directions } from '@/lib/account'
-import type { EntryFormValues } from '@/lib/entry-form'
+import { entryFieldOrder, type EntryFormValues } from '@/lib/entry-form'
 
 /**
- * The fields the rail filled in, in the order a person checks them: what kind of money it is, which
- * category it lands in, who it went to, and from where. The direction is not a field of the entry —
- * it is the sign the category's kind gives the amount — so it leads and rewrites the category.
+ * What the rail read, in the form an entry is typed in — and in the same order, so confirming a
+ * capture asks the same questions in the same sequence as writing one by hand.
+ *
+ * The direction is not a field of the entry: it is the sign the category's kind gives the amount, so
+ * it sits second and rewrites the category when it changes.
  */
 export function DraftFields({
   form,
@@ -34,10 +37,9 @@ export function DraftFields({
   const categoryRef = form.watch('categoryRef')
   const income = accounts.find((row) => row.ref === categoryRef)?.kind === 'income'
 
-  return (
-    <>
-      <PanelHead eyebrow="The entry it will write" />
-
+  const fields = {
+    amount: <MoneyField<EntryFormValues> name="amount" label="Amount" placeholder="0" />,
+    kind: (
       <Field label="Kind">
         <SegmentGroup
           block
@@ -53,7 +55,8 @@ export function DraftFields({
           }}
         />
       </Field>
-
+    ),
+    category: (
       <Controller
         control={form.control}
         name="categoryRef"
@@ -70,13 +73,15 @@ export function DraftFields({
           </Field>
         )}
       />
-
+    ),
+    note: (
       <TextField<EntryFormValues>
         name="note"
         label="What was it"
         placeholder="coffee, taxi, salary"
       />
-
+    ),
+    payee: (
       <Controller
         control={form.control}
         name="payeeRef"
@@ -96,7 +101,8 @@ export function DraftFields({
           </Field>
         )}
       />
-
+    ),
+    account: (
       <Controller
         control={form.control}
         name="accountRef"
@@ -113,9 +119,17 @@ export function DraftFields({
           </Field>
         )}
       />
+    ),
+    day: <DateField<EntryFormValues> name="occurredOn" label="Day" />,
+  }
 
-      <MoneyField<EntryFormValues> name="amount" label="Amount" placeholder="0" />
-      <DateField<EntryFormValues> name="occurredOn" label="Day" />
+  return (
+    <>
+      <PanelHead eyebrow="The entry it will write" />
+
+      {entryFieldOrder.map((name) => (
+        <Fragment key={name}>{fields[name]}</Fragment>
+      ))}
 
       {error === undefined ? null : (
         <Text as="p" tone="caption" className="text-danger" role="alert">
