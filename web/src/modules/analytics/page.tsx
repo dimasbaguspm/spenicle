@@ -9,8 +9,8 @@ import { tours } from '@/lib/tour'
 export const dashboardPage = {
   tour: tours.dashboard,
   items: [{ label: 'Overview' }] as const,
-  title: 'Your month',
-  subtitle: "This month's net, six months in cash, and the last few entries.",
+  title: 'At a glance',
+  subtitle: 'What came in, what went out, and what is still waiting.',
   action: (
     <Link {...deeplink.newEntry('manual')} className={buttonStyles({ tone: 'quiet', size: 'sm' })}>
       <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
