@@ -51,23 +51,21 @@ export function RulesPage() {
       )}
 
       {rows.length === 0 ? (
-        <Panel>
-          <div className="space-y-3 p-5 sm:p-6">
-            <Text as="p" tone="muted">
-              {rules.isPending
-                ? 'Loading'
-                : 'No rules yet. One pattern and one category is enough to stop filing the same shop twice.'}
-            </Text>
-            {rules.isPending ? null : (
-              <Link
-                to="/manage/rules/new"
-                className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
-              >
-                <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
-                New rule
-              </Link>
-            )}
-          </div>
+        <Panel gap="3" pad="md">
+          <Text as="p" tone="muted">
+            {rules.isPending
+              ? 'Loading'
+              : 'No rules yet. One pattern and one category is enough to stop filing the same shop twice.'}
+          </Text>
+          {rules.isPending ? null : (
+            <Link
+              to="/manage/rules/new"
+              className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
+            >
+              <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
+              New rule
+            </Link>
+          )}
         </Panel>
       ) : (
         <Panel>

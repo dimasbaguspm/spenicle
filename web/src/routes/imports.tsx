@@ -59,25 +59,23 @@ export function ImportsPage() {
       )}
 
       {rows.length === 0 ? (
-        <Panel>
-          <div className="space-y-3 p-5 sm:p-6">
-            <Text as="p" tone="muted">
-              {batches.isPending
-                ? 'Loading'
-                : needle === ''
-                  ? 'No statements yet. A CSV needs the columns occurred_on, amount_minor and description.'
-                  : 'No statement matches that name or ref.'}
-            </Text>
-            {batches.isPending ? null : (
-              <Link
-                to="/manage/imports/new"
-                className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
-              >
-                <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
-                New import
-              </Link>
-            )}
-          </div>
+        <Panel gap="3" pad="md">
+          <Text as="p" tone="muted">
+            {batches.isPending
+              ? 'Loading'
+              : needle === ''
+                ? 'No statements yet. A CSV needs the columns occurred_on, amount_minor and description.'
+                : 'No statement matches that name or ref.'}
+          </Text>
+          {batches.isPending ? null : (
+            <Link
+              to="/manage/imports/new"
+              className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
+            >
+              <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
+              New import
+            </Link>
+          )}
         </Panel>
       ) : (
         <Panel>

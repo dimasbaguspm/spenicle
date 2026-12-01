@@ -64,23 +64,21 @@ export function RecurringPage() {
       )}
 
       {rows.length === 0 ? (
-        <Panel>
-          <div className="space-y-3 p-5 sm:p-6">
-            <Text as="p" tone="muted">
-              {rules.isPending
-                ? 'Loading'
-                : 'Nothing repeats yet. A rule needs a payee, an account, an amount and a day.'}
-            </Text>
-            {rules.isPending ? null : (
-              <Link
-                to="/manage/recurring/new"
-                className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
-              >
-                <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
-                New rule
-              </Link>
-            )}
-          </div>
+        <Panel gap="3" pad="md">
+          <Text as="p" tone="muted">
+            {rules.isPending
+              ? 'Loading'
+              : 'Nothing repeats yet. A rule needs a payee, an account, an amount and a day.'}
+          </Text>
+          {rules.isPending ? null : (
+            <Link
+              to="/manage/recurring/new"
+              className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
+            >
+              <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
+              New rule
+            </Link>
+          )}
         </Panel>
       ) : (
         <Panel>

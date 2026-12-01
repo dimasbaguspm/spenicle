@@ -73,25 +73,23 @@ export function ExportsPage() {
       )}
 
       {jobs.length === 0 ? (
-        <Panel>
-          <div className="space-y-3 p-5 sm:p-6">
-            <Text as="p" tone="muted">
-              {exports.isPending
-                ? 'Loading'
-                : needle === ''
-                  ? 'No exports yet. A job renders the ledger and keeps the file for a month.'
-                  : 'No job matches that search.'}
-            </Text>
-            {exports.isPending ? null : (
-              <Link
-                to="/manage/exports/new"
-                className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
-              >
-                <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
-                New export
-              </Link>
-            )}
-          </div>
+        <Panel gap="3" pad="md">
+          <Text as="p" tone="muted">
+            {exports.isPending
+              ? 'Loading'
+              : needle === ''
+                ? 'No exports yet. A job renders the ledger and keeps the file for a month.'
+                : 'No job matches that search.'}
+          </Text>
+          {exports.isPending ? null : (
+            <Link
+              to="/manage/exports/new"
+              className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
+            >
+              <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
+              New export
+            </Link>
+          )}
         </Panel>
       ) : (
         <Panel>

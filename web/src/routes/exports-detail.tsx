@@ -35,64 +35,60 @@ export function ExportDetailPage() {
         </Text>
       )}
 
-      <Panel>
-        <div className="space-y-3 p-5 sm:p-6">
-          <PanelHead eyebrow="Job" />
+      <Panel gap="3" pad="md">
+        <PanelHead eyebrow="Job" />
 
-          <Facts className="border-border grid gap-y-2 border-t pt-3 text-sm">
-            <Fact label="Status" value={data?.status ?? absent} />
-            <Fact label="Format" value={data?.format ?? absent} />
-            <Fact label="Window" value={`${data?.from ?? 'the start'} to ${data?.to ?? 'today'}`} />
-            <Fact label="Queued" value={formatDate(data?.created_at, DateFormat.Timestamp)} />
-            <Fact label="Started" value={formatDate(data?.started_at, DateFormat.Timestamp)} />
-            <Fact label="Finished" value={formatDate(data?.finished_at, DateFormat.Timestamp)} />
-            <Fact label="Expires" value={formatDate(data?.expires_at, DateFormat.Timestamp)} />
-            <Fact
-              label="Schema"
-              value={data?.schema_version === undefined ? absent : String(data.schema_version)}
-            />
-            <Fact label="Ref" value={ref} mono />
-          </Facts>
+        <Facts className="border-border grid gap-y-2 border-t pt-3 text-sm">
+          <Fact label="Status" value={data?.status ?? absent} />
+          <Fact label="Format" value={data?.format ?? absent} />
+          <Fact label="Window" value={`${data?.from ?? 'the start'} to ${data?.to ?? 'today'}`} />
+          <Fact label="Queued" value={formatDate(data?.created_at, DateFormat.Timestamp)} />
+          <Fact label="Started" value={formatDate(data?.started_at, DateFormat.Timestamp)} />
+          <Fact label="Finished" value={formatDate(data?.finished_at, DateFormat.Timestamp)} />
+          <Fact label="Expires" value={formatDate(data?.expires_at, DateFormat.Timestamp)} />
+          <Fact
+            label="Schema"
+            value={data?.schema_version === undefined ? absent : String(data.schema_version)}
+          />
+          <Fact label="Ref" value={ref} mono />
+        </Facts>
 
-          {data?.error_message === undefined ? null : (
-            <Text as="p" tone="caption" className="text-danger" role="alert">
-              {data.error_message}
-            </Text>
-          )}
+        {data?.error_message === undefined ? null : (
+          <Text as="p" tone="caption" className="text-danger" role="alert">
+            {data.error_message}
+          </Text>
+        )}
 
-          <div className="flex justify-end">
-            <Button
-              tone="quiet"
-              size="sm"
-              disabled={!ready}
-              onClick={() => {
-                save.mutate({ ref, format: data?.format })
-              }}
-            >
-              Download
-            </Button>
-          </div>
+        <div className="flex justify-end">
+          <Button
+            tone="quiet"
+            size="sm"
+            disabled={!ready}
+            onClick={() => {
+              save.mutate({ ref, format: data?.format })
+            }}
+          >
+            Download
+          </Button>
         </div>
       </Panel>
 
       {events.data === undefined || events.data.events.length === 0 ? null : (
-        <Panel>
-          <div className="space-y-3 p-5 sm:p-6">
-            <PanelHead eyebrow="Events" />
-            <List className="divide-border divide-y">
-              {events.data.events.map((event) => (
-                <ListItem
-                  key={event.ref}
-                  className="flex items-baseline justify-between gap-3 py-2.5 text-sm"
-                >
-                  <span className="text-text">{event.kind}</span>
-                  <Text as="span" tone="caption" className="text-text-faint">
-                    {event.actor} - {formatDate(event.at, DateFormat.Timestamp)}
-                  </Text>
-                </ListItem>
-              ))}
-            </List>
-          </div>
+        <Panel gap="3" pad="md">
+          <PanelHead eyebrow="Events" />
+          <List className="divide-border divide-y">
+            {events.data.events.map((event) => (
+              <ListItem
+                key={event.ref}
+                className="flex items-baseline justify-between gap-3 py-2.5 text-sm"
+              >
+                <span className="text-text">{event.kind}</span>
+                <Text as="span" tone="caption" className="text-text-faint">
+                  {event.actor} - {formatDate(event.at, DateFormat.Timestamp)}
+                </Text>
+              </ListItem>
+            ))}
+          </List>
         </Panel>
       )}
     </div>

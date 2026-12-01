@@ -95,18 +95,16 @@ function ScopePage({ scope, copy, newTo, otherTo }: ScopePageProps) {
       )}
 
       {rows.length === 0 ? (
-        <Panel>
-          <div className="space-y-3 p-5 sm:p-6">
-            <Text as="p" tone="muted">
-              {accounts.isPending ? 'Loading' : copy.emptyLabel}
-            </Text>
-            {accounts.isPending ? null : (
-              <Link to={newTo} className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}>
-                <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
-                {copy.newLabel}
-              </Link>
-            )}
-          </div>
+        <Panel gap="3" pad="md">
+          <Text as="p" tone="muted">
+            {accounts.isPending ? 'Loading' : copy.emptyLabel}
+          </Text>
+          {accounts.isPending ? null : (
+            <Link to={newTo} className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}>
+              <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
+              {copy.newLabel}
+            </Link>
+          )}
         </Panel>
       ) : (
         <div className="space-y-4">
