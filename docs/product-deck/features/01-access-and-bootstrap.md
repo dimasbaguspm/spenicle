@@ -97,7 +97,7 @@ plus the shared cursor/limit. `actor_ref` names the token when a token made the 
 GET /healthz        Handler.Health      → Repository.Sqlite.SchemaVersion + Ping
 POST /api/setup     Handler.Setup       → Module.Settings.Setup (one-shot guard, opening entries, re-seal)
 GET /api/meta       Handler.Meta.Get    → Settings.Load + all account/payee/recurring pages + BalancesByAccount + entity.Currencies()
-POST /api/password  Handler.Session.ChangePassword → Module.Settings.ChangePassword (PBKDF2, re-seal)
+POST /api/password  Handler.Session.ChangePassword → Module.Auth.SetPassword (PBKDF2, owner row, every session revoked)
 POST /api/tokens    Handler.Tokens.Create → Module.Tokens.Create (sealer.Digest, InsertToken + journal)
 GET /api/audit      Handler.Audit.List  → Repository.Sqlite.ListAudit
 ```

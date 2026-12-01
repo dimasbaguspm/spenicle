@@ -12,7 +12,7 @@ The forced change screen after the first sign-in.
 
 ## Downstream
 
-`Module.Settings.ChangePassword` → re-seal and upsert `app_settings`.
+`Module.Auth.SetPassword` → `entity.NewPasswordHash` → `UPDATE users` on the owner row, then `RevokeSessions` in the same write.
 
 ## Path / query params
 
@@ -37,8 +37,9 @@ With `token`, the settings block plus the minted credential:
 ## Errors
 
 `401 invalid_password` (wrong current, or no password set); `422 invalid_request` for a
-`new_password` under 8 or over 200 characters (binding); `422 weak_password` when the raw
-value passes but trims below 12; `400 invalid_json`.
+`new_password` under 8 or over 200 characters, and for one that leaves out a character
+class (binding rejects it before the hash is made); `422 weak_password` when the trimmed
+value fails the same rule; `400 invalid_json`.
 
 ## Limitations
 
@@ -63,20 +64,20 @@ sequenceDiagram
     autonumber
     participant UI as Client
     participant H as Password handler
-    participant S as Settings module
+    participant A as Auth module
     UI->>H: POST /api/password {current, new, token?}
-    H->>S: ChangePassword(current, new)
-    S->>S: Authenticate(current)
+    H->>A: SetPassword(current, new)
+    A->>A: Authenticate(current)
     alt current wrong
-        S-->>H: password does not match
+        A-->>H: password does not match
         H-->>UI: 401 invalid_password
     else current ok, new too short
         H-->>UI: 422 weak_password
     else ok
-        S->>S: seal new settings JSON
+        A->>A: hash the new password, update the owner row, revoke every session
         opt token asked
             H->>H: mint the scoped token, return its plaintext once
         end
-        H-->>UI: 200 settings (must_change false), token?
+        H-->>UI: 200 the settings block, token?
     end
 ```

@@ -18,7 +18,7 @@ import (
 
 type passwordChangeRequest struct {
 	CurrentPassword string              `json:"current_password" validate:"required"`
-	NewPassword     string              `json:"new_password"     validate:"required,min=12,max=200"`
+	NewPassword     string              `json:"new_password"     validate:"required,min=8,max=200"`
 	Token           *tokenCreateRequest `json:"token,omitempty"`
 }
 
@@ -41,7 +41,7 @@ type settingsResponse struct {
 }
 
 // @Summary     Replace the instance password
-// @Description Root credential only. The old password must match; the new one is at least 12 characters and is stored as a PBKDF2 hash inside the sealed settings row. An optional `token` mints the browser credential in the same call; like `POST /api/tokens`, the plaintext exists exactly once, in this response.
+// @Description Root credential only. The old password must match; the new one is at least 8 characters, mixing lower and upper case with a digit and a symbol, and is stored as a PBKDF2 hash on the owner row. Every session dies with it, so the client signs in again; an optional `token` mints an API token in the same call, and its plaintext exists exactly once, in this response.
 // @Tags        settings
 // @Accept      json
 // @Param       body body passwordChangeRequest true "the request body"

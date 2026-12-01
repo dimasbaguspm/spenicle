@@ -18,9 +18,9 @@ type setupAccountRequest struct {
 }
 
 type setupRequest struct {
-	Name         string                `json:"name"          maxLength:"80"                    minLength:"1"  validate:"required,min=1,max=80"`
-	Password     string                `json:"password"      maxLength:"200"                   minLength:"12"`
-	BaseCurrency string                `json:"base_currency" maxLength:"3"                     minLength:"3"  validate:"omitempty,currency"`
+	Name         string                `json:"name"          maxLength:"80"                    minLength:"1" validate:"required,min=1,max=80"`
+	Password     string                `json:"password"      maxLength:"200"                   minLength:"8"`
+	BaseCurrency string                `json:"base_currency" maxLength:"3"                     minLength:"3" validate:"omitempty,currency"`
 	Accounts     []setupAccountRequest `json:"accounts"      validate:"omitempty,max=100,dive"`
 }
 

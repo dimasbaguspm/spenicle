@@ -875,7 +875,7 @@ export interface paths {
     put?: never
     /**
      * Replace the instance password
-     * @description Root credential only. The old password must match; the new one is at least 12 characters and is stored as a PBKDF2 hash inside the sealed settings row. An optional `token` mints the browser credential in the same call; like `POST /api/tokens`, the plaintext exists exactly once, in this response.
+     * @description Root credential only. The old password must match; the new one is at least 8 characters, mixing lower and upper case with a digit and a symbol, and is stored as a PBKDF2 hash on the owner row. Every session dies with it, so the client signs in again; an optional `token` mints an API token in the same call, and its plaintext exists exactly once, in this response.
      */
     post: operations['postApiPassword']
     delete?: never

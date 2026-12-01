@@ -1,5 +1,6 @@
+import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
-import { passwordCopy, passwordProblem } from '@/modules'
+import { LogIn } from 'lucide-react'
 
 import { Button } from '@/components/primitives/button'
 import { Field } from '@/components/primitives/field'
@@ -8,17 +9,21 @@ import { Panel } from '@/components/primitives/panel'
 import { PasswordInput } from '@/components/primitives/password-input'
 import { Text } from '@/components/primitives/text'
 import { useRotatePassword } from '@/hooks/queries/use-auth'
+import { passwordCopy, passwordProblem } from '@/modules'
 
 /**
  * Rotating the root credential. Minted tokens keep working, because a token is its own credential;
- * every session does not, because a password that opens the door also closes it. This device is
- * signed out with the rest, so the guard sends it back to the sign-in screen.
+ * every session does not, because a password that opens the door also closes it — this device's
+ * included, which is why the success panel offers the way back to the sign-in screen instead of
+ * pretending the tab is still signed in.
  */
 export function PasswordPage() {
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
+  const navigate = useNavigate()
 
   const rotate = useRotatePassword()
+  const problem = passwordProblem(next)
 
   const submit = () => {
     rotate.mutate(
@@ -29,6 +34,34 @@ export function PasswordPage() {
           setNext('')
         },
       },
+    )
+  }
+
+  if (rotate.isSuccess) {
+    return (
+      <div className="space-y-6">
+        <PageHeader {...passwordCopy} />
+
+        <Panel>
+          <div className="space-y-3 px-5 py-6 sm:px-6">
+            <Text as="p" tone="section">
+              Password replaced
+            </Text>
+            <Text as="p" tone="muted" className="max-w-prose text-sm">
+              Every device was signed out, this one included. API tokens were left alone: a token is
+              its own credential, so a script keeps working until you revoke it.
+            </Text>
+            <Button
+              leadingIcon={LogIn}
+              onClick={() => {
+                void navigate({ to: '/' })
+              }}
+            >
+              Sign in with the new password
+            </Button>
+          </div>
+        </Panel>
+      </div>
     )
   }
 
@@ -64,9 +97,12 @@ export function PasswordPage() {
               }}
             />
             {next === '' ? null : (
-              <Text as="p" tone="caption" className="text-text-faint">
-                {passwordProblem(next) ??
-                  'Eight characters with upper and lower case, a digit and a symbol.'}
+              <Text
+                as="p"
+                tone="caption"
+                className={problem === undefined ? 'text-text-faint' : 'text-danger'}
+              >
+                {problem ?? 'Eight characters with upper and lower case, a digit and a symbol.'}
               </Text>
             )}
           </Field>
@@ -74,16 +110,14 @@ export function PasswordPage() {
             <Button
               type="submit"
               loading={rotate.isPending}
-              disabled={passwordProblem(next) !== undefined}
+              disabled={current === '' || problem !== undefined}
             >
               {rotate.isPending ? 'Saving' : 'Rotate password'}
             </Button>
-            {rotate.isSuccess ? (
-              <Text as="p" tone="caption" className="text-success">
-                Password replaced. Every token minted from the old one keeps working; this tab still
-                uses the token it already holds.
-              </Text>
-            ) : null}
+            <Text as="p" tone="caption" className="text-text-faint">
+              Rotating signs every device out, this one included. You sign in again with the new
+              password.
+            </Text>
           </div>
         </form>
       </Panel>

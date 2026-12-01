@@ -47,3 +47,21 @@ Feature: POST /api/password
       """
     Then the response status is 422
     And the response JSON matches the snapshot "post_api_password__a_weak_replacement_is_refused"
+
+  Scenario: The shortest password the rule allows is accepted
+    Given the instance password is "Generated-pass-123"
+    And a running API
+    And I sign in with the instance password
+    When I send a POST to "/api/password" with:
+      """json
+      {"current_password":"Generated-pass-123","new_password":"Ab3!efgh"}
+      """
+    Then the response status is 200
+    And the response JSON matches the snapshot "post_api_password__the_shortest_allowed_password_is_accepted"
+    When the browser session is cleared
+    And the bearer credential is ""
+    And I send a POST to "/api/auth/sign-in" with:
+      """json
+      {"password":"Ab3!efgh"}
+      """
+    Then the response status is 200

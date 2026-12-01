@@ -1,6 +1,6 @@
 import { api } from './client'
 import { apiError } from './error'
-import type { PasswordChange, Settings, TokenCreate } from './types'
+import type { PasswordChange, Settings } from './types'
 
 export async function fetchSettings(): Promise<Settings> {
   const { data, error, response } = await api.GET('/api/settings')
@@ -12,22 +12,13 @@ export async function fetchSettings(): Promise<Settings> {
 }
 
 /**
- * The one call a fresh instance accepts before its own password exists: it needs the
- * current one. Passing `mint` also exchanges the new password for the browser token in
- * the same request, so the first boot costs one call instead of two.
+ * Rotating the root credential. The caller is the browser and the session cookie is the root
+ * credential, so there is nothing to send in a header: the password the route checks is in the body,
+ * and an `Authorization: Bearer <password>` would be read as an API token and refused with a `401`.
  */
-export async function changePassword(
-  current: string,
-  next: string,
-  mint?: TokenCreate,
-): Promise<PasswordChange> {
+export async function changePassword(current: string, next: string): Promise<PasswordChange> {
   const { data, error, response } = await api.POST('/api/password', {
-    headers: { Authorization: `Bearer ${current}` },
-    body: {
-      current_password: current,
-      new_password: next,
-      ...(mint === undefined ? {} : { token: mint }),
-    },
+    body: { current_password: current, new_password: next },
   })
 
   if (error !== undefined) {
