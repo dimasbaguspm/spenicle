@@ -9,7 +9,7 @@
     "USD"
   ],
   "extraction_enabled": false,
-  "schema_version": 3,
+  "schema_version": 4,
   "setup_completed": true,
   "started_at": "<timestamp>",
   "timezone": "UTC",

@@ -1482,6 +1482,18 @@
             "pattern": "^[0-9a-f]{32}$",
             "type": "string"
           },
+          "lat_e6": {
+            "example": -6281234,
+            "maximum": 90000000,
+            "minimum": -90000000,
+            "type": "integer"
+          },
+          "lng_e6": {
+            "example": 10681234,
+            "maximum": 180000000,
+            "minimum": -180000000,
+            "type": "integer"
+          },
           "name": {
             "maxLength": 80,
             "type": "string"
@@ -1497,6 +1509,9 @@
           "archived": {
             "type": "boolean"
           },
+          "clear_place": {
+            "type": "boolean"
+          },
           "default_account_ref": {
             "pattern": "^[0-9a-f]{32}$",
             "type": "string"
@@ -1504,6 +1519,16 @@
           "default_category_ref": {
             "pattern": "^[0-9a-f]{32}$",
             "type": "string"
+          },
+          "lat_e6": {
+            "maximum": 90000000,
+            "minimum": -90000000,
+            "type": "integer"
+          },
+          "lng_e6": {
+            "maximum": 180000000,
+            "minimum": -180000000,
+            "type": "integer"
           },
           "name": {
             "maxLength": 80,
@@ -1528,6 +1553,14 @@
           "default_category_ref": {
             "pattern": "^[0-9a-f]{32}$",
             "type": "string"
+          },
+          "lat_e6": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "lng_e6": {
+            "format": "int64",
+            "type": "integer"
           },
           "name": {
             "type": "string"

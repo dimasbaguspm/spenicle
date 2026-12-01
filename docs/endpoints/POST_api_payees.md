@@ -27,10 +27,11 @@ None.
 | `name` | string | yes | ≤ 80 characters, unique |
 | `default_account_ref` | string | no | the account money usually leaves from |
 | `default_category_ref` | string | no | the account (`expense`/`income`) it lands in |
+| `lat_e6`, `lng_e6` | int | no | where the payee is, in microdegrees, as a pair: a place is written by a person standing in it, and half a pair is `422` |
 
 ## Response
 
-**201** `{"ref":"…","name":"Kopi Kenangan","default_category_ref":"…","archived":false,"created_at":"…"}`
+**201** `{"ref":"…","name":"Kopi Kenangan","default_category_ref":"…","lat_e6":-6175400,"lng_e6":106827200,"archived":false,"created_at":"…"}`
 
 ## Errors
 
@@ -52,7 +53,7 @@ sequenceDiagram
     participant C as Client
     participant H as Payees handler
     participant DB as SQLite
-    C->>H: POST /api/payees {name, default_account_ref?, default_category_ref?}
+    C->>H: POST /api/payees {name, default_account_ref?, default_category_ref?, lat_e6?, lng_e6?}
     H->>DB: SELECT accounts WHERE ref IN (…)
     alt a ref is unknown
         H-->>C: 422 unknown_reference

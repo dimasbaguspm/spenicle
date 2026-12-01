@@ -2,6 +2,7 @@ import type { Account } from '@/api/types'
 import { SelectField, TextField } from '@/components/primitives/form'
 import { isCategoryKind, isMoneyKind } from '@/lib/account'
 
+import { PlaceField } from './place-field'
 import type { PayeeFormValues } from './schema'
 
 /**
@@ -42,6 +43,7 @@ export function PayeeFields({
         label="Default category"
         options={categoryOptions}
       />
+      <PlaceField />
     </>
   )
 }

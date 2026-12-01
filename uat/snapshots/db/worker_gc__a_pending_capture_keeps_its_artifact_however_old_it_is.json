@@ -83,7 +83,7 @@
       "entity_ref": null,
       "from_json": null,
       "ref": "<ref>",
-      "to_json": "{\"service\":\"spenicle-http\",\"version\":\"uat\",\"schema_version\":3,\"started_at\":\"<timestamp>\"}"
+      "to_json": "{\"service\":\"spenicle-http\",\"version\":\"uat\",\"schema_version\":4,\"started_at\":\"<timestamp>\"}"
     },
     {
       "action": "sign_in",

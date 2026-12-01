@@ -102,7 +102,7 @@ export type CaptureApproval = {
 
 export type Payee = Omitted<
   Fixed<Schemas['payeeResponse']>,
-  'default_account_ref' | 'default_category_ref'
+  'default_account_ref' | 'default_category_ref' | 'lat_e6' | 'lng_e6'
 >
 export type RecurringRule = Omitted<
   Fixed<Schemas['recurringResponse']>,

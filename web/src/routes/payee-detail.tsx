@@ -78,6 +78,15 @@ export function PayeeDetailPage() {
           <Fact label="Default account" value={row?.account ?? absent} />
           <Fact label="Default category" value={row?.category ?? absent} />
           <Fact
+            label="Place"
+            value={
+              payee?.lat_e6 === undefined || payee?.lng_e6 === undefined
+                ? 'not saved yet'
+                : `${(payee.lat_e6 / 1e6).toFixed(5)}, ${(payee.lng_e6 / 1e6).toFixed(5)}`
+            }
+            mono
+          />
+          <Fact
             label={row?.archived === true ? 'Archived, added' : 'Added'}
             value={formatDate(payee?.created_at, DateFormat.Day)}
           />

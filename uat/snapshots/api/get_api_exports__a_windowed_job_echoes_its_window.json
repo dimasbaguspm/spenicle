@@ -6,7 +6,7 @@
       "format": "json",
       "idempotency_key": "export-2",
       "ref": "<ref>",
-      "schema_version": 3,
+      "schema_version": 4,
       "status": "queued"
     },
     {
@@ -16,7 +16,7 @@
       "from": "2025-01-01",
       "idempotency_key": "export-1",
       "ref": "<ref>",
-      "schema_version": 3,
+      "schema_version": 4,
       "status": "queued",
       "to": "2025-12-31"
     }

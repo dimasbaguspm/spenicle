@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "invalid_request",
+    "message": "a place is a pair: send lat_e6 and lng_e6 together"
+  }
+}

@@ -31,6 +31,8 @@ export function PayeeEditPage() {
             name: payee.name,
             accountRef: payee.default_account_ref ?? '',
             categoryRef: payee.default_category_ref ?? '',
+            latE6: payee.lat_e6,
+            lngE6: payee.lng_e6,
           },
     [payee],
   )
@@ -51,7 +53,7 @@ export function PayeeEditPage() {
               onCancel={() => void navigate({ to: '/manage/payees/$ref', params: { ref } })}
               onSubmit={(next) => {
                 patch.mutate(
-                  { ref, body: payeeBody(next) },
+                  { ref, body: payeeBody(next, payee) },
                   {
                     onSuccess: () => {
                       void navigate({ to: '/manage/payees/$ref', params: { ref } })

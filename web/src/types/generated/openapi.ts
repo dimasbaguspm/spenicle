@@ -1644,12 +1644,19 @@ export interface components {
     payeeCreateRequest: {
       default_account_ref?: string
       default_category_ref?: string
+      /** @example -6281234 */
+      lat_e6?: number
+      /** @example 10681234 */
+      lng_e6?: number
       name: string
     }
     payeePatchRequest: {
       archived?: boolean
+      clear_place?: boolean
       default_account_ref?: string
       default_category_ref?: string
+      lat_e6?: number
+      lng_e6?: number
       name?: string
     }
     payeeResponse: {
@@ -1658,6 +1665,10 @@ export interface components {
       created_at?: string
       default_account_ref?: string
       default_category_ref?: string
+      /** Format: int64 */
+      lat_e6?: number
+      /** Format: int64 */
+      lng_e6?: number
       name?: string
       ref?: string
     }

@@ -29,6 +29,8 @@ one `UPDATE` of `name`, both default ids and `archived_at`.
 | `default_account_ref` | string | no | replaces the current default |
 | `default_category_ref` | string | no | replaces the current category |
 | `archived` | bool | no | `true` stamps `archived_at`, `false` clears it |
+| `lat_e6`, `lng_e6` | int | no | moves the place; both or neither, `422` on half a pair |
+| `clear_place` | bool | no | drops the place; sending it beside a point is `422`, because a request that says both is a client that disagrees with itself |
 
 ## Response
 
@@ -36,14 +38,19 @@ one `UPDATE` of `name`, both default ids and `archived_at`.
 
 ## Errors
 
-`404 not_found` for an unknown payee; `422 invalid_request` when a new `default_category_ref`
+`404 not_found` for an unknown payee; `422 invalid_request` when the body sends half a point or
+`clear_place` beside one; `422 invalid_request` when a new `default_category_ref`
 names an `asset`/`liability` account; `422 unknown_reference` when a new default points at an
 account nobody owns; `409 duplicate` when a rename lands on an existing name.
 
 ## Limitations
 
 No merge, no delete (archive instead), and no "rename everywhere" — historical entries
-keep the payee id they were posted with.
+keep the payee ref they were posted with.
+
+The place is not exported: `GET /api/exports/{ref}/download` renders the ledger, and a payee's
+coordinates are a working fact for the suggestion strip rather than a figure in the books. If an
+export ever needs them, it is a new field with a manifest bump, not a silent addition.
 
 ## Sequence
 

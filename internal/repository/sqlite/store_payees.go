@@ -15,7 +15,7 @@ import (
 
 const payeeColumns = `p.id, p.ref, p.name,
 	COALESCE(p.default_account_ref, ''), COALESCE(p.default_category_ref, ''),
-	p.archived_at, p.created_at`
+	p.archived_at, p.created_at, p.lat_e6, p.lng_e6`
 
 const payeeFrom = `FROM payees p`
 
@@ -34,13 +34,16 @@ func (s *Store) CreatePayee(ctx context.Context, payee entity.Payee) (entity.Pay
 		func(ctx context.Context, tx *sql.Tx) (auditRecord, error) {
 			res, execErr := tx.ExecContext(ctx, `
 			INSERT INTO payees
-				(ref, name, default_account_ref, default_category_ref, archived_at, created_at)
-			VALUES (?, ?, ?, ?, NULL, ?)`,
+				(ref, name, default_account_ref, default_category_ref, archived_at, created_at,
+				 lat_e6, lng_e6)
+			VALUES (?, ?, ?, ?, NULL, ?, ?, ?)`,
 				payee.Ref,
 				payee.Name,
 				nullString(payee.DefaultAccountRef),
 				nullString(payee.DefaultCategoryRef),
 				payee.CreatedAt.Format(constant.TimestampLayout),
+				nullInt(payee.LatE6),
+				nullInt(payee.LngE6),
 			)
 			if execErr != nil {
 				return auditRecord{},
@@ -117,12 +120,14 @@ func (s *Store) UpdatePayee(ctx context.Context, payee entity.Payee) (entity.Pay
 	err := s.WithTx(ctx, func(ctx context.Context, tx *sql.Tx) error {
 		if _, execErr := tx.ExecContext(ctx, `
 			UPDATE payees SET name = ?, default_account_ref = ?, default_category_ref = ?,
-				archived_at = ?
+				archived_at = ?, lat_e6 = ?, lng_e6 = ?
 			WHERE ref = ?`,
 			payee.Name,
 			nullString(payee.DefaultAccountRef),
 			nullString(payee.DefaultCategoryRef),
 			nullTime(payee.ArchivedAt),
+			nullInt(payee.LatE6),
+			nullInt(payee.LngE6),
 			payee.Ref,
 		); execErr != nil {
 			return fmt.Errorf("update payee %q: %w", payee.Ref, uniqueViolation(execErr))
@@ -148,11 +153,19 @@ func scanPayeeRow(scanner interface{ Scan(dest ...any) error }) (entity.Payee, e
 		payee      entity.Payee
 		archivedAt sql.NullString
 		createdRaw string
+		latE6      sql.NullInt64
+		lngE6      sql.NullInt64
 	)
 
 	if err := scanner.Scan(&payee.ID, &payee.Ref, &payee.Name,
-		&payee.DefaultAccountRef, &payee.DefaultCategoryRef, &archivedAt, &createdRaw); err != nil {
+		&payee.DefaultAccountRef, &payee.DefaultCategoryRef, &archivedAt, &createdRaw,
+		&latE6, &lngE6); err != nil {
 		return entity.Payee{}, err
+	}
+
+	if latE6.Valid && lngE6.Valid {
+		payee.LatE6 = &latE6.Int64
+		payee.LngE6 = &lngE6.Int64
 	}
 
 	if archivedAt.Valid {

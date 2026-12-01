@@ -7,7 +7,7 @@
       "entity_kind": "system",
       "ref": "<ref>",
       "to": {
-        "schema_version": 3,
+        "schema_version": 4,
         "service": "spenicle-http",
         "started_at": "<timestamp>",
         "version": "<version>"

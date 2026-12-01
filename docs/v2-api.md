@@ -457,9 +457,9 @@ name, `contains`/`prefix` rule on the note, then `none` — and inside a tier it
 
 `internal/repository/sqlite/migrations/0001_init.sql` (`//go:embed migrations/*.sql` in
 `migrate.go`) is the canonical DDL. It is embedded and applied verbatim on boot. There are
-26 domain tables plus `schema_migrations`, managed in Go; `schema_version` is 3. `0001` is
-the ledger and the queues, `0002` adds `users` and `sessions`, and `0003` adds
-`users.name`. The tables
+26 domain tables plus `schema_migrations`, managed in Go; `schema_version` is 4. `0001` is
+the ledger and the queues, `0002` adds `users` and `sessions`, `0003` adds `users.name`, and
+`0004` adds the payee's place (`lat_e6`/`lng_e6`, microdegrees as integers). The tables
 and columns highlighted above are the API-facing subset: `entry_balances`,
 `capture_payloads`, `artifacts`, `import_batches`, `import_rows`, `import_events`,
 `import_uploads`, `import_upload_chunks`, `exports`, `export_events`, `custom_queries` and

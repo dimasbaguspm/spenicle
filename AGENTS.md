@@ -798,8 +798,8 @@ layer-qualified (`Repository.Sqlite.InsertEntry`) and opened directly with
   remember that deleting `spenicle.db` starts over with a new printed password and no
   receipts. `GET /api/bootstrap` reports `setup_completed: false` until the wizard lands.
 - Migrations are embedded and applied on boot (`internal/repository/sqlite/migrations`).
-  Three files: `0001_init.sql`, `0002_users_and_sessions.sql` and `0003_users_name.sql`, so
-  `schema_version` is 3. `v1.0.0`-`v1.2.3` shipped `0001` alone, so those databases pick up
+  Four files: `0001_init.sql`, `0002_users_and_sessions.sql`, `0003_users_name.sql` and
+  `0004_payee_place.sql`, so `schema_version` is 4. `v1.0.0`-`v1.2.3` shipped `0001` alone, so those databases pick up
   `0002` and `0003` on the next boot and nothing else changes. **Forwards only from here** — every schema change is a new
   numbered file, never an edit to one that has shipped. A database reporting a version this
   build does not embed is refused at boot (`ErrUnsupportedSchema`), which is what stops a

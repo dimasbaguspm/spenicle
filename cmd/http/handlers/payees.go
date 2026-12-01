@@ -14,12 +14,17 @@ type payeeCreateRequest struct {
 	Name               string `json:"name"                 validate:"required,max=80"`
 	DefaultAccountRef  string `json:"default_account_ref"  pattern:"^[0-9a-f]{32}$"   validate:"omitempty,ref"`
 	DefaultCategoryRef string `json:"default_category_ref" pattern:"^[0-9a-f]{32}$"   validate:"omitempty,ref"`
+	LatE6              *int64 `example:"-6281234"          json:"lat_e6,omitempty"    validate:"omitempty,min=-90000000,max=90000000"`
+	LngE6              *int64 `example:"10681234"          json:"lng_e6,omitempty"    validate:"omitempty,min=-180000000,max=180000000"`
 }
 
 type payeePatchRequest struct {
 	Name               *string `json:"name,omitempty"                 validate:"omitempty,max=80"`
-	DefaultAccountRef  *string `json:"default_account_ref,omitempty"  pattern:"^[0-9a-f]{32}$"    validate:"omitempty,ref"`
-	DefaultCategoryRef *string `json:"default_category_ref,omitempty" pattern:"^[0-9a-f]{32}$"    validate:"omitempty,ref"`
+	LatE6              *int64  `json:"lat_e6,omitempty"               validate:"omitempty,min=-90000000,max=90000000"`
+	LngE6              *int64  `json:"lng_e6,omitempty"               validate:"omitempty,min=-180000000,max=180000000"`
+	ClearPlace         *bool   `json:"clear_place,omitempty"`
+	DefaultAccountRef  *string `json:"default_account_ref,omitempty"  pattern:"^[0-9a-f]{32}$"                          validate:"omitempty,ref"`
+	DefaultCategoryRef *string `json:"default_category_ref,omitempty" pattern:"^[0-9a-f]{32}$"                          validate:"omitempty,ref"`
 	Archived           *bool   `json:"archived,omitempty"`
 }
 
@@ -28,6 +33,8 @@ type payeeResponse struct {
 	Name               string `json:"name"`
 	DefaultAccountRef  string `json:"default_account_ref,omitempty"  pattern:"^[0-9a-f]{32}$"`
 	DefaultCategoryRef string `json:"default_category_ref,omitempty" pattern:"^[0-9a-f]{32}$"`
+	LatE6              *int64 `format:"int64"                        json:"lat_e6,omitempty"`
+	LngE6              *int64 `format:"int64"                        json:"lng_e6,omitempty"`
 	Archived           bool   `json:"archived"`
 	CreatedAt          string `format:"date-time"                    json:"created_at"`
 }
@@ -54,6 +61,10 @@ func (s *Server) CreatePayee(w http.ResponseWriter, r *http.Request) {
 	}
 
 	payee := entity.Payee{Name: request.Name}
+
+	if !placeOf(w, request.LatE6, request.LngE6, &payee) {
+		return
+	}
 
 	if !s.fillPayeeRefs(ctx, w, &payee, request.DefaultAccountRef, request.DefaultCategoryRef) {
 		return
@@ -116,20 +127,16 @@ func (s *Server) PatchPayee(w http.ResponseWriter, r *http.Request) {
 		payee.Name = *request.Name
 	}
 
+	if !applyPlace(w, request, &payee) {
+		return
+	}
+
 	if request.Archived != nil {
 		payee.ArchivedAt = archivedAt(*request.Archived)
 	}
 
-	if request.DefaultAccountRef != nil {
-		if !s.fillPayeeRefs(ctx, w, &payee, *request.DefaultAccountRef, "") {
-			return
-		}
-	}
-
-	if request.DefaultCategoryRef != nil {
-		if !s.fillPayeeRefs(ctx, w, &payee, "", *request.DefaultCategoryRef) {
-			return
-		}
+	if !s.applyPayeeDefaults(ctx, w, &payee, request) {
+		return
 	}
 
 	updated, err := s.deps.Payees.UpdatePayee(ctx, payee)
@@ -140,6 +147,27 @@ func (s *Server) PatchPayee(w http.ResponseWriter, r *http.Request) {
 	}
 
 	httpx.WriteJSON(w, http.StatusOK, toPayeeResponse(updated))
+}
+
+// applyPayeeDefaults moves whichever defaults the body names, and refuses one that points at an
+// account nobody owns.
+func (s *Server) applyPayeeDefaults(
+	ctx context.Context,
+	w http.ResponseWriter,
+	payee *entity.Payee,
+	request payeePatchRequest,
+) bool {
+	if request.DefaultAccountRef != nil &&
+		!s.fillPayeeRefs(ctx, w, payee, *request.DefaultAccountRef, "") {
+		return false
+	}
+
+	if request.DefaultCategoryRef != nil &&
+		!s.fillPayeeRefs(ctx, w, payee, "", *request.DefaultCategoryRef) {
+		return false
+	}
+
+	return true
 }
 
 func (s *Server) fillPayeeRefs(
@@ -176,9 +204,52 @@ func toPayeeResponse(payee entity.Payee) payeeResponse {
 		Name:               payee.Name,
 		DefaultAccountRef:  payee.DefaultAccountRef,
 		DefaultCategoryRef: payee.DefaultCategoryRef,
+		LatE6:              payee.LatE6,
+		LngE6:              payee.LngE6,
 		Archived:           payee.ArchivedAt != nil,
 		CreatedAt:          payee.CreatedAt.Format(time.RFC3339),
 	}
+}
+
+// applyPlace reads the body's instruction about the point: leave it, move it, or forget it. Two of
+// those at once is a client that disagrees with itself, so it is refused rather than guessed at.
+func applyPlace(w http.ResponseWriter, request payeePatchRequest, payee *entity.Payee) bool {
+	clearing := request.ClearPlace != nil && *request.ClearPlace
+	moving := request.LatE6 != nil || request.LngE6 != nil
+
+	if clearing && moving {
+		httpx.WriteError(w, http.StatusUnprocessableEntity, "invalid_request",
+			"clear_place cannot travel with a point")
+
+		return false
+	}
+
+	if clearing {
+		payee.LatE6, payee.LngE6 = nil, nil
+
+		return true
+	}
+
+	return placeOf(w, request.LatE6, request.LngE6, payee)
+}
+
+// placeOf writes a point onto a payee, or refuses the request. A point is a pair: half of one is a
+// client bug, and three hundred and sixty degrees of latitude is not a place.
+func placeOf(w http.ResponseWriter, latE6, lngE6 *int64, payee *entity.Payee) bool {
+	if latE6 == nil && lngE6 == nil {
+		return true
+	}
+
+	if latE6 == nil || lngE6 == nil {
+		httpx.WriteError(w, http.StatusUnprocessableEntity, "invalid_request",
+			"a place is a pair: send lat_e6 and lng_e6 together")
+
+		return false
+	}
+
+	payee.LatE6, payee.LngE6 = latE6, lngE6
+
+	return true
 }
 
 // @Summary     Every payee with its default accounts

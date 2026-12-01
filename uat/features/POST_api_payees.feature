@@ -36,3 +36,27 @@ Feature: POST /api/payees
       """
     Then the response status is 422
     And the response JSON matches the snapshot "post_api_payees__a_default_category_must_name_a_category"
+
+  Scenario: A payee remembers where it is
+    Given a running API
+    When the request body is:
+      """json
+      {"name":"Kopi Kenangan","lat_e6":-6175400,"lng_e6":106827200}
+      """
+    And I send a POST to "/api/payees" with headers/query:
+      | type   | key          | value            |
+      | header | Content-Type | application/json |
+    Then the response status is 201
+    And the response JSON matches the snapshot "post_api_payees__a_payee_remembers_where_it_is"
+
+  Scenario: Half a place is refused
+    Given a running API
+    When the request body is:
+      """json
+      {"name":"Halfway","lat_e6":-6175400}
+      """
+    And I send a POST to "/api/payees" with headers/query:
+      | type   | key          | value            |
+      | header | Content-Type | application/json |
+    Then the response status is 422
+    And the response JSON matches the snapshot "post_api_payees__half_a_place_is_refused"

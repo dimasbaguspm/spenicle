@@ -9,6 +9,10 @@ import { SegmentGroup } from '@/components/primitives/segment-group'
 import { SelectInput } from '@/components/primitives/select-input'
 import { Text } from '@/components/primitives/text'
 import { DateField, MoneyField, TextField } from '@/components/primitives/form'
+import { choosePayee } from '@/modules/entry/new-entry-fields'
+
+import { NearestPayees } from '@/modules/entry/nearest-payees'
+
 import { directions } from '@/lib/account'
 import { entryFieldOrder, type EntryFormValues } from '@/lib/entry-form'
 
@@ -87,17 +91,26 @@ export function DraftFields({
         name="payeeRef"
         render={({ field, fieldState }) => (
           <Field label={income ? 'Received from' : 'Paid to'} error={fieldState.error?.message}>
-            <SelectInput
-              value={field.value}
-              options={[
-                { label: 'No payee', value: '' },
-                ...payees.map((payee) => ({ label: payee.name, value: payee.ref })),
-              ]}
-              placeholder="nobody in particular"
-              onChange={(next) => {
-                field.onChange(next)
-              }}
-            />
+            <div className="space-y-2">
+              <SelectInput
+                value={field.value}
+                options={[
+                  { label: 'No payee', value: '' },
+                  ...payees.map((payee) => ({ label: payee.name, value: payee.ref })),
+                ]}
+                placeholder="nobody in particular"
+                onChange={(next) => {
+                  field.onChange(next)
+                }}
+              />
+              <NearestPayees
+                payees={payees}
+                selected={field.value}
+                onPick={(ref) => {
+                  choosePayee(form, payees, ref)
+                }}
+              />
+            </div>
           </Field>
         )}
       />

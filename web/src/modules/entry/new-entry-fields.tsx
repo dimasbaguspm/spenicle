@@ -11,6 +11,8 @@ import { isMoneyKind } from '@/lib/account'
 import { writeDraft } from '@/lib/draft'
 import { entryFieldOrder, entryFieldOrderDesk, type EntryFormValues } from '@/lib/entry-form'
 
+import { NearestPayees } from './nearest-payees'
+
 export type Direction = 'expense' | 'income'
 
 /** The two kinds a person can mean, in the words the ledger files them under. */
@@ -134,6 +136,25 @@ export function ManualFields({
   )
 }
 
+/** Choosing a payee is a decision with consequences, so both the select and a chip go through here. */
+export function choosePayee(
+  form: UseFormReturn<EntryFormValues>,
+  payees: readonly Payee[],
+  ref: string,
+) {
+  form.setValue('payeeRef', ref, { shouldDirty: true })
+
+  const payee = payees.find((row) => row.ref === ref)
+
+  if (payee?.default_account_ref !== undefined) {
+    form.setValue('accountRef', payee.default_account_ref, { shouldDirty: true })
+  }
+
+  if (payee?.default_category_ref !== undefined) {
+    form.setValue('categoryRef', payee.default_category_ref, { shouldDirty: true })
+  }
+}
+
 function PayeeField({
   form,
   payees,
@@ -154,24 +175,23 @@ function PayeeField({
       name="payeeRef"
       render={({ field, fieldState }) => (
         <Field label={label} error={fieldState.error?.message}>
-          <SelectInput
-            value={field.value}
-            options={options}
-            placeholder="nobody in particular"
-            onChange={(next) => {
-              field.onChange(next)
-
-              const payee = payees.find((row) => row.ref === next)
-
-              if (payee?.default_account_ref !== undefined) {
-                form.setValue('accountRef', payee.default_account_ref, { shouldDirty: true })
-              }
-
-              if (payee?.default_category_ref !== undefined) {
-                form.setValue('categoryRef', payee.default_category_ref, { shouldDirty: true })
-              }
-            }}
-          />
+          <div className="space-y-2">
+            <SelectInput
+              value={field.value}
+              options={options}
+              placeholder="nobody in particular"
+              onChange={(next) => {
+                choosePayee(form, payees, next)
+              }}
+            />
+            <NearestPayees
+              payees={payees}
+              selected={field.value}
+              onPick={(ref) => {
+                choosePayee(form, payees, ref)
+              }}
+            />
+          </div>
         </Field>
       )}
     />

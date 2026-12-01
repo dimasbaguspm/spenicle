@@ -219,3 +219,19 @@ Scenario: A default pointing at nothing is refused
 - No icon catalogue: `icon` is an opaque string up to 32 characters the client interprets.
 - No per-pair (native currency) balance on an account.
 - A `default_category_ref` must name an `expense`/`income` account; an asset there answers `422 invalid_request`.
+
+### A payee can remember where it is
+
+`PATCH /api/payees/{ref}` takes `lat_e6` and `lng_e6` — microdegrees, integers, written as a pair
+by the "Save this location" button on the payee form, pressed while standing in the shop. Nothing
+asks for a location on its own, and nothing infers one from where an entry was typed: a place is a
+fact a person confirms.
+
+Once saved, the new-entry form and the capture draft offer a "Near me" strip: one tap asks the
+browser where it is, the client ranks the placed payees by great-circle distance, and the ones
+inside 150 m come back as chips with their distance. Tapping a chip fills the payee and, through it,
+the default account and category the payee already carries. The strip renders nothing when no payee
+has a place, and says why when the browser refuses the location.
+
+Deliberately out of scope for now: recording where an entry was made, and any map view. Both are
+new questions about personal data, not another column.
