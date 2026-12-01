@@ -1,5 +1,6 @@
 import { FileUpload as ArkFileUpload } from '@ark-ui/react/file-upload'
 import { X } from 'lucide-react'
+import type { ReactNode } from 'react'
 
 import { Text } from '@/components/primitives/text'
 
@@ -8,11 +9,33 @@ type FileUploadProps = {
   multiple?: boolean | undefined
   onFilesChange?: ((files: File[]) => void) | undefined
   label?: string | undefined
+  /**
+   * The control that opens the picker, when a dropzone is the wrong shape: a scanner has one round
+   * button in a corner, not a dashed rectangle. It is cloned by Ark, so it must be one focusable
+   * element of ours — a `Button`.
+   */
+  trigger?: ReactNode | undefined
 }
 
 /** Ark owns the dropzone, the hidden input and the accept/size filtering; the plate and the file list are ours. */
-export function FileUpload({ accept, multiple, onFilesChange, label }: FileUploadProps) {
+export function FileUpload({ accept, multiple, onFilesChange, label, trigger }: FileUploadProps) {
   const accepted = Object.keys(accept ?? {}).join(', ')
+
+  if (trigger !== undefined) {
+    return (
+      <ArkFileUpload.Root
+        accept={accept}
+        maxFiles={multiple === true ? undefined : 1}
+        onFileChange={(details) => {
+          onFilesChange?.(details.acceptedFiles)
+        }}
+        className="contents"
+      >
+        <ArkFileUpload.Trigger asChild>{trigger}</ArkFileUpload.Trigger>
+        <ArkFileUpload.HiddenInput />
+      </ArkFileUpload.Root>
+    )
+  }
 
   return (
     <ArkFileUpload.Root

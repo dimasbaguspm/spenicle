@@ -7,7 +7,7 @@ import { PanelHead } from '@/components/primitives/panel'
 import { SegmentGroup } from '@/components/primitives/segment-group'
 import { SelectInput } from '@/components/primitives/select-input'
 import { Text } from '@/components/primitives/text'
-import { DateField, TextField } from '@/components/primitives/form'
+import { DateField, MoneyField, TextField } from '@/components/primitives/form'
 import { directions } from '@/lib/account'
 import type { EntryFormValues } from '@/lib/entry-form'
 
@@ -114,12 +114,7 @@ export function DraftFields({
         )}
       />
 
-      <TextField<EntryFormValues>
-        name="amount"
-        label="Amount"
-        placeholder="0"
-        inputMode="decimal"
-      />
+      <MoneyField<EntryFormValues> name="amount" label="Amount" placeholder="0" />
       <DateField<EntryFormValues> name="occurredOn" label="Day" />
 
       {error === undefined ? null : (

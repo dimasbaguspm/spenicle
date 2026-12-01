@@ -6,7 +6,7 @@ import type { Account, Payee } from '@/api/types'
 import { Field } from '@/components/primitives/field'
 import { SegmentGroup } from '@/components/primitives/segment-group'
 import { SelectInput } from '@/components/primitives/select-input'
-import { DateField, TextField } from '@/components/primitives/form'
+import { DateField, MoneyField, TextField } from '@/components/primitives/form'
 import { isMoneyKind } from '@/lib/account'
 import { writeDraft } from '@/lib/draft'
 import type { EntryFormValues } from '@/lib/entry-form'
@@ -74,14 +74,7 @@ export function ManualFields({
   }, [form])
 
   const fields = {
-    amount: (
-      <TextField<EntryFormValues>
-        name="amount"
-        label="Amount"
-        placeholder="0"
-        inputMode="decimal"
-      />
-    ),
+    amount: <MoneyField<EntryFormValues> name="amount" label="Amount" placeholder="0" />,
     kind: (
       <Field label="Kind">
         <SegmentGroup

@@ -27,7 +27,11 @@ export function Breadcrumb({ items }: { items: readonly Crumb[] }) {
                   {item.label}
                 </span>
               ) : (
-                <Link to={item.to} className="hover:text-text transition-colors">
+                <Link
+                  to={item.to}
+                  activeOptions={{ exact: true }}
+                  className="hover:text-text transition-colors"
+                >
                   {item.label}
                 </Link>
               )}

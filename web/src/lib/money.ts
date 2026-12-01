@@ -56,6 +56,43 @@ export function sumMinor(values: readonly Minor[]): Minor {
   return total.toString()
 }
 
+/**
+ * The figure a person reads: `1234567` is `1.234.567` in a currency with no fraction and
+ * `1,234,567` in one with two. A currency that carries no minor units can spend the dot on the
+ * thousands; one that does cannot, because the dot is the fraction and a figure with two of them is
+ * a guess. `value` is the plain decimal form, never grouped.
+ */
+export function groupFigure(value: string, units: number): string {
+  const [whole = '', fraction] = value.split('.')
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, scaleOf(units) === 0 ? '.' : ',')
+
+  return fraction === undefined ? grouped : `${grouped}.${fraction}`
+}
+
+/**
+ * The same figure the other way, from a keyboard: grouping is dropped, anything that is not a digit
+ * or the one fraction separator goes with it, and the fraction stops at the currency's own length.
+ * What the form holds is always the plain form the API reads.
+ */
+export function plainFigure(input: string, units: number): string {
+  const scale = scaleOf(units)
+
+  if (scale === 0) {
+    return input.replace(/\D/g, '').replace(/^0+(?=\d)/, '')
+  }
+
+  const [whole = '', ...rest] = input.replace(/,/g, '').split('.')
+  const digits = whole.replace(/\D/g, '')
+  const fraction = rest.join('').replace(/\D/g, '').slice(0, scale)
+
+  if (fraction !== '') {
+    return `${digits}.${fraction}`
+  }
+
+  // a trailing separator is a person mid-thought: keep it, so the fraction has somewhere to land
+  return input.endsWith('.') ? `${digits}.` : digits
+}
+
 /** An amount that knows its scale: every spelling of it is one call away. */
 export class MoneyAmount {
   readonly #minor: Minor
@@ -80,9 +117,7 @@ export class MoneyAmount {
   toDisplay(currency?: string): string {
     const plain = this.toDecimal()
     const negative = plain.startsWith('-')
-    const [whole = '0', fraction] = (negative ? plain.slice(1) : plain).split('.')
-    const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
-    const figure = `${negative ? '-' : ''}${grouped}${fraction === undefined ? '' : `.${fraction}`}`
+    const figure = `${negative ? '-' : ''}${groupFigure(negative ? plain.slice(1) : plain, this.#units)}`
 
     // a register column carries the code once, in its heading: repeating it on every row
     // is noise, and noise is what makes a ledger look like a spreadsheet

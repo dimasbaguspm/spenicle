@@ -1,13 +1,13 @@
 import { tours } from '@/lib/tour'
 
 /** What every settings screen says at the top: the trail, the name and the one sentence. */
-export const settingsCrumbs = [{ label: 'Settings' }] as const
+export const settingsCrumbs = [{ label: 'Settings', to: '/settings' }] as const
 
 const child = (label: string) => [...settingsCrumbs, { label }]
 
 export const settingsPage = {
   tour: tours.settings,
-  items: settingsCrumbs,
+  items: [{ label: 'Settings' }] as const,
   title: 'The instance itself',
   subtitle: 'What the ledger is kept in, and the credentials that open it.',
 } as const

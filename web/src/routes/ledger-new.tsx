@@ -13,7 +13,7 @@ import { Text } from '@/components/primitives/text'
 import { SelectInput } from '@/components/primitives/select-input'
 import { Form } from '@/components/primitives/form'
 import { useDebounced } from '@/components/primitives/form/use-debounced'
-import { useQueueCapture } from '@/hooks/queries/use-captures'
+import { useQueueCapture, type CaptureUpload } from '@/hooks/queries/use-captures'
 import { useSuggestion } from '@/hooks/queries/use-rules'
 import { useCreateEntry } from '@/hooks/queries/use-entries'
 import { useMeta } from '@/hooks/queries/use-meta'
@@ -30,6 +30,7 @@ import {
   isCategoryKind,
   isMoneyKind,
   ManualFields,
+  IntakeProgress,
   type Direction,
   IntakeChooser,
   newEntryCopy,
@@ -51,54 +52,56 @@ import {
  * hit with a thumb, and the chosen intake replaces the question. The choice lives in the URL either
  * way, so a camera shortcut is still one link.
  */
+type Handoff = {
+  kind: 'photo' | 'voice'
+  /** what was handed over, kept so a failure re-sends the same file and not a second photograph */
+  body: CaptureUpload
+}
+
 export function NewEntryPage() {
   const { mode } = useSearch({ from: '/ledger/new' })
   const navigate = useNavigate({ from: '/ledger/new' })
   const meta = useMeta()
   const desktop = useDesktop()
+  const money = useMoney()
+  const settings = useSettings()
+  const app = useApp()
+  const intake = useQueueCapture()
+  const [sent, setSent] = useState<Handoff>()
 
   const active: Mode = mode === 'choose' && desktop ? 'manual' : mode
+  // a phone hands the screen to the lens and the microphone; a desk keeps its header and its rail
+  const immersive = !desktop && (active === 'photo' || active === 'voice')
+  const maxBytes = app.bootstrap.artifact_max_bytes ?? 0
+  const extractionEnabled = settings.data?.extraction_enabled === true
 
   const pick = (next: Mode) => {
     void navigate({ to: '/ledger/new', search: { mode: next } })
   }
 
-  const queued = () => {
-    void navigate({ to: '/manage/captures' })
+  const hand = (kind: Handoff['kind'], body: CaptureUpload) => {
+    setSent({ kind, body })
+    intake.mutate(body, {
+      onSuccess: (capture) => {
+        void navigate({ to: '/manage/captures/$ref', params: { ref: capture.ref } })
+      },
+    })
   }
 
-  const money = useMoney()
-  const park = useQueueCapture()
-  const upload = useQueueCapture()
-  const settings = useSettings()
-  const shot = {
-    maxBytes: useApp().bootstrap.artifact_max_bytes ?? 0,
-    extractionEnabled: settings.data?.extraction_enabled === true,
-    pending: upload.isPending,
-    error: upload.error?.message,
-    onQueue: (file: File) => {
-      upload.mutate(
-        { file, kind: file.type.startsWith('image/') ? 'image' : 'statement' },
-        { onSuccess: queued },
-      )
-    },
-  }
-  const voice = {
-    currency: money.scale.currency,
-    pending: park.isPending,
-    error: park.error?.message,
-    onQueue: (text: string) => {
-      park.mutate({ kind: 'manual', rawText: text }, { onSuccess: queued })
-    },
+  // the intake we came from is the screen to go back to: the file is still in hand, so one tap
+  // resends it instead of making someone take a second photograph of the same receipt
+  const back = () => {
+    intake.reset()
+    setSent(undefined)
   }
 
   return (
     <div className="space-y-6">
-      <PageHeader {...newEntryCopy} />
+      {immersive ? null : <PageHeader {...newEntryCopy} />}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start">
         <div className="min-w-0 space-y-3">
-          {mode === 'choose' || desktop ? null : (
+          {mode === 'choose' || desktop || immersive ? null : (
             <Button
               tone="quiet"
               size="sm"
@@ -120,8 +123,57 @@ export function NewEntryPage() {
             />
           ) : null}
 
-          {active === 'photo' ? <PhotoPanel {...shot} /> : null}
-          {active === 'voice' ? <VoicePanel {...voice} /> : null}
+          {active === 'photo' ? (
+            sent?.kind === 'photo' ? (
+              <IntakeProgress
+                title="Reading the receipt"
+                caption="It is on its way in. The capture opens as soon as it lands."
+                error={intake.error?.message}
+                onRetry={() => {
+                  hand(sent.kind, sent.body)
+                }}
+                onBack={back}
+              />
+            ) : (
+              <PhotoPanel
+                maxBytes={maxBytes}
+                extractionEnabled={extractionEnabled}
+                onSwap={() => {
+                  pick('choose')
+                }}
+                onSend={(file) => {
+                  hand('photo', {
+                    file,
+                    kind: file.type.startsWith('image/') ? 'image' : 'statement',
+                  })
+                }}
+              />
+            )
+          ) : null}
+
+          {active === 'voice' ? (
+            sent?.kind === 'voice' ? (
+              <IntakeProgress
+                title="Sending what you said"
+                caption="The line is on its way in. The capture opens as soon as it lands."
+                error={intake.error?.message}
+                onRetry={() => {
+                  hand(sent.kind, sent.body)
+                }}
+                onBack={back}
+              />
+            ) : (
+              <VoicePanel
+                currency={money.scale.currency}
+                onSwap={() => {
+                  pick('choose')
+                }}
+                onSend={(text) => {
+                  hand('voice', { kind: 'manual', rawText: text })
+                }}
+              />
+            )
+          ) : null}
         </div>
 
         <BreakpointDesktop>

@@ -5,7 +5,7 @@ import type { Account, Payee, RecurringCreate, RecurringPatch, RecurringRule } f
 import { Field } from '@/components/primitives/field'
 import { SegmentGroup } from '@/components/primitives/segment-group'
 import { Text } from '@/components/primitives/text'
-import { DateField, SelectField, TextField } from '@/components/primitives/form'
+import { DateField, MoneyField, SelectField, TextField } from '@/components/primitives/form'
 import { useFormProvider } from '@/components/primitives/form/use-form-provider'
 import { formatMoney, parseMoney } from '@/lib/money'
 import { directions, isCategoryKind, isMoneyKind } from '@/lib/account'
@@ -129,14 +129,9 @@ export function RecurringFields({
       </Field>
 
       {mode === 'total' ? (
-        <TextField<RecurringFormValues>
-          name="total"
-          label="Total"
-          placeholder="the whole bill"
-          inputMode="decimal"
-        />
+        <MoneyField<RecurringFormValues> name="total" label="Total" placeholder="the whole bill" />
       ) : (
-        <TextField<RecurringFormValues> name="amount" label="Amount" placeholder="0" />
+        <MoneyField<RecurringFormValues> name="amount" label="Amount" placeholder="0" />
       )}
 
       <TextField<RecurringFormValues>

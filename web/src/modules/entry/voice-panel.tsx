@@ -1,11 +1,9 @@
-import { Mic } from 'lucide-react'
+import { Mic, Send, Square } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '@/components/primitives/button'
-import { Panel } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
-import { TextAreaInput } from '@/components/primitives/text-area-input'
-import { Field } from '@/components/primitives/field'
+import { cn } from '@/lib/cn'
 import {
   canDictate,
   dictate,
@@ -14,21 +12,32 @@ import {
   type Dictation,
 } from '@/modules/capture/dictation'
 
+import { IntakeStage, StageSwap } from './intake-stage'
+
+const chip =
+  'bg-ink-950/70 rounded-full border border-white/25 px-2.5 py-1 text-[0.625rem] tracking-[0.12em] text-white/70 uppercase'
+
+/**
+ * The voice path, holding the screen: the words arrive as they are spoken, and the sentence is the
+ * page rather than a box on it — this is the one intake where reading back what was said is the whole
+ * job, so it gets the room. The audio is never kept: the recogniser lives in the browser, and what
+ * the intake receives is the sentence, which the rail reads exactly as it reads a receipt.
+ *
+ * A device with no recogniser keeps the screen and loses only the orb, which is why the sentence is
+ * allowed to be empty and the Send button is the only thing that needs words.
+ */
 export function VoicePanel({
   currency,
-  pending,
-  error,
-  onQueue,
+  onSwap,
+  onSend,
 }: {
   /** the ledger's currency is the only signal an instance gives about who is talking */
   currency: string
-  pending: boolean
-  error: string | undefined
-  onQueue: (text: string) => void
+  onSwap: () => void
+  onSend: (text: string) => void
 }) {
   const [line, setLine] = useState('')
   const [listening, setListening] = useState(false)
-  // the ledger's currency is the only signal an instance gives about who is talking
   const locale = dictationLocale(currency)
   const session = useRef<Dictation | undefined>(undefined)
   const settled = useRef('')
@@ -73,79 +82,98 @@ export function VoicePanel({
     setListening(true)
   }
 
-  const queue = () => {
-    onQueue(line.trim())
-  }
-
   return (
-    <Panel>
-      <form
-        className="space-y-4 p-5 sm:p-6"
-        onSubmit={(event) => {
-          event.preventDefault()
-          queue()
-        }}
-      >
-        <Field label="Say it">
-          <TextAreaInput
-            rows={4}
-            value={line}
-            placeholder="25k coffee at the corner shop"
-            readOnly
-            onChange={() => {
-              // the recogniser owns this text: a keyboard edit would disagree with what was said
-            }}
-          />
-        </Field>
-
-        <div className="flex flex-wrap items-center gap-3">
-          {canDictate() ? (
-            <Button
-              tone={listening ? 'danger' : 'quiet'}
-              aria-pressed={listening}
-              onClick={listening ? stop : start}
-            >
-              {listening ? (
-                <>
-                  <span className="flex h-3.5 items-end gap-0.5" aria-hidden="true">
-                    {[0, 1, 2, 3, 4].map((bar) => (
-                      <span
-                        key={bar}
-                        className="listening-bar bg-current w-0.5 rounded-full"
-                        style={{ animationDelay: `${String(bar * 110)}ms` }}
-                      />
-                    ))}
-                  </span>
-                  Stop
-                </>
-              ) : (
-                <>
-                  <Mic className="size-4" aria-hidden="true" strokeWidth={1.75} />
-                  Record
-                </>
-              )}
-            </Button>
-          ) : null}
-
-          {canDictate() ? (
-            <Text as="p" tone="caption" className="text-text-muted">
-              {listening
-                ? `Listening in ${languageName(locale)}`
-                : `Speech: ${languageName(locale)}`}
-            </Text>
-          ) : null}
-
-          <Button type="submit" loading={pending} disabled={line.trim().length < 3}>
-            {pending ? 'Queueing' : 'Queue it'}
-          </Button>
+    <IntakeStage>
+      <div className="from-ink-950/85 pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 bg-gradient-to-b to-transparent px-4 pt-4 pb-10">
+        <div className="pointer-events-auto">
+          <StageSwap onClick={onSwap} />
         </div>
 
-        {error === undefined ? null : (
-          <Text as="p" tone="caption" className="text-danger" role="alert">
-            {error}
+        <Text as="span" tone="caption" className={chip}>
+          {canDictate() ? languageName(locale) : 'no speech here'}
+        </Text>
+      </div>
+
+      <div className="flex flex-1 flex-col items-center justify-center gap-9 px-6 text-center">
+        <Text
+          as="p"
+          aria-live="polite"
+          className={cn(
+            'text-pretty transition-colors duration-300',
+            line === ''
+              ? 'max-w-xs text-base leading-relaxed text-white/40'
+              : 'text-[1.375rem] leading-snug text-white/95 sm:text-2xl',
+          )}
+        >
+          {line === '' ? 'Say what you spent — “25k coffee at the corner shop”.' : line.trim()}
+        </Text>
+
+        {canDictate() ? (
+          <div className="relative flex items-center justify-center">
+            {listening ? (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="absolute size-24 animate-ping rounded-full bg-white/15"
+                />
+                <span
+                  aria-hidden="true"
+                  className="absolute size-24 animate-ping rounded-full bg-white/10 [animation-delay:450ms]"
+                />
+              </>
+            ) : null}
+
+            <Button
+              aria-label={listening ? 'Stop listening' : 'Start listening'}
+              aria-pressed={listening}
+              onClick={listening ? stop : start}
+              className={cn(
+                'relative size-24 rounded-full p-0 transition-all duration-300 active:scale-95',
+                listening
+                  ? 'bg-cherry-500 hover:bg-cherry-500 border-cherry-300 scale-105 text-white shadow-[0_0_0_10px_rgba(178,58,63,0.18)]'
+                  : 'bg-porcelain-50 text-ink-950 border-porcelain-100 hover:bg-white',
+              )}
+            >
+              {listening ? (
+                <span className="flex h-5 items-end gap-1" aria-hidden="true">
+                  {[0, 1, 2, 3, 4, 5, 6].map((bar) => (
+                    <span
+                      key={bar}
+                      className="listening-bar w-1 rounded-full bg-current"
+                      style={{ animationDelay: `${String(bar * 90)}ms` }}
+                    />
+                  ))}
+                </span>
+              ) : (
+                <Mic className="size-9" aria-hidden="true" strokeWidth={1.5} />
+              )}
+            </Button>
+          </div>
+        ) : null}
+
+        {canDictate() ? null : (
+          <Text as="p" tone="caption" className="max-w-xs text-xs leading-relaxed text-white/45">
+            This browser has no speech recogniser. The keyboard's own dictation still works, and so
+            does the form beside it.
           </Text>
         )}
-      </form>
-    </Panel>
+      </div>
+
+      <div className="from-ink-950/90 relative z-10 bg-gradient-to-t to-transparent px-5 pt-6 pb-4">
+        <Button
+          block
+          size="lg"
+          disabled={line.trim().length < 3}
+          leadingIcon={listening ? Square : Send}
+          className="bg-porcelain-50 text-ink-950 border-porcelain-100 hover:bg-white rounded-full py-3.5"
+          onClick={() => {
+            stop()
+            onSend(line.trim())
+          }}
+        >
+          {listening ? 'Stop first, then send' : 'Send'}
+        </Button>
+      </div>
+    </IntakeStage>
   )
 }

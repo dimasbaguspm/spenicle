@@ -1,6 +1,6 @@
 import { Panel, PanelBody, PanelHead } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
-import { ComboboxField, DateField, Form, TextField } from '@/components/primitives/form'
+import { ComboboxField, DateField, Form, MoneyField, TextField } from '@/components/primitives/form'
 
 import type { EntryEditValues } from './edit'
 
@@ -54,11 +54,10 @@ export function EntryEditForm({
               />
               {editable ? (
                 <>
-                  <TextField<EntryEditValues>
+                  <MoneyField<EntryEditValues>
                     name="amount"
                     label={`Amount ${currency}`}
                     placeholder="0"
-                    inputMode="decimal"
                   />
                   <ComboboxField<EntryEditValues>
                     name="accountRef"

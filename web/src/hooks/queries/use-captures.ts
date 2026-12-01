@@ -15,6 +15,8 @@ import { queryClient } from '@/api/query'
 import type { CaptureReview } from '@/api/types'
 import { saveBlob } from '@/lib/download'
 
+export type { CaptureUpload } from '@/api/captures'
+
 type ReviewCaptureVars = {
   ref: string
   body: CaptureReview

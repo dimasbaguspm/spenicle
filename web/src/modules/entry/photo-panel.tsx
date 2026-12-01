@@ -1,30 +1,74 @@
-import { useEffect, useState } from 'react'
+import { FolderOpen, RotateCcw, Send } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
 
-import { Button } from '@/components/primitives/button'
+import { cameraSupported, useCamera } from '@/components/primitives/camera-shot'
+import { CameraPlate, PlateNotice, ShotPlate } from '@/components/primitives/camera-shot/plates'
 import { FileUpload } from '@/components/primitives/file-upload'
-import { Panel } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
+import { cn } from '@/lib/cn'
 import { formatBytes } from '@/lib/text'
-import { CameraShot, cameraSupported } from '@/components/primitives/camera-shot'
 
+import {
+  IntakeStage,
+  StageCluster,
+  StageControls,
+  StageRound,
+  StageShutter,
+  StageSwap,
+} from './intake-stage'
+
+const chip =
+  'bg-ink-950/70 rounded-full border border-white/25 px-2.5 py-1 text-[0.625rem] tracking-[0.12em] text-white/70 uppercase'
+
+/**
+ * The phone as a scanner: the lens fills the screen, one shutter in the middle of the bottom row and
+ * one way out to the files at its right. The file button takes anything — a receipt photo, a bank's
+ * PDF, a spreadsheet a bank calls a statement — because the intake stores the bytes and reads nothing
+ * until a person does, so a format it has never seen is still evidence.
+ *
+ * A camera is asked for, never assumed: a desktop with no lens gets the same screen with the same
+ * file button, and a refused permission is one sentence instead of a dead plate.
+ */
 export function PhotoPanel({
   maxBytes,
   extractionEnabled,
-  pending,
-  error,
-  onQueue,
+  onSwap,
+  onSend,
 }: {
-  /** the upload ceiling the API published, so an oversized photo is refused before it is sent */
+  /** the upload ceiling the API published, so an oversized file is refused before it is sent */
   maxBytes: number
   extractionEnabled: boolean
-  pending: boolean
-  error: string | undefined
-  onQueue: (file: File) => void
+  onSwap: () => void
+  onSend: (file: File) => void
 }) {
-  const max = maxBytes
   const [shot, setShot] = useState<File>()
   const [preview, setPreview] = useState('')
-  const oversized = shot !== undefined && max > 0 && shot.size > max
+  const canShoot = cameraSupported()
+
+  const take = useCallback((file: File) => {
+    setPreview((previous) => {
+      if (previous !== '') {
+        URL.revokeObjectURL(previous)
+      }
+
+      return URL.createObjectURL(file)
+    })
+    setShot(file)
+  }, [])
+
+  const discard = useCallback(() => {
+    setPreview((previous) => {
+      if (previous !== '') {
+        URL.revokeObjectURL(previous)
+      }
+
+      return ''
+    })
+    setShot(undefined)
+  }, [])
+
+  const camera = useCamera(take, shot === undefined && canShoot)
+  const oversized = shot !== undefined && maxBytes > 0 && shot.size > maxBytes
 
   useEffect(() => {
     return () => {
@@ -34,57 +78,84 @@ export function PhotoPanel({
     }
   }, [preview])
 
-  const take = (file: File) => {
-    setShot(file)
-    setPreview(URL.createObjectURL(file))
-  }
-
-  const discard = () => {
-    if (preview !== '') {
-      URL.revokeObjectURL(preview)
-    }
-
-    setPreview('')
-    setShot(undefined)
-  }
-
-  const queue = () => {
-    if (shot === undefined) {
-      return
-    }
-
-    onQueue(shot)
-  }
-
   return (
-    <Panel>
-      <form
-        className="space-y-4 p-5 sm:p-6"
-        onSubmit={(event) => {
-          event.preventDefault()
-          queue()
-        }}
-      >
-        {extractionEnabled ? null : (
-          <Text as="p" tone="caption" className="text-text-muted">
-            No extraction rail is configured, so the picture is kept and the entry is typed. Set
-            SNAPTOJSON_API_KEY to have the receipt read for you.
+    <IntakeStage>
+      {shot === undefined ? (
+        <>
+          <CameraPlate video={camera.video} />
+          {camera.live ? null : (
+            <PlateNotice>
+              <Text as="p" tone="body" className="text-sm text-white/80">
+                {!canShoot
+                  ? 'This device has no camera: pick a file instead.'
+                  : camera.failed
+                    ? 'The camera did not open. Pick a file instead, or try again.'
+                    : 'Opening the camera'}
+              </Text>
+              {canShoot && camera.failed ? (
+                <StageRound
+                  label="Try the camera again"
+                  Icon={RotateCcw}
+                  onClick={() => {
+                    void camera.start()
+                  }}
+                />
+              ) : null}
+            </PlateNotice>
+          )}
+        </>
+      ) : (
+        <ShotPlate file={shot} preview={preview} />
+      )}
+
+      <div className="from-ink-950/85 pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 bg-gradient-to-b to-transparent px-4 pt-4 pb-10">
+        <div className="pointer-events-auto">
+          <StageSwap onClick={onSwap} />
+        </div>
+
+        {oversized ? (
+          <Text
+            as="span"
+            tone="caption"
+            className={cn(chip, 'border-cherry-400/50 text-cherry-200')}
+          >
+            over {formatBytes(maxBytes)}
+          </Text>
+        ) : extractionEnabled ? null : (
+          <Text as="span" tone="caption" className={chip}>
+            typed by hand
           </Text>
         )}
+      </div>
 
-        {shot === undefined || preview === '' ? (
-          <div className="space-y-3">
-            {cameraSupported() ? <CameraShot onCapture={take} /> : null}
-            <FileUpload
-              accept={{
-                'image/*': ['.png', '.jpg', '.jpeg', '.heic', '.webp'],
-                'application/pdf': ['.pdf'],
+      <StageControls>
+        <span aria-hidden="true" />
+
+        {shot === undefined ? (
+          <StageShutter
+            label="Take the photo"
+            caption="Take"
+            disabled={!camera.live}
+            onClick={camera.capture}
+          />
+        ) : (
+          <StageCluster caption="Send" align="center">
+            <StageRound
+              label="Send the receipt"
+              Icon={Send}
+              size="lg"
+              tone="accent"
+              disabled={oversized}
+              onClick={() => {
+                onSend(shot)
               }}
-              label={
-                cameraSupported()
-                  ? 'Or pick a photo, or a PDF statement'
-                  : 'Take a photo, or pick a photo or a PDF'
-              }
+            />
+          </StageCluster>
+        )}
+
+        {shot === undefined ? (
+          <StageCluster caption="Browse">
+            <FileUpload
               onFilesChange={(files) => {
                 const file = files[0]
 
@@ -92,51 +163,15 @@ export function PhotoPanel({
                   take(file)
                 }
               }}
+              trigger={<StageRound label="Browse for a file" Icon={FolderOpen} />}
             />
-          </div>
+          </StageCluster>
         ) : (
-          <div className="space-y-3">
-            <img
-              src={preview}
-              alt="The receipt you took"
-              className="bg-surface-sunken max-h-[58dvh] w-full rounded-lg object-contain sm:max-h-96"
-            />
-            {oversized ? (
-              <Text as="p" tone="caption" className="text-danger" role="alert">
-                {formatBytes(shot.size)} is over this instance's {formatBytes(max)} limit for one
-                file.
-              </Text>
-            ) : null}
-
-            <Button tone="quiet" size="sm" onClick={discard}>
-              Take another
-            </Button>
-          </div>
+          <StageCluster caption="Retake">
+            <StageRound label="Take another" Icon={RotateCcw} onClick={discard} />
+          </StageCluster>
         )}
-
-        <Button
-          type="submit"
-          size="lg"
-          block
-          loading={pending}
-          disabled={shot === undefined || oversized}
-        >
-          {pending ? 'Queueing' : 'Queue capture'}
-        </Button>
-
-        {error === undefined ? null : (
-          <Text as="p" tone="caption" className="text-danger" role="alert">
-            {error}
-          </Text>
-        )}
-      </form>
-    </Panel>
+      </StageControls>
+    </IntakeStage>
   )
 }
-
-/**
- * The voice path: a record button that dictates into the box below, with the words arriving as you
- * speak and settling when you pause. The audio is never kept — the recogniser lives in the browser,
- * and what the queue receives is the sentence, editable, exactly like something typed. A device
- * without a recogniser simply does not get the button; the box still works.
- */

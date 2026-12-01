@@ -1,0 +1,62 @@
+import { FileText } from 'lucide-react'
+import type { ReactNode, RefObject } from 'react'
+
+import { Text } from '@/components/primitives/text'
+import { formatBytes } from '@/lib/text'
+
+/**
+ * The live lens: the video plate, and the hairline frame a scanner needs to aim with. It is a
+ * primitive because what the camera *shows* is not a design decision a screen should re-take — the
+ * stream itself comes from `useCamera`, so the panel keeps the behaviour and this keeps the glass.
+ */
+export function CameraPlate({ video }: { video: RefObject<HTMLVideoElement | null> }) {
+  return (
+    <>
+      <video
+        ref={video}
+        playsInline
+        muted
+        autoPlay
+        aria-label="What the camera sees"
+        className="absolute inset-0 size-full object-cover"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-5 rounded border border-white/25"
+      />
+    </>
+  )
+}
+
+/**
+ * The document that was chosen, filling the plate: a photograph by itself, and anything else as the
+ * card a file deserves — its name and its size, which is all a person can check before sending.
+ */
+export function ShotPlate({ file, preview }: { file: File; preview: string }) {
+  return (
+    <div className="bg-ink-950 absolute inset-0">
+      {file.type.startsWith('image/') ? (
+        <img src={preview} alt="What you chose" className="size-full object-contain" />
+      ) : (
+        <div className="flex size-full flex-col items-center justify-center gap-3 px-8 text-center">
+          <FileText className="size-10 text-white/50" aria-hidden="true" strokeWidth={1.5} />
+          <Text as="p" tone="body" className="text-text max-w-full truncate text-white/85">
+            {file.name}
+          </Text>
+          <Text as="p" tone="caption" className="text-white/50">
+            {formatBytes(file.size)}
+          </Text>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** The words a stage says to itself while the lens is not on yet. */
+export function PlateNotice({ children }: { children: ReactNode }) {
+  return (
+    <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-8 text-center">
+      {children}
+    </div>
+  )
+}

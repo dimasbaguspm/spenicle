@@ -17,7 +17,7 @@ export function PublicShell() {
         <Outlet />
       </main>
 
-      <ShellFooter width="max-w-5xl" />
+      <ShellFooter width="max-w-5xl" source />
     </div>
   )
 }

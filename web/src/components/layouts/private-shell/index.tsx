@@ -1,10 +1,12 @@
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
-import { BookOpen, ChartLine, Layers, LogOut, Plus, Settings as SettingsIcon } from 'lucide-react'
+import { BookOpen, ChartLine, Layers, LogOut, Settings as SettingsIcon } from 'lucide-react'
 
 import { Brand } from '@/components/layouts/brand'
 import { ShellFooter } from '@/components/layouts/footer'
+import { IntakeFab } from '@/components/layouts/private-shell/intake-fab'
 import { buttonStyles, Button } from '@/components/primitives/button'
 import { CommandPaletteHost, useAuth } from '@/providers'
+import { MoneyProvider } from '@/providers/money-provider'
 import { cn } from '@/lib/cn'
 
 /** The three screens the desk nav carries; everything else is one click from Manage. */
@@ -42,20 +44,22 @@ const thumbItem = 'flex items-center justify-center py-4'
  */
 export function PrivateShell() {
   return (
-    <div className="flex min-h-dvh flex-col [--bottom-bar:3.5rem] lg:[--bottom-bar:0px]">
-      <DeskHeader />
+    <MoneyProvider>
+      <div className="flex min-h-dvh flex-col [--bottom-bar:3.5rem] lg:[--bottom-bar:0px]">
+        <DeskHeader />
 
-      <main
-        id="content"
-        className={`${contentWidth} flex flex-1 flex-col py-6 pb-24 sm:py-8 lg:pb-10`}
-      >
-        <Outlet />
-      </main>
+        <main
+          id="content"
+          className={`${contentWidth} flex flex-1 flex-col py-6 pb-24 sm:py-8 lg:pb-10`}
+        >
+          <Outlet />
+        </main>
 
-      <ShellFooter className="hidden lg:block" />
+        <ShellFooter className="hidden lg:block" />
 
-      <ThumbBar />
-    </div>
+        <ThumbBar />
+      </div>
+    </MoneyProvider>
   )
 }
 
@@ -130,14 +134,7 @@ function ThumbBar() {
       <div className="grid grid-cols-5 items-center">
         <ThumbLink {...thumbSections[0]} active={active(thumbSections[0])} />
         <ThumbLink {...thumbSections[1]} active={active(thumbSections[1])} />
-        <Link
-          to="/ledger/new"
-          search={{ mode: 'manual' }}
-          aria-label="Add entry"
-          className="bg-primary text-on-primary hover:bg-primary-hover mx-auto flex size-12 items-center justify-center rounded-full shadow-[0_8px_20px_-10px_rgba(0,0,0,0.9)] transition-colors"
-        >
-          <Plus className="size-5" aria-hidden="true" strokeWidth={2} />
-        </Link>
+        <IntakeFab />
         <ThumbLink {...thumbSections[2]} active={active(thumbSections[2])} />
         <ThumbLink {...thumbSections[3]} active={active(thumbSections[3])} />
       </div>
