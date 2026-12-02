@@ -8,6 +8,8 @@ import { defineConfig } from 'vite'
  * `SITE_BASE=/` and gets root-relative URLs instead.
  */
 export default defineConfig({
+  // the mark is one file, the one the app ships: a copy in here would drift the day it changes
+  publicDir: '../web/public',
   base: process.env.SITE_BASE ?? '/spenicle/',
   build: {
     outDir: 'dist',

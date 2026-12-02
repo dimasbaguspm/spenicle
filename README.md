@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="web/public/favicon.svg" width="72" height="72" alt="Spenicle" />
+</p>
+
 # Spenicle
 
 [![CI](https://github.com/dimasbaguspm/spenicle/actions/workflows/ci.yml/badge.svg)](https://github.com/dimasbaguspm/spenicle/actions/workflows/ci.yml)
