@@ -49,7 +49,7 @@ const thumbItem = 'flex items-center justify-center py-4'
 export function PrivateShell() {
   return (
     <MoneyProvider>
-      <div className="flex min-h-dvh flex-col [--bottom-bar:3.5rem] lg:[--bottom-bar:0px]">
+      <div className="flex min-h-dvh flex-col [--bottom-bar:3.5rem] [--gutter:1rem] sm:[--gutter:2rem] lg:[--bottom-bar:0px]">
         <DeskHeader />
 
         <main

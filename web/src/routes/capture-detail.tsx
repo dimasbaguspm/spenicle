@@ -187,6 +187,7 @@ export function CaptureReviewPage() {
 
       {pending ? (
         <ActionBar
+          bleed
           hint={
             <Text as="p" tone="caption" className="text-text-muted">
               Nothing is written until you confirm.

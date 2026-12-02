@@ -9,7 +9,7 @@ import { ShellFooter } from '@/components/layouts/footer'
  */
 export function PublicShell() {
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col [--gutter:1rem]">
       <main
         id="content"
         className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-4 py-10"

@@ -1,4 +1,5 @@
 import { Drawer as ArkDrawer } from '@ark-ui/react/drawer'
+import { Portal } from '@ark-ui/react/portal'
 import { X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 
@@ -24,6 +25,11 @@ type DrawerProps = {
 /**
  * Ark owns focus trapping, the scroll lock, escape and the backdrop contract; we own the paper.
  * A left rail is the nav; a bottom sheet is a filter.
+ *
+ * The backdrop and the sheet are portalled to the body, not left where the trigger sits. A trigger
+ * lives in a row that is often blurred (`backdrop-blur` on the action bar) or sticky, and either
+ * one makes that row the containing block for a `position: fixed` descendant: the sheet would then
+ * be sized and placed by the row instead of by the window.
  */
 export function Drawer({
   label,
@@ -51,42 +57,44 @@ export function Drawer({
       }}
     >
       <ArkDrawer.Trigger asChild>{trigger}</ArkDrawer.Trigger>
-      <ArkDrawer.Backdrop className="bg-surface-sunken/55 fixed inset-0 z-40" />
-      <ArkDrawer.Positioner
-        className={`fixed inset-0 z-50 flex ${side === 'bottom' ? 'items-end' : 'items-stretch'}`}
-      >
-        <ArkDrawer.Content
-          className={
-            side === 'bottom'
-              ? 'bg-surface border-border sheet-in flex max-h-[85dvh] w-full flex-col gap-4 overflow-y-auto rounded-t-xl border-t px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-18px_rgba(0,0,0,0.6)]'
-              : 'bg-surface border-border overscroll-contain flex h-full w-[min(20rem,85vw)] flex-col gap-6 border-r p-5 shadow-[18px_0_40px_-24px_rgba(0,0,0,0.95)]'
-          }
+      <Portal>
+        <ArkDrawer.Backdrop className="bg-surface-sunken/55 fixed inset-0 z-40" />
+        <ArkDrawer.Positioner
+          className={`fixed inset-0 z-50 flex ${side === 'bottom' ? 'items-end' : 'items-stretch'}`}
         >
-          <div className="flex items-center justify-between">
-            <ArkDrawer.Title asChild>
-              <span className="font-display text-text text-xl font-semibold">{label}</span>
-            </ArkDrawer.Title>
-            <ArkDrawer.CloseTrigger asChild>
-              <Button tone="ghost" size="sm" aria-label="Close">
-                <X className="size-4" aria-hidden="true" strokeWidth={1.75} />
-              </Button>
-            </ArkDrawer.CloseTrigger>
-          </div>
-          <div
-            className="flex flex-col gap-3 text-sm"
-            onClick={
-              closeOnContentClick
-                ? () => {
-                    setOpen(false)
-                  }
-                : undefined
+          <ArkDrawer.Content
+            className={
+              side === 'bottom'
+                ? 'bg-surface border-border sheet-in flex max-h-[85dvh] w-full flex-col gap-4 overflow-y-auto rounded-t-xl border-t px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-18px_rgba(0,0,0,0.6)]'
+                : 'bg-surface border-border overscroll-contain flex h-full w-[min(20rem,85vw)] flex-col gap-6 border-r p-5 shadow-[18px_0_40px_-24px_rgba(0,0,0,0.95)]'
             }
-            role="presentation"
           >
-            {content}
-          </div>
-        </ArkDrawer.Content>
-      </ArkDrawer.Positioner>
+            <div className="flex items-center justify-between">
+              <ArkDrawer.Title asChild>
+                <span className="font-display text-text text-xl font-semibold">{label}</span>
+              </ArkDrawer.Title>
+              <ArkDrawer.CloseTrigger asChild>
+                <Button tone="ghost" size="sm" aria-label="Close">
+                  <X className="size-4" aria-hidden="true" strokeWidth={1.75} />
+                </Button>
+              </ArkDrawer.CloseTrigger>
+            </div>
+            <div
+              className="flex flex-col gap-3 text-sm"
+              onClick={
+                closeOnContentClick
+                  ? () => {
+                      setOpen(false)
+                    }
+                  : undefined
+              }
+              role="presentation"
+            >
+              {content}
+            </div>
+          </ArkDrawer.Content>
+        </ArkDrawer.Positioner>
+      </Portal>
     </ArkDrawer.Root>
   )
 }
