@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Link } from '@tanstack/react-router'
 
 import { List, ListItem } from '@/components/primitives/list'
@@ -19,17 +20,19 @@ export function MessageList({
   messages: readonly MessageLike[]
   onRefresh: (ref: string) => void
 }) {
+  const { t } = useTranslation()
+
   return (
     <>
       <div className="text-text-faint border-border hidden items-center gap-3 border-t px-6 py-2.5 text-[0.5625rem] tracking-[0.16em] uppercase sm:flex">
-        <span className="min-w-0 flex-1">Mail</span>
-        <span className="w-24 shrink-0 text-right">Status</span>
+        <span className="min-w-0 flex-1">{t('intake.mail')}</span>
+        <span className="w-24 shrink-0 text-right">{t('intake.status')}</span>
         <span className="w-40 shrink-0" />
       </div>
 
       <List>
         {messages.map((message) => {
-          const row = messageRow(message)
+          const row = messageRow(message, t)
 
           return (
             <ListItem

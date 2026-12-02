@@ -1,8 +1,8 @@
 export {
-  accessPage,
-  newTokenPage,
-  sessionDetailPage,
-  sessionsPage,
-  tokenDetailPage,
-  tokensPage,
+  useAccessCopy,
+  useNewTokenCopy,
+  useSessionDetailCopy,
+  useSessionsCopy,
+  useTokenDetailCopy,
+  useTokensCopy,
 } from './page'

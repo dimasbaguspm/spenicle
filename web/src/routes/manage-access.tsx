@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Link } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
 
@@ -7,7 +8,7 @@ import { Text } from '@/components/primitives/text'
 import { deeplink } from '@/lib/deeplink'
 import { useSessions } from '@/hooks/queries/use-sessions'
 import { useTokenList } from '@/hooks/queries/use-tokens'
-import { accessPage } from '@/modules'
+import { useAccessCopy } from '@/modules'
 
 /**
  * The access index: two kinds of credential, said side by side so the difference is the page. A
@@ -15,6 +16,9 @@ import { accessPage } from '@/modules'
  * and unable to reach this screen's own calls.
  */
 export function AccessPage() {
+  const { t } = useTranslation()
+  const copy = useAccessCopy()
+
   const sessions = useSessions()
   const tokens = useTokenList()
 
@@ -24,21 +28,21 @@ export function AccessPage() {
   const rows = [
     {
       to: deeplink.accessSessions(),
-      label: 'Sessions',
-      caption: 'Every device holding the cookie, and the way to end one.',
+      label: t('access.sessions'),
+      caption: t('access.index.sessionsCaption'),
       count: sessions.isSuccess ? `${String(live.length)} live` : '',
     },
     {
       to: deeplink.accessTokens(),
-      label: 'Tokens',
-      caption: 'Named scopes for a script. Never the password, never another token.',
+      label: t('access.tokens'),
+      caption: t('access.index.tokensCaption'),
       count: tokens.isSuccess ? `${String(liveTokens.length)} live` : '',
     },
   ] as const
 
   return (
     <div className="space-y-6">
-      <PageHeader {...accessPage} />
+      <PageHeader {...copy} />
 
       <Panel className="divide-border divide-y">
         {rows.map((row) => (

@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next'
+
 import { DateFormat, formatDate } from '@/lib/date'
 import { absent } from '@/lib/text'
 
@@ -32,26 +34,31 @@ const tones: Record<string, string> = {
   gone: 'text-text-faint',
 }
 
-/** A skip says why in a word; the words the worker writes are these four. */
-const reasons: Record<string, string> = {
-  sender_not_allowed: 'sender not allowed',
-  no_body: 'no body',
-  duplicate: 'already captured',
+type ReasonKey = 'intake.row.senderNotAllowed' | 'intake.row.noBody' | 'intake.row.duplicate'
+
+/** A skip says why in a word; the words the worker writes are these three. */
+const reasonKeys: Record<string, ReasonKey> = {
+  sender_not_allowed: 'intake.row.senderNotAllowed',
+  no_body: 'intake.row.noBody',
+  duplicate: 'intake.row.duplicate',
 }
 
-export function messageRow(message: MessageLike): MessageRow {
+export function messageRow(message: MessageLike, t: TFunction): MessageRow {
   const status = message.status ?? ''
-  const reason = reasons[message.skip_reason ?? ''] ?? message.skip_reason ?? absent
+  const reasonKey = reasonKeys[message.skip_reason ?? '']
+  const reason = reasonKey === undefined ? (message.skip_reason ?? absent) : t(reasonKey)
 
   return {
     ref: message.ref,
     when: formatDate(message.received_at, DateFormat.Timestamp),
     detail: [
-      message.source ?? 'gmail',
+      message.source ?? t('intake.defaultSource'),
       status === 'skipped' ? reason : absent,
       message.last_synced_at === undefined
         ? absent
-        : `synced ${formatDate(message.last_synced_at, DateFormat.Timestamp)}`,
+        : t('intake.row.synced', {
+            date: formatDate(message.last_synced_at, DateFormat.Timestamp),
+          }),
     ]
       .filter((part) => part !== absent && part !== '')
       .join(' - '),

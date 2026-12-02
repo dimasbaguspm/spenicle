@@ -5,14 +5,20 @@ import { PageHeader } from '@/components/primitives/page-header'
 import { Panel } from '@/components/primitives/panel'
 import { SelectInput } from '@/components/primitives/select-input'
 import { Text } from '@/components/primitives/text'
+import { useTranslation } from 'react-i18next'
 import { TextInput } from '@/components/primitives/text-input'
 import { useRevokeSession, useSessions } from '@/hooks/queries/use-sessions'
-import { SessionList, sessionMatches, sessionRow, sessionsPage } from '@/modules'
+import { SessionList, sessionMatches, sessionRow, useSessionsCopy } from '@/modules'
 
-const states = [
-  { label: 'Every device', value: '' },
-  { label: 'Signed in', value: 'signed-in' },
-  { label: 'Signed out', value: 'signed-out' },
+type StateKey =
+  | 'access.sessionsPage.all'
+  | 'access.sessionsPage.signedIn'
+  | 'access.sessionsPage.signedOut'
+
+const states: readonly { key: StateKey; value: string }[] = [
+  { key: 'access.sessionsPage.all', value: '' },
+  { key: 'access.sessionsPage.signedIn', value: 'signed-in' },
+  { key: 'access.sessionsPage.signedOut', value: 'signed-out' },
 ]
 
 /**
@@ -24,6 +30,8 @@ const states = [
  * "chrome") finds the row a user agent would hide.
  */
 export function AccessSessionsPage() {
+  const { t } = useTranslation()
+  const copy = useSessionsCopy()
   const [state, setState] = useState('')
   const [search, setSearch] = useState('')
   const sessions = useSessions()
@@ -55,7 +63,7 @@ export function AccessSessionsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader {...sessionsPage} />
+      <PageHeader {...copy} />
 
       <div className="space-y-3">
         <div className="relative">
@@ -66,8 +74,8 @@ export function AccessSessionsPage() {
           />
           <TextInput
             value={search}
-            placeholder="Search a device: android, chrome, macos"
-            aria-label="Search the devices"
+            placeholder={t('access.sessionsPage.searchPlaceholder')}
+            aria-label={t('access.sessionsPage.searchLabel')}
             className="pl-9"
             onChange={(event) => {
               setSearch(event.target.value)
@@ -79,9 +87,9 @@ export function AccessSessionsPage() {
           <div className="w-full sm:w-64">
             <SelectInput
               value={state}
-              options={states}
-              placeholder="Every device"
-              aria-label="Which devices"
+              options={states.map((row) => ({ value: row.value, label: t(row.key) }))}
+              placeholder={t('access.sessionsPage.everyDevice')}
+              aria-label={t('access.sessionsPage.whichDevices')}
               onChange={(next) => {
                 setState(next)
               }}
@@ -99,10 +107,10 @@ export function AccessSessionsPage() {
         {shown.length === 0 ? (
           <Text as="p" tone="muted" className="p-5 sm:p-6">
             {sessions.isPending
-              ? 'Reading the sessions.'
+              ? t('access.sessionsPage.reading')
               : narrowed
-                ? 'No device matches that.'
-                : 'No device is signed in.'}
+                ? t('access.sessionsPage.noMatch')
+                : t('access.sessionsPage.noneSignedIn')}
           </Text>
         ) : (
           <SessionList

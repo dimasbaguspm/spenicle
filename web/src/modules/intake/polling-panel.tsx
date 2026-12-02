@@ -3,6 +3,8 @@ import { Field } from '@/components/primitives/field'
 import { Panel } from '@/components/primitives/panel'
 import { SwitchInput } from '@/components/primitives/switch-input'
 import { TagsInput } from '@/components/primitives/tags-input'
+import { useTranslation } from 'react-i18next'
+
 import { Text } from '@/components/primitives/text'
 
 /** What intake polls, and which senders may become captures: the allowlist is the whole policy. */
@@ -30,16 +32,18 @@ export function PollingPanel({
   onSave: () => void
   onPoll: () => void
 }) {
+  const { t } = useTranslation()
+
   return (
     <Panel>
       <section className="space-y-4 p-5 sm:p-6">
         <Text as="p" tone="section">
-          Polling
+          {t('intake.polling')}
         </Text>
 
-        <SwitchInput checked={enabled} label="Poll the mailbox" onCheckedChange={onEnabled} />
+        <SwitchInput checked={enabled} label={t('intake.poll')} onCheckedChange={onEnabled} />
 
-        <Field label="Allowed senders">
+        <Field label={t('intake.allowed')}>
           <TagsInput
             value={[...allowlist]}
             placeholder="bank.example"

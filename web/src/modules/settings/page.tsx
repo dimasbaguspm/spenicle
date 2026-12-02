@@ -40,11 +40,16 @@ export function useAppearanceCopy() {
   }
 }
 
-export const intakeCopy = {
-  items: child('Mailbox'),
-  title: 'What the mail turns into',
-  subtitle: 'The Google grant, what intake polls, and the mail it has seen.',
-} as const
+/** The mailbox screen: what the mail turns into, and what the grant lets the worker see. */
+export function useIntakeCopy() {
+  const { t } = useTranslation()
+
+  return {
+    items: [...settingsCrumbs, { label: t('settings.intake.crumb') }],
+    title: t('settings.intake.title'),
+    subtitle: t('settings.intake.subtitle'),
+  }
+}
 
 export const passwordCopy = {
   items: child('Password'),

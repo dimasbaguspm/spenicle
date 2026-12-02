@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import type { TFunction } from 'i18next'
+import { useTranslation } from 'react-i18next'
 
 import type { ConnectionStart } from '@/api/types'
 import { PageHeader } from '@/components/primitives/page-header'
@@ -15,7 +17,7 @@ import {
   useStartConnection,
 } from '@/hooks/queries/use-intake'
 import { DateFormat, formatDate } from '@/lib/date'
-import { GoogleGrantPanel, MessageList, PollingPanel, intakeCopy } from '@/modules'
+import { GoogleGrantPanel, MessageList, PollingPanel, useIntakeCopy } from '@/modules'
 
 /**
  * The mailbox, in one place: the Google grant, whether intake polls it, which senders may become
@@ -23,6 +25,8 @@ import { GoogleGrantPanel, MessageList, PollingPanel, intakeCopy } from '@/modul
  * session cookie already is that credential.
  */
 export function MailboxPage() {
+  const { t } = useTranslation()
+  const copy = useIntakeCopy()
   const connection = useConnection()
   const config = useIntakeConfig()
   const messages = useMessages({ limit: 50 })
@@ -45,10 +49,10 @@ export function MailboxPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader {...intakeCopy} />
+      <PageHeader {...copy} />
 
       <GoogleGrantPanel
-        summary={grantSummary(connection.data, connected, status)}
+        summary={grantSummary(connection.data, connected, status, t)}
         connected={connection.data?.ref !== undefined && connected}
         clientID={clientId}
         clientSecret={clientSecret}
@@ -108,9 +112,8 @@ export function MailboxPage() {
           {rows.length === 0 ? (
             <Text as="p" tone="muted">
               {messages.isPending
-                ? 'Loading'
-                : (messages.error?.message ??
-                  'No mail yet. Poll the mailbox once the grant is in.')}
+                ? t('intake.loading')
+                : (messages.error?.message ?? t('intake.empty'))}
             </Text>
           ) : (
             <MessageList
@@ -144,28 +147,36 @@ function grantSummary(
     | undefined,
   connected: boolean,
   status: string,
+  t: TFunction,
 ): string {
   if (connection === undefined) {
-    return 'Reading the connection'
+    return t('intake.reading')
   }
 
   if (!connected) {
-    return status === 'reauth_required'
-      ? 'The grant expired: authorise Google again.'
-      : 'No mailbox is connected. Polling stays off until one is.'
+    return status === 'reauth_required' ? t('intake.expired') : t('intake.notConnected')
   }
 
   const parts = [
-    `Connected as ${connection.account ?? 'an unnamed account'}, granted ${(connection.scopes ?? []).join(', ')}.`,
+    t('intake.connection.connected', {
+      account: connection.account ?? t('intake.connection.unnamed'),
+      scopes: (connection.scopes ?? []).join(', '),
+    }),
     connection.revoked_at === undefined
       ? ''
-      : ` Revoked ${formatDate(connection.revoked_at, DateFormat.Timestamp)}.`,
+      : t('intake.connection.revoked', {
+          date: formatDate(connection.revoked_at, DateFormat.Timestamp),
+        }),
     connection.access_expires_at === undefined
       ? ''
-      : ` Access until ${formatDate(connection.access_expires_at, DateFormat.Timestamp)}.`,
+      : t('intake.connection.access', {
+          date: formatDate(connection.access_expires_at, DateFormat.Timestamp),
+        }),
     connection.last_refreshed_at === undefined
       ? ''
-      : ` Refreshed ${formatDate(connection.last_refreshed_at, DateFormat.Timestamp)}.`,
+      : t('intake.connection.refreshed', {
+          date: formatDate(connection.last_refreshed_at, DateFormat.Timestamp),
+        }),
   ]
 
   return parts.join('')

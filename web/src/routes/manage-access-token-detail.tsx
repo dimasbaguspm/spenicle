@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Link, useParams } from '@tanstack/react-router'
 import { ArrowLeft, KeyRound } from 'lucide-react'
 
@@ -9,7 +10,7 @@ import { Text } from '@/components/primitives/text'
 import { useRevokeToken, useTokenList } from '@/hooks/queries/use-tokens'
 import { cn } from '@/lib/cn'
 import { deeplink } from '@/lib/deeplink'
-import { CredentialJournal, tokenDetailPage, tokenRow } from '@/modules'
+import { CredentialJournal, useTokenDetailCopy, tokenRow } from '@/modules'
 
 /**
  * One token: the scopes it holds, when it was minted, when it last opened anything, and the journal
@@ -17,17 +18,19 @@ import { CredentialJournal, tokenDetailPage, tokenRow } from '@/modules'
  * the row is that the trail still answers "which script wrote this".
  */
 export function AccessTokenDetailPage() {
+  const { t } = useTranslation()
   const { ref } = useParams({ from: '/manage/access/token/$ref' })
   const tokens = useTokenList()
   const revoke = useRevokeToken()
 
   const token = (tokens.data?.tokens ?? []).find((held) => held.ref === ref)
   const row = token === undefined ? undefined : tokenRow(token)
+  const copy = useTokenDetailCopy(row?.name ?? t('access.tokens'))
 
   return (
     <div className="space-y-6">
       <PageHeader
-        {...tokenDetailPage(row?.name ?? 'A token')}
+        {...copy}
         action={
           <Link
             {...deeplink.accessTokens()}
@@ -42,9 +45,7 @@ export function AccessTokenDetailPage() {
       {token === undefined ? (
         <Panel>
           <Text as="p" tone="muted" className="p-5 sm:p-6">
-            {tokens.isPending
-              ? 'Reading the tokens.'
-              : 'No token has that ref. A token is never deleted, so this one was never minted.'}
+            {tokens.isPending ? t('access.tokenDetail.reading') : t('access.tokenDetail.missing')}
           </Text>
         </Panel>
       ) : (
@@ -63,20 +64,34 @@ export function AccessTokenDetailPage() {
               </span>
 
               <Facts divided>
-                <Fact label="Preview" value={row?.preview} layout="inline" mono copy />
                 <Fact
-                  label="Scopes"
+                  label={t('access.tokenDetail.preview')}
+                  value={row?.preview}
+                  layout="inline"
+                  mono
+                  copy
+                />
+                <Fact
+                  label={t('access.tokenDetail.scopes')}
                   value={
                     (token.scopes ?? []).length === 0 ? 'none' : (token.scopes ?? []).join(', ')
                   }
                   layout="inline"
                   mono
                 />
-                <Fact label="Minted" value={row?.issued} layout="inline" />
-                <Fact label="Expires" value={row?.expires} layout="inline" />
-                <Fact label="Last used" value={row?.lastUsed} layout="inline" />
+                <Fact label={t('access.tokenDetail.minted')} value={row?.issued} layout="inline" />
                 <Fact
-                  label="State"
+                  label={t('access.tokenDetail.expires')}
+                  value={row?.expires}
+                  layout="inline"
+                />
+                <Fact
+                  label={t('access.tokenDetail.lastUsed')}
+                  value={row?.lastUsed}
+                  layout="inline"
+                />
+                <Fact
+                  label={t('access.tokenDetail.state')}
                   value={row?.isRevoked === true ? 'revoked' : 'live'}
                   layout="inline"
                 />
@@ -112,7 +127,7 @@ export function AccessTokenDetailPage() {
               usage stamps are not journaled, so a token that only ever fetched the register leaves
               this empty.
             </Text>
-            <CredentialJournal actorRef={ref} empty="This token has not written anything yet." />
+            <CredentialJournal actorRef={ref} empty={t('access.tokenDetail.empty')} />
           </div>
         </>
       )}

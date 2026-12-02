@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { Check, Copy } from 'lucide-react'
 
@@ -10,15 +11,16 @@ import { Panel, PanelBody, PanelHead } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { TextInput } from '@/components/primitives/text-input'
 import { useCreateToken } from '@/hooks/queries/use-tokens'
+import { useApiError } from '@/hooks/use-api-error'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { cn } from '@/lib/cn'
 import { deeplink } from '@/lib/deeplink'
-import { newTokenPage } from '@/modules'
+import { useNewTokenCopy } from '@/modules'
 
 /** What each scope buys, in the words of the route it opens: the catalogue is the API's. */
 const scopeSays: Record<string, string> = {
-  '*': 'Every scoped route. The same reach as the owner, without the root-only calls.',
-  admin: 'Every scoped route too — `*` under another name.',
+  '*': 'access.newToken.star',
+  admin: 'access.newToken.admin',
   'entries:read': 'the register, and one entry',
   'entries:write': 'post, correct and tick an entry off',
   'accounts:read': 'accounts, categories and their balances',
@@ -49,6 +51,9 @@ const scopeSays: Record<string, string> = {
  * scope the API would refuse.
  */
 export function AccessTokenNewPage() {
+  const { t } = useTranslation()
+  const apiError = useApiError()
+  const header = useNewTokenCopy()
   const navigate = useNavigate()
   const meta = useMeta()
   const create = useCreateToken()
@@ -73,11 +78,14 @@ export function AccessTokenNewPage() {
   if (issued?.token !== undefined) {
     return (
       <div className="space-y-6">
-        <PageHeader {...newTokenPage} />
+        <PageHeader {...header} />
 
         <Panel>
           <PanelBody gap="4">
-            <PanelHead eyebrow="Once" title="Copy it now" />
+            <PanelHead
+              eyebrow={t('access.newToken.onceEyebrow')}
+              title={t('access.newToken.onceTitle')}
+            />
             <Text as="p" tone="muted">
               This is the only time the plaintext exists. Only its digest and a masked preview are
               stored, so a lost token is minted again rather than recovered.
@@ -97,7 +105,7 @@ export function AccessTokenNewPage() {
                   void copy(issued.token)
                 }}
               >
-                {copied ? 'Copied' : 'Copy'}
+                {copied ? t('access.newToken.copied') : t('access.newToken.copy')}
               </Button>
             </div>
             <Text as="p" tone="caption" className="text-text-faint">
@@ -121,11 +129,14 @@ export function AccessTokenNewPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader {...newTokenPage} />
+      <PageHeader {...header} />
 
       <Panel>
         <PanelBody gap="5">
-          <Field label="Name" error={create.error?.message}>
+          <Field
+            label={t('access.newToken.name')}
+            error={create.error === null ? undefined : apiError(create.error)}
+          >
             <TextInput
               name="token-name"
               placeholder="cron, phone, the script"
@@ -138,12 +149,12 @@ export function AccessTokenNewPage() {
 
           <div className="space-y-2">
             <Text as="p" tone="section">
-              Scopes
+              {t('access.newToken.scopes')}
             </Text>
             <Text as="p" tone="caption" className="text-text-faint">
               {meta.isPending
-                ? 'Reading the catalogue.'
-                : `${String(picked.length)} picked. A token answers only these routes.`}
+                ? t('access.newToken.reading')
+                : t('access.newToken.picked', { count: picked.length })}
             </Text>
             <ul className="divide-border divide-y">
               {catalogue.map((scope) => {

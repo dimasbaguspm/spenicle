@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from '@tanstack/react-router'
 import { Plus, Search } from 'lucide-react'
 
@@ -12,18 +13,21 @@ import { TextInput } from '@/components/primitives/text-input'
 import { useRevokeToken, useTokenList } from '@/hooks/queries/use-tokens'
 import { cn } from '@/lib/cn'
 import { deeplink } from '@/lib/deeplink'
-import { TokenList, tokenMatches, tokenRow, tokensPage } from '@/modules'
+import { TokenList, tokenMatches, tokenRow, useTokensCopy } from '@/modules'
 
-const states = [
-  { label: 'Every token', value: '' },
-  { label: 'Still live', value: 'active' },
-  { label: 'Revoked', value: 'revoked' },
+type StateKey = 'access.tokensPage.all' | 'access.tokensPage.active' | 'access.tokensPage.revoked'
+type UsedKey = 'access.tokensPage.any' | 'access.tokensPage.used' | 'access.tokensPage.never'
+
+const states: readonly { key: StateKey; value: string }[] = [
+  { key: 'access.tokensPage.all', value: '' },
+  { key: 'access.tokensPage.active', value: 'active' },
+  { key: 'access.tokensPage.revoked', value: 'revoked' },
 ]
 
-const kinds = [
-  { label: 'Used or not', value: '' },
-  { label: 'Used', value: 'used' },
-  { label: 'Never used', value: 'never' },
+const kinds: readonly { key: UsedKey; value: string }[] = [
+  { key: 'access.tokensPage.any', value: '' },
+  { key: 'access.tokensPage.used', value: 'used' },
+  { key: 'access.tokensPage.never', value: 'never' },
 ]
 
 /**
@@ -36,6 +40,8 @@ const kinds = [
  * the masked preview, the scopes.
  */
 export function AccessTokensPage() {
+  const { t } = useTranslation()
+  const copy = useTokensCopy()
   const [state, setState] = useState<'' | 'active' | 'revoked'>('')
   const [used, setUsed] = useState<'' | 'used' | 'never'>('')
   const [search, setSearch] = useState('')
@@ -59,14 +65,14 @@ export function AccessTokensPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        {...tokensPage}
+        {...copy}
         action={
           <Link
             {...deeplink.newToken()}
             className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
           >
             <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
-            Mint a token
+            {t('access.newToken.title')}
           </Link>
         }
       />
@@ -80,8 +86,8 @@ export function AccessTokensPage() {
           />
           <TextInput
             value={search}
-            placeholder="Search a name, a preview, a scope"
-            aria-label="Search the tokens"
+            placeholder={t('access.tokensPage.searchPlaceholder')}
+            aria-label={t('access.tokensPage.searchLabel')}
             className="pl-9"
             onChange={(event) => {
               setSearch(event.target.value)
@@ -93,9 +99,9 @@ export function AccessTokensPage() {
           <div className="w-full sm:w-56">
             <SelectInput
               value={state}
-              options={states}
-              placeholder="Every token"
-              aria-label="Whether it still opens"
+              options={states.map((row) => ({ value: row.value, label: t(row.key) }))}
+              placeholder={t('access.tokensPage.everyToken')}
+              aria-label={t('access.tokensPage.whetherOpen')}
               onChange={(next) => {
                 setState(next === 'active' || next === 'revoked' ? next : '')
               }}
@@ -104,9 +110,9 @@ export function AccessTokensPage() {
           <div className="w-full sm:w-48">
             <SelectInput
               value={used}
-              options={kinds}
-              placeholder="Used or not"
-              aria-label="Whether it was used"
+              options={kinds.map((row) => ({ value: row.value, label: t(row.key) }))}
+              placeholder={t('access.tokensPage.usedOrNot')}
+              aria-label={t('access.tokensPage.whetherUsed')}
               onChange={(next) => {
                 setUsed(next === 'used' || next === 'never' ? next : '')
               }}
@@ -130,14 +136,16 @@ export function AccessTokensPage() {
         {empty ? (
           <EmptyState
             glyph={<SearchGlyph />}
-            title={tokens.isPending ? 'Reading the tokens' : 'No token yet'}
+            title={
+              tokens.isPending ? t('access.tokensPage.reading') : t('access.tokensPage.emptyTitle')
+            }
             action={
               <Link
                 {...deeplink.newToken()}
                 className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
               >
                 <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
-                Mint a token
+                {t('access.newToken.title')}
               </Link>
             }
           >

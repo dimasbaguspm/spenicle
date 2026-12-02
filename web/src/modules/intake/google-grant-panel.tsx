@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+
 import { Button } from '@/components/primitives/button'
 import { Field } from '@/components/primitives/field'
 import { Panel } from '@/components/primitives/panel'
@@ -38,11 +40,13 @@ export function GoogleGrantPanel({
   onStart: () => void
   onRevoke: () => void
 }) {
+  const { t } = useTranslation()
+
   return (
     <Panel>
       <section className="space-y-4 p-5 sm:p-6">
         <Text as="p" tone="section">
-          Google mailbox
+          {t('intake.google')}
         </Text>
 
         <Text as="p" tone="muted">
@@ -51,7 +55,7 @@ export function GoogleGrantPanel({
 
         {connected ? (
           <Button tone="quiet" loading={pending.revoke} onClick={onRevoke}>
-            Revoke the grant
+            {t('intake.revoke')}
           </Button>
         ) : (
           <form

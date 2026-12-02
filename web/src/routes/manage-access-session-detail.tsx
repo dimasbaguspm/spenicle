@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Link, useParams } from '@tanstack/react-router'
 import { ArrowLeft, MonitorSmartphone } from 'lucide-react'
 
@@ -9,7 +10,7 @@ import { Text } from '@/components/primitives/text'
 import { useRevokeSession, useSessions } from '@/hooks/queries/use-sessions'
 import { cn } from '@/lib/cn'
 import { deeplink } from '@/lib/deeplink'
-import { CredentialJournal, sessionDetailPage, sessionRow } from '@/modules'
+import { CredentialJournal, useSessionDetailCopy, sessionRow } from '@/modules'
 
 /**
  * One device. The credential is an HttpOnly cookie this page cannot read, so everything here is the
@@ -18,17 +19,19 @@ import { CredentialJournal, sessionDetailPage, sessionRow } from '@/modules'
  * phone I lost write anything".
  */
 export function AccessSessionDetailPage() {
+  const { t } = useTranslation()
   const { ref } = useParams({ from: '/manage/access/session/$ref' })
   const sessions = useSessions()
   const revoke = useRevokeSession()
 
   const session = (sessions.data ?? []).find((held) => held.ref === ref)
   const row = session === undefined ? undefined : sessionRow(session)
+  const copy = useSessionDetailCopy(row?.device ?? t('access.sessions'))
 
   return (
     <div className="space-y-6">
       <PageHeader
-        {...sessionDetailPage(row?.device ?? 'A device')}
+        {...copy}
         action={
           <Link
             {...deeplink.accessSessions()}
@@ -44,8 +47,8 @@ export function AccessSessionDetailPage() {
         <Panel>
           <Text as="p" tone="muted" className="p-5 sm:p-6">
             {sessions.isPending
-              ? 'Reading the sessions.'
-              : 'No device has that ref. A session is never deleted, so this one was never signed in.'}
+              ? t('access.sessionDetail.reading')
+              : t('access.sessionDetail.missing')}
           </Text>
         </Panel>
       ) : (
@@ -64,13 +67,35 @@ export function AccessSessionDetailPage() {
               </span>
 
               <Facts divided>
-                <Fact label="Calls itself" value={row?.device} layout="inline" />
-                <Fact label="User agent" value={session.user_agent} layout="inline" mono copy />
-                <Fact label="Opened" value={row?.opened} layout="inline" />
-                <Fact label="Last used" value={row?.lastUsed} layout="inline" />
-                <Fact label="Expires" value={row?.expires} layout="inline" />
                 <Fact
-                  label="State"
+                  label={t('access.sessionDetail.device')}
+                  value={row?.device}
+                  layout="inline"
+                />
+                <Fact
+                  label={t('access.sessionDetail.userAgent')}
+                  value={session.user_agent}
+                  layout="inline"
+                  mono
+                  copy
+                />
+                <Fact
+                  label={t('access.sessionDetail.opened')}
+                  value={row?.opened}
+                  layout="inline"
+                />
+                <Fact
+                  label={t('access.sessionDetail.lastUsed')}
+                  value={row?.lastUsed}
+                  layout="inline"
+                />
+                <Fact
+                  label={t('access.sessionDetail.expires')}
+                  value={row?.expires}
+                  layout="inline"
+                />
+                <Fact
+                  label={t('access.sessionDetail.state')}
                   value={row?.isRevoked === true ? 'signed out' : 'signed in'}
                   layout="inline"
                 />
@@ -105,7 +130,7 @@ export function AccessSessionDetailPage() {
               Every state change is journaled with the credential that made it. Reading is not: a
               session is stamped as used, not journaled, so browsing the register leaves this empty.
             </Text>
-            <CredentialJournal actorRef={ref} empty="Nothing was written from this device yet." />
+            <CredentialJournal actorRef={ref} empty={t('access.sessionDetail.empty')} />
           </div>
         </>
       )}
