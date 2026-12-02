@@ -18,6 +18,10 @@ docker run -d --name spenicle -p 8080:8080 -v spenicle-data:/data \
 Open `http://localhost:8080`. The first boot prints a one-time password to the log. Sign in with
 it and finish onboarding: your own password, the base currency, and optionally one opening account.
 
+Spenicle is **source-available, not open source**: read it freely, and run an unmodified copy for
+yourself. Modifying it, distributing it and commercial use are not granted — see
+[`LICENSE`](./LICENSE), which is the PolyForm Strict License 1.0.0.
+
 ## In your hand
 
 | Add it in two seconds | Check what arrived | See the year |
@@ -165,7 +169,7 @@ a change must respect. `make hooks` installs the pre-commit hook that runs the s
 ## Read more
 
 [Design](./docs/v2-design.md) · [schema and API](./docs/v2-api.md) ·
-[endpoints](./docs/endpoints/README.md) · [screens](./docs/screens) ·
+[endpoints](./docs/endpoints/README.md) · [screens](./docs/screens) · [landing page](./site) ·
 [observability](./docs/observability.md) · [releasing](./docs/releasing.md) ·
 [docs checked against the code](./docs/alignment.md).
 

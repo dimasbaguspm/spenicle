@@ -2,53 +2,75 @@
 
 Copyright (c) 2026 dimasbaguspm. All rights reserved.
 
-This software and its source code are **source-available, not open source**. The
-OSI definition grants the right to modify and to use commercially; this licence
-deliberately does not.
+Spenicle is **source-available, not open source**: you may read it, and you may run an unmodified
+copy for yourself, but you may not modify it, distribute it, or use it commercially. Those are the
+freedoms the Open Source Definition requires and this licence deliberately withholds.
 
-## What you may do
+The licence text below is the **PolyForm Strict License 1.0.0**, used unmodified apart from the
+notice above and the binding of "the software" to this repository. Its own copyright grant is the
+sentence that matters: everything you might do that would otherwise infringe copyright, *other than
+distributing the software or making changes or new works based on the software*.
 
-1. **Read** the source, for study, review or curiosity.
-2. **Run** an unmodified copy for your own personal, non-commercial use — a single
-   self-hosted instance for yourself and your household.
-3. **Back up** the copy you run, including the source, so you can restore it later.
-4. **Quote** short excerpts in a review, an issue, or a pull request about this
-   project, with attribution and a link to this licence.
+Canonical text and a plain-language summary: <https://polyformproject.org/licenses/strict/1.0.0>
 
-## What you may not do
+---
 
-1. **Modify** the software, or create derivative works from it, and run or share
-   those derivatives.
-2. **Distribute** copies, forks, binaries, container images of your own build, or
-   bundled versions, whether for free or for a fee.
-3. **Use commercially** — no internal business use, no resale, no hosting it for
-   others, no including it in a paid product or service.
-4. **Sublicense, sell, rent, lease or lend** the software, or remove or alter this
-   licence, the copyright notice, or any attribution.
+# PolyForm Strict License 1.0.0
 
-## Contributions
+<https://polyformproject.org/licenses/strict/1.0.0>
 
-By submitting a pull request, patch, issue text or any other contribution, you
-grant the copyright holder a perpetual, worldwide, royalty-free, irrevocable
-licence to use, reproduce, modify, distribute and relicense your contribution as
-part of this project, and you confirm you have the right to grant it.
+## Acceptance
 
-The copyright holder keeps the right to relicense the project, including under a
-different licence, at any time.
+In order to get any license under these terms, you must agree to them as both strict obligations and conditions to all your licenses.
 
-## No warranty
+## Copyright License
 
-The software is provided **"as is"**, without warranty of any kind, express or
-implied, including merchantability, fitness for a particular purpose and
-non-infringement. In no event shall the copyright holder be liable for any claim,
-damages or other liability, whether in an action of contract, tort or otherwise,
-arising from, out of or in connection with the software or its use.
+The licensor grants you a copyright license for the software to do everything you might do with the software that would otherwise infringe the licensor's copyright in it for any permitted purpose, other than distributing the software or making changes or new works based on the software.
 
-## Termination
+## Patent License
 
-Any breach of this licence ends your rights immediately. On termination you must
-stop running the software and delete every copy you hold, except copies kept only
-to comply with a legal obligation.
+The licensor grants you a patent license for the software that covers patent claims the licensor can license, or becomes able to license, that you would infringe by using the software.
 
-If you need a right this licence does not grant — commercial use, a modified fork,
-or redistribution — ask the copyright holder in writing first.
+## Noncommercial Purposes
+
+Any noncommercial purpose is a permitted purpose.
+
+## Personal Uses
+
+Personal use for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment, hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use for a permitted purpose.
+
+## Noncommercial Organizations
+
+Use by any charitable organization, educational institution, public research organization, public safety or health organization, environmental protection organization, or government institution is use for a permitted purpose regardless of the source of funding or obligations resulting from the funding.
+
+## Fair Use
+
+You may have "fair use" rights for the software under the law. These terms do not limit them.
+
+## No Other Rights
+
+These terms do not allow you to sublicense or transfer any of your licenses to anyone else, or prevent the licensor from granting licenses to anyone else.  These terms do not imply any other licenses.
+
+## Patent Defense
+
+If you make any written claim that the software infringes or contributes to infringement of any patent, your patent license for the software granted under these terms ends immediately. If your company makes such a claim, your patent license ends immediately for work on behalf of your company.
+
+## Violations
+
+The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by your licenses, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving notice.  Otherwise, all your licenses end immediately.
+
+## No Liability
+
+***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
+
+## Definitions
+
+The **licensor** is the individual or entity offering these terms, and the **software** is the software the licensor makes available under these terms.
+
+**You** refers to the individual or entity agreeing to these terms.
+
+**Your company** is any legal entity, sole proprietorship, or other kind of organization that you work for, plus all organizations that have control over, are under the control of, or are under common control with that organization.  **Control** means ownership of substantially all the assets of an entity, or the power to direct its management and policies by vote, contract, or otherwise.  Control can be direct or indirect.
+
+**Your licenses** are all the licenses granted to you for the software under these terms.
+
+**Use** means anything you do with the software requiring one of your licenses.

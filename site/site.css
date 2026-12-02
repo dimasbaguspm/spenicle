@@ -1,0 +1,481 @@
+/*
+ * The landing page wears the product's own palette: the same semantic tokens as
+ * `web/src/styles.css`, copied here because this page has no build step and no Tailwind. Dark is
+ * the default — it is what the product ships pinned — and `prefers-color-scheme: light` flips the
+ * block, the same way the shell follows the client.
+ */
+:root {
+  color-scheme: dark;
+
+  --surface: #1e1b18;
+  --surface-raised: #282420;
+  --surface-sunken: #15120f;
+  --border: #3f3b34;
+  --border-strong: #57524a;
+  --text: #ece6d8;
+  --text-muted: #b8b3a6;
+  --text-faint: #938d80;
+  --primary: #c25157;
+  --primary-hover: #d67a7a;
+  --on-primary: #fffaf2;
+  --accent: #e0c078;
+  --on-accent: #14120f;
+  --success: #93cbb2;
+  --danger: #e0aeae;
+  --selection: #6d5624;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+
+    --surface: #fbf8f1;
+    --surface-raised: #efe9db;
+    --surface-sunken: #f5f0e4;
+    --border: #e0d7c5;
+    --border-strong: #c4b9a1;
+    --text: #17150f;
+    --text-muted: #5b5548;
+    --text-faint: #857e6d;
+    --primary: #94292e;
+    --primary-hover: #751e23;
+    --on-primary: #fffdf7;
+    --accent: #7f6429;
+    --on-accent: #17150f;
+    --success: #2f6e55;
+    --danger: #7f2a2a;
+    --selection: #f4e4bd;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+::selection {
+  background: var(--selection);
+  color: var(--text);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--text);
+  font-family:
+    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+}
+
+p {
+  margin: 0;
+}
+
+code,
+kbd,
+pre {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8125rem;
+}
+
+/* The one column every section sits on. 64rem is the product's own content measure. */
+.wrap {
+  width: 100%;
+  max-width: 64rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+
+.section {
+  padding-block: 4.5rem;
+  border-top: 1px solid var(--border);
+}
+
+.skip {
+  position: absolute;
+  left: -9999px;
+}
+
+.skip:focus {
+  left: 1rem;
+  top: 1rem;
+  z-index: 10;
+  padding: 0.5rem 1rem;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: 0.5rem;
+}
+
+/* ── the top: wordmark, and the one link a reader wants ────────────────────────────── */
+
+header.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 1.25rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+.brand .mark {
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 0.4rem;
+  background: var(--primary);
+  display: grid;
+  place-items: center;
+  color: var(--on-primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.top nav {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.top nav a {
+  text-decoration: none;
+}
+
+.top nav a:hover {
+  color: var(--text);
+}
+
+/* ── the hero ─────────────────────────────────────────────────────────────────────── */
+
+.hero {
+  padding-block: 5rem 4rem;
+}
+
+.slogan {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.hero h1 {
+  margin-top: 1.25rem;
+  font-size: clamp(2.25rem, 6vw, 3.75rem);
+  max-width: 22ch;
+}
+
+.hero .lede {
+  margin-top: 1.25rem;
+  max-width: 46ch;
+  font-size: clamp(1rem, 2.2vw, 1.1875rem);
+  color: var(--text-muted);
+}
+
+.install {
+  margin-top: 2.25rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface-sunken);
+  overflow: hidden;
+  max-width: 46rem;
+}
+
+.install .bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.9rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.6875rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.install pre {
+  margin: 0;
+  padding: 1rem 1.1rem;
+  overflow-x: auto;
+  line-height: 1.75;
+  color: var(--text);
+}
+
+.install pre .dim {
+  color: var(--text-faint);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.facts li {
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+/* ── the three screenshots ────────────────────────────────────────────────────────── */
+
+.shots {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  margin-top: 3rem;
+}
+
+.shots figure {
+  margin: 0;
+}
+
+.shots img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  background: var(--surface-sunken);
+}
+
+.shots figcaption {
+  margin-top: 0.6rem;
+  font-size: 0.8125rem;
+  color: var(--text-faint);
+}
+
+/* ── two jobs ─────────────────────────────────────────────────────────────────────── */
+
+.jobs {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 2.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+}
+
+.card {
+  padding: 1.4rem 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface-raised);
+}
+
+.card h3 {
+  font-size: 1.0625rem;
+}
+
+.card p {
+  margin-top: 0.6rem;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+}
+
+.card .tag {
+  display: inline-block;
+  margin-bottom: 0.75rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.625rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+h2.section-title {
+  font-size: clamp(1.5rem, 3.5vw, 2rem);
+  max-width: 26ch;
+}
+
+p.section-lede {
+  margin-top: 0.85rem;
+  max-width: 52ch;
+  color: var(--text-muted);
+}
+
+/* ── the invariants, as a list of claims ──────────────────────────────────────────── */
+
+.claims {
+  margin: 2.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+}
+
+.claims li {
+  padding-left: 1rem;
+  border-left: 2px solid var(--accent);
+}
+
+.claims strong {
+  display: block;
+  font-size: 0.9375rem;
+}
+
+.claims span {
+  display: block;
+  margin-top: 0.35rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+/* ── the honest limits ────────────────────────────────────────────────────────────── */
+
+.limits {
+  display: grid;
+  gap: 0.75rem;
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.limits li {
+  display: flex;
+  gap: 0.7rem;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+}
+
+.limits li::before {
+  content: '—';
+  color: var(--text-faint);
+  flex: none;
+}
+
+/* ── the licence note, then the way in ────────────────────────────────────────────── */
+
+.licence {
+  padding: 1.4rem 1.5rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.75rem;
+  background: var(--surface-sunken);
+  max-width: 46rem;
+}
+
+.licence h3 {
+  font-size: 1rem;
+}
+
+.licence p {
+  margin-top: 0.6rem;
+  color: var(--text-muted);
+  font-size: 0.9375rem;
+}
+
+.licence a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+
+.cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.6rem 1.2rem;
+  border-radius: 0.6rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid transparent;
+}
+
+.button.primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.button.primary:hover {
+  background: var(--primary-hover);
+}
+
+.button.ghost {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.button.ghost:hover {
+  background: var(--surface-raised);
+}
+
+.button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* ── the footer ───────────────────────────────────────────────────────────────────── */
+
+footer.bottom {
+  padding-block: 2rem 3rem;
+  border-top: 1px solid var(--border);
+  color: var(--text-faint);
+  font-size: 0.8125rem;
+}
+
+footer.bottom .row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+footer.bottom a {
+  text-decoration: none;
+  color: var(--text-muted);
+}
+
+footer.bottom a:hover {
+  color: var(--text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
