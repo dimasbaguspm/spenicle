@@ -39,6 +39,8 @@ Append a row per check; never rewrite a past one.
 | 2026-12-02T09:30Z | uncommitted (the `en` + `id` foundation in this change) | `main` | Dimas Mukti (PI-Desktop agent) | `docs/plan/i18n.md` against the tree: the 1,379 literals, the five hidden catalogs, the 33 error mappings over 26 codes, the 27 currency labels; `AGENTS.md`'s `/settings/appearance` sentence, the `src/providers/` sentence and the plan index | **GO** |
 | 2026-12-02T09:45Z | uncommitted (the door in `en` + `id` in this change) | `main` | Dimas Mukti (PI-Desktop agent) | the sign-in screen, the four-step wizard and `/welcome` against their catalog keys; `lib/currencies.ts` reduced to 27 codes behind `Intl.DisplayNames`; `passwordProblem`'s new shape and its two call sites; `hooks/use-api-error.ts` over 23 codes | **GO** |
 | 2026-12-02T10:15Z | uncommitted (the daily path in `en` + `id` in this change) | `main` | Dimas Mukti (PI-Desktop agent) | the register, one entry, the filter rail and chips, the compose form, the three intakes and the capture queue against their catalog keys; `monthGroups` taking a language, `directions` and `reversedChoices` holding keys, `languageName` taking one, and `useOptionalApiError` | **GO** |
+| 2026-12-02T10:40Z | uncommitted (accounts, categories and payees in `en` + `id` in this change) | `main` | Dimas Mukti (PI-Desktop agent) | the two account indexes, one account with its reconcile batch, the rename form, the manage hub and every payee screen against their catalog keys; `moneyGroups`/`categoryGroups` holding keys and `payeeCaption`/`auditCaption` taking a `TFunction` | **GO** |
+
 
 
 
