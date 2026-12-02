@@ -51,11 +51,10 @@ export function PasswordPage() {
         <Panel>
           <div className="space-y-3 px-5 py-6 sm:px-6">
             <Text as="p" tone="section">
-              Password replaced
+              {t('credential.passwordReplaced')}
             </Text>
             <Text as="p" tone="muted" className="max-w-prose text-sm">
-              Every device was signed out, this one included. API tokens were left alone: a token is
-              its own credential, so a script keeps working until you revoke it.
+              {t('credential.passwordReplacedBody')}
             </Text>
             <Button
               leadingIcon={LogIn}
@@ -63,7 +62,7 @@ export function PasswordPage() {
                 void navigate({ to: '/' })
               }}
             >
-              Sign in with the new password
+              {t('credential.signInAgain')}
             </Button>
           </div>
         </Panel>

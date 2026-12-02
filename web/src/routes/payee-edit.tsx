@@ -1,4 +1,5 @@
 import { useNavigate, useParams } from '@tanstack/react-router'
+import { useOptionalApiError } from '@/hooks/use-api-error'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -17,6 +18,7 @@ import {
 } from '@/modules'
 
 export function PayeeEditPage() {
+  const optionalError = useOptionalApiError()
   const { ref } = useParams({ from: '/manage/payees/$ref/edit' })
   const navigate = useNavigate()
   const meta = useMeta()
@@ -71,7 +73,7 @@ export function PayeeEditPage() {
             </Form>
             {patch.error === null ? null : (
               <Text as="p" tone="caption" className="text-danger pt-3" role="alert">
-                {patch.error.message}
+                {optionalError(patch.error)}
               </Text>
             )}
           </PanelBody>

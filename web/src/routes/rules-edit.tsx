@@ -1,11 +1,11 @@
 import { useNavigate, useParams } from '@tanstack/react-router'
+import { useOptionalApiError } from '@/hooks/use-api-error'
 import { useTranslation } from 'react-i18next'
 
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel, PanelBody, PanelHead } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { Form } from '@/components/primitives/form'
-import { useOptionalApiError } from '@/hooks/use-api-error'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { usePatchRule, useRules } from '@/hooks/queries/use-rules'
 import {
@@ -22,6 +22,7 @@ import {
  * and the API will not move them, so this page edits what a rule says, not what it looks at.
  */
 export function EditRulePage() {
+  const optionalError = useOptionalApiError()
   const { t } = useTranslation()
   const apiError = useOptionalApiError()
   const copy = useEditRuleCopy()
@@ -72,7 +73,7 @@ export function EditRulePage() {
 
           {patch.error === null ? null : (
             <Text as="p" tone="caption" className="text-danger pt-3" role="alert">
-              {patch.error.message}
+              {optionalError(patch.error)}
             </Text>
           )}
         </PanelBody>

@@ -1,4 +1,5 @@
 import { useNavigate, useParams } from '@tanstack/react-router'
+import { useOptionalApiError } from '@/hooks/use-api-error'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -42,6 +43,7 @@ export function CategoryEditPage() {
 
 /** A category is an account, so renaming one is the same form with a different trail home. */
 function RenameAccount({ accountRef, listTo, detailTo }: RenameProps) {
+  const optionalError = useOptionalApiError()
   const { t } = useTranslation()
   const navigate = useNavigate()
   const held = useAccounts({ refs: accountRef, limit: 1 })
@@ -86,7 +88,7 @@ function RenameAccount({ accountRef, listTo, detailTo }: RenameProps) {
             </Form>
             {patch.error === null ? null : (
               <Text as="p" tone="caption" className="text-danger pt-3" role="alert">
-                {patch.error.message}
+                {optionalError(patch.error)}
               </Text>
             )}
           </PanelBody>

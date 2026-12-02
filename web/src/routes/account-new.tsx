@@ -1,4 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
+import { useOptionalApiError } from '@/hooks/use-api-error'
+import { invalidFormKey } from '@/lib/form-error'
 import { Schema } from 'effect'
 import { useTranslation } from 'react-i18next'
 import type { Resolver } from 'react-hook-form'
@@ -20,10 +22,9 @@ type AccountFormValues = typeof AccountForm.Type
 const resolver: Resolver<AccountFormValues> = (values) => {
   try {
     return { values: Schema.decodeUnknownSync(AccountForm)(values), errors: {} }
-  } catch (cause) {
-    const message = cause instanceof Error ? cause.message : 'the form is not valid'
-
-    return { values: {}, errors: { root: { type: 'validate', message } } }
+  } catch {
+    // the catalog's sentence, not Effect's: a resolver runs outside a component and cannot read `t`
+    return { values: {}, errors: { root: { type: 'validate', message: invalidFormKey } } }
   }
 }
 
@@ -37,6 +38,7 @@ export function NewCategoryPage() {
 }
 
 function ScopeCreate({ scope }: { scope: AccountScope }) {
+  const optionalError = useOptionalApiError()
   const { t } = useTranslation()
   const copy = useNewAccountCopy(scope === 'category' ? 'category' : 'account')
   const navigate = useNavigate()
@@ -90,7 +92,7 @@ function ScopeCreate({ scope }: { scope: AccountScope }) {
           </Form>
           {create.error === null ? null : (
             <Text as="p" tone="caption" className="text-danger pt-3" role="alert">
-              {create.error.message}
+              {optionalError(create.error)}
             </Text>
           )}
         </PanelBody>

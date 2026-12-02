@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { useOptionalApiError } from '@/hooks/use-api-error'
 import { Link, useParams } from '@tanstack/react-router'
 import { ArrowLeft, KeyRound } from 'lucide-react'
 
@@ -18,6 +19,7 @@ import { CredentialJournal, useTokenDetailCopy, tokenRow } from '@/modules'
  * the row is that the trail still answers "which script wrote this".
  */
 export function AccessTokenDetailPage() {
+  const optionalError = useOptionalApiError()
   const { t } = useTranslation()
   const { ref } = useParams({ from: '/manage/access/token/$ref' })
   const tokens = useTokenList()
@@ -37,7 +39,7 @@ export function AccessTokenDetailPage() {
             className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
           >
             <ArrowLeft className="size-3.5" aria-hidden="true" strokeWidth={2} />
-            Every token
+            {t('credential.everyToken')}
           </Link>
         }
       />
@@ -59,7 +61,7 @@ export function AccessTokenDetailPage() {
                   strokeWidth={1.75}
                 />
                 <Text as="p" tone="section">
-                  What it is
+                  {t('credential.whatItIs')}
                 </Text>
               </span>
 
@@ -106,13 +108,13 @@ export function AccessTokenDetailPage() {
                     revoke.mutate(ref)
                   }}
                 >
-                  Revoke this token
+                  {t('credential.revokeToken')}
                 </Button>
               )}
 
               {revoke.error === null ? null : (
                 <Text as="p" tone="caption" className="text-danger" role="alert">
-                  {revoke.error.message}
+                  {optionalError(revoke.error)}
                 </Text>
               )}
             </section>
@@ -120,14 +122,19 @@ export function AccessTokenDetailPage() {
 
           <div className="space-y-3">
             <Text as="p" tone="section">
-              What it wrote
+              {t('credential.whatItWrote')}
             </Text>
             <Text as="p" tone="caption" className="text-text-faint">
               Every state change is journaled with the credential that made it. Reading is not:
               usage stamps are not journaled, so a token that only ever fetched the register leaves
               this empty.
             </Text>
-            <CredentialJournal actorRef={ref} empty={t('access.tokenDetail.empty')} />
+            <CredentialJournal
+              actorRef={ref}
+              empty={t('access.tokenDetail.empty')}
+              reading={t('access.tokenDetail.journalReading')}
+              renderError={optionalError}
+            />
           </div>
         </>
       )}

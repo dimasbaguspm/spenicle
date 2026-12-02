@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Dialog } from '@/components/primitives/dialog'
 import { Text } from '@/components/primitives/text'
@@ -27,7 +28,7 @@ export function CommandPalette({
   open,
   onOpenChange,
   onPick,
-  placeholder = 'Jump to an account, a payee, an entry…',
+  placeholder,
 }: {
   trigger: React.ReactNode
   items: readonly PaletteItem[]
@@ -36,6 +37,7 @@ export function CommandPalette({
   onPick: (key: string) => void
   placeholder?: string | undefined
 }) {
+  const { t } = useTranslation()
   const [needle, setNeedle] = useState('')
   const [active, setActive] = useState(0)
   const list = useRef<HTMLUListElement>(null)
@@ -85,7 +87,7 @@ export function CommandPalette({
     >
       <TextInput
         value={needle}
-        placeholder={placeholder}
+        placeholder={placeholder ?? t('palette.jumpPlaceholder')}
         autoComplete="off"
         aria-label="Search everything"
         onChange={(event) => {
@@ -112,7 +114,7 @@ export function CommandPalette({
 
       {matches.length === 0 ? (
         <Text as="p" tone="muted" className="py-4">
-          Nothing here carries that name.
+          {t('credential.nothingNamed')}
         </Text>
       ) : (
         <ul ref={list} className="max-h-[min(60vh,22rem)] space-y-0.5 overflow-y-auto">

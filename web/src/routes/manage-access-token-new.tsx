@@ -87,8 +87,7 @@ export function AccessTokenNewPage() {
               title={t('access.newToken.onceTitle')}
             />
             <Text as="p" tone="muted">
-              This is the only time the plaintext exists. Only its digest and a masked preview are
-              stored, so a lost token is minted again rather than recovered.
+              {t('credential.plaintextOnce')}
             </Text>
             <div className="flex flex-wrap items-center gap-2">
               <Text
@@ -120,7 +119,7 @@ export function AccessTokenNewPage() {
             {...deeplink.accessTokens()}
             className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
           >
-            Back to tokens
+            {t('credential.backToTokens')}
           </Link>
         </div>
       </div>
@@ -204,7 +203,7 @@ export function AccessTokenNewPage() {
                 )
               }}
             >
-              Mint it
+              {t('credential.mintIt')}
             </Button>
             <Button
               tone="ghost"
@@ -212,7 +211,7 @@ export function AccessTokenNewPage() {
                 void navigate(deeplink.accessTokens())
               }}
             >
-              Cancel
+              {t('common.cancel')}
             </Button>
           </div>
         </PanelBody>

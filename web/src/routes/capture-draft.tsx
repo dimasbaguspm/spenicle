@@ -114,10 +114,10 @@ function DraftForm({
                 {...deeplink.capture(captureRef)}
                 className={cn(buttonStyles({ tone: 'quiet', size: 'md' }))}
               >
-                Cancel
+                {t('common.cancel')}
               </Link>
               <Button type="submit" loading={review.isPending}>
-                Confirm
+                {t('capture.review.draftIt')}
               </Button>
             </div>
           }

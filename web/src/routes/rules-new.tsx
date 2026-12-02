@@ -1,4 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
+import { useOptionalApiError } from '@/hooks/use-api-error'
 import { useTranslation } from 'react-i18next'
 
 import { PageHeader } from '@/components/primitives/page-header'
@@ -11,6 +12,7 @@ import { RuleFields, useNewRuleCopy, ruleBody, ruleResolver, type RuleFormValues
 
 /** One rule, taught once: a pattern, where to look, how to match and the category it answers. */
 export function NewRulePage() {
+  const optionalError = useOptionalApiError()
   const { t } = useTranslation()
   const copy = useNewRuleCopy()
   const navigate = useNavigate()
@@ -53,13 +55,13 @@ export function NewRulePage() {
             </Form>
           ) : (
             <Text as="p" tone="muted" className="mt-3">
-              Loading the categories to point at
+              {t('credential.loadingCategories')}
             </Text>
           )}
 
           {create.error === null ? null : (
             <Text as="p" tone="caption" className="text-danger pt-3" role="alert">
-              {create.error.message}
+              {optionalError(create.error)}
             </Text>
           )}
         </PanelBody>

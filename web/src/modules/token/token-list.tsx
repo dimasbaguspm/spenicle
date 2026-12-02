@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 
 import type { Token } from '@/api/types'
 import { List, ListItem } from '@/components/primitives/list'
@@ -21,6 +22,7 @@ export function TokenList({
   onRevoke: (ref: string) => void
   revoking: boolean
 }) {
+  const { t } = useTranslation()
   return (
     <List>
       {tokens.map((token) => {
@@ -56,7 +58,7 @@ export function TokenList({
                   onRevoke(row.ref)
                 }}
               >
-                Revoke
+                {t('common.revoke')}
               </Button>
             )}
           </ListItem>

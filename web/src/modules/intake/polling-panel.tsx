@@ -53,10 +53,10 @@ export function PollingPanel({
 
         <div className="flex flex-wrap items-center gap-2">
           <Button tone="quiet" loading={pending.save} onClick={onSave}>
-            Save
+            {t('common.save')}
           </Button>
           <Button loading={pending.poll} disabled={!connected} onClick={onPoll}>
-            Poll now
+            {t('credential.pollNow')}
           </Button>
           {summary === undefined ? null : (
             <Text as="span" tone="caption" className="text-text-muted">

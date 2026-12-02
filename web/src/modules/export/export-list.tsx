@@ -69,7 +69,7 @@ export function ExportList({
                     onDownload(job)
                   }}
                 >
-                  Download
+                  {t('common.download')}
                 </button>
               ) : null}
             </span>

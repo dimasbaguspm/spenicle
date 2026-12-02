@@ -51,14 +51,14 @@ export function RecurringDetailPage() {
             className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
           >
             <Pencil className="size-3.5" aria-hidden="true" strokeWidth={2} />
-            Edit
+            {t('recurring.edit')}
           </Link>
         }
       />
 
       {held.error === null ? null : (
         <Text as="p" tone="caption" className="text-danger" role="alert">
-          {held.error.message}
+          {apiError(held.error)}
         </Text>
       )}
 
@@ -66,7 +66,7 @@ export function RecurringDetailPage() {
         <Panel>
           <PanelBody>
             <Text as="p" tone="muted">
-              Loading
+              {t('common.loading')}
             </Text>
           </PanelBody>
         </Panel>
@@ -74,7 +74,7 @@ export function RecurringDetailPage() {
         <Panel>
           <PanelBody>
             <Text as="p" tone="muted">
-              No rule with that reference.
+              {t('credential.noRuleRef')}
             </Text>
           </PanelBody>
         </Panel>

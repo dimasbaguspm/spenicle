@@ -47,14 +47,14 @@ export function ExportsPage() {
                 refresh.mutate()
               }}
             >
-              Refresh
+              {t('credential.refresh')}
             </Button>
             <Link
               to="/manage/exports/new"
               className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
             >
               <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
-              New export
+              {t('credential.newExport')}
             </Link>
           </div>
         }
@@ -82,7 +82,7 @@ export function ExportsPage() {
         <Panel>
           {exports.isPending ? (
             <EmptyState glyph={<ExportGlyph />} title={t('export.list.reading')}>
-              The jobs this instance has run are on their way.
+              {t('credential.queuedSoon')}
             </EmptyState>
           ) : (
             <EmptyState
@@ -95,7 +95,7 @@ export function ExportsPage() {
                     className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
                   >
                     <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
-                    New export
+                    {t('credential.newExport')}
                   </Link>
                 ) : undefined
               }

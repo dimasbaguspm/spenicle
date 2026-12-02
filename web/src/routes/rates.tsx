@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useApiError } from '@/hooks/use-api-error'
 
 import { List, ListItem } from '@/components/primitives/list'
 import { buttonStyles } from '@/components/primitives/button'
@@ -21,6 +23,8 @@ import { useRatesCopy } from '@/modules'
  * nearest earlier one, which the plate says outright.
  */
 export function RatesPage() {
+  const { t } = useTranslation()
+  const apiError = useApiError()
   const copy = useRatesCopy()
   const [day, setDay] = useState(() => formatDate(new Date(), DateFormat.Iso))
   const sheet = useRateSheet(day)
@@ -68,7 +72,7 @@ export function RatesPage() {
           {days.length === 0 ? null : (
             <div className="flex flex-wrap items-center gap-2">
               <Text as="p" tone="section" className="mr-1">
-                Sheets
+                {t('credential.sheets')}
               </Text>
               {days.map((stored) => (
                 <button
@@ -91,7 +95,7 @@ export function RatesPage() {
 
         {sheet.error === null ? null : (
           <Text as="p" tone="caption" className="text-danger px-5 pb-5 sm:px-6" role="alert">
-            {sheet.error.message}
+            {apiError(sheet.error)}
           </Text>
         )}
 

@@ -1,4 +1,5 @@
 import { useEntryPages } from '@/hooks/queries/use-entries'
+import { useApiError } from '@/hooks/use-api-error'
 import { useFilterQuery } from '@/hooks/use-filter-query'
 import {
   entryFilterSpec,
@@ -26,6 +27,7 @@ export function useEntryMovements({
   pinned: EntrySearch
   mode: MovementsMode
 }): EntryMovementView {
+  const apiError = useApiError()
   const filters = useFilterQuery({ search, onChange, spec: entryFilterSpec, limit, pinned })
 
   // a running balance is only meaningful for exactly one account, so a payee page has none
@@ -40,7 +42,7 @@ export function useEntryMovements({
     rows: entries.data?.pages.flatMap((page) => page.entries) ?? [],
     pending: entries.isPending,
     settled: entries.isSuccess,
-    error: entries.error?.message,
+    error: entries.error === null ? undefined : apiError(entries.error),
     hasNext: entries.hasNextPage,
     fetchingNext: entries.isFetchingNextPage,
     onMore: () => {

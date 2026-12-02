@@ -93,7 +93,7 @@ export function ImportReviewPage() {
 
           {detail === undefined ? (
             <Text as="p" tone="muted" className="mt-4">
-              Loading the rows
+              {t('credential.loadingRows')}
             </Text>
           ) : null}
 
@@ -107,7 +107,7 @@ export function ImportReviewPage() {
                   review.mutate({ ref, body: { action: 'reject' } })
                 }}
               >
-                Discard
+                {t('credential.discard')}
               </Button>
               <Button
                 loading={review.isPending}
@@ -115,7 +115,7 @@ export function ImportReviewPage() {
                   review.mutate({ ref, body: { action: 'commit' } })
                 }}
               >
-                Commit accepted rows
+                {t('credential.commitRows')}
               </Button>
             </div>
           )}
@@ -137,7 +137,7 @@ export function ImportReviewPage() {
         <Panel>
           <PanelBody>
             <Text as="p" tone="muted">
-              Loading
+              {t('common.loading')}
             </Text>
           </PanelBody>
         </Panel>

@@ -96,7 +96,7 @@ export function GoogleGrantPanel({
                 loading={pending.start}
                 disabled={clientID === '' || clientSecret === ''}
               >
-                Start authorisation
+                {t('credential.startAuth')}
               </Button>
             </div>
           </form>
@@ -105,13 +105,13 @@ export function GoogleGrantPanel({
         {authorizeURL === undefined ? null : (
           <div className="border-border space-y-1 rounded-md border p-4">
             <Text as="p" tone="section">
-              Grant it in Google
+              {t('credential.grantInGoogle')}
             </Text>
             <Text as="p" tone="code" className="break-all">
               {authorizeURL}
             </Text>
             <Text as="p" tone="caption">
-              The callback writes the grant; come back here to see it connected.
+              {t('credential.callbackNote')}
             </Text>
           </div>
         )}

@@ -124,7 +124,9 @@ export function ManualFields({
         render={({ field, fieldState }) => (
           <Field
             label={income ? t('entry.composeForm.receivedIn') : t('entry.composeForm.paidFrom')}
-            error={fieldState.error?.message}
+            error={
+              fieldState.error === undefined ? undefined : t(fieldState.error.message as never)
+            }
           >
             <SelectInput
               value={field.value}
@@ -191,7 +193,10 @@ function PayeeField({
       control={form.control}
       name="payeeRef"
       render={({ field, fieldState }) => (
-        <Field label={label} error={fieldState.error?.message}>
+        <Field
+          label={label}
+          error={fieldState.error === undefined ? undefined : t(fieldState.error.message as never)}
+        >
           <div className="space-y-2">
             <SelectInput
               value={field.value}

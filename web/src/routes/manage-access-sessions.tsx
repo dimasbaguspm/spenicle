@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useApiError } from '@/hooks/use-api-error'
 import { Search } from 'lucide-react'
 
 import { PageHeader } from '@/components/primitives/page-header'
@@ -30,6 +31,7 @@ const states: readonly { key: StateKey; value: string }[] = [
  * "chrome") finds the row a user agent would hide.
  */
 export function AccessSessionsPage() {
+  const apiError = useApiError()
   const { t } = useTranslation()
   const copy = useSessionsCopy()
   const [state, setState] = useState('')
@@ -125,12 +127,12 @@ export function AccessSessionsPage() {
 
       {sessions.error === null ? null : (
         <Text as="p" tone="caption" className="text-danger" role="alert">
-          {sessions.error.message}
+          {apiError(sessions.error)}
         </Text>
       )}
       {revoke.error === null ? null : (
         <Text as="p" tone="caption" className="text-danger" role="alert">
-          {revoke.error.message}
+          {apiError(revoke.error)}
         </Text>
       )}
     </div>

@@ -1,4 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
+import { useOptionalApiError } from '@/hooks/use-api-error'
 import { useTranslation } from 'react-i18next'
 import { Upload } from 'lucide-react'
 import { useState } from 'react'
@@ -20,6 +21,7 @@ import { isMoneyKind, useNewImportCopy } from '@/modules'
  * upload resumes the same draft instead of writing a second one.
  */
 export function NewImportPage() {
+  const optionalError = useOptionalApiError()
   const { t } = useTranslation()
   const copy = useNewImportCopy()
   const navigate = useNavigate()
@@ -104,7 +106,7 @@ export function NewImportPage() {
 
           {create.error === null ? null : (
             <Text as="p" tone="caption" className="text-danger pt-3" role="alert">
-              {create.error.message}
+              {optionalError(create.error)}
             </Text>
           )}
         </PanelBody>

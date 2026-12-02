@@ -1,4 +1,5 @@
 import { useNavigate, useParams } from '@tanstack/react-router'
+import { useApiError, useOptionalApiError } from '@/hooks/use-api-error'
 
 import type { EntryPatch } from '@/api/types'
 import { PageHeader } from '@/components/primitives/page-header'
@@ -16,6 +17,8 @@ import { EntryEditForm, editDraft, useEditEntryCopy, type EntryEditValues } from
  * asks the API for a correction, so the page never decides which of the two happened.
  */
 export function EntryEditPage() {
+  const apiError = useApiError()
+  const optionalError = useOptionalApiError()
   const { ref } = useParams({ from: '/ledger/$ref/edit' })
   const copy = useEditEntryCopy(ref)
   const navigate = useNavigate()
@@ -71,7 +74,7 @@ export function EntryEditPage() {
 
       {entry.error === null ? null : (
         <Text as="p" tone="caption" className="text-danger" role="alert">
-          {entry.error.message}
+          {apiError(entry.error)}
         </Text>
       )}
 
@@ -83,7 +86,7 @@ export function EntryEditPage() {
           payeeOptions={draft.payeeOptions}
           moneyOptions={draft.moneyOptions}
           categoryOptions={draft.categoryOptions}
-          error={patch.error?.message}
+          error={optionalError(patch.error)}
           onSubmit={submit}
           onCancel={() => void navigate({ to: '/ledger/$ref', params: { ref } })}
         />

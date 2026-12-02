@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useApiError } from '@/hooks/use-api-error'
 import { useTranslation } from 'react-i18next'
 import { Link } from '@tanstack/react-router'
 import { Plus, Search } from 'lucide-react'
@@ -40,6 +41,7 @@ const kinds: readonly { key: UsedKey; value: string }[] = [
  * the masked preview, the scopes.
  */
 export function AccessTokensPage() {
+  const apiError = useApiError()
   const { t } = useTranslation()
   const copy = useTokensCopy()
   const [state, setState] = useState<'' | 'active' | 'revoked'>('')
@@ -128,7 +130,7 @@ export function AccessTokensPage() {
 
       {tokens.error === null ? null : (
         <Text as="p" tone="caption" className="text-danger" role="alert">
-          {tokens.error.message}
+          {apiError(tokens.error)}
         </Text>
       )}
 
@@ -149,12 +151,11 @@ export function AccessTokensPage() {
               </Link>
             }
           >
-            A token is how a script writes to this ledger without holding the password. Give it the
-            scopes it needs; the plaintext is shown once, when it is minted.
+            {t('credential.tokensNote')}
           </EmptyState>
         ) : shown.length === 0 ? (
           <Text as="p" tone="muted" className="p-5 sm:p-6">
-            {`Nothing matches “${search.trim()}”.`}
+            {t('credential.nothingNamed')}
           </Text>
         ) : (
           <TokenList

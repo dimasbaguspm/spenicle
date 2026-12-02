@@ -85,7 +85,7 @@ export function PayeesPage() {
                   void payees.fetchNextPage()
                 }}
               >
-                Load more
+                {t('entry.movements.loadMore')}
               </Button>
             </div>
           ) : null}

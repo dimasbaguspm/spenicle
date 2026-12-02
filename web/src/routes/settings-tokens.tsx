@@ -78,7 +78,7 @@ export function TokensPage() {
 
         <section className="space-y-4 p-5 sm:p-6">
           <Text as="p" tone="section">
-            Mint one
+            {t('credential.mintOne')}
           </Text>
 
           <form
@@ -112,7 +112,7 @@ export function TokensPage() {
             </Field>
             <div>
               <Button type="submit" tone="quiet" loading={create.isPending} disabled={name === ''}>
-                Mint token
+                {t('credential.mintToken')}
               </Button>
             </div>
           </form>
@@ -120,13 +120,13 @@ export function TokensPage() {
           {issued?.token === undefined ? null : (
             <div className="border-border space-y-1 rounded-md border p-4">
               <Text as="p" tone="section">
-                Copy it now
+                {t('credential.copyNow')}
               </Text>
               <Text as="p" tone="code" className="break-all">
                 {issued.token}
               </Text>
               <Text as="p" tone="caption">
-                The plaintext exists once. Only its digest and the preview above are stored.
+                {t('credential.plaintextOnce')}
               </Text>
             </div>
           )}

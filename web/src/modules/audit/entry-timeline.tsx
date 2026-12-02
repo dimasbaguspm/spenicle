@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { deeplink } from '@/lib/deeplink'
 
 import { List, ListItem } from '@/components/primitives/list'
@@ -11,10 +12,11 @@ import type { TimelineRow } from './row'
  * the right, and a way through to the other entry when the line is a reversal.
  */
 export function EntryTimeline({ rows }: { rows: readonly TimelineRow[] }) {
+  const { t } = useTranslation()
   if (rows.length === 0) {
     return (
       <Text as="p" tone="muted" className="p-5 sm:p-6">
-        No history yet.
+        {t('credential.noHistory')}
       </Text>
     )
   }

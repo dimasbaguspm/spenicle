@@ -1,4 +1,5 @@
 import { X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Controller, type FieldPath, type FieldValues } from 'react-hook-form'
 
 import { List, ListItem } from '@/components/primitives/list'
@@ -30,6 +31,7 @@ export function MultiSelectField<Schema extends FieldValues>({
   placeholder = 'add',
 }: MultiSelectFieldProps<Schema>) {
   const form = useFormProvider<Schema>()
+  const { t } = useTranslation()
 
   return (
     <Controller
@@ -42,7 +44,12 @@ export function MultiSelectField<Schema extends FieldValues>({
           options.find((option) => option.value === value)?.label ?? value
 
         return (
-          <Field label={label} error={fieldState.error?.message}>
+          <Field
+            label={label}
+            error={
+              fieldState.error === undefined ? undefined : t(fieldState.error.message as never)
+            }
+          >
             <div className="space-y-2">
               <SelectInput
                 value=""

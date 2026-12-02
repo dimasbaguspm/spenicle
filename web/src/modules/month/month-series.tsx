@@ -1,4 +1,5 @@
 import type { MonthTotal } from '@/api/types'
+import { useTranslation } from 'react-i18next'
 import { Text } from '@/components/primitives/text'
 import type { MoneyScale } from '@/lib/money'
 
@@ -15,12 +16,13 @@ export function MonthSeries({
   scale: MoneyScale
   height?: string | undefined
 }) {
+  const { t } = useTranslation()
   const bars = monthBars(months, scale)
 
   if (bars.every((bar) => bar.value === 0)) {
     return (
       <Text as="p" tone="muted">
-        Nothing has moved yet.
+        {t('credential.nothingMoved')}
       </Text>
     )
   }

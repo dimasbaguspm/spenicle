@@ -16,7 +16,18 @@ import { activityRow } from './activity'
  * a session's sliding expiry are the documented exceptions), so a credential that only read leaves
  * nothing here, and a page view is not an activity.
  */
-export function CredentialJournal({ actorRef, empty }: { actorRef: string; empty: string }) {
+export function CredentialJournal({
+  actorRef,
+  empty,
+  renderError,
+  reading,
+}: {
+  actorRef: string
+  empty: string
+  /** the failure, rendered by the caller: a module owns its entity and never reads the catalog */
+  renderError: (error: unknown) => string | undefined
+  reading: string
+}) {
   const activity = useActivity({ limit: 100, actor_ref: actorRef })
   const meta = useMeta()
 
@@ -29,13 +40,13 @@ export function CredentialJournal({ actorRef, empty }: { actorRef: string; empty
     <Panel>
       {activity.error === null ? null : (
         <Text as="p" tone="caption" className="text-danger px-5 pt-5" role="alert">
-          {activity.error.message}
+          {renderError(activity.error)}
         </Text>
       )}
 
       {rows.length === 0 ? (
         <Text as="p" tone="muted" className="p-5 sm:p-6">
-          {activity.isPending ? 'Reading the journal.' : empty}
+          {activity.isPending ? reading : empty}
         </Text>
       ) : (
         <ActivityList rows={rows} />

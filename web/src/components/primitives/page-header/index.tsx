@@ -94,7 +94,7 @@ export function PageHeader({
                     setOpen(false)
                   }}
                 >
-                  Got it
+                  {t('common.gotIt')}
                 </Button>
               </div>
             </Popover>

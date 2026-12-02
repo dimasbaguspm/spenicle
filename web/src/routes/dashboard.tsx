@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { useApiError } from '@/hooks/use-api-error'
 import { Link } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 
@@ -31,6 +32,7 @@ import {
  * call, so the tiles cannot disagree with each other.
  */
 export function DashboardPage() {
+  const apiError = useApiError()
   const { from, to } = monthsBack(6)
   const dashboard = useDashboard(from, to)
   const latest = useEntries({ limit: 6 })
@@ -61,14 +63,14 @@ export function DashboardPage() {
             className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
           >
             <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
-            New entry
+            {t('dashboard.newEntry')}
           </Link>
         }
       />
 
       {dashboard.error === null ? null : (
         <Text as="p" tone="caption" className="text-danger" role="alert">
-          {dashboard.error.message}
+          {apiError(dashboard.error)}
         </Text>
       )}
 

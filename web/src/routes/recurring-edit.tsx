@@ -1,4 +1,5 @@
 import { useNavigate, useParams } from '@tanstack/react-router'
+import { useOptionalApiError } from '@/hooks/use-api-error'
 import { useTranslation } from 'react-i18next'
 
 import { PageHeader } from '@/components/primitives/page-header'
@@ -7,7 +8,6 @@ import { Text } from '@/components/primitives/text'
 import { Form } from '@/components/primitives/form'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { usePatchRecurring, useRecurring } from '@/hooks/queries/use-recurring'
-import { useOptionalApiError } from '@/hooks/use-api-error'
 import { useMoney } from '@/hooks/use-money'
 import {
   RecurringFields,
@@ -24,6 +24,7 @@ import {
  * is — and the form says which three cannot change here.
  */
 export function EditRecurringPage() {
+  const optionalError = useOptionalApiError()
   const { t } = useTranslation()
   const apiError = useOptionalApiError()
   const copy = useEditRecurringCopy()
@@ -78,7 +79,7 @@ export function EditRecurringPage() {
 
           {patch.error === null ? null : (
             <Text as="p" tone="caption" className="text-danger pt-3" role="alert">
-              {patch.error.message}
+              {optionalError(patch.error)}
             </Text>
           )}
         </PanelBody>

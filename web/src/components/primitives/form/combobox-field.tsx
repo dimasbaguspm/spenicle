@@ -1,4 +1,5 @@
 import { Controller, type FieldPath, type FieldValues } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 
 import { Combobox } from '@/components/primitives/combobox'
 import { Field } from '@/components/primitives/field'
@@ -29,13 +30,17 @@ export function ComboboxField<Schema extends FieldValues>({
   emptyText,
 }: ComboboxFieldProps<Schema>) {
   const form = useFormProvider<Schema>()
+  const { t } = useTranslation()
 
   return (
     <Controller
       control={form.control}
       name={name}
       render={({ field, fieldState }) => (
-        <Field label={label} error={fieldState.error?.message}>
+        <Field
+          label={label}
+          error={fieldState.error === undefined ? undefined : t(fieldState.error.message as never)}
+        >
           <Combobox
             items={options}
             value={field.value === undefined || field.value === null ? '' : String(field.value)}

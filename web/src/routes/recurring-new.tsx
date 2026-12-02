@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { useOptionalApiError } from '@/hooks/use-api-error'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
 
@@ -23,6 +24,7 @@ import {
  * from it, so the form asks for six things and never for the same thing twice.
  */
 export function NewRecurringPage() {
+  const optionalError = useOptionalApiError()
   const { t } = useTranslation()
   const copy = useNewRecurringCopy()
   const navigate = useNavigate()
@@ -83,13 +85,13 @@ export function NewRecurringPage() {
             </Form>
           ) : (
             <Text as="p" tone="muted" className="mt-3">
-              Loading the payees and accounts to pick from
+              {t('credential.loadingPayees')}
             </Text>
           )}
 
           {create.error === null ? null : (
             <Text as="p" tone="caption" className="text-danger pt-3" role="alert">
-              {create.error.message}
+              {optionalError(create.error)}
             </Text>
           )}
         </PanelBody>

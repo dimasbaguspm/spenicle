@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { useOptionalApiError } from '@/hooks/use-api-error'
 import { Link, useParams } from '@tanstack/react-router'
 import { ArrowLeft, MonitorSmartphone } from 'lucide-react'
 
@@ -19,6 +20,7 @@ import { CredentialJournal, useSessionDetailCopy, sessionRow } from '@/modules'
  * phone I lost write anything".
  */
 export function AccessSessionDetailPage() {
+  const optionalError = useOptionalApiError()
   const { t } = useTranslation()
   const { ref } = useParams({ from: '/manage/access/session/$ref' })
   const sessions = useSessions()
@@ -38,7 +40,7 @@ export function AccessSessionDetailPage() {
             className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
           >
             <ArrowLeft className="size-3.5" aria-hidden="true" strokeWidth={2} />
-            Every device
+            {t('credential.everyDevice')}
           </Link>
         }
       />
@@ -62,7 +64,7 @@ export function AccessSessionDetailPage() {
                   strokeWidth={1.75}
                 />
                 <Text as="p" tone="section">
-                  The device
+                  {t('credential.device')}
                 </Text>
               </span>
 
@@ -110,13 +112,13 @@ export function AccessSessionDetailPage() {
                     revoke.mutate(ref)
                   }}
                 >
-                  Sign this device out
+                  {t('credential.signDeviceOut')}
                 </Button>
               )}
 
               {revoke.error === null ? null : (
                 <Text as="p" tone="caption" className="text-danger" role="alert">
-                  {revoke.error.message}
+                  {optionalError(revoke.error)}
                 </Text>
               )}
             </section>
@@ -124,13 +126,17 @@ export function AccessSessionDetailPage() {
 
           <div className="space-y-3">
             <Text as="p" tone="section">
-              What it wrote
+              {t('credential.whatItWrote')}
             </Text>
             <Text as="p" tone="caption" className="text-text-faint">
-              Every state change is journaled with the credential that made it. Reading is not: a
-              session is stamped as used, not journaled, so browsing the register leaves this empty.
+              {t('credential.journalNote')}
             </Text>
-            <CredentialJournal actorRef={ref} empty={t('access.sessionDetail.empty')} />
+            <CredentialJournal
+              actorRef={ref}
+              empty={t('access.sessionDetail.empty')}
+              reading={t('access.tokenDetail.journalReading')}
+              renderError={optionalError}
+            />
           </div>
         </>
       )}

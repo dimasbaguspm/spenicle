@@ -51,7 +51,7 @@ export function RuleDetailPage() {
         <Panel>
           <PanelBody>
             <Text as="p" tone="muted">
-              Loading
+              {t('common.loading')}
             </Text>
           </PanelBody>
         </Panel>
@@ -59,7 +59,7 @@ export function RuleDetailPage() {
         <Panel>
           <PanelBody>
             <Text as="p" tone="muted">
-              No rule with that reference.
+              {t('credential.noRuleRef')}
             </Text>
           </PanelBody>
         </Panel>

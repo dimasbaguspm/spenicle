@@ -1,4 +1,5 @@
 import { ArrowLeftRight, type LucideIcon } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import type { ReactNode } from 'react'
 
 import { Button } from '@/components/primitives/button'
@@ -137,6 +138,7 @@ export function StageShutter({
 
 /** The way out of an intake: back to the other two, never out of the ledger. */
 export function StageSwap({ onClick }: { onClick: () => void }) {
+  const { t } = useTranslation()
   return (
     <Button
       tone="quiet"
@@ -145,7 +147,7 @@ export function StageSwap({ onClick }: { onClick: () => void }) {
       leadingIcon={ArrowLeftRight}
       onClick={onClick}
     >
-      Swap
+      {t('entry.intake.swap')}
     </Button>
   )
 }

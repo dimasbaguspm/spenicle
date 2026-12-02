@@ -61,7 +61,7 @@ export function MessageList({
                     {...deeplink.capture(row.captureRef)}
                     className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
                   >
-                    Capture
+                    {t('credential.capture')}
                   </Link>
                 )}
                 <button
@@ -71,7 +71,7 @@ export function MessageList({
                     onRefresh(row.ref)
                   }}
                 >
-                  Re-read
+                  {t('credential.reRead')}
                 </button>
               </span>
             </ListItem>

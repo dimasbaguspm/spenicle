@@ -77,7 +77,12 @@ export function DraftFields({
         control={form.control}
         name="categoryRef"
         render={({ field, fieldState }) => (
-          <Field label={t('entry.composeForm.category')} error={fieldState.error?.message}>
+          <Field
+            label={t('entry.composeForm.category')}
+            error={
+              fieldState.error === undefined ? undefined : t(fieldState.error.message as never)
+            }
+          >
             <SelectInput
               value={field.value}
               options={[...categoryOptions]}
@@ -104,7 +109,9 @@ export function DraftFields({
         render={({ field, fieldState }) => (
           <Field
             label={income ? t('entry.composeForm.receivedFrom') : t('entry.composeForm.paidTo')}
-            error={fieldState.error?.message}
+            error={
+              fieldState.error === undefined ? undefined : t(fieldState.error.message as never)
+            }
           >
             <div className="space-y-2">
               <SelectInput
@@ -135,7 +142,12 @@ export function DraftFields({
         control={form.control}
         name="accountRef"
         render={({ field, fieldState }) => (
-          <Field label={income ? 'Received in' : 'Paid from'} error={fieldState.error?.message}>
+          <Field
+            label={income ? 'Received in' : 'Paid from'}
+            error={
+              fieldState.error === undefined ? undefined : t(fieldState.error.message as never)
+            }
+          >
             <SelectInput
               value={field.value}
               options={[...accountOptions]}

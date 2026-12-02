@@ -187,7 +187,7 @@ export function NewEntryPage() {
               decoration="uppercase"
               className="text-text-faint tracking-[0.14em]"
             >
-              Another way in
+              {t('credential.anotherWay')}
             </Text>
             <IntakeChooser active={active} onPick={pick} />
           </div>
@@ -228,7 +228,7 @@ function ManualEntry({
     return (
       <Panel>
         <Text as="p" tone="muted" className="p-5 sm:p-6">
-          Loading the accounts to pick from.
+          {t('credential.loadingAccounts')}
         </Text>
       </Panel>
     )
@@ -361,7 +361,10 @@ function CategoryField({
       control={form.control}
       name="categoryRef"
       render={({ field, fieldState }) => (
-        <Field label={t('entry.composeForm.category')} error={fieldState.error?.message}>
+        <Field
+          label={t('entry.composeForm.category')}
+          error={fieldState.error === undefined ? undefined : t(fieldState.error.message as never)}
+        >
           <div className="space-y-1.5">
             <SelectInput
               value={field.value}

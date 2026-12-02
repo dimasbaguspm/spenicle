@@ -83,11 +83,10 @@ export function SettingsPage() {
         <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-6">
           <div className="space-y-0.5">
             <Text as="p" tone="section">
-              Session
+              {t('shell.session')}
             </Text>
             <Text as="p" tone="muted" className="text-sm">
-              Signing out ends this device's session. The other devices and the API tokens keep
-              working.
+              {t('shell.signOutBody')}
             </Text>
           </div>
           <Button
@@ -99,7 +98,7 @@ export function SettingsPage() {
               })
             }}
           >
-            Sign out
+            {t('shell.signOut')}
           </Button>
         </div>
       </Panel>

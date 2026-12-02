@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { FormProvider, useForm, type DefaultValues, type FieldValues } from 'react-hook-form'
 
 import { Button } from '@/components/primitives/button'
@@ -43,6 +44,7 @@ export function QueryForm<Schema extends FieldValues>({
   delay = 300,
   children,
 }: QueryFormProps<Schema>) {
+  const { t } = useTranslation()
   const form = useForm<Schema>({ defaultValues: values as DefaultValues<Schema> })
   const [draft, setDraft] = useState(values)
 
@@ -89,14 +91,14 @@ export function QueryForm<Schema extends FieldValues>({
         {live ? (
           onClear === undefined ? null : (
             <Button type="button" tone="ghost" size="sm" block onClick={onClear}>
-              Clear
+              {t('common.clear')}
             </Button>
           )
         ) : (
           <div className="flex items-center gap-2">
             {onClear === undefined ? null : (
               <Button type="button" tone="quiet" size="md" onClick={onClear}>
-                Clear
+                {t('common.clear')}
               </Button>
             )}
             <Button type="submit" size="md" block>
@@ -106,7 +108,7 @@ export function QueryForm<Schema extends FieldValues>({
         )}
 
         <Text as="p" tone="caption" className="sr-only">
-          Filters are kept in the address, so this view can be shared.
+          {t('credential.queryKept')}
         </Text>
       </form>
     </FormProvider>

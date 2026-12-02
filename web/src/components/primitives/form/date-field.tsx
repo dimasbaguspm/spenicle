@@ -1,4 +1,5 @@
 import { Controller, type FieldPath, type FieldValues } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 
 import { DateInput } from '@/components/primitives/date-input'
 import { Field } from '@/components/primitives/field'
@@ -20,13 +21,17 @@ export function DateField<Schema extends FieldValues>({
   disabled,
 }: DateFieldProps<Schema>) {
   const form = useFormProvider<Schema>()
+  const { t } = useTranslation()
 
   return (
     <Controller
       control={form.control}
       name={name}
       render={({ field, fieldState }) => (
-        <Field label={label} error={fieldState.error?.message}>
+        <Field
+          label={label}
+          error={fieldState.error === undefined ? undefined : t(fieldState.error.message as never)}
+        >
           <DateInput
             name={field.name}
             value={field.value === undefined || field.value === null ? '' : String(field.value)}

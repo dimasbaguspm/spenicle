@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { useApiError } from '@/hooks/use-api-error'
 import { useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
 
@@ -54,6 +55,7 @@ const windowSize = 200
  * here rather than stored, so no query parameter could find them.
  */
 export function ActivityPage() {
+  const apiError = useApiError()
   const { t } = useTranslation()
   const copy = useActivityCopy()
   const [kind, setKind] = useState('')
@@ -142,7 +144,7 @@ export function ActivityPage() {
 
       {activity.error === null ? null : (
         <Text as="p" tone="caption" className="text-danger" role="alert">
-          {activity.error.message}
+          {apiError(activity.error)}
         </Text>
       )}
 

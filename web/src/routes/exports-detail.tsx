@@ -1,4 +1,5 @@
 import { useParams } from '@tanstack/react-router'
+import { useApiError } from '@/hooks/use-api-error'
 import { useTranslation } from 'react-i18next'
 
 import { List, ListItem } from '@/components/primitives/list'
@@ -18,6 +19,7 @@ import { absent } from '@/lib/text'
  * readable instead of mysterious.
  */
 export function ExportDetailPage() {
+  const apiError = useApiError()
   const { t } = useTranslation()
   const { ref } = useParams({ from: '/manage/exports/$ref' })
   const job = useExport(ref)
@@ -34,7 +36,7 @@ export function ExportDetailPage() {
 
       {job.error === null ? null : (
         <Text as="p" tone="caption" className="text-danger" role="alert">
-          {job.error.message}
+          {apiError(job.error)}
         </Text>
       )}
 
@@ -86,7 +88,7 @@ export function ExportDetailPage() {
               save.mutate({ ref, format: data?.format })
             }}
           >
-            Download
+            {t('common.download')}
           </Button>
         </div>
       </Panel>

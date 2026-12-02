@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useApiError, useOptionalApiError } from '@/hooks/use-api-error'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 
@@ -26,6 +27,8 @@ import { GoogleGrantPanel, MessageList, PollingPanel, useIntakeCopy } from '@/mo
  */
 export function MailboxPage() {
   const { t } = useTranslation()
+  const apiError = useApiError()
+  const optionalError = useOptionalApiError()
   const copy = useIntakeCopy()
   const connection = useConnection()
   const config = useIntakeConfig()
@@ -59,7 +62,7 @@ export function MailboxPage() {
         redirectURL={redirectUrl}
         authorizeURL={authorize?.authorize_url}
         pending={{ start: start.isPending, revoke: revoke.isPending }}
-        errors={{ start: start.error?.message, revoke: revoke.error?.message }}
+        errors={{ start: optionalError(start.error), revoke: optionalError(revoke.error) }}
         onClientID={setClientId}
         onClientSecret={setClientSecret}
         onStart={() => {
@@ -93,7 +96,7 @@ export function MailboxPage() {
             : `${String(run.data.created)} created, ${String(run.data.skipped)} skipped, ${String(run.data.unchanged)} unchanged, ${String(run.data.failed)} failed`
         }
         pending={{ save: patch.isPending, poll: run.isPending }}
-        errors={{ save: patch.error?.message, poll: run.error?.message }}
+        errors={{ save: optionalError(patch.error), poll: optionalError(run.error) }}
         onEnabled={setEnabled}
         onAllowlist={setAllowlist}
         onSave={() => {
@@ -107,13 +110,13 @@ export function MailboxPage() {
       <Panel>
         <section className="space-y-3 p-5 sm:p-6">
           <Text as="p" tone="section">
-            Seen
+            {t('credential.seen')}
           </Text>
           {rows.length === 0 ? (
             <Text as="p" tone="muted">
               {messages.isPending
                 ? t('intake.loading')
-                : (messages.error?.message ?? t('intake.empty'))}
+                : (apiError(messages.error ?? null) ?? t('intake.empty'))}
             </Text>
           ) : (
             <MessageList
@@ -125,7 +128,7 @@ export function MailboxPage() {
           )}
           {refresh.error === null ? null : (
             <Text as="p" tone="caption" className="text-danger" role="alert">
-              {refresh.error.message}
+              {apiError(refresh.error)}
             </Text>
           )}
         </section>

@@ -1,4 +1,5 @@
 import { Schema } from 'effect'
+import { invalidFormKey } from '@/lib/form-error'
 import type { Resolver } from 'react-hook-form'
 
 import type { PayeeCreate } from '@/api/types'
@@ -18,10 +19,9 @@ export type PayeeFormValues = typeof payeeForm.Type
 export const payeeResolver: Resolver<PayeeFormValues> = (values) => {
   try {
     return { values: Schema.decodeUnknownSync(payeeForm)(values), errors: {} }
-  } catch (cause) {
-    const message = cause instanceof Error ? cause.message : 'the form is not valid'
-
-    return { values: {}, errors: { root: { type: 'validate', message } } }
+  } catch {
+    // the catalog's sentence, not Effect's: a resolver runs outside a component and cannot read `t`
+    return { values: {}, errors: { root: { type: 'validate', message: invalidFormKey } } }
   }
 }
 

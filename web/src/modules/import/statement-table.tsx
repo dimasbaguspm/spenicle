@@ -76,7 +76,7 @@ export function StatementTable({
                   {...deeplink.entry(row.clashRef)}
                   className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
                 >
-                  Entry
+                  {t('entry.register.entry')}
                 </Link>
               )}
               <span

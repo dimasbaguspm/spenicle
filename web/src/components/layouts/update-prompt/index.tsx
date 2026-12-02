@@ -1,4 +1,5 @@
 import { X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 
@@ -15,6 +16,7 @@ const pollMs = 60_000
  * `/healthz`, which is public and answers the build.
  */
 export function UpdatePrompt() {
+  const { t } = useTranslation()
   const {
     needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,
@@ -106,7 +108,7 @@ export function UpdatePrompt() {
 
       <div className="mt-3 flex justify-end">
         <Button size="sm" onClick={reload}>
-          Reload
+          {t('common.reload')}
         </Button>
       </div>
     </output>

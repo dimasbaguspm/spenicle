@@ -1,4 +1,5 @@
 import { Schema } from 'effect'
+import { invalidFormKey } from '@/lib/form-error'
 import type { FieldErrors, Resolver } from 'react-hook-form'
 
 import { DateFormat, formatDate } from '@/lib/date'
@@ -74,19 +75,19 @@ export const entryResolver: Resolver<EntryFormValues> = (values) => {
   const errors: Record<string, { type: string; message: string }> = {}
 
   if (values.amount.trim() === '') {
-    errors.amount = { type: 'required', message: 'how much was it' }
+    errors.amount = { type: 'required', message: 'form.pickAmount' }
   }
 
   if (values.categoryRef === '') {
-    errors.categoryRef = { type: 'required', message: 'pick a category' }
+    errors.categoryRef = { type: 'required', message: 'form.pickCategory' }
   }
 
   if (values.accountRef === '') {
-    errors.accountRef = { type: 'required', message: 'pick an account' }
+    errors.accountRef = { type: 'required', message: 'form.pickAccount' }
   }
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(values.occurredOn)) {
-    errors.occurredOn = { type: 'validate', message: 'pick a day' }
+    errors.occurredOn = { type: 'validate', message: 'form.pickDay' }
   }
 
   if (Object.keys(errors).length > 0) {
@@ -95,9 +96,8 @@ export const entryResolver: Resolver<EntryFormValues> = (values) => {
 
   try {
     return { values: Schema.decodeUnknownSync(EntryForm)(values), errors: {} }
-  } catch (cause) {
-    const message = cause instanceof Error ? cause.message : 'the form is not valid'
-
-    return { values: {}, errors: { root: { type: 'validate', message } } }
+  } catch {
+    // the catalog's sentence, not Effect's: a resolver runs outside a component and cannot read `t`
+    return { values: {}, errors: { root: { type: 'validate', message: invalidFormKey } } }
   }
 }

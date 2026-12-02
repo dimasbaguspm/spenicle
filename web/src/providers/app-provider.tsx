@@ -1,4 +1,6 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useApiError } from '@/hooks/use-api-error'
 
 import type { Bootstrap } from '@/api/types'
 import { Brand } from '@/components/layouts/brand'
@@ -31,6 +33,8 @@ export function useApp(): AppState {
  * and a fresh instance has none to give.
  */
 export function AppProvider({ children }: { children: ReactNode }) {
+  const { t } = useTranslation()
+  const apiError = useApiError()
   const bootstrap = useBootstrap()
   const data = bootstrap.data
   const value = useMemo(() => (data === undefined ? undefined : { bootstrap: data }), [data])
@@ -41,8 +45,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   return (
     <Splash
-      title={bootstrap.isPending ? 'Opening the ledger' : 'This instance did not answer'}
-      detail={bootstrap.error?.message}
+      title={bootstrap.isPending ? t('common.opening') : t('common.noAnswer')}
+      detail={bootstrap.error === null ? undefined : apiError(bootstrap.error)}
       onRetry={
         bootstrap.isPending
           ? undefined
@@ -63,6 +67,8 @@ function Splash({
   detail: string | undefined
   onRetry?: (() => void) | undefined
 }) {
+  const { t } = useTranslation()
+
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center gap-6 py-10">
       <Brand />
@@ -77,7 +83,7 @@ function Splash({
         )}
         {onRetry === undefined ? null : (
           <Button tone="quiet" size="sm" onClick={onRetry}>
-            Try again
+            {t('common.retry')}
           </Button>
         )}
       </Panel>

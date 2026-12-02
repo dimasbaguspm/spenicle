@@ -1,4 +1,5 @@
 import { Controller, type FieldPath, type FieldValues } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 
 import { Field } from '@/components/primitives/field'
 import { useFormProvider } from '@/components/primitives/form/use-form-provider'
@@ -27,13 +28,17 @@ export function SelectField<Schema extends FieldValues>({
   placeholder,
 }: SelectFieldProps<Schema>) {
   const form = useFormProvider<Schema>()
+  const { t } = useTranslation()
 
   return (
     <Controller
       control={form.control}
       name={name}
       render={({ field, fieldState }) => (
-        <Field label={label} error={fieldState.error?.message}>
+        <Field
+          label={label}
+          error={fieldState.error === undefined ? undefined : t(fieldState.error.message as never)}
+        >
           <SelectInput
             value={field.value === undefined || field.value === null ? '' : String(field.value)}
             options={options}

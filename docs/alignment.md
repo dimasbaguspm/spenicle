@@ -44,6 +44,8 @@ Append a row per check; never rewrite a past one.
 | 2026-12-02T11:45Z | uncommitted (imports and exports in `en` + `id` in this change) | `main` | Dimas Mukti (PI-Desktop agent) | both queues and their detail screens; `exportWindows`, the clash kinds and `exportRow`/`batchRow`/`statementRow` | **GO** |
 | 2026-12-02T12:05Z | uncommitted (access and the mailbox in `en` + `id` in this change) | `main` | Dimas Mukti (PI-Desktop agent) | the access index, sessions, tokens, mint, both credential details, and the mailbox with its grant summary; `messageRow` taking a `TFunction` and the intake skip reasons holding keys | **GO** |
 | 2026-12-02T12:35Z | uncommitted (analytics, settings and the tour in `en` + `id` in this change) | `main` | Dimas Mukti (PI-Desktop agent) | the dashboard, analytics, the entity report, the month panel, activity, password, token minting, the command palette and the fourteen tours; `lib/tour.ts` reduced to ids with `tour.<id>.point1..3` in the catalog, and `PageHeader` resolving them | **GO** |
+| 2026-12-02T13:10Z | uncommitted (the failures and the resolvers in `en` + `id` in this change) | `main` | Dimas Mukti (PI-Desktop agent) | every remaining `error.message` call site against `useApiError`/`useOptionalApiError`; the six Effect Schema resolvers returning `invalidFormKey` and the four field keys, with `Form` and the six `*Field` primitives as the only translators | **GO** |
+
 
 
 

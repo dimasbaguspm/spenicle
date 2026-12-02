@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/primitives/button'
 import { List, ListItem } from '@/components/primitives/list'
@@ -20,6 +21,7 @@ export function SessionList({
   onRevoke: (ref: string) => void
   pending: boolean
 }) {
+  const { t } = useTranslation()
   return (
     <List variant="divided">
       {sessions.map((session) => {
@@ -56,7 +58,7 @@ export function SessionList({
                   onRevoke(row.ref)
                 }}
               >
-                Sign this device out
+                {t('credential.signDeviceOut')}
               </Button>
             )}
           </ListItem>

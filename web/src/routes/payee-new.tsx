@@ -1,4 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
+import { useOptionalApiError } from '@/hooks/use-api-error'
 
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel, PanelBody, PanelHead } from '@/components/primitives/panel'
@@ -16,6 +17,7 @@ import {
 } from '@/modules'
 
 export function NewPayeePage() {
+  const optionalError = useOptionalApiError()
   const copy = useNewPayeeCopy()
   const navigate = useNavigate()
   const meta = useMeta()
@@ -46,7 +48,7 @@ export function NewPayeePage() {
           </Form>
           {create.error === null ? null : (
             <Text as="p" tone="caption" className="text-danger pt-3" role="alert">
-              {create.error.message}
+              {optionalError(create.error)}
             </Text>
           )}
         </PanelBody>

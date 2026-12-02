@@ -1,4 +1,5 @@
 import { Dialog as ArkDialog } from '@ark-ui/react/dialog'
+import { useTranslation } from 'react-i18next'
 import { Portal } from '@ark-ui/react/portal'
 import { X } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -38,6 +39,7 @@ export function Dialog({
   onOpenChange,
   size = 'md',
 }: DialogProps) {
+  const { t } = useTranslation()
   return (
     <ArkDialog.Root
       open={open}
@@ -74,7 +76,7 @@ export function Dialog({
               <ArkDialog.CloseTrigger asChild>
                 <Button tone="quiet" size="sm">
                   <X className="size-4" aria-hidden="true" strokeWidth={1.75} />
-                  Close
+                  {t('common.close')}
                 </Button>
               </ArkDialog.CloseTrigger>
             </div>

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   FormProvider,
   useForm,
@@ -38,12 +39,13 @@ export function Form<Schema extends FieldValues>({
   onSubmit,
   resolver,
   onCancel,
-  submitLabel = 'Save',
-  cancelLabel = 'Cancel',
+  submitLabel,
+  cancelLabel,
   footer,
   className,
   children,
 }: FormProps<Schema>) {
+  const { t } = useTranslation()
   const form = useForm<Schema>({ defaultValues, ...(resolver === undefined ? {} : { resolver }) })
   const rootError = form.formState.errors.root?.message
 
@@ -59,18 +61,18 @@ export function Form<Schema extends FieldValues>({
         {children?.(form)}
         {rootError === undefined ? null : (
           <Text as="p" tone="caption" className="text-danger" role="alert">
-            {rootError}
+            {t(rootError as never)}
           </Text>
         )}
         {footer ?? (
           <ActionBar>
             {onCancel === undefined ? null : (
               <Button type="button" tone="quiet" onClick={onCancel}>
-                {cancelLabel}
+                {cancelLabel ?? t('common.cancel')}
               </Button>
             )}
             <Button type="submit" className="flex-1" disabled={form.formState.isSubmitting}>
-              {form.formState.isSubmitting ? 'Saving' : submitLabel}
+              {form.formState.isSubmitting ? t('common.saving') : (submitLabel ?? t('common.save'))}
             </Button>
           </ActionBar>
         )}

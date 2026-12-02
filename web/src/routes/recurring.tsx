@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { useApiError } from '@/hooks/use-api-error'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -20,6 +21,7 @@ import { RecurringList, useRecurringListCopy, recurringRow } from '@/modules'
  */
 export function RecurringPage() {
   const { t } = useTranslation()
+  const apiError = useApiError()
   const copy = useRecurringListCopy()
   const [query, setQuery] = useState('')
   const rules = useRecurring({
@@ -45,7 +47,7 @@ export function RecurringPage() {
             className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
           >
             <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
-            New rule
+            {t('credential.newRule')}
           </Link>
         }
       />
@@ -68,7 +70,7 @@ export function RecurringPage() {
 
       {rules.error === null ? null : (
         <Text as="p" tone="caption" className="text-danger" role="alert">
-          {rules.error.message}
+          {apiError(rules.error)}
         </Text>
       )}
 
@@ -83,7 +85,7 @@ export function RecurringPage() {
               className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
             >
               <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
-              New rule
+              {t('credential.newRule')}
             </Link>
           )}
         </Panel>

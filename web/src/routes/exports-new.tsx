@@ -1,4 +1,5 @@
 import { Schema } from 'effect'
+import { invalidFormKey } from '@/lib/form-error'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import type { Resolver } from 'react-hook-form'
@@ -22,10 +23,9 @@ type ExportFormValues = typeof ExportForm.Type
 const resolver: Resolver<ExportFormValues> = (values) => {
   try {
     return { values: Schema.decodeUnknownSync(ExportForm)(values), errors: {} }
-  } catch (cause) {
-    const message = cause instanceof Error ? cause.message : 'the form is not valid'
-
-    return { values: {}, errors: { root: { type: 'validate', message } } }
+  } catch {
+    // the catalog's sentence, not Effect's: a resolver runs outside a component and cannot read `t`
+    return { values: {}, errors: { root: { type: 'validate', message: invalidFormKey } } }
   }
 }
 

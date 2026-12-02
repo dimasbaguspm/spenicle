@@ -1,4 +1,5 @@
 import { Controller, type FieldPath, type FieldValues } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 
 import { Field } from '@/components/primitives/field'
 import { useFormProvider } from '@/components/primitives/form/use-form-provider'
@@ -27,6 +28,7 @@ export function MoneyField<Schema extends FieldValues>({
   placeholder,
 }: MoneyFieldProps<Schema>) {
   const form = useFormProvider<Schema>()
+  const { t } = useTranslation()
   const { units } = useMoneyScale()
 
   return (
@@ -34,7 +36,10 @@ export function MoneyField<Schema extends FieldValues>({
       control={form.control}
       name={name}
       render={({ field, fieldState }) => (
-        <Field label={label} error={fieldState.error?.message}>
+        <Field
+          label={label}
+          error={fieldState.error === undefined ? undefined : t(fieldState.error.message as never)}
+        >
           <TextInput
             name={field.name}
             inputMode="decimal"

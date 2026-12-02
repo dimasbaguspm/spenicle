@@ -43,7 +43,7 @@ export function ImportsPage() {
             className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
           >
             <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
-            New import
+            {t('import.list.newLabel')}
           </Link>
         }
       />
@@ -74,7 +74,7 @@ export function ImportsPage() {
         <Panel>
           {batches.isPending ? (
             <EmptyState glyph={<ImportGlyph />} title={t('import.list.reading')}>
-              The statements this instance has taken are on their way.
+              {t('credential.statementsSoon')}
             </EmptyState>
           ) : (
             <EmptyState
@@ -87,7 +87,7 @@ export function ImportsPage() {
                     className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
                   >
                     <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
-                    New import
+                    {t('import.list.newLabel')}
                   </Link>
                 ) : undefined
               }

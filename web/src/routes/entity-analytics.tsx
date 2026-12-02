@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { useApiError } from '@/hooks/use-api-error'
 import { ArrowLeft } from 'lucide-react'
 
 import { buttonStyles } from '@/components/primitives/button'
@@ -58,6 +59,7 @@ export function EntityAnalytics({
   range: EntityRange
   onRange: (next: EntityRange) => void
 }) {
+  const apiError = useApiError()
   const { t } = useTranslation()
   const meta = useMeta()
   const money = useMoney()
@@ -108,7 +110,7 @@ export function EntityAnalytics({
 
       {focused.error === null ? null : (
         <Text as="p" tone="caption" className="text-danger" role="alert">
-          {focused.error.message}
+          {apiError(focused.error)}
         </Text>
       )}
 
