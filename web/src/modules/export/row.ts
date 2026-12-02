@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next'
+
 import type { ExportJob } from '@/api/types'
 import { DateFormat, formatDate } from '@/lib/date'
 import { absent } from '@/lib/text'
@@ -40,31 +42,33 @@ const words: Record<string, string> = {
   csv: 'CSV',
 }
 
-function labelOf(format: string): string {
+function labelOf(format: string, t: TFunction): string {
   if (format === '') {
-    return 'Export'
+    return t('export.label')
   }
 
-  return `${words[format] ?? format.toUpperCase()} export`
+  return t('export.title', { format: words[format] ?? format.toUpperCase() })
 }
 
 /** the window is a pair of days; an open one says which end it was left open at */
-function windowOf(job: ExportLike): string {
+function windowOf(job: ExportLike, t: TFunction): string {
   const from = job.from === undefined ? '' : job.from
   const to = job.to === undefined ? '' : job.to
 
   if (from === '' && to === '') {
-    return 'the whole ledger'
+    return t('export.window.all')
   }
 
   const opened = from === '' ? undefined : formatDate(from, DateFormat.Iso)
   const closed = to === '' ? undefined : formatDate(to, DateFormat.Iso)
 
   if (opened === undefined) {
-    return `to ${closed ?? absent}`
+    return t('export.window.to', { date: closed ?? absent })
   }
 
-  return closed === undefined ? `from ${opened}` : `${opened} to ${closed}`
+  return closed === undefined
+    ? t('export.window.from', { date: opened })
+    : t('export.window.between', { from: opened, to: closed })
 }
 
 const units = ['B', 'KB', 'MB', 'GB'] as const
@@ -88,7 +92,7 @@ function sizeOf(bytes: number | undefined): string {
   return `${unit === 0 ? String(value) : value.toFixed(1)} ${scale}`
 }
 
-export function exportRow(job: ExportLike): ExportRow {
+export function exportRow(job: ExportLike, t: TFunction): ExportRow {
   const format = job.format ?? ''
   const status = job.status ?? ''
 
@@ -96,13 +100,15 @@ export function exportRow(job: ExportLike): ExportRow {
     ref: job.ref,
     format,
     status: status === '' ? absent : status,
-    label: labelOf(format),
-    window: windowOf(job),
+    label: labelOf(format, t),
+    window: windowOf(job, t),
     size: sizeOf(job.bytes),
     when:
       job.finished_at === undefined
         ? formatDate(job.created_at, DateFormat.Timestamp)
-        : `${formatDate(job.created_at, DateFormat.Timestamp)}, done ${formatDate(job.finished_at, DateFormat.Timestamp)}`,
+        : `${formatDate(job.created_at, DateFormat.Timestamp)}, ${t('export.done', {
+            date: formatDate(job.finished_at, DateFormat.Timestamp),
+          })}`,
     tone: tones[status] ?? muted,
     downloadable: status === 'ready',
     error: job.error_message,

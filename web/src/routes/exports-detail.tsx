@@ -1,4 +1,5 @@
 import { useParams } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 
 import { List, ListItem } from '@/components/primitives/list'
 import { Button } from '@/components/primitives/button'
@@ -7,7 +8,7 @@ import { Panel, PanelHead } from '@/components/primitives/panel'
 import { Facts, Fact } from '@/components/primitives/facts'
 import { Text } from '@/components/primitives/text'
 import { useExport, useExportEvents, useSaveExport } from '@/hooks/queries/use-exports'
-import { exportJobCopy } from '@/modules'
+import { useExportJobCopy } from '@/modules'
 import { DateFormat, formatDate } from '@/lib/date'
 import { absent } from '@/lib/text'
 
@@ -17,17 +18,19 @@ import { absent } from '@/lib/text'
  * readable instead of mysterious.
  */
 export function ExportDetailPage() {
+  const { t } = useTranslation()
   const { ref } = useParams({ from: '/manage/exports/$ref' })
   const job = useExport(ref)
   const events = useExportEvents(ref)
   const save = useSaveExport()
 
   const data = job.data
+  const copy = useExportJobCopy(data?.format)
   const ready = data?.status === 'ready'
 
   return (
     <div className="space-y-6">
-      <PageHeader {...exportJobCopy(data?.format)} />
+      <PageHeader {...copy} />
 
       {job.error === null ? null : (
         <Text as="p" tone="caption" className="text-danger" role="alert">
@@ -36,21 +39,36 @@ export function ExportDetailPage() {
       )}
 
       <Panel gap="3" pad="md">
-        <PanelHead eyebrow="Job" />
+        <PanelHead eyebrow={t('export.job.eyebrow')} />
 
         <Facts className="border-border grid gap-y-2 border-t pt-3 text-sm">
-          <Fact label="Status" value={data?.status ?? absent} />
-          <Fact label="Format" value={data?.format ?? absent} />
-          <Fact label="Window" value={`${data?.from ?? 'the start'} to ${data?.to ?? 'today'}`} />
-          <Fact label="Queued" value={formatDate(data?.created_at, DateFormat.Timestamp)} />
-          <Fact label="Started" value={formatDate(data?.started_at, DateFormat.Timestamp)} />
-          <Fact label="Finished" value={formatDate(data?.finished_at, DateFormat.Timestamp)} />
-          <Fact label="Expires" value={formatDate(data?.expires_at, DateFormat.Timestamp)} />
+          <Fact label={t('export.job.status')} value={data?.status ?? absent} />
+          <Fact label={t('export.job.format')} value={data?.format ?? absent} />
           <Fact
-            label="Schema"
+            label={t('export.job.window')}
+            value={`${data?.from ?? t('export.job.theStart')} ${t('export.job.to')} ${data?.to ?? t('export.job.today')}`}
+          />
+          <Fact
+            label={t('export.job.queued')}
+            value={formatDate(data?.created_at, DateFormat.Timestamp)}
+          />
+          <Fact
+            label={t('export.job.started')}
+            value={formatDate(data?.started_at, DateFormat.Timestamp)}
+          />
+          <Fact
+            label={t('export.job.finished')}
+            value={formatDate(data?.finished_at, DateFormat.Timestamp)}
+          />
+          <Fact
+            label={t('export.job.expires')}
+            value={formatDate(data?.expires_at, DateFormat.Timestamp)}
+          />
+          <Fact
+            label={t('export.job.schema')}
             value={data?.schema_version === undefined ? absent : String(data.schema_version)}
           />
-          <Fact label="Ref" value={ref} mono />
+          <Fact label={t('export.job.ref')} value={ref} mono />
         </Facts>
 
         {data?.error_message === undefined ? null : (
@@ -75,7 +93,7 @@ export function ExportDetailPage() {
 
       {events.data === undefined || events.data.events.length === 0 ? null : (
         <Panel gap="3" pad="md">
-          <PanelHead eyebrow="Events" />
+          <PanelHead eyebrow={t('export.job.events')} />
           <List className="divide-border divide-y">
             {events.data.events.map((event) => (
               <ListItem

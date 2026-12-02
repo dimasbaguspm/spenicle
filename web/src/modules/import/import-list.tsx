@@ -1,5 +1,7 @@
 import { Link } from '@tanstack/react-router'
 
+import { useTranslation } from 'react-i18next'
+
 import { List, ListItem } from '@/components/primitives/list'
 import { Text } from '@/components/primitives/text'
 import { deeplink } from '@/lib/deeplink'
@@ -9,16 +11,18 @@ import { batchRow, type BatchLike } from './row'
 
 /** Every statement this instance has seen, newest first, with what it is and where it stands. */
 export function ImportList({ batches }: { batches: readonly BatchLike[] }) {
+  const { t } = useTranslation()
+
   return (
     <>
       <div className="text-text-faint border-border hidden items-center gap-3 border-t px-6 py-2.5 text-[0.5625rem] tracking-[0.16em] uppercase sm:flex">
-        <span className="min-w-0 flex-1">Statement</span>
-        <span className="w-24 shrink-0 text-right">Status</span>
+        <span className="min-w-0 flex-1">{t('import.statement')}</span>
+        <span className="w-24 shrink-0 text-right">{t('import.detail.status')}</span>
       </div>
 
       <List variant="divided">
         {batches.map((batch) => {
-          const row = batchRow(batch)
+          const row = batchRow(batch, t)
 
           return (
             <ListItem key={row.ref}>

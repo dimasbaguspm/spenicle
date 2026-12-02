@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 
 import { List, ListItem } from '@/components/primitives/list'
 import { buttonStyles } from '@/components/primitives/button'
@@ -23,12 +24,14 @@ export function StatementTable({
   open: boolean
   onToggle: (row: StatementRow) => void
 }) {
+  const { t } = useTranslation()
+
   return (
     <>
       <div className="text-text-faint border-border hidden items-center gap-3 border-t px-6 py-2.5 text-[0.5625rem] tracking-[0.16em] uppercase sm:flex">
-        <span className="w-24 shrink-0">Day</span>
-        <span className="min-w-0 flex-1">Line</span>
-        <span className="w-28 shrink-0 text-right">Amount</span>
+        <span className="w-24 shrink-0">{t('import.table.day')}</span>
+        <span className="min-w-0 flex-1">{t('import.table.line')}</span>
+        <span className="w-28 shrink-0 text-right">{t('import.table.amount')}</span>
         <span className="w-40 shrink-0" />
       </div>
 
@@ -46,8 +49,8 @@ export function StatementTable({
               <span className="text-text block truncate">{row.description}</span>
               <Text as="span" tone="caption" className="text-text-faint block">
                 {row.category === absent
-                  ? 'no category'
-                  : `${row.category}${row.suggested ? ' (suggested)' : ''}`}
+                  ? t('import.table.noCategory')
+                  : `${row.category}${row.suggested ? t('import.table.suggested') : ''}`}
               </Text>
             </span>
 
@@ -92,7 +95,7 @@ export function StatementTable({
                     onToggle(row)
                   }}
                 >
-                  {row.status === 'accepted' ? 'Skip' : 'Accept'}
+                  {row.status === 'accepted' ? t('import.table.skip') : t('import.table.accept')}
                 </button>
               ) : null}
             </span>

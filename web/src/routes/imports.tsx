@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { buttonStyles } from '@/components/primitives/button'
 import { EmptyState, ImportGlyph, SearchGlyph } from '@/components/primitives/empty'
@@ -8,15 +9,19 @@ import { PageHeader } from '@/components/primitives/page-header'
 import { Panel } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { DebounceForm, TextField } from '@/components/primitives/form'
+import { useApiError } from '@/hooks/use-api-error'
 import { useImports } from '@/hooks/queries/use-imports'
 import { cn } from '@/lib/cn'
-import { ImportList, importsPage } from '@/modules'
+import { ImportList, useImportsCopy } from '@/modules'
 
 /**
  * Every statement this instance has seen. Uploading has its own page; this one searches what is
  * already here and opens a draft for review.
  */
 export function ImportsPage() {
+  const { t } = useTranslation()
+  const apiError = useApiError()
+  const copy = useImportsCopy()
   const [query, setQuery] = useState('')
   const batches = useImports({ limit: 100 })
 
@@ -31,7 +36,7 @@ export function ImportsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        {...importsPage}
+        {...copy}
         action={
           <Link
             to="/manage/imports/new"
@@ -50,25 +55,31 @@ export function ImportsPage() {
           setQuery(values.q)
         }}
       >
-        {() => <TextField<{ q: string }> name="q" label="Search" placeholder="file name or ref" />}
+        {() => (
+          <TextField<{ q: string }>
+            name="q"
+            label={t('import.list.search')}
+            placeholder={t('import.list.searchPlaceholder')}
+          />
+        )}
       </DebounceForm>
 
       {batches.error === null ? null : (
         <Text as="p" tone="caption" className="text-danger" role="alert">
-          {batches.error.message}
+          {apiError(batches.error)}
         </Text>
       )}
 
       {rows.length === 0 ? (
         <Panel>
           {batches.isPending ? (
-            <EmptyState glyph={<ImportGlyph />} title="Reading the queue">
+            <EmptyState glyph={<ImportGlyph />} title={t('import.list.reading')}>
               The statements this instance has taken are on their way.
             </EmptyState>
           ) : (
             <EmptyState
               glyph={needle === '' ? <ImportGlyph /> : <SearchGlyph />}
-              title={needle === '' ? 'No statements yet' : 'Nothing matches'}
+              title={needle === '' ? t('import.list.emptyTitle') : t('import.list.nothingMatches')}
               action={
                 needle === '' ? (
                   <Link
@@ -83,7 +94,7 @@ export function ImportsPage() {
             >
               {needle === ''
                 ? 'A statement is a CSV with the columns occurred_on, amount_minor and description. It lands as a draft, and nothing posts until you say so.'
-                : 'No statement matches that name or ref.'}
+                : t('import.list.noMatch')}
             </EmptyState>
           )}
         </Panel>

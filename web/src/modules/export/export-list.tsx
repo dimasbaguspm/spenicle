@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 
 import { buttonStyles } from '@/components/primitives/button'
 import { List, ListItem } from '@/components/primitives/list'
@@ -20,10 +21,12 @@ export function ExportList({
   jobs: readonly ExportLike[]
   onDownload: (job: ExportLike) => void
 }) {
+  const { t } = useTranslation()
+
   return (
     <List variant="divided">
       {jobs.map((job) => {
-        const row = exportRow(job)
+        const row = exportRow(job, t)
         const caption = [row.window, row.size, row.when]
           .filter((part) => part !== absent)
           .join(' - ')

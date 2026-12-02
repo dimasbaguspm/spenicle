@@ -1,34 +1,50 @@
+import { useTranslation } from 'react-i18next'
+
 import { tours } from '@/lib/tour'
 
-/**
- * What the export screens say at the top: the trail and the sentence. The queue's action is the
- * screen's wiring (a refresh mutation), so it stays in the route.
- */
-export const exportCrumbs = [
-  { label: 'Manage', to: '/manage' },
-  { label: 'Exports', to: '/manage/exports' },
-] as const
+/** The trail every export screen carries. */
+function useExportCrumbs() {
+  const { t } = useTranslation()
+
+  return [
+    { label: t('manage.crumb'), to: '/manage' },
+    { label: t('export.crumb'), to: '/manage/exports' },
+  ]
+}
 
 /** The queue of files this instance has asked for. */
-export const exportsPage = {
-  tour: tours.exports,
-  items: [{ label: 'Manage', to: '/manage' }, { label: 'Exports' }] as const,
-  title: 'Files you asked for',
-  subtitle: 'The worker renders them, and keeps each one for a month.',
+export function useExportsCopy() {
+  const { t } = useTranslation()
+
+  return {
+    tour: tours.exports,
+    items: [{ label: t('manage.crumb'), to: '/manage' }, { label: t('export.crumb') }],
+    title: t('export.list.title'),
+    subtitle: t('export.list.subtitle'),
+  }
 }
 
 /** One job: the format names the page. */
-export function exportJobCopy(format: string | undefined) {
+export function useExportJobCopy(format: string | undefined) {
+  const { t } = useTranslation()
+
   return {
-    items: exportCrumbs,
-    title: format === undefined ? 'Export' : `${format.toUpperCase()} export`,
-    subtitle: 'How far the worker got, and the file when there is one.',
+    items: useExportCrumbs(),
+    title:
+      format === undefined || format === ''
+        ? t('export.label')
+        : t('export.title', { format: format.toUpperCase() }),
+    subtitle: t('export.job.subtitle'),
   }
 }
 
 /** The new-job screen. */
-export const newExportCopy = {
-  items: exportCrumbs,
-  title: 'A file to render',
-  subtitle: 'The worker writes it and keeps it for a month.',
-} as const
+export function useNewExportCopy() {
+  const { t } = useTranslation()
+
+  return {
+    items: useExportCrumbs(),
+    title: t('export.create.title'),
+    subtitle: t('export.create.subtitle'),
+  }
+}

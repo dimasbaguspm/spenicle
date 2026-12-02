@@ -1,16 +1,24 @@
 import { DateFormat, formatDate } from '@/lib/date'
 
-/** The windows a job can be asked for; a window is a decision, so it is one list and one name. */
-export const exportWindows = [
-  { value: 'all', label: 'All time' },
-  { value: '30d', label: 'Last 30 days' },
-  { value: '90d', label: 'Last 90 days' },
-  { value: '12m', label: 'Last 12 months' },
-  { value: 'ytd', label: 'This year' },
-  { value: 'last-year', label: 'Last year' },
-] as const
+type WindowKey =
+  | 'export.windows.all'
+  | 'export.windows.d30'
+  | 'export.windows.d90'
+  | 'export.windows.m12'
+  | 'export.windows.ytd'
+  | 'export.windows.lastYear'
 
-export type ExportWindow = (typeof exportWindows)[number]['value']
+/** The windows a job can be asked for; a window is a decision, so it is one list and one name. */
+export const exportWindows: readonly { value: string; key: WindowKey }[] = [
+  { value: 'all', key: 'export.windows.all' },
+  { value: '30d', key: 'export.windows.d30' },
+  { value: '90d', key: 'export.windows.d90' },
+  { value: '12m', key: 'export.windows.m12' },
+  { value: 'ytd', key: 'export.windows.ytd' },
+  { value: 'last-year', key: 'export.windows.lastYear' },
+]
+
+export type ExportWindow = 'all' | '30d' | '90d' | '12m' | 'ytd' | 'last-year'
 
 const iso = (day: Date) => formatDate(day, DateFormat.Iso)
 

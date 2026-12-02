@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { Plus, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Button, buttonStyles } from '@/components/primitives/button'
 import { EmptyState, ExportGlyph, SearchGlyph } from '@/components/primitives/empty'
@@ -8,12 +9,16 @@ import { PageHeader } from '@/components/primitives/page-header'
 import { Panel } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { DebounceForm, TextField } from '@/components/primitives/form'
+import { useApiError } from '@/hooks/use-api-error'
 import { useExports, useRefreshExports, useSaveExport } from '@/hooks/queries/use-exports'
 import { cn } from '@/lib/cn'
-import { ExportList, exportsPage } from '@/modules'
+import { ExportList, useExportsCopy } from '@/modules'
 
 /** What the worker has rendered, newest first, with the file saved from a blob. */
 export function ExportsPage() {
+  const { t } = useTranslation()
+  const apiError = useApiError()
+  const copy = useExportsCopy()
   const [query, setQuery] = useState('')
   const exports = useExports({ limit: 100 })
   const refresh = useRefreshExports()
@@ -31,7 +36,7 @@ export function ExportsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        {...exportsPage}
+        {...copy}
         action={
           <div className="flex items-center gap-2">
             <Button
@@ -69,20 +74,20 @@ export function ExportsPage() {
 
       {exports.error === null ? null : (
         <Text as="p" tone="caption" className="text-danger" role="alert">
-          {exports.error.message}
+          {apiError(exports.error)}
         </Text>
       )}
 
       {jobs.length === 0 ? (
         <Panel>
           {exports.isPending ? (
-            <EmptyState glyph={<ExportGlyph />} title="Reading the queue">
+            <EmptyState glyph={<ExportGlyph />} title={t('export.list.reading')}>
               The jobs this instance has run are on their way.
             </EmptyState>
           ) : (
             <EmptyState
               glyph={needle === '' ? <ExportGlyph /> : <SearchGlyph />}
-              title={needle === '' ? 'No exports yet' : 'Nothing matches'}
+              title={needle === '' ? t('export.list.emptyTitle') : t('export.list.nothingMatches')}
               action={
                 needle === '' ? (
                   <Link
@@ -97,7 +102,7 @@ export function ExportsPage() {
             >
               {needle === ''
                 ? 'A job renders the ledger — one JSON document, or a zip of sheets — and keeps the file for a month.'
-                : 'No job matches that search.'}
+                : t('export.list.noMatch')}
             </EmptyState>
           )}
         </Panel>

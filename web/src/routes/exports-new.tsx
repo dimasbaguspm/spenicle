@@ -1,5 +1,6 @@
 import { Schema } from 'effect'
 import { useNavigate } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import type { Resolver } from 'react-hook-form'
 
 import type { ExportCreate } from '@/api/types'
@@ -7,8 +8,9 @@ import { PageHeader } from '@/components/primitives/page-header'
 import { Panel, PanelBody, PanelHead } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { Form, SelectField } from '@/components/primitives/form'
+import { useApiError } from '@/hooks/use-api-error'
 import { useCreateExport } from '@/hooks/queries/use-exports'
-import { exportBounds, exportWindows, newExportCopy, type ExportWindow } from '@/modules'
+import { exportBounds, exportWindows, useNewExportCopy, type ExportWindow } from '@/modules'
 
 const ExportForm = Schema.Struct({
   format: Schema.NonEmptyString,
@@ -42,21 +44,24 @@ function exportBody(values: ExportFormValues): ExportCreate {
 
 /** Queueing a job, on its own page: the form is a decision, the list is the queue. */
 export function NewExportPage() {
+  const { t } = useTranslation()
+  const apiError = useApiError()
+  const copy = useNewExportCopy()
   const navigate = useNavigate()
   const create = useCreateExport()
 
   return (
     <div className="space-y-6">
-      <PageHeader {...newExportCopy} />
+      <PageHeader {...copy} />
 
       <Panel>
         <PanelBody>
-          <PanelHead eyebrow="Job" />
+          <PanelHead eyebrow={t('export.create.eyebrow')} />
           <Form<ExportFormValues>
             className="mt-4"
             defaultValues={{ format: 'json', range: 'all' }}
             resolver={resolver}
-            submitLabel="Queue export"
+            submitLabel={t('export.create.submit')}
             onCancel={() => void navigate({ to: '/manage/exports' })}
             onSubmit={(values) => {
               create.mutate(exportBody(values), {
@@ -70,14 +75,14 @@ export function NewExportPage() {
               <>
                 <SelectField<ExportFormValues>
                   name="format"
-                  label="Format"
+                  label={t('export.create.format')}
                   options={formatOptions}
                 />
                 <SelectField<ExportFormValues>
                   name="range"
-                  label="Range"
+                  label={t('export.create.range')}
                   options={exportWindows.map((window) => ({
-                    label: window.label,
+                    label: t(window.key),
                     value: window.value,
                   }))}
                 />
@@ -86,7 +91,7 @@ export function NewExportPage() {
           </Form>
           {create.error === null ? null : (
             <Text as="p" tone="caption" className="text-danger pt-3" role="alert">
-              {create.error.message}
+              {apiError(create.error)}
             </Text>
           )}
         </PanelBody>

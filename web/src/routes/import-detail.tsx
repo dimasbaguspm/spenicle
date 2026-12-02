@@ -1,4 +1,5 @@
 import { useParams } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 
 import { List, ListItem } from '@/components/primitives/list'
 import { Button } from '@/components/primitives/button'
@@ -13,10 +14,11 @@ import {
   useReviewImport,
 } from '@/hooks/queries/use-imports'
 import { useMeta } from '@/hooks/queries/use-meta'
+import { useApiError } from '@/hooks/use-api-error'
 import { useMoney } from '@/hooks/use-money'
 import { DateFormat, formatDate } from '@/lib/date'
 import { absent } from '@/lib/text'
-import { StatementTable, importFailureCopy, importJobCopy, statementRow } from '@/modules'
+import { StatementTable, statementRow, useImportFailureCopy, useImportJobCopy } from '@/modules'
 
 /**
  * One statement as a draft you can overrule: every row is accepted or skipped on its own, and the
@@ -24,6 +26,9 @@ import { StatementTable, importFailureCopy, importJobCopy, statementRow } from '
  * evidence and posts nothing.
  */
 export function ImportReviewPage() {
+  const { t } = useTranslation()
+  const apiError = useApiError()
+  const failure = useImportFailureCopy()
   const { ref } = useParams({ from: '/manage/imports/$ref' })
   const batch = useImport(ref)
   const events = useImportEvents(ref, { limit: 50 })
@@ -33,18 +38,19 @@ export function ImportReviewPage() {
   const patch = usePatchImportRow()
 
   const detail = batch.data
+  const copy = useImportJobCopy(detail?.filename)
   const rows = (detail?.rows ?? []).map((row) =>
-    statementRow(row, meta.data?.accounts ?? [], meta.data?.payees ?? [], money.scale),
+    statementRow(row, meta.data?.accounts ?? [], meta.data?.payees ?? [], money.scale, t),
   )
 
   if (batch.error !== null) {
     return (
       <div className="space-y-6">
-        <PageHeader {...importFailureCopy} />
+        <PageHeader {...failure} />
         <Panel>
           <PanelBody>
             <Text as="p" tone="muted" role="alert">
-              {batch.error.message}
+              {apiError(batch.error)}
             </Text>
           </PanelBody>
         </Panel>
@@ -54,21 +60,23 @@ export function ImportReviewPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader {...importJobCopy(detail?.filename)} />
+      <PageHeader {...copy} />
 
       <Panel>
         <PanelBody>
-          <PanelHead eyebrow={detail?.status === 'draft' ? 'Draft' : 'Statement'} />
+          <PanelHead
+            eyebrow={detail?.status === 'draft' ? t('import.draft') : t('import.statement')}
+          />
 
           <Facts className="text-text-muted mt-4 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
-            <Fact label="Status" value={detail?.status ?? absent} />
+            <Fact label={t('import.detail.status')} value={detail?.status ?? absent} />
             <Fact
-              label="Rows"
+              label={t('import.detail.rows')}
               value={detail?.rows_total === undefined ? absent : String(detail.rows_total)}
             />
-            <Fact label="Currency" value={detail?.currency ?? absent} />
+            <Fact label={t('import.detail.currency')} value={detail?.currency ?? absent} />
             <Fact
-              label="Closed"
+              label={t('import.detail.closed')}
               value={
                 detail?.committed_at === undefined
                   ? detail?.rejected_at === undefined
@@ -77,7 +85,10 @@ export function ImportReviewPage() {
                   : `committed ${formatDate(detail.committed_at, DateFormat.Timestamp)}`
               }
             />
-            <Fact label="Expires" value={formatDate(detail?.expires_at, DateFormat.Iso)} />
+            <Fact
+              label={t('import.detail.expires')}
+              value={formatDate(detail?.expires_at, DateFormat.Iso)}
+            />
           </Facts>
 
           {detail === undefined ? (
@@ -111,12 +122,12 @@ export function ImportReviewPage() {
 
           {review.error === null ? null : (
             <Text as="p" tone="caption" className="text-danger pt-3" role="alert">
-              {review.error.message}
+              {apiError(review.error)}
             </Text>
           )}
           {patch.error === null ? null : (
             <Text as="p" tone="caption" className="text-danger pt-3" role="alert">
-              {patch.error.message}
+              {apiError(patch.error)}
             </Text>
           )}
         </PanelBody>
@@ -149,7 +160,7 @@ export function ImportReviewPage() {
       {events.data === undefined || events.data.events.length === 0 ? null : (
         <Panel>
           <PanelBody>
-            <PanelHead eyebrow="Events" />
+            <PanelHead eyebrow={t('import.detail.events')} />
             <List className="divide-border mt-3 divide-y">
               {events.data.events.map((event) => (
                 <ListItem

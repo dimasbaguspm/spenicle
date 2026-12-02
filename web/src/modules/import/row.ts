@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next'
+
 import type { Account, ImportBatch, Payee } from '@/api/types'
 import { DateFormat, formatDate } from '@/lib/date'
 import { formatMoney, type MoneyScale } from '@/lib/money'
@@ -63,21 +65,33 @@ const tones: Record<string, string> = {
   rejected: 'text-danger',
 }
 
-/** What the clash probe decided at upload, in the words a person reads. */
-const clashes: Record<string, string> = {
-  already_imported: 'already imported',
-  duplicate: 'duplicate',
-  possible_duplicate: 'possible duplicate',
-  invalid_row: 'does not parse',
+type ClashKey =
+  | 'import.clash.alreadyImported'
+  | 'import.clash.duplicate'
+  | 'import.clash.possibleDuplicate'
+  | 'import.clash.invalidRow'
+
+/** What the clash probe decided at upload, as the key for the sentence a person reads. */
+const clashKeys: Record<string, ClashKey> = {
+  already_imported: 'import.clash.alreadyImported',
+  duplicate: 'import.clash.duplicate',
+  possible_duplicate: 'import.clash.possibleDuplicate',
+  invalid_row: 'import.clash.invalidRow',
 }
 
-export function batchRow(batch: BatchLike): BatchRow {
+export function batchRow(batch: BatchLike, t: TFunction): BatchRow {
   const status = batch.status ?? ''
-  const count = batch.rows_total === undefined ? absent : `${String(batch.rows_total)} rows`
+  const count =
+    batch.rows_total === undefined
+      ? absent
+      : t('import.detail.rowsCount', { count: batch.rows_total })
 
   return {
     ref: batch.ref,
-    title: batch.filename === undefined || batch.filename === '' ? 'statement' : batch.filename,
+    title:
+      batch.filename === undefined || batch.filename === ''
+        ? t('import.statement')
+        : batch.filename,
     caption: [count, batch.currency ?? '', formatDate(batch.created_at, DateFormat.Timestamp)]
       .filter((part) => part !== absent && part !== '')
       .join(' - '),
@@ -92,6 +106,7 @@ export function statementRow(
   accounts: readonly Account[],
   payees: readonly Payee[],
   scale: MoneyScale,
+  t: TFunction,
 ): StatementRow {
   const amount = formatMoney(row.amount_minor ?? '0', scale.units)
   const category = accounts.find(
@@ -107,7 +122,10 @@ export function statementRow(
     out: amount.sign() < 0,
     status: row.status ?? absent,
     tone: tones[row.status ?? ''] ?? muted,
-    clash: clashes[row.clash_kind ?? ''] ?? absent,
+    clash:
+      clashKeys[row.clash_kind ?? ''] === undefined
+        ? absent
+        : t(clashKeys[row.clash_kind ?? ''] ?? 'import.clash.duplicate'),
     clashRef: row.clash_entry_ref,
     category:
       payee === undefined

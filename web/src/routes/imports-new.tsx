@@ -1,4 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { Upload } from 'lucide-react'
 import { useState } from 'react'
 
@@ -12,13 +13,15 @@ import { Text } from '@/components/primitives/text'
 import { useCreateImport } from '@/hooks/queries/use-imports'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { cn } from '@/lib/cn'
-import { isMoneyKind, newImportCopy } from '@/modules'
+import { isMoneyKind, useNewImportCopy } from '@/modules'
 
 /**
  * One file, one account, one key. The key is minted when the file is chosen, so retrying the same
  * upload resumes the same draft instead of writing a second one.
  */
 export function NewImportPage() {
+  const { t } = useTranslation()
+  const copy = useNewImportCopy()
   const navigate = useNavigate()
   const meta = useMeta()
   const create = useCreateImport()
@@ -31,17 +34,17 @@ export function NewImportPage() {
     (account) => isMoneyKind(account.kind) && !account.archived,
   )
   const options = [
-    { label: 'Unsorted (the default)', value: '' },
+    { label: t('import.create.unsortedOption'), value: '' },
     ...accounts.map((account) => ({ label: account.name, value: account.ref })),
   ]
 
   return (
     <div className="space-y-6">
-      <PageHeader {...newImportCopy} />
+      <PageHeader {...copy} />
 
       <Panel>
         <PanelBody>
-          <PanelHead eyebrow="Statement" />
+          <PanelHead eyebrow={t('import.create.eyebrow')} />
 
           <form
             className="mt-4 space-y-5"
@@ -62,7 +65,7 @@ export function NewImportPage() {
               )
             }}
           >
-            <Field label="Statement">
+            <Field label={t('import.create.file')}>
               <input
                 type="file"
                 accept="text/csv,.csv"
@@ -76,11 +79,11 @@ export function NewImportPage() {
               />
             </Field>
 
-            <Field label="Paid from">
+            <Field label={t('import.create.account')}>
               <SelectInput
                 value={accountRef}
                 options={options}
-                placeholder="Unsorted"
+                placeholder={t('import.create.unsorted')}
                 onChange={(next) => {
                   setAccountRef(next)
                 }}
@@ -94,7 +97,7 @@ export function NewImportPage() {
                 loading={create.isPending}
                 disabled={file === undefined}
               >
-                {create.isPending ? 'Uploading' : 'Upload statement'}
+                {create.isPending ? t('import.create.uploading') : t('import.create.upload')}
               </Button>
             </div>
           </form>
