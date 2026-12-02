@@ -10,6 +10,8 @@
 /bin/
 /spenicle
 coverage.out
+/site/dist/
+/site/node_modules/
 
 # supervision artefacts: the runtime state runit writes and the `down` marker
 # that disables a service. config/runit/** stays tracked: those are the sources

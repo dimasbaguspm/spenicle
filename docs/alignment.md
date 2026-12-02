@@ -46,6 +46,8 @@ Append a row per check; never rewrite a past one.
 | 2026-12-02T12:35Z | uncommitted (analytics, settings and the tour in `en` + `id` in this change) | `main` | Dimas Mukti (PI-Desktop agent) | the dashboard, analytics, the entity report, the month panel, activity, password, token minting, the command palette and the fourteen tours; `lib/tour.ts` reduced to ids with `tour.<id>.point1..3` in the catalog, and `PageHeader` resolving them | **GO** |
 | 2026-12-02T13:10Z | uncommitted (the failures and the resolvers in `en` + `id` in this change) | `main` | Dimas Mukti (PI-Desktop agent) | every remaining `error.message` call site against `useApiError`/`useOptionalApiError`; the six Effect Schema resolvers returning `invalidFormKey` and the four field keys, with `Form` and the six `*Field` primitives as the only translators | **GO** |
 | 2026-12-02T13:45Z | uncommitted (the landing page and the licence in this change) | `main` | Dimas Mukti (PI-Desktop agent) | `LICENSE` replaced with PolyForm Strict 1.0.0 and every claim it makes checked against that text; the new `site/` one-pager against `README.md`, `docs/v2-design.md` and `docs/screens/`; the `AGENTS.md` layout row and the README licence note | **GO** |
+| 2026-12-02T14:30Z | uncommitted (the scene and the copy arc in this change) | `main` | Dimas Mukti (PI-Desktop agent) | the `site/` row in `AGENTS.md` against `site/vite.config.js`, `package.json` and the workflow; the page restructured around problem, why, how, run, result | **GO** |
+
 
 
 

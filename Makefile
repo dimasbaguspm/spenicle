@@ -72,6 +72,12 @@ dev-secret:
 web-check:
 	cd $(WEB) && pnpm run typecheck && pnpm run lint && pnpm run fmt:check && pnpm test
 
+site:
+	cd site && pnpm install --frozen-lockfile && pnpm run build
+
+dev-site:
+	cd site && pnpm install --frozen-lockfile && pnpm run dev
+
 web-types:
 	cd $(WEB) && pnpm run api:types
 

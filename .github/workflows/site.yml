@@ -1,10 +1,14 @@
 name: site
 
-# The landing page is a static folder, so it needs no build: publish `site/` as it stands.
+# The landing page is one static entry plus a three.js scene, so it is built and then published.
+# `site/vite.config.js` sets `base` to `/spenicle/`, which makes the artifact self-contained and
+# reusable if the page ever moves to a custom domain.
 on:
   push:
     branches: [main]
-    paths: ['site/**', '.github/workflows/site.yml']
+    paths:
+      - 'site/**'
+      - '.github/workflows/site.yml'
   workflow_dispatch:
 
 permissions:
@@ -24,9 +28,19 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: site/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: site/pnpm-lock.yaml
+      - run: pnpm --dir site install --frozen-lockfile
+      - run: pnpm --dir site run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: site
+          path: site/dist
       - id: deploy
         uses: actions/deploy-pages@v4

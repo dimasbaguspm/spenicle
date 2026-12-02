@@ -116,13 +116,14 @@ internal/repository/   contracts, plus the adapters: sqlite, ecb, filestore, mai
 tools/openapi/         the OpenAPI 3.1 generator: `go run ./tools/openapi` reads the
                        annotations on the handlers and writes `openapi.json` at the
                        repo root
-site/                  the landing page: one `index.html`, one `site.css` that copies the
-                       palette tokens from `web/src/styles.css`, `ledger.js` (a canvas 2D
-                       isometric background: two stacks of plates that always hold the same
-                       number, joined by one bar, parallaxed by the pointer and filled by the
-                       scroll), and the three phone screenshots. No build step and no
-                       dependency — `.github/workflows/site.yml` publishes the folder to Pages on
-                       every push to `main` that touches it.
+site/                  the landing page: `index.html`, `site.css` (the palette tokens from
+                       `web/src/styles.css`, copied), `src/ledger.js` (a three.js scene: two stacks
+                       of plates that always hold the same number, joined by one bar, with the
+                       pointer moving the camera and the scroll filling the stacks), `src/main.js`
+                       (anime.js reveals and a scroll progress bar) and the three phone
+                       screenshots. Vite builds it to `site/dist`, `base` is `/spenicle/` because
+                       this is a project page, and `.github/workflows/site.yml` publishes that
+                       folder to Pages. `make site` builds it, `make dev-site` serves it.
                        Deliberately not served by the binary: `/` in the container is the
                        product's own door, and a marketing page inside it is an advertisement
                        shown to someone who already installed it
