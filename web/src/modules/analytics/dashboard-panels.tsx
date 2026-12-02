@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { ArrowRight, Plus } from 'lucide-react'
 
 import { buttonStyles } from '@/components/primitives/button'
@@ -10,11 +11,13 @@ import { cn } from '@/lib/cn'
 
 /** Everything the household holds right now, whatever window the rest of the screen shows. */
 export function AssetsPanel({ figure, currency }: { figure: string; currency: string }) {
+  const { t } = useTranslation()
+
   return (
     <Panel className="flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
       <div className="space-y-1">
         <Text as="p" tone="section">
-          Assets, all time
+          {t('dashboard.assets')}
         </Text>
         <Text as="p" tone="figure" className="text-2xl">
           {figure}
@@ -22,7 +25,7 @@ export function AssetsPanel({ figure, currency }: { figure: string; currency: st
         </Text>
       </div>
       <Link {...deeplink.accounts()} className={cn(buttonStyles({ tone: 'ghost', size: 'sm' }))}>
-        Accounts
+        {t('dashboard.accounts')}
         <ArrowRight className="size-3.5" aria-hidden="true" strokeWidth={2} />
       </Link>
     </Panel>
@@ -31,11 +34,13 @@ export function AssetsPanel({ figure, currency }: { figure: string; currency: st
 
 /** A ledger with nothing in it: the one screen that has to teach the vocabulary. */
 export function EmptyLedgerPanel() {
+  const { t } = useTranslation()
+
   return (
     <Panel>
       <EmptyState
         glyph={<LedgerGlyph />}
-        title="Nothing logged yet"
+        title={t('dashboard.nothingLogged')}
         action={
           <>
             <div className="flex flex-wrap items-center gap-2">
@@ -44,21 +49,20 @@ export function EmptyLedgerPanel() {
                 className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
               >
                 <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
-                Log an entry
+                {t('dashboard.logEntry')}
               </Link>
               <Link
                 {...deeplink.newAccount()}
                 className={cn(buttonStyles({ tone: 'ghost', size: 'sm' }))}
               >
-                Add an account
+                {t('dashboard.addAccount')}
                 <ArrowRight className="size-3.5" aria-hidden="true" strokeWidth={2} />
               </Link>
             </div>
           </>
         }
       >
-        Log the next thing you pay for. It takes an amount, a category and the account it left, and
-        the figures on this screen fill themselves in from then on.
+        {t('dashboard.emptyBody')}
       </EmptyState>
     </Panel>
   )
@@ -66,19 +70,21 @@ export function EmptyLedgerPanel() {
 
 /** The plate a screen keeps for the last few rows, with the register one click away. */
 export function LatestPanel({ children, empty }: { children: React.ReactNode; empty: boolean }) {
+  const { t } = useTranslation()
+
   return (
     <Panel>
       <div className="flex items-baseline justify-between gap-4 p-5 pb-0 sm:p-6 sm:pb-0">
         <Text as="p" tone="section">
-          Latest entries
+          {t('dashboard.latest')}
         </Text>
         <Link {...deeplink.ledger()} className="text-text-muted hover:text-accent text-xs">
-          Register
+          {t('dashboard.register')}
         </Link>
       </div>
       {empty ? (
-        <EmptyState glyph={<LedgerGlyph />} title="Nothing in this window">
-          The register has no entry in the days this screen is showing.
+        <EmptyState glyph={<LedgerGlyph />} title={t('dashboard.windowEmpty')}>
+          {t('dashboard.windowEmptyBody')}
         </EmptyState>
       ) : (
         <div className="mt-3">{children}</div>

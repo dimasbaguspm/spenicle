@@ -3,6 +3,8 @@ import { Link } from '@tanstack/react-router'
 import { Facts, Fact } from '@/components/primitives/facts'
 import { RatioBand } from '@/components/primitives/ratio-band'
 import { Panel, PanelBody } from '@/components/primitives/panel'
+import { useTranslation } from 'react-i18next'
+
 import { Text } from '@/components/primitives/text'
 import { cn } from '@/lib/cn'
 import { deeplink } from '@/lib/deeplink'
@@ -32,13 +34,14 @@ export function MonthPanel({
   scale: MoneyScale
   figure: (minor: string) => string
 }) {
+  const { t } = useTranslation()
   const signed = net === undefined ? undefined : BigInt(net)
 
   return (
     <Panel className="divide-border grid divide-y lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:divide-x lg:divide-y-0">
       <PanelBody gap="5">
         <Text as="p" tone="section">
-          {label === '' ? 'This month' : label}
+          {label === '' ? t('dashboard.thisMonth') : label}
         </Text>
 
         <div className="space-y-1">
@@ -59,22 +62,28 @@ export function MonthPanel({
         </div>
 
         <Facts className="grid grid-cols-2 gap-4">
-          <Fact label="Spent" value={spend === undefined ? absent : figure(spend)} />
-          <Fact label="Received" value={income === undefined ? absent : figure(income)} />
+          <Fact label={t('dashboard.spent')} value={spend === undefined ? absent : figure(spend)} />
+          <Fact
+            label={t('dashboard.received')}
+            value={income === undefined ? absent : figure(income)}
+          />
         </Facts>
 
         <RatioBand
-          ariaLabel={`Money out ${share(spend, income)} of the month, money in ${share(income, spend)}`}
+          ariaLabel={t('dashboard.ratio', {
+            out: share(spend, income),
+            in: share(income, spend),
+          })}
           segments={[
             {
               key: 'out',
-              label: `Out ${share(spend, income)}`,
+              label: t('dashboard.outShare', { share: share(spend, income) }),
               fraction: magnitude(spend),
               tone: 'out',
             },
             {
               key: 'in',
-              label: `In ${share(income, spend)}`,
+              label: t('dashboard.inShare', { share: share(income, spend) }),
               fraction: magnitude(income),
               tone: 'in',
             },
@@ -85,10 +94,10 @@ export function MonthPanel({
       <PanelBody gap="4">
         <div className="flex items-baseline justify-between gap-4">
           <Text as="p" tone="section">
-            Six months in cash
+            {t('dashboard.sixMonths')}
           </Text>
           <Link {...deeplink.analytics()} className="text-text-muted hover:text-accent text-xs">
-            Analytics
+            {t('dashboard.analytics')}
           </Link>
         </div>
         <YearFlow months={flow} scale={scale} height="h-40" />

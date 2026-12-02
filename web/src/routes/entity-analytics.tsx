@@ -5,29 +5,39 @@ import { buttonStyles } from '@/components/primitives/button'
 import { PageHeader } from '@/components/primitives/page-header'
 import { SelectInput } from '@/components/primitives/select-input'
 import { Text } from '@/components/primitives/text'
+import { useTranslation } from 'react-i18next'
+
 import { useFocus } from '@/hooks/queries/use-analytics'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { useMoney } from '@/hooks/use-money'
 import { cn } from '@/lib/cn'
 import {
   EntityReportPanels,
-  entityAnalyticsCopy,
+  useEntityAnalyticsCopy,
   entityReport,
-  scopeWords,
+  useScopeWords,
   type AnalyticsScope,
 } from '@/modules/analytics'
 import { monthsBack } from '@/modules/month'
 
 export type { AnalyticsScope }
 
-export const entityRanges = [
-  { value: '12m', label: 'Past 12 months', months: 12 },
-  { value: '24m', label: 'Past 24 months', months: 24 },
-  { value: '36m', label: 'Past 3 years', months: 36 },
-  { value: '60m', label: 'Past 5 years', months: 60 },
-] as const
+export const entityRanges: readonly {
+  value: string
+  key:
+    | 'analytics.ranges.year'
+    | 'analytics.ranges.twoYears'
+    | 'analytics.ranges.threeYears'
+    | 'analytics.ranges.fiveYears'
+  months: number
+}[] = [
+  { value: '12m', key: 'analytics.ranges.year', months: 12 },
+  { value: '24m', key: 'analytics.ranges.twoYears', months: 24 },
+  { value: '36m', key: 'analytics.ranges.threeYears', months: 36 },
+  { value: '60m', key: 'analytics.ranges.fiveYears', months: 60 },
+]
 
-export type EntityRange = (typeof entityRanges)[number]['value']
+export type EntityRange = '12m' | '24m' | '36m' | '60m'
 
 const monthsOf = (range: string): number =>
   entityRanges.find((option) => option.value === range)?.months ?? 12
@@ -48,9 +58,10 @@ export function EntityAnalytics({
   range: EntityRange
   onRange: (next: EntityRange) => void
 }) {
+  const { t } = useTranslation()
   const meta = useMeta()
   const money = useMoney()
-  const words = scopeWords[scope]
+  const words = useScopeWords(scope)
   const { from, to } = monthsBack(monthsOf(range))
   const focused = useFocus(ref, from, to)
 
@@ -58,23 +69,24 @@ export function EntityAnalytics({
     meta.data?.accounts.find((row) => row.ref === ref)?.name ??
     meta.data?.payees.find((row) => row.ref === ref)?.name ??
     words.title
+  const copy = useEntityAnalyticsCopy(scope, name)
 
-  const windowLabel = (
-    entityRanges.find((option) => option.value === range)?.label ?? 'Past 12 months'
+  const windowLabel = t(
+    entityRanges.find((option) => option.value === range)?.key ?? 'analytics.ranges.year',
   ).toLowerCase()
 
   return (
     <div className="space-y-6">
       <PageHeader
-        {...entityAnalyticsCopy(scope, name)}
+        {...copy}
         action={
           <div className="flex flex-wrap items-center gap-2">
             <div className="w-40">
               <SelectInput
-                aria-label="Range"
+                aria-label={t('analytics.range')}
                 value={range}
                 options={entityRanges.map((option) => ({
-                  label: option.label,
+                  label: t(option.key),
                   value: option.value,
                 }))}
                 onChange={(next) => {

@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+
 import type { AnalyticsOverview } from '@/api/types'
 import { Facts, Fact } from '@/components/primitives/facts'
 import { Panel } from '@/components/primitives/panel'
@@ -11,12 +13,13 @@ import { MoneyRanks } from './money-ranks'
 import { categoryRanks, monthlyFlow, overviewFigures, payeeRanks } from './overview'
 
 export function Brief({ overview, scale }: { overview: AnalyticsOverview; scale: MoneyScale }) {
+  const { t } = useTranslation()
   const figures = overviewFigures(overview, scale)
 
   const cells = [
-    { label: 'Money in', value: figures.received },
-    { label: 'Money out', value: figures.spent },
-    { label: 'Average month', value: figures.averageMonth },
+    { label: t('analytics.brief.moneyIn'), value: figures.received },
+    { label: t('analytics.brief.moneyOut'), value: figures.spent },
+    { label: t('analytics.brief.averageMonth'), value: figures.averageMonth },
   ]
 
   return (
@@ -29,7 +32,7 @@ export function Brief({ overview, scale }: { overview: AnalyticsOverview; scale:
             decoration="uppercase"
             className="text-text-faint tracking-[0.14em]"
           >
-            {figures.short ? 'Short by' : 'Kept'}
+            {figures.short ? t('analytics.brief.short') : t('analytics.brief.kept')}
           </Text>
           <Text
             as="p"
@@ -41,9 +44,14 @@ export function Brief({ overview, scale }: { overview: AnalyticsOverview; scale:
           <Text as="p" tone="caption" className="text-text-faint">
             {overview.from.slice(0, 7) === overview.to.slice(0, 7)
               ? formatDate(overview.to, DateFormat.MonthLong)
-              : `${formatDate(overview.from, DateFormat.Month)} to ${formatDate(overview.to, DateFormat.Month)}`}
-            {figures.keptShare === null ? '' : ` · ${String(figures.keptShare)}% of it stayed`}
-            {` · ${String(figures.entries)} entries`}
+              : t('analytics.brief.between', {
+                  from: formatDate(overview.from, DateFormat.Month),
+                  to: formatDate(overview.to, DateFormat.Month),
+                })}
+            {figures.keptShare === null
+              ? ''
+              : t('analytics.brief.keptShare', { share: figures.keptShare })}
+            {t('analytics.brief.entries', { count: figures.entries })}
           </Text>
         </div>
 
@@ -57,12 +65,15 @@ export function Brief({ overview, scale }: { overview: AnalyticsOverview; scale:
       <Panel gap="4" pad="md">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <Text as="p" tone="section">
-            Cash in and out
+            {t('analytics.brief.cash')}
           </Text>
           <Text as="p" tone="caption" className="text-text-faint">
             {figures.busiestOn === ''
-              ? 'nothing spent in this window'
-              : `biggest day ${formatDate(figures.busiestOn, DateFormat.Day)} at ${figures.busiest}`}
+              ? t('analytics.brief.nothingSpent')
+              : t('analytics.brief.biggestDay', {
+                  day: formatDate(figures.busiestOn, DateFormat.Day),
+                  figure: figures.busiest,
+                })}
           </Text>
         </div>
         <YearFlow
@@ -75,16 +86,19 @@ export function Brief({ overview, scale }: { overview: AnalyticsOverview; scale:
         <Panel gap="4" pad="md">
           <div className="flex flex-wrap items-baseline justify-between gap-3">
             <Text as="p" tone="section">
-              Where it went and came from
+              {t('analytics.brief.whereItWent')}
             </Text>
             <Text as="p" tone="caption" className="text-text-faint">
-              each side to its own largest
+              {t('analytics.brief.eachSide')}
             </Text>
           </div>
           <MoneyRanks
             rows={categoryRanks(overview)}
             scale={scale}
-            labels={{ spend: 'spent', receive: 'earned' }}
+            labels={{
+              spend: t('analytics.brief.spent'),
+              receive: t('analytics.brief.earned'),
+            }}
             target="category"
           />
         </Panel>
@@ -92,16 +106,19 @@ export function Brief({ overview, scale }: { overview: AnalyticsOverview; scale:
         <Panel gap="4" pad="md">
           <div className="flex flex-wrap items-baseline justify-between gap-3">
             <Text as="p" tone="section">
-              Who moved the money
+              {t('analytics.brief.whoMoved')}
             </Text>
             <Text as="p" tone="caption" className="text-text-faint">
-              each side to its own largest
+              {t('analytics.brief.eachSide')}
             </Text>
           </div>
           <MoneyRanks
             rows={payeeRanks(overview)}
             scale={scale}
-            labels={{ spend: 'paid out', receive: 'paid in' }}
+            labels={{
+              spend: t('analytics.brief.paidOut'),
+              receive: t('analytics.brief.paidIn'),
+            }}
             target="payee"
           />
         </Panel>
@@ -109,7 +126,7 @@ export function Brief({ overview, scale }: { overview: AnalyticsOverview; scale:
 
       <Panel gap="4" pad="md">
         <Text as="p" tone="section">
-          Where the money sat
+          {t('analytics.brief.whereSat')}
         </Text>
         <AccountFlows accounts={overview.accounts} scale={scale} />
       </Panel>

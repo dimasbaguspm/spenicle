@@ -185,8 +185,9 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       screen, `/welcome`, this appearance screen, the register, one entry, the
                       compose form with its three intakes, the capture queue, and everything under
                       Manage — accounts, categories, payees, recurring, rules, imports, exports,
-                      access and the mailbox — today; Analytics, Settings and the tour are mapped
-                      in [`docs/plan/i18n.md`](./docs/plan/i18n.md). The shell has
+                      access and the mailbox, Analytics, Settings and the first-run tour — today.
+                      What is left is the prose a failure carries:
+                      [`docs/plan/i18n.md`](./docs/plan/i18n.md) is the map. The shell has
                        two shapes: from `lg` a header with Register, Analytics and Manage on the
                        left and Settings plus Log out on the right — the section a subpage belongs
                        to carries the accent, in the word and in the hairline under it, because

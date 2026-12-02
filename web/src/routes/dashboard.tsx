@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Link } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 
@@ -18,7 +19,7 @@ import {
   LatestPanel,
   MonthPanel,
   accountIndex,
-  dashboardPage,
+  useDashboardCopy,
   flowFromMonths,
   monthLabel,
   monthsBack,
@@ -46,11 +47,13 @@ export function DashboardPage() {
     .filter((account) => account.kind === 'asset')
     .reduce((total, account) => total + BigInt(account.base_amount_minor), 0n)
   const fresh = latest.isSuccess && rows.length === 0
+  const { t } = useTranslation()
+  const copy = useDashboardCopy()
 
   return (
     <div className="space-y-6">
       <PageHeader
-        {...dashboardPage}
+        {...copy}
         action={
           <Link
             to="/ledger/new"
@@ -87,21 +90,21 @@ export function DashboardPage() {
 
           <div className="grid gap-6 sm:grid-cols-2">
             <CounterTile
-              caption="Waiting for you"
+              caption={t('dashboard.waiting')}
               figure={String(data?.pending_captures ?? 0)}
-              note="captures to review"
+              note={t('dashboard.capturesToReview')}
               target={{ to: '/manage/captures' }}
             />
             <CounterTile
               caption={
                 data?.top_category === undefined
-                  ? 'Biggest category'
-                  : 'Biggest category, six months'
+                  ? t('dashboard.biggestCategory')
+                  : t('dashboard.biggestSix')
               }
-              figure={data?.top_category?.account_name ?? 'Nothing categorised'}
+              figure={data?.top_category?.account_name ?? t('dashboard.nothingCategorised')}
               note={
                 data?.top_category === undefined
-                  ? 'in six months'
+                  ? t('dashboard.inSixMonths')
                   : money.figure(data.top_category.amount_minor)
               }
               target={

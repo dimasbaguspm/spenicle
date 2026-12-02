@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+
 import { Panel } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { DateFormat, formatDate } from '@/lib/date'
@@ -49,14 +51,28 @@ export function EntityReportPanels({
   pending: boolean
   scale: MoneyScale
 }) {
+  const { t } = useTranslation()
+
   return (
     <>
       <Panel className="grid gap-6 p-5 sm:grid-cols-2 sm:p-6 lg:grid-cols-4">
-        <Cell label={`Out, ${windowLabel}`} value={totals.spend} scale={scale} />
-        <Cell label={`In, ${windowLabel}`} value={totals.income} scale={scale} />
-        <Cell label={`Net, ${windowLabel}`} value={totals.net} scale={scale} />
         <Cell
-          label={`Out, last ${String(report.half)} months`}
+          label={t('analytics.entity.outWindow', { window: windowLabel })}
+          value={totals.spend}
+          scale={scale}
+        />
+        <Cell
+          label={t('analytics.entity.inWindow', { window: windowLabel })}
+          value={totals.income}
+          scale={scale}
+        />
+        <Cell
+          label={t('analytics.entity.netWindow', { window: windowLabel })}
+          value={totals.net}
+          scale={scale}
+        />
+        <Cell
+          label={t('analytics.entity.outLast', { count: report.half })}
           value={report.spendNow.toString()}
           scale={scale}
         />
@@ -65,19 +81,28 @@ export function EntityReportPanels({
       <Panel gap="4" pad="md">
         <div className="space-y-0.5">
           <Text as="p" tone="section">
-            Month by month
+            {t('analytics.entity.monthByMonth')}
           </Text>
           <Text as="p" tone="caption" className="text-text-faint">
             {report.share === null
-              ? 'Nothing was out in the months before this one.'
-              : `${report.share >= 0 ? '+' : ''}${String(report.share)}% out against the ${String(report.half)} months before`}
-            {` (${formatMoney(report.spendBefore === 0n ? '0' : report.spendBefore.toString(), scale.units).toDisplay()} then).`}
+              ? t('analytics.entity.nothingBefore')
+              : t('analytics.entity.against', {
+                  sign: report.share >= 0 ? '+' : '',
+                  share: report.share,
+                  count: report.half,
+                })}
+            {t('analytics.entity.beforeWas', {
+              figure: formatMoney(
+                report.spendBefore === 0n ? '0' : report.spendBefore.toString(),
+                scale.units,
+              ).toDisplay(),
+            })}
           </Text>
         </div>
 
         {report.empty ? (
           <Text as="p" tone="muted">
-            {pending ? 'Reading the months.' : 'Nothing moved through this one yet.'}
+            {pending ? t('analytics.entity.reading') : t('analytics.entity.idle')}
           </Text>
         ) : (
           <YearFlow

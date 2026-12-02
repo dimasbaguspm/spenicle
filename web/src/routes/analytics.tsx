@@ -6,21 +6,64 @@ import { SelectInput } from '@/components/primitives/select-input'
 import { Text } from '@/components/primitives/text'
 import { useOverview } from '@/hooks/queries/use-analytics'
 import { useMoney } from '@/hooks/use-money'
-import { Brief, analyticsCopy, monthsBack } from '@/modules'
+import { Brief, monthsBack, useAnalyticsCopy } from '@/modules'
+import { useTranslation } from 'react-i18next'
+import { useApiError } from '@/hooks/use-api-error'
 
 /** The five windows, and the title each one earns. `months` is what `monthsBack` turns into a range. */
-const windows = [
-  { value: '10y', label: 'Past 10 years', months: 120, title: 'A decade in view' },
-  { value: '12m', label: 'Past 12 months', months: 12, title: 'A year in view' },
-  { value: '6m', label: 'Past 6 months', months: 6, title: 'Six months in view' },
-  { value: '3m', label: 'Past 3 months', months: 3, title: 'Three months in view' },
-  { value: '1m', label: 'Past month', months: 1, title: 'This month in view' },
-] as const
+type Window = {
+  value: string
+  key:
+    | 'analytics.ranges.decade'
+    | 'analytics.ranges.year'
+    | 'analytics.ranges.half'
+    | 'analytics.ranges.quarter'
+    | 'analytics.ranges.month'
+  titleKey:
+    | 'analytics.ranges.decadeTitle'
+    | 'analytics.ranges.yearTitle'
+    | 'analytics.ranges.halfTitle'
+    | 'analytics.ranges.quarterTitle'
+    | 'analytics.ranges.monthTitle'
+  months: number
+}
 
-type Window = (typeof windows)[number]
+/** Non-empty tuple: `windows[0]` is a window, so the fallback needs no `undefined` branch. */
+const windows: readonly [Window, ...Window[]] = [
+  {
+    value: '10y',
+    key: 'analytics.ranges.decade',
+    months: 120,
+    titleKey: 'analytics.ranges.decadeTitle',
+  },
+  {
+    value: '12m',
+    key: 'analytics.ranges.year',
+    months: 12,
+    titleKey: 'analytics.ranges.yearTitle',
+  },
+  {
+    value: '6m',
+    key: 'analytics.ranges.half',
+    months: 6,
+    titleKey: 'analytics.ranges.halfTitle',
+  },
+  {
+    value: '3m',
+    key: 'analytics.ranges.quarter',
+    months: 3,
+    titleKey: 'analytics.ranges.quarterTitle',
+  },
+  {
+    value: '1m',
+    key: 'analytics.ranges.month',
+    months: 1,
+    titleKey: 'analytics.ranges.monthTitle',
+  },
+]
 
 const windowOf = (range: string): Window =>
-  windows.find((window) => window.value === range) ?? windows[1]
+  windows.find((window) => window.value === range) ?? windows[1] ?? windows[0]
 
 /**
  * Twelve months as a brief, from one call: what the year left, the rhythm it left it in, one
@@ -28,25 +71,32 @@ const windowOf = (range: string): Window =>
  * sat. `GET /api/analytics/overview` answers all of it in one round trip.
  */
 export function AnalyticsPage() {
+  const { t } = useTranslation()
+  const apiError = useApiError()
   const money = useMoney()
   const { range } = useSearch({ from: '/analytics' })
   const navigate = useNavigate({ from: '/analytics' })
   const window = windowOf(range ?? '12m')
+  const copy = useAnalyticsCopy(t(window.titleKey))
+  const options = windows.map((option) => ({ label: t(option.key), value: option.value }))
   const { from, to } = monthsBack(window.months)
   const overview = useOverview(from, to)
 
   return (
     <div className="space-y-6">
       <PageHeader
-        {...analyticsCopy(window.title)}
+        {...copy}
         action={
           <div className="w-48">
             <SelectInput
-              aria-label="Range"
+              aria-label={t('analytics.range')}
               value={window.value}
-              options={windows.map((option) => ({ label: option.label, value: option.value }))}
+              options={options}
               onChange={(next) => {
-                void navigate({ to: '/analytics', search: { range: windowOf(next).value } })
+                void navigate({
+                  to: '/analytics',
+                  search: { range: windowOf(next).value as '10y' | '12m' | '6m' | '3m' | '1m' },
+                })
               }}
             />
           </div>
@@ -56,7 +106,7 @@ export function AnalyticsPage() {
       {overview.data === undefined ? (
         <Panel>
           <Text as="p" tone="muted" className="p-5 sm:p-6">
-            {overview.error === null ? 'Reading the year.' : overview.error.message}
+            {overview.error === null ? t('analytics.reading') : apiError(overview.error)}
           </Text>
         </Panel>
       ) : (

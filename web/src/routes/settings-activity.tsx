@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
 
@@ -8,35 +9,35 @@ import { Text } from '@/components/primitives/text'
 import { TextInput } from '@/components/primitives/text-input'
 import { useActivity } from '@/hooks/queries/use-audit'
 import { useMeta } from '@/hooks/queries/use-meta'
-import { ActivityList, activityCopy, activityMatches, activityRow } from '@/modules'
+import { ActivityList, activityMatches, activityRow, useActivityCopy } from '@/modules'
 
-const kinds = [
-  { label: 'Everything', value: '' },
-  { label: 'Entries', value: 'ledger_entry' },
-  { label: 'Accounts', value: 'account' },
-  { label: 'Payees', value: 'payee' },
-  { label: 'Rules', value: 'categorization_rule' },
-  { label: 'Recurring', value: 'recurring_rule' },
-  { label: 'Tokens', value: 'api_token' },
-  { label: 'Settings', value: 'setting' },
+const kinds: { key: string; value: string }[] = [
+  { key: 'settings.activity.allKinds', value: '' },
+  { key: 'settings.activity.kinds.entry', value: 'ledger_entry' },
+  { key: 'settings.activity.kinds.account', value: 'account' },
+  { key: 'settings.activity.kinds.payee', value: 'payee' },
+  { key: 'settings.activity.kinds.rule', value: 'categorization_rule' },
+  { key: 'settings.activity.kinds.recurring', value: 'recurring_rule' },
+  { key: 'settings.activity.kinds.token', value: 'api_token' },
+  { key: 'settings.activity.kinds.setting', value: 'setting' },
 ]
 
-const actions = [
-  { label: 'Any action', value: '' },
-  { label: 'Logged', value: 'create' },
-  { label: 'Edited', value: 'update' },
-  { label: 'Reversed', value: 'reverse' },
-  { label: 'Approved', value: 'approve' },
-  { label: 'Rejected', value: 'reject' },
-  { label: 'Revoked', value: 'revoke' },
-  { label: 'Reconciled', value: 'reconcile' },
-  { label: 'Unreconciled', value: 'unreconcile' },
+const actions: { key: string; value: string }[] = [
+  { key: 'settings.activity.allActions', value: '' },
+  { key: 'settings.activity.actions.create', value: 'create' },
+  { key: 'settings.activity.actions.update', value: 'update' },
+  { key: 'settings.activity.actions.reverse', value: 'reverse' },
+  { key: 'settings.activity.actions.approve', value: 'approve' },
+  { key: 'settings.activity.actions.reject', value: 'reject' },
+  { key: 'settings.activity.actions.revoke', value: 'revoke' },
+  { key: 'settings.activity.actions.reconcile', value: 'reconcile' },
+  { key: 'settings.activity.actions.unreconcile', value: 'unreconcile' },
 ]
 
-const actors = [
-  { label: 'Anyone', value: '' },
-  { label: 'You', value: 'user' },
-  { label: 'The worker', value: 'worker' },
+const actors: { key: string; value: string }[] = [
+  { key: 'settings.activity.anyone', value: '' },
+  { key: 'settings.activity.actors.you', value: 'user' },
+  { key: 'settings.activity.actors.worker', value: 'worker' },
 ]
 
 /** What one read of the journal holds, so the screen can say when a search is looking at a window. */
@@ -53,6 +54,8 @@ const windowSize = 200
  * here rather than stored, so no query parameter could find them.
  */
 export function ActivityPage() {
+  const { t } = useTranslation()
+  const copy = useActivityCopy()
   const [kind, setKind] = useState('')
   const [action, setAction] = useState('')
   const [actor, setActor] = useState('')
@@ -76,7 +79,7 @@ export function ActivityPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader {...activityCopy} />
+      <PageHeader {...copy} />
 
       <div className="space-y-3">
         <div className="relative">
@@ -87,8 +90,8 @@ export function ActivityPage() {
           />
           <TextInput
             value={search}
-            placeholder="Search what happened: reversed, the worker, a ref"
-            aria-label="Search the journal"
+            placeholder={t('settings.activity.search')}
+            aria-label={t('settings.activity.searchLabel')}
             className="pl-9"
             onChange={(event) => {
               setSearch(event.target.value)
@@ -99,24 +102,24 @@ export function ActivityPage() {
         <div className="grid gap-3 sm:grid-cols-3 lg:max-w-2xl">
           <SelectInput
             value={kind}
-            options={kinds}
-            placeholder="Everything"
+            options={kinds.map((row) => ({ value: row.value, label: t(row.key as never) }))}
+            placeholder={t('settings.activity.allKinds')}
             onChange={(next) => {
               setKind(next)
             }}
           />
           <SelectInput
             value={action}
-            options={actions}
-            placeholder="Any action"
+            options={actions.map((row) => ({ value: row.value, label: t(row.key as never) }))}
+            placeholder={t('settings.activity.allActions')}
             onChange={(next) => {
               setAction(next)
             }}
           />
           <SelectInput
             value={actor}
-            options={actors}
-            placeholder="Anyone"
+            options={actors.map((row) => ({ value: row.value, label: t(row.key as never) }))}
+            placeholder={t('settings.activity.anyone')}
             onChange={(next) => {
               setActor(next)
             }}
@@ -148,10 +151,10 @@ export function ActivityPage() {
           <PanelBody>
             <Text as="p" tone="muted">
               {activity.isPending
-                ? 'Loading'
+                ? t('settings.activity.loading')
                 : searching
                   ? `Nothing matches “${search.trim()}”.`
-                  : 'Nothing has been written yet.'}
+                  : t('settings.activity.empty')}
             </Text>
           </PanelBody>
         </Panel>

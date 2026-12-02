@@ -2,23 +2,29 @@ import { useTranslation } from 'react-i18next'
 
 import { tours } from '@/lib/tour'
 
-/** What every settings screen says at the top: the trail, the name and the one sentence. */
-export const settingsCrumbs = [{ label: 'Settings', to: '/settings' }] as const
+export function useSettingsCopy() {
+  const { t } = useTranslation()
 
-const child = (label: string) => [...settingsCrumbs, { label }]
+  return {
+    tour: tours.settings,
+    items: [{ label: t('settings.crumb') }],
+    title: t('settings.index.title'),
+    subtitle: t('settings.index.subtitle'),
+  }
+}
 
-export const settingsPage = {
-  tour: tours.settings,
-  items: [{ label: 'Settings' }] as const,
-  title: 'The instance itself',
-  subtitle: 'What the ledger is kept in, and the credentials that open it.',
-} as const
+export function useActivityCopy() {
+  const { t } = useTranslation()
 
-export const activityCopy = {
-  items: child('Activity'),
-  title: 'Every change, in order',
-  subtitle: 'One journal for the instance, each line a link to the row it changed.',
-} as const
+  return {
+    items: [
+      { label: t('settings.crumb'), to: '/settings' },
+      { label: t('settings.activity.crumb') },
+    ],
+    title: t('settings.activity.title'),
+    subtitle: t('settings.activity.subtitle'),
+  }
+}
 
 /**
  * The appearance screen is the first one translated end to end, so it is the shape the others take
@@ -45,20 +51,31 @@ export function useIntakeCopy() {
   const { t } = useTranslation()
 
   return {
-    items: [...settingsCrumbs, { label: t('settings.intake.crumb') }],
+    items: [{ label: t('settings.crumb'), to: '/settings' }, { label: t('settings.intake.crumb') }],
     title: t('settings.intake.title'),
     subtitle: t('settings.intake.subtitle'),
   }
 }
 
-export const passwordCopy = {
-  items: child('Password'),
-  title: 'The root credential',
-  subtitle: 'Rotating it signs every device out and leaves the API tokens working.',
-} as const
+export function usePasswordCopy() {
+  const { t } = useTranslation()
 
-export const tokensCopy = {
-  items: child('Tokens'),
-  title: 'Credentials for scripts',
-  subtitle: 'Named, scoped and revocable: a token never reaches the root routes.',
-} as const
+  return {
+    items: [
+      { label: t('settings.crumb'), to: '/settings' },
+      { label: t('settings.password.crumb') },
+    ],
+    title: t('settings.password.title'),
+    subtitle: t('settings.password.subtitle'),
+  }
+}
+
+export function useSettingsTokensCopy() {
+  const { t } = useTranslation()
+
+  return {
+    items: [{ label: t('settings.crumb'), to: '/settings' }, { label: t('settings.tokens.crumb') }],
+    title: t('settings.tokens.title'),
+    subtitle: t('settings.tokens.subtitle'),
+  }
+}

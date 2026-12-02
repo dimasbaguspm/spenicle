@@ -1,73 +1,115 @@
-import { Plus } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
+import { Plus } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import { buttonStyles } from '@/components/primitives/button'
 import { deeplink } from '@/lib/deeplink'
 import { tours } from '@/lib/tour'
 
 /** The landing screen: the month, the year beside it, and the newest rows. */
-export const dashboardPage = {
-  tour: tours.dashboard,
-  items: [{ label: 'Overview' }] as const,
-  title: 'At a glance',
-  subtitle: 'What came in, what went out, and what is still waiting.',
-  action: (
-    <Link {...deeplink.newEntry('manual')} className={buttonStyles({ tone: 'quiet', size: 'sm' })}>
-      <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
-      New entry
-    </Link>
-  ),
+export function useDashboardCopy() {
+  const { t } = useTranslation()
+
+  return {
+    tour: tours.dashboard,
+    items: [{ label: t('dashboard.crumb') }],
+    title: t('dashboard.title'),
+    subtitle: t('dashboard.subtitle'),
+    action: (
+      <Link
+        {...deeplink.newEntry('manual')}
+        className={buttonStyles({ tone: 'quiet', size: 'sm' })}
+      >
+        <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
+        {t('dashboard.newEntry')}
+      </Link>
+    ),
+  }
 }
 
 /** Analytics: the window names the page, the range picker is the route's own control. */
-export function analyticsCopy(title: string) {
+export function useAnalyticsCopy(title: string) {
+  const { t } = useTranslation()
+
   return {
     tour: tours.analytics,
-    items: [{ label: 'Analytics' }] as const,
+    items: [{ label: t('analytics.crumb') }],
     title,
-    subtitle: 'What came in, what went out, and who moved it.',
+    subtitle: t('analytics.subtitle'),
   }
 }
 
 /** The trail and the words each analytics scope carries: a payee, an account, a category. */
 export type AnalyticsScope = 'payee' | 'account' | 'category'
 
-export const scopeWords: Record<
+type ScopeKey = 'Payee' | 'Account' | 'Category'
+
+const scopeKeys: Record<
   AnalyticsScope,
   {
-    title: string
-    crumb: { label: string; to: '/manage/payees' | '/manage/accounts' | '/manage/categories' }
+    title: `analytics.entity.crumb${ScopeKey}`
+    backLabel: `analytics.entity.back${ScopeKey}`
     back: '/manage/payees/$ref' | '/manage/accounts/$ref' | '/manage/categories/$ref'
-    backLabel: string
+    crumbTo: '/manage/payees' | '/manage/accounts' | '/manage/categories'
   }
 > = {
   payee: {
-    title: 'Payee',
-    crumb: { label: 'Payees', to: '/manage/payees' },
+    title: 'analytics.entity.crumbPayee',
+    backLabel: 'analytics.entity.backPayee',
     back: '/manage/payees/$ref',
-    backLabel: 'Back to the payee',
+    crumbTo: '/manage/payees',
   },
   account: {
-    title: 'Account',
-    crumb: { label: 'Accounts', to: '/manage/accounts' },
+    title: 'analytics.entity.crumbAccount',
+    backLabel: 'analytics.entity.backAccount',
     back: '/manage/accounts/$ref',
-    backLabel: 'Back to the account',
+    crumbTo: '/manage/accounts',
   },
   category: {
-    title: 'Category',
-    crumb: { label: 'Categories', to: '/manage/categories' },
+    title: 'analytics.entity.crumbCategory',
+    backLabel: 'analytics.entity.backCategory',
     back: '/manage/categories/$ref',
-    backLabel: 'Back to the category',
+    crumbTo: '/manage/categories',
   },
 }
 
 /** One entity's analytics: its own months, both directions, and what changed. */
-export function entityAnalyticsCopy(scope: AnalyticsScope, name: string) {
-  const words = scopeWords[scope]
+export function useEntityAnalyticsCopy(scope: AnalyticsScope, name: string) {
+  const { t } = useTranslation()
+  const keys = scopeKeys[scope]
+  const own =
+    scope === 'payee'
+      ? t('payee.crumb')
+      : scope === 'account'
+        ? t('account.accounts')
+        : t('account.categories')
 
   return {
-    items: [{ label: 'Manage', to: '/manage' }, words.crumb, { label: 'Analytics' }],
+    items: [
+      { label: t('manage.crumb'), to: '/manage' },
+      { label: own, to: keys.crumbTo },
+      { label: t('analytics.crumb') },
+    ],
     title: name,
-    subtitle: 'Its own months, both directions of the money, and what changed.',
+    subtitle: t('analytics.entity.subtitle'),
+  }
+}
+
+/** The scope's own title and the way back to the row, for a screen that needs them apart. */
+export function useScopeWords(scope: AnalyticsScope) {
+  const { t } = useTranslation()
+  const keys = scopeKeys[scope]
+  const own =
+    scope === 'payee'
+      ? t('payee.crumb')
+      : scope === 'account'
+        ? t('account.accounts')
+        : t('account.categories')
+
+  return {
+    title: t(keys.title),
+    crumb: { label: own, to: keys.crumbTo },
+    back: keys.back,
+    backLabel: t(keys.backLabel),
   }
 }

@@ -9,6 +9,8 @@ import {
   YAxis,
 } from 'recharts'
 
+import { useTranslation } from 'react-i18next'
+
 import { Text } from '@/components/primitives/text'
 import { formatMoney, type MoneyScale } from '@/lib/money'
 
@@ -29,10 +31,12 @@ export function YearFlow({
   scale: MoneyScale
   height?: string | undefined
 }) {
+  const { t } = useTranslation()
+
   if (months.every((month) => month.earned === 0 && month.spent === 0)) {
     return (
       <Text as="p" tone="muted">
-        Nothing has moved in these twelve months yet.
+        {t('analytics.flow.empty')}
       </Text>
     )
   }
@@ -84,6 +88,7 @@ type FlowTooltipProps = {
 
 /** In, out, and what the month kept — the whole point of putting the two bars together. */
 function FlowTooltip({ active, payload, units }: FlowTooltipProps) {
+  const { t } = useTranslation()
   const point = payload?.[0]?.payload
 
   if (active !== true || point === undefined) {
@@ -91,8 +96,8 @@ function FlowTooltip({ active, payload, units }: FlowTooltipProps) {
   }
 
   const rows = [
-    { label: 'in', swatch: 'bg-success', value: point.earned },
-    { label: 'out', swatch: 'bg-accent', value: -point.spent },
+    { label: t('analytics.flow.in'), swatch: 'bg-success', value: point.earned },
+    { label: t('analytics.flow.out'), swatch: 'bg-accent', value: -point.spent },
   ] as const
 
   return (
@@ -115,7 +120,7 @@ function FlowTooltip({ active, payload, units }: FlowTooltipProps) {
       ))}
       <div className="border-border flex items-center justify-between gap-4 border-t pt-1">
         <Text as="span" tone="caption" className="text-text-muted">
-          kept
+          {t('analytics.flow.kept')}
         </Text>
         <Text as="span" tone="figure" className="text-text text-xs">
           {point.net}

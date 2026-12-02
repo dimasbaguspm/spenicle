@@ -2,6 +2,8 @@ import { CircleHelp } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { tourPointKeys, type TourId } from '@/lib/tour'
+
 import { Breadcrumb } from '@/components/primitives/breadcrumb'
 import { Button } from '@/components/primitives/button'
 import { Popover } from '@/components/primitives/popover'
@@ -13,8 +15,7 @@ type Crumb = {
 }
 
 type Tour = {
-  id: string
-  points: readonly string[]
+  id: TourId
 }
 
 /**
@@ -68,7 +69,7 @@ export function PageHeader({
               trigger={
                 <button
                   type="button"
-                  aria-label="What this screen is for"
+                  aria-label={t('common.tour')}
                   className="text-text-faint hover:text-text focus-visible:ring-accent rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none"
                 >
                   <CircleHelp className="size-4 sm:size-5" aria-hidden="true" strokeWidth={1.75} />
@@ -76,12 +77,12 @@ export function PageHeader({
               }
             >
               <ul className="space-y-2">
-                {tour.points.map((point) => (
+                {tourPointKeys(tour.id).map((point) => (
                   <li key={point} className="text-text-muted flex gap-2">
                     <span aria-hidden="true" className="text-text-faint">
                       -
                     </span>
-                    <span>{point}</span>
+                    <span>{t(point as never)}</span>
                   </li>
                 ))}
               </ul>

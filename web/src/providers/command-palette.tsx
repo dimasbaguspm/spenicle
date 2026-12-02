@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Search } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/primitives/button'
 import { CommandPalette, type PaletteItem } from '@/components/primitives/command-palette'
@@ -16,15 +17,19 @@ import { accountIndex } from '@/lib/account'
 
 /** The screens a person jumps to by name, in the order they think of them. */
 const screens = [
-  { key: 'screen:/ledger', label: 'Register', group: 'Screens', hint: 'every entry' },
-  { key: 'screen:/ledger/new', label: 'New entry', group: 'Screens', hint: 'write one' },
-  { key: 'screen:/analytics', label: 'Analytics', group: 'Screens', hint: 'the year in view' },
-  { key: 'screen:/manage/captures', label: 'Captures', group: 'Screens', hint: 'the queue' },
-  { key: 'screen:/manage/imports', label: 'Imports', group: 'Screens', hint: 'statements' },
-  { key: 'screen:/manage/exports', label: 'Exports', group: 'Screens', hint: 'jobs' },
-  { key: 'screen:/manage/recurring', label: 'Recurring', group: 'Screens', hint: 'the schedule' },
-  { key: 'screen:/manage/rules', label: 'Rules', group: 'Screens', hint: 'filing' },
-  { key: 'screen:/settings/activity', label: 'Activity', group: 'Screens', hint: 'the journal' },
+  { key: 'screen:/ledger', label: 'nav.register', hint: 'palette.hintLedger' },
+  { key: 'screen:/ledger/new', label: 'dashboard.newEntry', hint: 'palette.hintNewEntry' },
+  { key: 'screen:/analytics', label: 'analytics.crumb', hint: 'palette.hintAnalytics' },
+  { key: 'screen:/manage/captures', label: 'capture.captures', hint: 'palette.hintCaptures' },
+  { key: 'screen:/manage/imports', label: 'import.crumb', hint: 'palette.hintImports' },
+  { key: 'screen:/manage/exports', label: 'export.crumb', hint: 'palette.hintExports' },
+  { key: 'screen:/manage/recurring', label: 'recurring.crumb', hint: 'palette.hintRecurring' },
+  { key: 'screen:/manage/rules', label: 'rule.crumb', hint: 'palette.hintRules' },
+  {
+    key: 'screen:/settings/activity',
+    label: 'settings.activity.crumb',
+    hint: 'palette.hintActivity',
+  },
 ] as const
 
 /**
@@ -34,6 +39,7 @@ const screens = [
  * command key.
  */
 export function CommandPaletteHost() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const meta = useMeta()
   const payees = usePayees()
@@ -48,31 +54,36 @@ export function CommandPaletteHost() {
     const rows = (recent.data?.entries ?? []).map((entry) => {
       const row = entryRow(entry, index, money.scale)
 
-      return { key: `entry:${row.ref}`, label: row.title, group: 'Entries', hint: row.day }
+      return {
+        key: `entry:${row.ref}`,
+        label: row.title,
+        group: t('palette.entries'),
+        hint: row.day,
+      }
     })
 
     return [
       ...screens.map((screen) => ({
         key: screen.key,
-        label: screen.label,
-        group: screen.group,
-        hint: screen.hint,
+        label: t(screen.label as never),
+        group: t('palette.screens'),
+        hint: t(screen.hint as never),
       })),
       ...accounts.map((account) => ({
         key: `account:${account.ref}`,
         label: account.name,
-        group: 'Accounts',
+        group: t('palette.accounts'),
         hint: account.kind,
       })),
       ...(payees.data?.payees ?? []).map((payee) => ({
         key: `payee:${payee.ref}`,
         label: payee.name,
-        group: 'Payees',
+        group: t('palette.payees'),
         hint: 'payee',
       })),
       ...rows,
     ]
-  }, [accounts, payees.data?.payees, recent.data?.entries, index, money.scale])
+  }, [accounts, payees.data?.payees, recent.data?.entries, index, money.scale, t])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -119,7 +130,7 @@ export function CommandPaletteHost() {
       trigger={
         <Button tone="ghost" size="sm" className="text-text-muted gap-2">
           <Search className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
-          Search
+          {t('palette.search')}
           <kbd className="border-border text-text-faint ml-1 rounded border px-1 py-0.5 font-mono text-[0.625rem] leading-none">
             ⌘K
           </kbd>

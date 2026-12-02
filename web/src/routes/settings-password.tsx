@@ -1,5 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { LogIn } from 'lucide-react'
 
 import { Button } from '@/components/primitives/button'
@@ -8,8 +9,9 @@ import { PageHeader } from '@/components/primitives/page-header'
 import { Panel } from '@/components/primitives/panel'
 import { PasswordInput } from '@/components/primitives/password-input'
 import { Text } from '@/components/primitives/text'
+import { useApiError } from '@/hooks/use-api-error'
 import { useRotatePassword } from '@/hooks/queries/use-auth'
-import { passwordCopy, passwordProblem, usePasswordProblemText } from '@/modules'
+import { passwordProblem, usePasswordCopy, usePasswordProblemText } from '@/modules'
 
 /**
  * Rotating the root credential. Minted tokens keep working, because a token is its own credential;
@@ -18,6 +20,9 @@ import { passwordCopy, passwordProblem, usePasswordProblemText } from '@/modules
  * pretending the tab is still signed in.
  */
 export function PasswordPage() {
+  const { t } = useTranslation()
+  const apiError = useApiError()
+  const copy = usePasswordCopy()
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const navigate = useNavigate()
@@ -41,7 +46,7 @@ export function PasswordPage() {
   if (rotate.isSuccess) {
     return (
       <div className="space-y-6">
-        <PageHeader {...passwordCopy} />
+        <PageHeader {...copy} />
 
         <Panel>
           <div className="space-y-3 px-5 py-6 sm:px-6">
@@ -68,7 +73,7 @@ export function PasswordPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader {...passwordCopy} />
+      <PageHeader {...copy} />
 
       <Panel>
         <form
@@ -78,7 +83,10 @@ export function PasswordPage() {
             submit()
           }}
         >
-          <Field label="Current password" error={rotate.error?.message}>
+          <Field
+            label={t('settings.password.current')}
+            error={rotate.error === null ? undefined : apiError(rotate.error)}
+          >
             <PasswordInput
               name="current-password"
               autoComplete="current-password"
@@ -88,7 +96,7 @@ export function PasswordPage() {
               }}
             />
           </Field>
-          <Field label="New password">
+          <Field label={t('settings.password.next')}>
             <PasswordInput
               name="new-password"
               autoComplete="new-password"
@@ -103,8 +111,7 @@ export function PasswordPage() {
                 tone="caption"
                 className={problem === undefined ? 'text-text-faint' : 'text-danger'}
               >
-                {problemText(problem) ??
-                  'Eight characters with upper and lower case, a digit and a symbol.'}
+                {problemText(problem) ?? t('setup.password.rule')}
               </Text>
             )}
           </Field>
@@ -114,11 +121,10 @@ export function PasswordPage() {
               loading={rotate.isPending}
               disabled={current === '' || problem !== undefined}
             >
-              {rotate.isPending ? 'Saving' : 'Rotate password'}
+              {rotate.isPending ? t('settings.password.saving') : t('settings.password.submit')}
             </Button>
             <Text as="p" tone="caption" className="text-text-faint">
-              Rotating signs every device out, this one included. You sign in again with the new
-              password.
+              {t('settings.password.note')}
             </Text>
           </div>
         </form>

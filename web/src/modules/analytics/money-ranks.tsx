@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 
 import { List, ListItem } from '@/components/primitives/list'
 import { Text } from '@/components/primitives/text'
@@ -34,10 +35,12 @@ export function MoneyRanks({
   target: RankTarget
   limit?: number | undefined
 }) {
+  const { t } = useTranslation()
+
   if (rows.length === 0) {
     return (
       <Text as="p" tone="muted">
-        Nothing on either side of the ledger in this window.
+        {t('analytics.brief.nothingEither')}
       </Text>
     )
   }
@@ -132,7 +135,7 @@ export function MoneyRanks({
 
       {rest <= 0 ? null : (
         <Text as="p" tone="caption" className="text-text-faint">
-          {String(rest)} more
+          {t('analytics.brief.more', { count: rest })}
         </Text>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
 
@@ -7,13 +8,15 @@ import { Panel } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { useSettings } from '@/hooks/queries/use-settings'
 import { useAuth } from '@/providers'
-import { SettingsFacts, settingsPage } from '@/modules'
+import { SettingsFacts, useSettingsCopy } from '@/modules'
 
 /**
  * The instance itself, under one index, the way `/manage` indexes what you keep. What the ledger is
  * kept in is read-only here; everything you can change is one row away.
  */
 export function SettingsPage() {
+  const { t } = useTranslation()
+  const copy = useSettingsCopy()
   const navigate = useNavigate()
   const { signOut } = useAuth()
   const settings = useSettings()
@@ -21,33 +24,33 @@ export function SettingsPage() {
   const sections = [
     {
       to: '/settings/activity',
-      label: 'Activity',
-      caption: 'One journal for the whole instance, each line a link to the row it changed.',
+      label: t('settings.activity.crumb'),
+      caption: t('settings.activity.subtitle'),
       count: '',
     },
     {
       to: '/settings/intake',
-      label: 'Mailbox',
-      caption: 'The Google grant, what intake polls, and what it has seen.',
+      label: t('settings.intake.crumb'),
+      caption: t('settings.intake.subtitle'),
       count: '',
     },
     {
       to: '/settings/appearance',
-      label: 'Appearance',
-      caption: 'Light, dark, or whatever this client asks for.',
+      label: t('settings.appearance.crumb'),
+      caption: t('settings.appearance.caption'),
       count: '',
     },
     {
       to: '/settings/password',
-      label: 'Password',
-      caption: 'The root credential. Rotating it signs every device out.',
+      label: t('settings.password.crumb'),
+      caption: t('settings.password.caption'),
       count: '',
     },
   ] as const
 
   return (
     <div className="space-y-6">
-      <PageHeader {...settingsPage} />
+      <PageHeader {...copy} />
 
       <Panel className="divide-border divide-y">
         <SettingsFacts settings={settings.data} />

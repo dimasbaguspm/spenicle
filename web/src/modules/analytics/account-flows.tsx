@@ -2,6 +2,8 @@ import type { AccountFlow } from '@/api/types'
 import { Link } from '@tanstack/react-router'
 
 import { List, ListItem } from '@/components/primitives/list'
+import { useTranslation } from 'react-i18next'
+
 import { Text } from '@/components/primitives/text'
 import { deeplink } from '@/lib/deeplink'
 import { formatMoney, sumMinor, type MoneyScale } from '@/lib/money'
@@ -24,10 +26,12 @@ export function AccountFlows({
   accounts: readonly AccountFlow[]
   scale: MoneyScale
 }) {
+  const { t } = useTranslation()
+
   if (accounts.length === 0) {
     return (
       <Text as="p" tone="muted">
-        No money account moved in this window.
+        {t('analytics.flow.noAccount')}
       </Text>
     )
   }
@@ -78,7 +82,10 @@ export function AccountFlows({
               </div>
 
               <Text as="p" tone="caption" className="text-text-faint text-xs">
-                in {inflow.toDisplay()}, out {outflow.toDisplay()}
+                {t('analytics.flow.inOut', {
+                  in: inflow.toDisplay(),
+                  out: outflow.toDisplay(),
+                })}
               </Text>
             </ListItem>
           )
@@ -87,8 +94,10 @@ export function AccountFlows({
 
       {rest.length === 0 ? null : (
         <Text as="p" tone="caption" className="text-text-faint">
-          {String(rest.length)} more accounts, net{' '}
-          {formatMoney(sumMinor(rest.map((flow) => flow.net_minor)), scale.units).toDisplay()}
+          {t('analytics.flow.moreAccounts', {
+            count: rest.length,
+            net: formatMoney(sumMinor(rest.map((flow) => flow.net_minor)), scale.units).toDisplay(),
+          })}
         </Text>
       )}
     </div>
