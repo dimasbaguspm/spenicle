@@ -3,22 +3,22 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Spenicle — a self-hosted expense tracker for one person</title>
+    <title>Spenicle: a self-hosted expense tracker for one person</title>
     <meta
       name="description"
-      content="One container, one SQLite file, no bank credentials, no subscription. Capture a coffee in two seconds; organize it later, on your own box."
+      content="Log a coffee in two seconds, organize it later. One container, one SQLite file, no bank credentials, no subscription. Capture and the ledger are separate on purpose."
     />
     <meta name="color-scheme" content="dark light" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="site.css" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Spenicle — Capture. Keep. Know." />
+    <meta property="og:title" content="Spenicle. Capture. Keep. Know." />
     <meta
       property="og:description"
-      content="A self-hosted expense tracker for one person. Capture is separate from organizing, and nothing is organized automatically."
+      content="A self-hosted expense tracker for one person. Capture is separate from organizing, and nothing is organized for you."
     />
-    <meta property="og:image" content="https://dimasbaguspm.github.io/spenicle/phone-check.webp" />
-    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:image" content="https://spenicle.dimasbaguspm.dev/phone-check.webp" />
+    <meta name="twitter:card" content="summary" />
   </head>
   <body>
     <a class="skip" href="#what">Skip to the content</a>
@@ -38,27 +38,27 @@
 
       <section class="hero">
         <p class="slogan">Capture. Keep. Know.</p>
-        <h1>A ledger you own, that takes two seconds to feed.</h1>
+        <h1>Log a coffee in two seconds. Keep the ledger.</h1>
         <p class="lede">
           A self-hosted expense tracker for one person. One container, one SQLite file, no bank
-          credentials, no subscription. Logging a coffee costs two seconds, so a missed week never
-          becomes a quit.
+          credentials, no subscription. Capture and organizing are two jobs here, so a busy week
+          never turns into a quit.
         </p>
 
         <div class="install">
           <div class="bar">
             <span>Run it</span>
           </div>
-          <pre><code><span class="dim">$</span> docker run -d --name spenicle -p 8080:8080 -v spenicle-data:/data \
-    -e APP_SECRET="$(openssl rand -base64 32)" \
-    ghcr.io/dimasbaguspm/spenicle:latest</code></pre>
+          <pre><code>docker run -d --name spenicle -p 8080:8080 -v spenicle-data:/data \
+  -e APP_SECRET="$(openssl rand -base64 32)" \
+  ghcr.io/dimasbaguspm/spenicle:latest</code></pre>
         </div>
 
         <ul class="facts">
-          <li>Go, single binary</li>
-          <li>SQLite, one file</li>
+          <li>One binary</li>
+          <li>One SQLite file</li>
           <li>No Postgres, Redis or queue</li>
-          <li>English and Bahasa Indonesia</li>
+          <li>English or Bahasa Indonesia</li>
         </ul>
 
         <div class="shots">
@@ -70,7 +70,7 @@
               loading="lazy"
               alt="The bottom bar's plus, spread into three intakes: type it, snap it, say it."
             />
-            <figcaption>Three ways in, none of them a form first.</figcaption>
+            <figcaption>Three ways in. No form first.</figcaption>
           </figure>
           <figure>
             <img
@@ -80,7 +80,7 @@
               loading="lazy"
               alt="One capture: what arrived, what the rail read, and two decisions at the thumb."
             />
-            <figcaption>A capture waits until you say what it was.</figcaption>
+            <figcaption>A receipt waits until you say what it was.</figcaption>
           </figure>
           <figure>
             <img
@@ -90,7 +90,7 @@
               loading="lazy"
               alt="A year of money in and out, the biggest day, and the categories that took it."
             />
-            <figcaption>The year, once there is a year to show.</figcaption>
+            <figcaption>The year, once there is a year.</figcaption>
           </figure>
         </div>
       </section>
@@ -100,41 +100,41 @@
       <section class="section" id="what">
         <h2 class="section-title">Two jobs, not one.</h2>
         <p class="section-lede">
-          Most trackers ask you to organize while you capture, so the two seconds you have turns
-          into a form you abandon. Here the two are separate, and nothing is organized for you.
+          Most trackers make you organize while you capture. That is where the two seconds go, and
+          why the app gets abandoned in week three.
         </p>
 
         <div class="jobs">
           <div class="card">
             <span class="tag">Capture</span>
-            <h3>One number, in any shape</h3>
+            <h3>One number, any shape</h3>
             <p>
-              Type it, snap the receipt, or say the sentence out loud. A forwarded mail and a
-              statement land in the same queue. A capture never writes a ledger entry on its own.
+              Type it, snap the receipt, say it out loud. A forwarded mail and a bank statement land
+              in the same queue. A capture never writes a ledger entry by itself.
             </p>
           </div>
           <div class="card">
             <span class="tag">Organize</span>
             <h3>A queue you clear later</h3>
             <p>
-              Each capture waits as a card: what arrived, what the reader made of it, and two
-              decisions. Approving is the only thing that posts. It is deliberate, and it is yours.
+              Each capture waits as a card: what arrived, what was read from it, two decisions.
+              Approving is the only thing that posts, and it is always yours.
             </p>
           </div>
           <div class="card">
             <span class="tag">Keep</span>
-            <h3>Double-entry, honestly</h3>
+            <h3>Double-entry, checked</h3>
             <p>
-              Every entry is two or more postings that sum to zero, checked before the write opens
-              its transaction. Balances are a derived cache, never the source of truth.
+              Every entry is two or more postings that sum to zero, verified before the write opens
+              its transaction. Balances are a cache rebuilt from postings, never the truth.
             </p>
           </div>
           <div class="card">
             <span class="tag">Know</span>
-            <h3>Where it went</h3>
+            <h3>Where it actually went</h3>
             <p>
-              A month at a time, both directions, by category and by payee, with the figures a bank
-              export cannot give you: what a month really cost, and what stayed.
+              Twelve months, both directions, by category and by payee. What a month really cost,
+              and how much of what came in stayed.
             </p>
           </div>
         </div>
@@ -145,44 +145,44 @@
       <section class="section">
         <h2 class="section-title">Five things it refuses to do.</h2>
         <p class="section-lede">
-          The design is a set of invariants. They are the reason the rest of it can be simple, and
-          they are checked, not promised.
+          The design is a short list of invariants. Everything else is allowed to stay simple
+          because of them.
         </p>
 
         <ul class="claims">
           <li>
             <strong>It never deletes your records.</strong>
             <span
-              >A mistake is reversed: a mirror entry cancels it, both rows stay in the journal, and
+              >A mistake is reversed. A mirror entry cancels it, both rows stay in the journal, and
               the reports stop counting it.</span
             >
           </li>
           <li>
             <strong>Money is never a float.</strong>
             <span
-              >Minor units and an ISO 4217 code. Rates are exact decimals, and rounding happens once,
+              >Minor units and an ISO 4217 code. Rates are exact decimals. Rounding happens once,
               half away from zero.</span
             >
           </li>
           <li>
             <strong>Nothing is organized for you.</strong>
             <span
-              >A rule may suggest a category. Approving still decides, and a suggestion you did not
-              take costs nothing.</span
+              >A rule may suggest a category. Approving still decides, and a suggestion you ignore
+              costs nothing.</span
             >
           </li>
           <li>
-            <strong>A capture is not a ledger entry.</strong>
+            <strong>A capture is not an entry.</strong>
             <span
-              >The queue and the register are separate on purpose, so a wrong guess costs one edit
-              instead of one receipt.</span
+              >The queue and the register stay separate, so a wrong guess costs one edit instead of
+              one receipt.</span
             >
           </li>
           <li>
             <strong>No extra infrastructure.</strong>
             <span
-              >No Postgres, no Redis, no queue, no sidecar. Adding one needs a design change first,
-              not a compose file.</span
+              >No Postgres, no Redis, no queue. Adding one needs a design change first, not a
+              compose file.</span
             >
           </li>
         </ul>
@@ -192,11 +192,9 @@
     <div class="wrap">
       <section class="section">
         <h2 class="section-title">What it is not.</h2>
-        <p class="section-lede">
-          Said plainly, because a self-hoster would rather know now.
-        </p>
+        <p class="section-lede">Better to know now than on day two.</p>
         <ul class="limits">
-          <li>One person. There is no multi-tenant mode, no workspace, no shared ledger.</li>
+          <li>One person. No multi-tenant mode, no workspace, no shared ledger.</li>
           <li>No bank connection. Statements are CSV files you upload yourself.</li>
           <li>No cloud sync, no mobile app. It is a web page your own box serves.</li>
           <li>No budgeting envelopes, no subscription detection, no month close.</li>
@@ -210,14 +208,13 @@
         <div class="licence">
           <h3>Source-available, not open source</h3>
           <p>
-            Read the source freely. Run an unmodified copy for yourself. You may not modify it,
-            distribute it, or use it commercially — those are the freedoms an open source licence
-            would grant and this one deliberately withholds. The text is the PolyForm Strict License
-            1.0.0, unmodified.
+            Read the source. Run an unmodified copy for yourself. No modification, no
+            redistribution, no commercial use. The text is the PolyForm Strict License 1.0.0, used
+            unmodified.
           </p>
           <p>
             <a href="https://github.com/dimasbaguspm/spenicle/blob/main/LICENSE"
-              >Read the full licence →</a
+              >Read the full licence</a
             >
           </p>
         </div>
@@ -238,7 +235,7 @@
         <span>Capture. Keep. Know.</span>
         <span>
           <a href="https://github.com/dimasbaguspm/spenicle">dimasbaguspm/spenicle</a>
-          · source-available
+          <span class="dot" aria-hidden="true">/</span> source-available
         </span>
       </div>
     </footer>

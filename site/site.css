@@ -1,7 +1,7 @@
 /*
  * The landing page wears the product's own palette: the same semantic tokens as
  * `web/src/styles.css`, copied here because this page has no build step and no Tailwind. Dark is
- * the default — it is what the product ships pinned — and `prefers-color-scheme: light` flips the
+ * the default, because it is what the product ships pinned. `prefers-color-scheme: light` flips the
  * block, the same way the shell follows the client.
  */
 :root {
@@ -373,8 +373,11 @@ p.section-lede {
 }
 
 .limits li::before {
-  content: '—';
-  color: var(--text-faint);
+  content: '';
+  width: 0.4rem;
+  height: 0.4rem;
+  margin-top: 0.55rem;
+  background: var(--border-strong);
   flex: none;
 }
 
@@ -471,6 +474,11 @@ footer.bottom a {
 
 footer.bottom a:hover {
   color: var(--text);
+}
+
+footer.bottom .dot {
+  padding-inline: 0.35rem;
+  color: var(--border-strong);
 }
 
 @media (prefers-reduced-motion: reduce) {
