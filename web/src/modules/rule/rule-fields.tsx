@@ -1,5 +1,6 @@
 import { Schema } from 'effect'
 import type { Resolver } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 
 import type { Account, Rule, RuleCreate, RulePatch } from '@/api/types'
 import { SelectField, TextField } from '@/components/primitives/form'
@@ -25,36 +26,60 @@ export const ruleResolver: Resolver<RuleFormValues> = (values) => {
   }
 }
 
-export const ruleFieldOptions = [
-  { label: 'Payee', value: 'payee' },
-  { label: 'Note', value: 'note' },
+/** The two places a rule may look. Values only: the words are keys the form reads. */
+export const ruleFieldOptions: readonly {
+  key: 'rule.form.payee' | 'rule.form.note'
+  value: string
+}[] = [
+  { key: 'rule.form.payee', value: 'payee' },
+  { key: 'rule.form.note', value: 'note' },
 ]
 
 /** `exact` only ever applies to a payee name, so the note field offers the two substring kinds. */
-export const ruleMatchOptions = [
-  { label: 'Contains', value: 'contains' },
-  { label: 'Starts with', value: 'prefix' },
-  { label: 'Is exactly', value: 'exact' },
+export const ruleMatchOptions: readonly {
+  key: 'rule.form.contains' | 'rule.form.prefix' | 'rule.form.exact'
+  value: string
+}[] = [
+  { key: 'rule.form.contains', value: 'contains' },
+  { key: 'rule.form.prefix', value: 'prefix' },
+  { key: 'rule.form.exact', value: 'exact' },
 ]
 
 /** The four fields that are the identity of a rule, and the priority that orders it. */
 export function RuleFields({ accounts }: { accounts: readonly Account[] }) {
+  const { t } = useTranslation()
+  const fields = ruleFieldOptions.map((option) => ({
+    value: option.value,
+    label: t(option.key),
+  }))
+  const matches = ruleMatchOptions.map((option) => ({
+    value: option.value,
+    label: t(option.key),
+  }))
   const categoryOptions = accounts
     .filter((account) => isCategoryKind(account.kind) && !account.archived)
     .map((account) => ({ label: account.name, value: account.ref }))
 
   return (
     <>
-      <TextField<RuleFormValues> name="pattern" label="Pattern" placeholder="indomaret, grab" />
-      <SelectField<RuleFormValues> name="field" label="Look in" options={ruleFieldOptions} />
-      <SelectField<RuleFormValues> name="matchKind" label="Match" options={ruleMatchOptions} />
+      <TextField<RuleFormValues>
+        name="pattern"
+        label={t('rule.form.pattern')}
+        placeholder={t('rule.form.patternPlaceholder')}
+      />
+      <SelectField<RuleFormValues> name="field" label={t('rule.form.lookIn')} options={fields} />
+      <SelectField<RuleFormValues>
+        name="matchKind"
+        label={t('rule.form.match')}
+        options={matches}
+      />
       <SelectField<RuleFormValues>
         name="categoryRef"
-        label="Category"
+        label={t('rule.form.category')}
         options={categoryOptions}
-        placeholder="pick a category"
+        placeholder={t('rule.form.pickCategory')}
       />
-      <TextField<RuleFormValues> name="priority" label="Priority" placeholder="0" />
+      <TextField<RuleFormValues> name="priority" label={t('rule.form.priority')} placeholder="0" />
     </>
   )
 }

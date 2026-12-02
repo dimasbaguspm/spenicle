@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { FlaskConical, Plus } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import type { Account } from '@/api/types'
 import { buttonStyles } from '@/components/primitives/button'
@@ -10,26 +11,30 @@ import { PageHeader } from '@/components/primitives/page-header'
 import { Panel } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { TextInput } from '@/components/primitives/text-input'
+import { useApiError } from '@/hooks/use-api-error'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { useRules, useSuggestion } from '@/hooks/queries/use-rules'
 import { cn } from '@/lib/cn'
-import { RuleList, ruleRow, rulesPage } from '@/modules'
+import { RuleList, ruleRow, useRulesCopy } from '@/modules'
 
 /**
  * What the ledger pre-fills, and why. The list is a list: creating, correcting and archiving a rule
  * each have a page, and the playground — the same question the entry form asks — opens over it.
  */
 export function RulesPage() {
+  const { t } = useTranslation()
+  const apiError = useApiError()
+  const copy = useRulesCopy()
   const rules = useRules({ limit: 200, include_archived: 'true' })
   const meta = useMeta()
 
   const accounts = meta.data?.accounts ?? []
-  const rows = (rules.data?.rules ?? []).map((rule) => ruleRow(rule, accounts))
+  const rows = (rules.data?.rules ?? []).map((rule) => ruleRow(rule, accounts, t))
 
   return (
     <div className="space-y-6">
       <PageHeader
-        {...rulesPage}
+        {...copy}
         action={
           <div className="flex items-center gap-2">
             <Playground accounts={accounts} />
@@ -38,7 +43,7 @@ export function RulesPage() {
               className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
             >
               <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
-              New rule
+              {t('rule.detail.newLabel')}
             </Link>
           </div>
         }
@@ -46,16 +51,14 @@ export function RulesPage() {
 
       {rules.error === null ? null : (
         <Text as="p" tone="caption" className="text-danger" role="alert">
-          {rules.error.message}
+          {apiError(rules.error)}
         </Text>
       )}
 
       {rows.length === 0 ? (
         <Panel gap="3" pad="md">
           <Text as="p" tone="muted">
-            {rules.isPending
-              ? 'Loading'
-              : 'No rules yet. One pattern and one category is enough to stop filing the same shop twice.'}
+            {rules.isPending ? t('account.balances.loading') : t('rule.list.empty')}
           </Text>
           {rules.isPending ? null : (
             <Link
@@ -63,7 +66,7 @@ export function RulesPage() {
               className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
             >
               <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
-              New rule
+              {t('rule.detail.newLabel')}
             </Link>
           )}
         </Panel>
@@ -78,14 +81,16 @@ export function RulesPage() {
 
 /** The suggest endpoint, out loud: a line in, the category and the reason it got, nothing written. */
 function Playground({ accounts }: { accounts: readonly Account[] }) {
+  const { t } = useTranslation()
+
   return (
     <Dialog
-      title="Playground"
-      description="Type a payee name or a raw statement line. Nothing is written: this is the same question the entry form asks."
+      title={t('rule.playground.title')}
+      description={t('rule.playground.description')}
       trigger={
         <button type="button" className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}>
           <FlaskConical className="size-3.5" aria-hidden="true" strokeWidth={2} />
-          Playground
+          {t('rule.playground.trigger')}
         </button>
       }
     >
@@ -95,15 +100,17 @@ function Playground({ accounts }: { accounts: readonly Account[] }) {
 }
 
 function PlaygroundBody({ accounts }: { accounts: readonly Account[] }) {
+  const { t } = useTranslation()
+  const apiError = useApiError()
   const [text, setText] = useState('')
   const answer = useSuggestion(text.trim() === '' ? {} : { text: text.trim() })
 
   return (
     <div className="space-y-3">
-      <Field label="Line">
+      <Field label={t('rule.playground.line')}>
         <TextInput
           name="suggest-text"
-          placeholder="INDOMARET 09 SAM RATULANGI"
+          placeholder={t('rule.playground.placeholder')}
           value={text}
           onChange={(event) => {
             setText(event.target.value)
@@ -113,9 +120,7 @@ function PlaygroundBody({ accounts }: { accounts: readonly Account[] }) {
 
       {answer.data === undefined ? (
         <Text as="p" tone="muted">
-          {answer.error === null
-            ? 'Type a line to see what this instance would pre-fill.'
-            : answer.error.message}
+          {answer.error === null ? t('rule.playground.typeALine') : apiError(answer.error)}
         </Text>
       ) : (
         <div className="border-border space-y-1 rounded-md border p-4">
@@ -127,8 +132,10 @@ function PlaygroundBody({ accounts }: { accounts: readonly Account[] }) {
             {answer.data.why}
           </Text>
           <Text as="p" tone="caption" className="text-text-faint">
-            {answer.data.tier === 'none' ? 'nothing matched' : answer.data.tier}
-            {answer.data.rule_ref === undefined ? '' : `, rule ${answer.data.rule_ref.slice(0, 8)}`}
+            {answer.data.tier === 'none' ? t('rule.playground.nothingMatched') : answer.data.tier}
+            {answer.data.rule_ref === undefined
+              ? ''
+              : t('rule.playground.rule', { ref: answer.data.rule_ref.slice(0, 8) })}
           </Text>
         </div>
       )}

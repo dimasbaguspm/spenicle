@@ -1,5 +1,6 @@
 import { Link, useParams } from '@tanstack/react-router'
 import { Pencil } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import { Button, buttonStyles } from '@/components/primitives/button'
 import { PageHeader } from '@/components/primitives/page-header'
@@ -8,17 +9,20 @@ import { Facts, Fact } from '@/components/primitives/facts'
 import { Text } from '@/components/primitives/text'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { usePatchRecurring, useRecurring } from '@/hooks/queries/use-recurring'
+import { useApiError } from '@/hooks/use-api-error'
 import { useMoney } from '@/hooks/use-money'
 import { cn } from '@/lib/cn'
 import { formatMoney } from '@/lib/money'
 import { absent } from '@/lib/text'
-import { OccurrenceList, recurringDetailCopy, recurringRow } from '@/modules'
+import { OccurrenceList, recurringRow, useRecurringDetailCopy } from '@/modules'
 
 /**
  * One rule, whole: the schedule it repeats on, what it pays and from where, and the two things a
  * person does to it — pause it while the world changes, or open the edit page and correct it.
  */
 export function RecurringDetailPage() {
+  const { t } = useTranslation()
+  const apiError = useApiError()
   const { ref } = useParams({ from: '/manage/recurring/$ref' })
   const meta = useMeta()
   const money = useMoney()
@@ -28,7 +32,8 @@ export function RecurringDetailPage() {
   const rule = held.data?.recurring[0]
   const accounts = meta.data?.accounts ?? []
   const payees = meta.data?.payees ?? []
-  const row = rule === undefined ? undefined : recurringRow(rule, payees, accounts, money.scale)
+  const row = rule === undefined ? undefined : recurringRow(rule, payees, accounts, money.scale, t)
+  const copy = useRecurringDetailCopy(row?.title ?? t('recurring.rule'))
 
   const category = accounts.find((account) => account.ref === rule?.category_ref)
   const income = category?.kind === 'income'
@@ -38,7 +43,7 @@ export function RecurringDetailPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        {...recurringDetailCopy(row?.title ?? 'Recurring rule')}
+        {...copy}
         action={
           <Link
             to="/manage/recurring/$ref/edit"
@@ -87,13 +92,22 @@ export function RecurringDetailPage() {
               </div>
 
               <Facts className="border-border grid gap-y-2 border-t pt-3 text-sm">
-                <Fact label="State" value={rule.state} />
-                <Fact label={income ? 'Received from' : 'Paid to'} value={payee?.name ?? absent} />
-                <Fact label={income ? 'Paid into' : 'Paid from'} value={account?.name ?? absent} />
-                <Fact label="Category" value={category?.name ?? 'uncategorised'} />
-                <Fact label="Next due" value={rule.next_due_on} />
+                <Fact label={t('recurring.detail.state')} value={rule.state} />
                 <Fact
-                  label="Occurrences"
+                  label={income ? t('recurring.detail.receivedFrom') : t('recurring.detail.paidTo')}
+                  value={payee?.name ?? absent}
+                />
+                <Fact
+                  label={income ? t('recurring.detail.paidInto') : t('recurring.detail.paidFrom')}
+                  value={account?.name ?? absent}
+                />
+                <Fact
+                  label={t('recurring.detail.category')}
+                  value={category?.name ?? t('recurring.detail.uncategorised')}
+                />
+                <Fact label={t('recurring.detail.nextDue')} value={rule.next_due_on} />
+                <Fact
+                  label={t('recurring.detail.occurrences')}
                   value={
                     rule.occurrences > 0
                       ? `${String(rule.occurrences_done)} of ${String(rule.occurrences)}`
@@ -102,14 +116,14 @@ export function RecurringDetailPage() {
                 />
                 {rule.total_minor === undefined ? null : (
                   <Fact
-                    label="Total"
+                    label={t('recurring.detail.total')}
                     value={formatMoney(rule.total_minor, money.scale.units).toDisplay(
                       money.scale.currency,
                     )}
                   />
                 )}
-                <Fact label="Ends on" value={rule.ends_on ?? absent} />
-                <Fact label="Ref" value={rule.ref} mono />
+                <Fact label={t('recurring.detail.endsOn')} value={rule.ends_on ?? absent} />
+                <Fact label={t('recurring.detail.ref')} value={rule.ref} mono />
               </Facts>
 
               <OccurrenceList cadence={rule.cadence} first={rule.next_due_on} count={6} />
@@ -126,13 +140,15 @@ export function RecurringDetailPage() {
                     })
                   }}
                 >
-                  {row?.running === true ? 'Pause' : 'Resume'}
+                  {row?.running === true
+                    ? t('recurring.detail.pause')
+                    : t('recurring.detail.resume')}
                 </Button>
               </div>
 
               {patch.error === null ? null : (
                 <Text as="p" tone="caption" className="text-danger" role="alert">
-                  {patch.error.message}
+                  {apiError(patch.error)}
                 </Text>
               )}
             </PanelBody>

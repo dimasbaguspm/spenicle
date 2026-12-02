@@ -15,9 +15,8 @@ export {
 } from './rule-form'
 export { recurringRow, type RecurringLike, type RecurringRow } from './row'
 export {
-  editRecurringCopy,
-  newRecurringCopy,
-  recurringCrumbs,
-  recurringDetailCopy,
-  recurringPage,
+  useEditRecurringCopy,
+  useNewRecurringCopy,
+  useRecurringDetailCopy,
+  useRecurringListCopy,
 } from './page'

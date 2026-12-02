@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { buttonStyles } from '@/components/primitives/button'
 import { PageHeader } from '@/components/primitives/page-header'
@@ -11,13 +12,15 @@ import { useMeta } from '@/hooks/queries/use-meta'
 import { useRecurring } from '@/hooks/queries/use-recurring'
 import { useMoney } from '@/hooks/use-money'
 import { cn } from '@/lib/cn'
-import { RecurringList, recurringPage, recurringRow } from '@/modules'
+import { RecurringList, useRecurringListCopy, recurringRow } from '@/modules'
 
 /**
  * What repeats, soonest first. The list searches and the list links: creating, correcting and
  * pausing a rule each have a page of their own, because a schedule deserves a deliberate change.
  */
 export function RecurringPage() {
+  const { t } = useTranslation()
+  const copy = useRecurringListCopy()
   const [query, setQuery] = useState('')
   const rules = useRecurring({
     limit: 200,
@@ -29,13 +32,13 @@ export function RecurringPage() {
   const accounts = meta.data?.accounts ?? []
   const payees = meta.data?.payees ?? []
   const rows = (rules.data?.recurring ?? []).map((rule) =>
-    recurringRow(rule, payees, accounts, money.scale),
+    recurringRow(rule, payees, accounts, money.scale, t),
   )
 
   return (
     <div className="space-y-6">
       <PageHeader
-        {...recurringPage}
+        {...copy}
         action={
           <Link
             to="/manage/recurring/new"
@@ -54,7 +57,13 @@ export function RecurringPage() {
           setQuery(values.q)
         }}
       >
-        {() => <TextField<{ q: string }> name="q" label="Search" placeholder="Search payees" />}
+        {() => (
+          <TextField<{ q: string }>
+            name="q"
+            label={t('account.balances.search')}
+            placeholder={t('recurring.list.search')}
+          />
+        )}
       </DebounceForm>
 
       {rules.error === null ? null : (
@@ -66,9 +75,7 @@ export function RecurringPage() {
       {rows.length === 0 ? (
         <Panel gap="3" pad="md">
           <Text as="p" tone="muted">
-            {rules.isPending
-              ? 'Loading'
-              : 'Nothing repeats yet. A rule needs a payee, an account, an amount and a day.'}
+            {rules.isPending ? t('account.balances.loading') : t('recurring.list.empty')}
           </Text>
           {rules.isPending ? null : (
             <Link

@@ -39,15 +39,24 @@ export const recurringResolver: Resolver<RecurringFormValues> = (values) => {
 }
 
 /** The two ways to say what a rule costs: one figure per occurrence, or a total to divide. */
-export const valueModes = [
-  { label: 'Amount each', value: 'amount' },
-  { label: 'Total split', value: 'total' },
+type ValueModeKey = 'recurring.form.each' | 'recurring.form.split'
+type CadenceKey =
+  | 'recurring.cadence.monthly'
+  | 'recurring.cadence.weekly'
+  | 'recurring.cadence.yearly'
+  | 'recurring.cadence.daily'
+
+/** The two ways to say what a rule costs, and the four cadences: values, with the words in the catalog. */
+export const valueModes: readonly { key: ValueModeKey; value: string }[] = [
+  { key: 'recurring.form.each', value: 'amount' },
+  { key: 'recurring.form.split', value: 'total' },
 ] as const
-export const cadenceOptions = [
-  { label: 'Every month', value: 'monthly' },
-  { label: 'Every week', value: 'weekly' },
-  { label: 'Every year', value: 'yearly' },
-  { label: 'Every day', value: 'daily' },
+
+export const cadenceOptions: readonly { key: CadenceKey; value: string }[] = [
+  { key: 'recurring.cadence.monthly', value: 'monthly' },
+  { key: 'recurring.cadence.weekly', value: 'weekly' },
+  { key: 'recurring.cadence.yearly', value: 'yearly' },
+  { key: 'recurring.cadence.daily', value: 'daily' },
 ]
 
 /**
@@ -91,10 +100,15 @@ export function RecurringFields({
     value: direction.value,
     label: t(direction.key),
   }))
+  const modes = valueModes.map((option) => ({ value: option.value, label: t(option.key) }))
+  const cadences = cadenceOptions.map((option) => ({
+    value: option.value,
+    label: t(option.key),
+  }))
 
   return (
     <>
-      <Field label="Kind">
+      <Field label={t('recurring.form.kind')}>
         <SegmentGroup
           block
           value={income ? 'income' : 'expense'}
@@ -109,26 +123,26 @@ export function RecurringFields({
 
       <SelectField<RecurringFormValues>
         name="categoryRef"
-        label="Category"
+        label={t('recurring.form.category')}
         options={categoryOptions}
       />
       <SelectField<RecurringFormValues>
         name="payeeRef"
-        label={income ? 'Received from' : 'Paid to'}
+        label={income ? t('recurring.form.receivedFrom') : t('recurring.form.paidTo')}
         options={payees.map((payee) => ({ label: payee.name, value: payee.ref }))}
-        placeholder="pick a payee"
+        placeholder={t('recurring.form.pickPayee')}
       />
       <SelectField<RecurringFormValues>
         name="accountRef"
-        label={income ? 'Paid into' : 'Paid from'}
+        label={income ? t('recurring.form.paidInto') : t('recurring.form.paidFrom')}
         options={accountOptions}
-        placeholder="pick an account"
+        placeholder={t('recurring.form.pickAccount')}
       />
-      <Field label="What it costs">
+      <Field label={t('recurring.form.cost')}>
         <SegmentGroup
           block
           value={mode}
-          options={[...valueModes]}
+          options={modes}
           onValueChange={(next) => {
             form.setValue('mode', next, { shouldDirty: true })
           }}
@@ -136,25 +150,46 @@ export function RecurringFields({
       </Field>
 
       {mode === 'total' ? (
-        <MoneyField<RecurringFormValues> name="total" label="Total" placeholder="the whole bill" />
+        <MoneyField<RecurringFormValues>
+          name="total"
+          label={t('recurring.form.total')}
+          placeholder={t('recurring.form.totalPlaceholder')}
+        />
       ) : (
-        <MoneyField<RecurringFormValues> name="amount" label="Amount" placeholder="0" />
+        <MoneyField<RecurringFormValues>
+          name="amount"
+          label={t('recurring.form.amount')}
+          placeholder="0"
+        />
       )}
 
       <TextField<RecurringFormValues>
         name="times"
-        label="Times"
-        placeholder={mode === 'total' ? 'how many' : 'forever'}
+        label={t('recurring.form.times')}
+        placeholder={
+          mode === 'total'
+            ? t('recurring.form.timesPlaceholderTotal')
+            : t('recurring.form.timesPlaceholderForever')
+        }
         inputMode="numeric"
       />
 
       {split === undefined ? null : (
         <Text as="p" tone="caption" className="text-text-faint">
-          {`${times} times: ${String(times - 1)} at ${formatMoney(splitMinor(split.toMinor(), times), units).toDisplay()} and the last at ${formatMoney(lastMinor(split.toMinor(), times), units).toDisplay()}`}
+          {t('recurring.form.splitNote', {
+            count: times,
+            first: times - 1,
+            each: formatMoney(splitMinor(split.toMinor(), times), units).toDisplay(),
+            last: formatMoney(lastMinor(split.toMinor(), times), units).toDisplay(),
+          })}
         </Text>
       )}
-      <SelectField<RecurringFormValues> name="cadence" label="Every" options={cadenceOptions} />
-      <DateField<RecurringFormValues> name="nextDueOn" label="First due" />
+      <SelectField<RecurringFormValues>
+        name="cadence"
+        label={t('recurring.form.cadence')}
+        options={cadences}
+      />
+      <DateField<RecurringFormValues> name="nextDueOn" label={t('recurring.form.firstDue')} />
       <OccurrenceList cadence={cadence} first={nextDueOn} times={times} />
     </>
   )

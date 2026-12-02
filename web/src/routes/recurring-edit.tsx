@@ -1,4 +1,5 @@
 import { useNavigate, useParams } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel, PanelBody, PanelHead } from '@/components/primitives/panel'
@@ -6,10 +7,11 @@ import { Text } from '@/components/primitives/text'
 import { Form } from '@/components/primitives/form'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { usePatchRecurring, useRecurring } from '@/hooks/queries/use-recurring'
+import { useOptionalApiError } from '@/hooks/use-api-error'
 import { useMoney } from '@/hooks/use-money'
 import {
   RecurringFields,
-  editRecurringCopy,
+  useEditRecurringCopy,
   recurringPatch,
   recurringResolver,
   recurringValues,
@@ -22,6 +24,9 @@ import {
  * is — and the form says which three cannot change here.
  */
 export function EditRecurringPage() {
+  const { t } = useTranslation()
+  const apiError = useOptionalApiError()
+  const copy = useEditRecurringCopy()
   const { ref } = useParams({ from: '/manage/recurring/$ref/edit' })
   const navigate = useNavigate()
   const meta = useMeta()
@@ -35,22 +40,24 @@ export function EditRecurringPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader {...editRecurringCopy} />
+      <PageHeader {...copy} />
 
       <Panel>
         <PanelBody>
-          <PanelHead eyebrow="Schedule" />
+          <PanelHead eyebrow={t('recurring.form.eyebrow')} />
 
           {rule === undefined ? (
             <Text as="p" tone="muted" className="mt-3">
-              {held.isPending ? 'Loading' : (held.error?.message ?? 'No rule with that reference.')}
+              {held.isPending
+                ? t('account.balances.loading')
+                : (apiError(held.error) ?? t('recurring.detail.missing'))}
             </Text>
           ) : (
             <Form<RecurringFormValues>
               className="mt-4"
               defaultValues={recurringValues(rule, money.scale.units)}
               resolver={recurringResolver}
-              submitLabel="Save changes"
+              submitLabel={t('recurring.form.saveChanges')}
               onCancel={() => void navigate({ to: '/manage/recurring/$ref', params: { ref } })}
               onSubmit={(values) => {
                 patch.mutate(

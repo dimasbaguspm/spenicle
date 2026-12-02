@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
 
@@ -11,7 +12,7 @@ import { useMoney } from '@/hooks/use-money'
 import { DateFormat, formatDate } from '@/lib/date'
 import {
   RecurringFields,
-  newRecurringCopy,
+  useNewRecurringCopy,
   recurringBody,
   recurringResolver,
   type RecurringFormValues,
@@ -22,6 +23,8 @@ import {
  * from it, so the form asks for six things and never for the same thing twice.
  */
 export function NewRecurringPage() {
+  const { t } = useTranslation()
+  const copy = useNewRecurringCopy()
   const navigate = useNavigate()
   const carried = useSearch({ from: '/manage/recurring/new' })
   const meta = useMeta()
@@ -34,11 +37,11 @@ export function NewRecurringPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader {...newRecurringCopy} />
+      <PageHeader {...copy} />
 
       <Panel>
         <PanelBody>
-          <PanelHead eyebrow="Schedule" />
+          <PanelHead eyebrow={t('recurring.form.eyebrow')} />
 
           {meta.isSuccess ? (
             <Form<RecurringFormValues>
@@ -58,7 +61,7 @@ export function NewRecurringPage() {
                 nextDueOn: today,
               }}
               resolver={recurringResolver}
-              submitLabel="Save rule"
+              submitLabel={t('recurring.form.save')}
               onCancel={() => void navigate({ to: '/manage/recurring' })}
               onSubmit={(values) => {
                 const body = recurringBody(values, money.scale.currency, money.scale.units)

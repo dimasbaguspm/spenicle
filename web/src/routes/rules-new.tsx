@@ -1,4 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel, PanelBody, PanelHead } from '@/components/primitives/panel'
@@ -6,10 +7,12 @@ import { Text } from '@/components/primitives/text'
 import { Form } from '@/components/primitives/form'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { useCreateRule } from '@/hooks/queries/use-rules'
-import { RuleFields, newRuleCopy, ruleBody, ruleResolver, type RuleFormValues } from '@/modules'
+import { RuleFields, useNewRuleCopy, ruleBody, ruleResolver, type RuleFormValues } from '@/modules'
 
 /** One rule, taught once: a pattern, where to look, how to match and the category it answers. */
 export function NewRulePage() {
+  const { t } = useTranslation()
+  const copy = useNewRuleCopy()
   const navigate = useNavigate()
   const meta = useMeta()
   const create = useCreateRule()
@@ -19,11 +22,11 @@ export function NewRulePage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader {...newRuleCopy} />
+      <PageHeader {...copy} />
 
       <Panel>
         <PanelBody>
-          <PanelHead eyebrow="Pattern" />
+          <PanelHead eyebrow={t('rule.form.eyebrow')} />
 
           {meta.isSuccess ? (
             <Form<RuleFormValues>
@@ -36,7 +39,7 @@ export function NewRulePage() {
                 priority: '0',
               }}
               resolver={ruleResolver}
-              submitLabel="Save rule"
+              submitLabel={t('rule.form.save')}
               onCancel={() => void navigate({ to: '/manage/rules' })}
               onSubmit={(values) => {
                 create.mutate(ruleBody(values), {

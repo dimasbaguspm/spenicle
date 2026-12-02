@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next'
+
 import type { Account, Payee } from '@/api/types'
 import { DateFormat, formatDate } from '@/lib/date'
 import { formatMoney, type MoneyScale } from '@/lib/money'
@@ -45,30 +47,36 @@ const tones: Record<string, string> = {
   ended: 'text-text-faint',
 }
 
-const cadences: Record<string, string> = {
-  daily: 'Every day',
-  weekly: 'Every week',
-  monthly: 'Every month',
-  yearly: 'Every year',
-}
-
-const shifts: Record<string, string> = {
-  none: '',
-  next: ', the next business day',
-  prev: ', the previous business day',
+const cadenceKeys: Record<
+  string,
+  | 'recurring.cadence.daily'
+  | 'recurring.cadence.weekly'
+  | 'recurring.cadence.monthly'
+  | 'recurring.cadence.yearly'
+> = {
+  daily: 'recurring.cadence.daily',
+  weekly: 'recurring.cadence.weekly',
+  monthly: 'recurring.cadence.monthly',
+  yearly: 'recurring.cadence.yearly',
 }
 
 /** `Every month on day 20, the next business day`, or as little as the cadence alone. */
-function scheduleOf(rule: RecurringLike): string {
-  const base = cadences[rule.cadence] ?? rule.cadence
-  const shift = shifts[rule.business_day_shift ?? 'none'] ?? ''
+function scheduleOf(rule: RecurringLike, t: TFunction): string {
+  const key = cadenceKeys[rule.cadence]
+  const base = key === undefined ? rule.cadence : t(key)
+  const shift =
+    rule.business_day_shift === 'next'
+      ? t('recurring.cadence.shiftNext')
+      : rule.business_day_shift === 'prev'
+        ? t('recurring.cadence.shiftPrev')
+        : ''
 
   if (rule.cadence === 'monthly' && rule.day_of_month !== undefined) {
-    return `${base} on day ${String(rule.day_of_month)}${shift}`
+    return t('recurring.cadence.onDay', { base, day: rule.day_of_month, shift })
   }
 
   if (rule.cadence === 'weekly' && rule.interval_n !== undefined && rule.interval_n > 1) {
-    return `${base}, every ${String(rule.interval_n)} weeks`
+    return t('recurring.cadence.everyWeeks', { base, count: rule.interval_n })
   }
 
   return base
@@ -79,9 +87,12 @@ function captionOf(
   payee: Payee | undefined,
   category: Account | undefined,
   account: Account | undefined,
+  t: TFunction,
 ): string {
   return [
-    payee === undefined ? 'nobody in particular' : (category?.name ?? 'uncategorised'),
+    payee === undefined
+      ? t('recurring.form.nobody')
+      : (category?.name ?? t('recurring.detail.uncategorised')),
     account?.name ?? absent,
   ].join(' - ')
 }
@@ -90,6 +101,7 @@ export function recurringRow(
   payees: readonly Payee[],
   accounts: readonly Account[],
   scale: MoneyScale,
+  t: TFunction,
 ): RecurringRow {
   const payee = payees.find((row) => row.ref === rule.payee_ref)
   const category = accounts.find((row) => row.ref === rule.category_ref)
@@ -97,10 +109,10 @@ export function recurringRow(
 
   return {
     ref: rule.ref,
-    title: payee?.name ?? 'recurring rule',
-    caption: captionOf(payee, category, account),
+    title: payee?.name ?? t('recurring.rule'),
+    caption: captionOf(payee, category, account, t),
     amount: formatMoney(rule.amount_minor, scale.units).toDisplay(rule.currency),
-    schedule: scheduleOf(rule),
+    schedule: scheduleOf(rule, t),
     nextDue: formatDate(rule.next_due_on, DateFormat.Iso),
     state: rule.state === '' ? absent : rule.state,
     tone: tones[rule.state] ?? muted,

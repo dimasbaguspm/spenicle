@@ -1,14 +1,16 @@
 import { useNavigate, useParams } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel, PanelBody, PanelHead } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { Form } from '@/components/primitives/form'
+import { useOptionalApiError } from '@/hooks/use-api-error'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { usePatchRule, useRules } from '@/hooks/queries/use-rules'
 import {
   RuleFields,
-  editRuleCopy,
+  useEditRuleCopy,
   rulePatch,
   ruleResolver,
   ruleValues,
@@ -20,6 +22,9 @@ import {
  * and the API will not move them, so this page edits what a rule says, not what it looks at.
  */
 export function EditRulePage() {
+  const { t } = useTranslation()
+  const apiError = useOptionalApiError()
+  const copy = useEditRuleCopy()
   const { ref } = useParams({ from: '/manage/rules/$ref/edit' })
   const navigate = useNavigate()
   const meta = useMeta()
@@ -31,22 +36,24 @@ export function EditRulePage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader {...editRuleCopy} />
+      <PageHeader {...copy} />
 
       <Panel>
         <PanelBody>
-          <PanelHead eyebrow="Pattern" />
+          <PanelHead eyebrow={t('rule.form.eyebrow')} />
 
           {rule === undefined ? (
             <Text as="p" tone="muted" className="mt-3">
-              {held.isPending ? 'Loading' : (held.error?.message ?? 'No rule with that reference.')}
+              {held.isPending
+                ? t('account.balances.loading')
+                : (apiError(held.error) ?? t('rule.detail.missing'))}
             </Text>
           ) : (
             <Form<RuleFormValues>
               className="mt-4"
               defaultValues={ruleValues(rule)}
               resolver={ruleResolver}
-              submitLabel="Save changes"
+              submitLabel={t('rule.form.saveChanges')}
               onCancel={() => void navigate({ to: '/manage/rules/$ref', params: { ref } })}
               onSubmit={(values) => {
                 patch.mutate(

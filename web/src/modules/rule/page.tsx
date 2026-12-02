@@ -1,35 +1,55 @@
+import { useTranslation } from 'react-i18next'
+
 import { tours } from '@/lib/tour'
 
-/** What the rule screens say at the top: the trail, the name and the one sentence. */
-export const ruleCrumbs = [
-  { label: 'Manage', to: '/manage' },
-  { label: 'Rules', to: '/manage/rules' },
-] as const
+/** The trail every rule screen carries. */
+function useRuleCrumbs() {
+  const { t } = useTranslation()
 
-/** The queue's action is the playground plus the new-rule link, so the route keeps it. */
-export const rulesPage = {
-  tour: tours.rules,
-  items: [{ label: 'Manage', to: '/manage' }, { label: 'Rules' }] as const,
-  title: 'What the ledger pre-fills',
-  subtitle: 'A pattern, where it looks, and the category it answers with.',
+  return [
+    { label: t('manage.crumb'), to: '/manage' },
+    { label: t('rule.crumb'), to: '/manage/rules' },
+  ]
 }
 
-export const newRuleCopy = {
-  items: [...ruleCrumbs, { label: 'New' }] as const,
-  title: 'A rule to teach',
-  subtitle: 'It suggests a category; approving still decides.',
-} as const
+/** The queue's action is the playground plus the new-rule link, so the route keeps it. */
+export function useRulesCopy() {
+  const { t } = useTranslation()
 
-export const editRuleCopy = {
-  items: [...ruleCrumbs, { label: 'Edit' }] as const,
-  title: 'Edit rule',
-} as const
+  return {
+    tour: tours.rules,
+    items: [{ label: t('manage.crumb'), to: '/manage' }, { label: t('rule.crumb') }],
+    title: t('rule.list.title'),
+    subtitle: t('rule.list.subtitle'),
+  }
+}
+
+export function useNewRuleCopy() {
+  const { t } = useTranslation()
+
+  return {
+    items: [...useRuleCrumbs(), { label: t('rule.new') }],
+    title: t('rule.create.title'),
+    subtitle: t('rule.create.subtitle'),
+  }
+}
+
+export function useEditRuleCopy() {
+  const { t } = useTranslation()
+
+  return {
+    items: [...useRuleCrumbs(), { label: t('rule.edit') }],
+    title: t('rule.update.title'),
+  }
+}
 
 /** One rule: the pattern names the page. */
-export function ruleDetailCopy(pattern: string) {
+export function useRuleDetailCopy(pattern: string) {
+  const { t } = useTranslation()
+
   return {
-    items: ruleCrumbs,
+    items: useRuleCrumbs(),
     title: pattern,
-    subtitle: 'Where it looks, and what it answers with.',
-  } as const
+    subtitle: t('rule.detail.subtitle'),
+  }
 }

@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+
 import { List, ListItem } from '@/components/primitives/list'
 import { Text } from '@/components/primitives/text'
 import { DateFormat, formatDate } from '@/lib/date'
@@ -20,6 +22,7 @@ export function OccurrenceList({
   /** the plan's own count: a fixed 3 occurrences is read back as three dates, not four */
   times?: number
 }) {
+  const { t } = useTranslation()
   const days = nextDueDays(cadence, first, times > 0 ? Math.min(count, times) : count)
 
   if (days.length === 0) {
@@ -29,7 +32,7 @@ export function OccurrenceList({
   return (
     <div className="border-border space-y-2 border-t pt-4">
       <Text as="p" tone="section">
-        {times > 0 ? `Next due days, ${String(times)} in total` : 'Next due days'}
+        {times > 0 ? t('recurring.form.nextDue', { count: times }) : t('recurring.form.nextDueAny')}
       </Text>
       <List as="ol" className="flex flex-wrap gap-2">
         {days.map((day, index) => (
@@ -40,7 +43,9 @@ export function OccurrenceList({
             <Text as="span" tone="figure" className="text-text-muted text-[0.6875rem]">
               {formatDate(day, DateFormat.Day)}
             </Text>
-            {index === 0 ? <span className="text-text-faint"> first</span> : null}
+            {index === 0 ? (
+              <span className="text-text-faint"> {t('recurring.form.first')}</span>
+            ) : null}
           </ListItem>
         ))}
       </List>

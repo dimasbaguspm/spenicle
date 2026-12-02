@@ -1,5 +1,6 @@
 import { Link, useParams } from '@tanstack/react-router'
 import { Pencil } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import { Button, buttonStyles } from '@/components/primitives/button'
 import { PageHeader } from '@/components/primitives/page-header'
@@ -9,7 +10,8 @@ import { Text } from '@/components/primitives/text'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { usePatchRule, useRules } from '@/hooks/queries/use-rules'
 import { cn } from '@/lib/cn'
-import { ruleDetailCopy } from '@/modules'
+import { useApiError } from '@/hooks/use-api-error'
+import { useRuleDetailCopy } from '@/modules'
 import { DateFormat, formatDate } from '@/lib/date'
 import { absent } from '@/lib/text'
 
@@ -23,13 +25,16 @@ export function RuleDetailPage() {
   const patch = usePatchRule()
   const held = useRules({ limit: 200, include_archived: 'true' })
 
+  const { t } = useTranslation()
+  const apiError = useApiError()
   const rule = held.data?.rules.find((row) => row.ref === ref)
+  const copy = useRuleDetailCopy(rule?.pattern ?? t('rule.detail.title'))
   const category = (meta.data?.accounts ?? []).find((account) => account.ref === rule?.category_ref)
 
   return (
     <div className="space-y-6">
       <PageHeader
-        {...ruleDetailCopy(rule?.pattern ?? 'Rule')}
+        {...copy}
         action={
           <Link
             to="/manage/rules/$ref/edit"
@@ -37,7 +42,7 @@ export function RuleDetailPage() {
             className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
           >
             <Pencil className="size-3.5" aria-hidden="true" strokeWidth={2} />
-            Edit
+            {t('rule.edit')}
           </Link>
         }
       />
@@ -71,12 +76,15 @@ export function RuleDetailPage() {
             </div>
 
             <Facts className="border-border grid gap-y-2 border-t pt-3 text-sm">
-              <Fact label="Looks in" value={rule.field} />
-              <Fact label="Matches" value={rule.match_kind} />
-              <Fact label="Category" value={category?.name ?? absent} />
-              <Fact label="Priority" value={String(rule.priority)} />
-              <Fact label="Created" value={formatDate(rule.created_at, DateFormat.Timestamp)} />
-              <Fact label="Ref" value={rule.ref} mono />
+              <Fact label={t('rule.detail.looksIn')} value={rule.field} />
+              <Fact label={t('rule.detail.matches')} value={rule.match_kind} />
+              <Fact label={t('rule.detail.category')} value={category?.name ?? absent} />
+              <Fact label={t('rule.detail.priority')} value={String(rule.priority)} />
+              <Fact
+                label={t('rule.detail.created')}
+                value={formatDate(rule.created_at, DateFormat.Timestamp)}
+              />
+              <Fact label={t('rule.detail.ref')} value={rule.ref} mono />
             </Facts>
 
             <div className="flex justify-end">
@@ -88,13 +96,13 @@ export function RuleDetailPage() {
                   patch.mutate({ ref, body: { archived: !rule.archived } })
                 }}
               >
-                {rule.archived ? 'Restore' : 'Archive'}
+                {rule.archived ? t('rule.detail.restore') : t('rule.detail.archive')}
               </Button>
             </div>
 
             {patch.error === null ? null : (
               <Text as="p" tone="caption" className="text-danger" role="alert">
-                {patch.error.message}
+                {apiError(patch.error)}
               </Text>
             )}
           </PanelBody>
