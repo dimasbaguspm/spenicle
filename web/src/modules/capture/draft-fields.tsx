@@ -1,6 +1,7 @@
 import type { UseFormReturn } from 'react-hook-form'
 import { Controller } from 'react-hook-form'
 import { Fragment } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import type { Account, Payee } from '@/api/types'
 import { Field } from '@/components/primitives/field'
@@ -38,17 +39,28 @@ export function DraftFields({
   accountOptions: readonly { label: string; value: string }[]
   error: string | undefined
 }) {
+  const { t } = useTranslation()
   const categoryRef = form.watch('categoryRef')
   const income = accounts.find((row) => row.ref === categoryRef)?.kind === 'income'
+  const kinds = directions.map((direction) => ({
+    value: direction.value,
+    label: t(direction.key),
+  }))
 
   const fields = {
-    amount: <MoneyField<EntryFormValues> name="amount" label="Amount" placeholder="0" />,
+    amount: (
+      <MoneyField<EntryFormValues>
+        name="amount"
+        label={t('entry.composeForm.amountLabel')}
+        placeholder="0"
+      />
+    ),
     kind: (
-      <Field label="Kind">
+      <Field label={t('entry.composeForm.kind')}>
         <SegmentGroup
           block
           value={income ? 'income' : 'expense'}
-          options={[...directions]}
+          options={kinds}
           onValueChange={(next) => {
             form.setValue(
               'categoryRef',
@@ -65,11 +77,11 @@ export function DraftFields({
         control={form.control}
         name="categoryRef"
         render={({ field, fieldState }) => (
-          <Field label="Category" error={fieldState.error?.message}>
+          <Field label={t('entry.composeForm.category')} error={fieldState.error?.message}>
             <SelectInput
               value={field.value}
               options={[...categoryOptions]}
-              placeholder="pick a category"
+              placeholder={t('entry.composeForm.pickCategory')}
               onChange={(next) => {
                 field.onChange(next)
               }}
@@ -81,8 +93,8 @@ export function DraftFields({
     note: (
       <TextField<EntryFormValues>
         name="note"
-        label="What was it"
-        placeholder="coffee, taxi, salary"
+        label={t('entry.composeForm.whatWasIt')}
+        placeholder={t('entry.composeForm.whatWasItPlaceholder')}
       />
     ),
     payee: (
@@ -90,15 +102,18 @@ export function DraftFields({
         control={form.control}
         name="payeeRef"
         render={({ field, fieldState }) => (
-          <Field label={income ? 'Received from' : 'Paid to'} error={fieldState.error?.message}>
+          <Field
+            label={income ? t('entry.composeForm.receivedFrom') : t('entry.composeForm.paidTo')}
+            error={fieldState.error?.message}
+          >
             <div className="space-y-2">
               <SelectInput
                 value={field.value}
                 options={[
-                  { label: 'No payee', value: '' },
+                  { label: t('entry.composeForm.noPayee'), value: '' },
                   ...payees.map((payee) => ({ label: payee.name, value: payee.ref })),
                 ]}
-                placeholder="nobody in particular"
+                placeholder={t('entry.composeForm.nobodyInParticular')}
                 onChange={(next) => {
                   field.onChange(next)
                 }}
@@ -133,7 +148,7 @@ export function DraftFields({
         )}
       />
     ),
-    day: <DateField<EntryFormValues> name="occurredOn" label="Day" />,
+    day: <DateField<EntryFormValues> name="occurredOn" label={t('entry.composeForm.day')} />,
   }
 
   return (

@@ -182,8 +182,9 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       `web/src/i18n` as two catalogs the client swaps with no request: the third card
                       under the theme previews is how a reader picks one, and a screen is translated
                       when the slice that owns it lands — the shell, the claim wizard, the sign-in
-                      screen, `/welcome` and this appearance screen today, the rest mapped in
-                      [`docs/plan/i18n.md`](./docs/plan/i18n.md). The shell has
+                      screen, `/welcome`, this appearance screen, the register, one entry, the
+                      compose form with its three intakes, and the capture queue today; the rest is
+                      mapped in [`docs/plan/i18n.md`](./docs/plan/i18n.md). The shell has
                        two shapes: from `lg` a header with Register, Analytics and Manage on the
                        left and Settings plus Log out on the right — the section a subpage belongs
                        to carries the accent, in the word and in the hairline under it, because

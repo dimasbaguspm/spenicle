@@ -1,5 +1,6 @@
 import { Eye } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/primitives/button'
 import { Dialog } from '@/components/primitives/dialog'
@@ -34,6 +35,7 @@ export function CaptureSource({
   /** the words that arrived with it, when there were any: a share sheet or a dictation */
   text: string | undefined
 }) {
+  const { t } = useTranslation()
   const image = kind === 'image'
   const [open, setOpen] = useState(false)
 
@@ -42,13 +44,17 @@ export function CaptureSource({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <Text as="p" tone="section">
-            Source
+            {t('capture.source.title')}
           </Text>
           <Text as="p" tone="body" className="text-sm">
-            {image ? 'A photo or screenshot arrived' : `A ${kind} arrived`}
-            {receivedAt === undefined ? '' : ` on ${formatDate(receivedAt, DateFormat.Timestamp)}`}
-            {rail === undefined ? '' : `, read by ${rail}`}
-            {model === undefined ? '' : ` (${model})`}.
+            {image ? t('capture.source.imageArrived') : t('capture.source.arrived', { kind })}
+            {receivedAt === undefined
+              ? ''
+              : t('capture.source.onDate', {
+                  date: formatDate(receivedAt, DateFormat.Timestamp),
+                })}
+            {rail === undefined ? '' : t('capture.source.readBy', { rail })}
+            {model === undefined ? '' : t('capture.source.model', { model })}.
           </Text>
         </div>
 
@@ -58,11 +64,11 @@ export function CaptureSource({
               size="full"
               open={open}
               onOpenChange={setOpen}
-              title="What was uploaded"
+              title={t('capture.source.showTitle')}
               trigger={
                 <Button tone="quiet" size="sm">
                   <Eye className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
-                  Show
+                  {t('capture.source.show')}
                 </Button>
               }
               footer={
@@ -74,18 +80,18 @@ export function CaptureSource({
                     onSave()
                   }}
                 >
-                  Download file
+                  {t('capture.source.downloadFile')}
                 </Button>
               }
             >
               {url === undefined ? (
                 <Text as="p" tone="muted">
-                  Reading the file.
+                  {t('capture.source.reading')}
                 </Text>
               ) : (
                 <img
                   src={url}
-                  alt="The capture as it was uploaded"
+                  alt={t('capture.source.alt')}
                   className="bg-surface max-h-[78vh] w-full rounded-md object-contain"
                 />
               )}
@@ -100,7 +106,7 @@ export function CaptureSource({
               onSave()
             }}
           >
-            Download
+            {t('capture.source.download')}
           </Button>
         </div>
       </div>
@@ -122,11 +128,11 @@ export function CaptureSource({
             setOpen(true)
           }}
           className="focus-visible:ring-accent/50 block w-full cursor-zoom-in overflow-hidden rounded-md focus-visible:ring-2 focus-visible:outline-none"
-          aria-label="Show the uploaded file"
+          aria-label={t('capture.source.showFile')}
         >
           <img
             src={url}
-            alt="The capture as it was uploaded"
+            alt={t('capture.source.alt')}
             className="border-border bg-surface max-h-56 w-full rounded-md border object-contain"
           />
         </button>

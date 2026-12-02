@@ -1,4 +1,6 @@
 import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
+
 import { deeplink } from '@/lib/deeplink'
 
 import { List, ListItem } from '@/components/primitives/list'
@@ -14,15 +16,17 @@ const columns = 'sm:grid-cols-[10rem_minmax(0,1fr)_9rem_7rem]'
  * link, so the whole line is the target and nothing inside it has to be aimed at.
  */
 export function CaptureList({ rows }: { rows: readonly CaptureRow[] }) {
+  const { t } = useTranslation()
+
   return (
     <div className="border-border/70 border-t">
       <div
         className={`text-text-muted hidden gap-4 px-1 py-2 text-[0.625rem] tracking-[0.14em] uppercase sm:grid ${columns}`}
       >
-        <span>Received</span>
-        <span>What arrived</span>
-        <span className="text-right">Read</span>
-        <span className="text-right">Status</span>
+        <span>{t('capture.list.received')}</span>
+        <span>{t('capture.list.whatArrived')}</span>
+        <span className="text-right">{t('capture.list.read')}</span>
+        <span className="text-right">{t('capture.list.status')}</span>
       </div>
 
       <List className="divide-border/70 divide-y">
@@ -51,7 +55,7 @@ export function CaptureList({ rows }: { rows: readonly CaptureRow[] }) {
               </span>
 
               <Text as="span" tone="figure" className="text-text-muted text-right text-xs">
-                {row.figure === '' ? 'not read' : row.figure}
+                {row.figure === '' ? t('capture.list.notRead') : row.figure}
               </Text>
 
               <span

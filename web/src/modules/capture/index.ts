@@ -14,6 +14,12 @@ export {
   type DictationSupport,
 } from './dictation'
 export { CaptureSource } from './source-panel'
-export { captureCrumbs, capturesPage, draftCopy, reviewCopy, settledCopy } from './page'
+export {
+  useCaptureCrumbs,
+  useCapturesCopy,
+  useDraftCopy,
+  useReviewCopy,
+  useSettledCopy,
+} from './page'
 export { CaptureDetails, ReadPanel } from './review-panels'
 export { RejectDialog } from './reject-dialog'

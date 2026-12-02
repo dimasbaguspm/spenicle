@@ -1,36 +1,45 @@
 import { Link } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import { buttonStyles } from '@/components/primitives/button'
 import { deeplink } from '@/lib/deeplink'
 import { tours } from '@/lib/tour'
 
 /**
- * What the capture screens say at the top of a page: the trail, the name, the one sentence that
- * says what the screen is for. A route places this and keeps its own action, because an action is
- * the screen's wiring (a dialog, a mutation); the words are the module's.
+ * What the capture screens say at the top of a page: the trail, the name, the one sentence that says
+ * what the screen is for. A route places this and keeps its own action, because an action is the
+ * screen's wiring (a dialog, a mutation); the words are the module's.
  */
-export const captureCrumbs = [
-  { label: 'Manage', to: '/manage' },
-  { label: 'Captures', to: '/manage/captures' },
-] as const
+export function useCaptureCrumbs() {
+  const { t } = useTranslation()
+
+  return [
+    { label: t('capture.manage'), to: '/manage' },
+    { label: t('capture.captures'), to: '/manage/captures' },
+  ]
+}
 
 /** The queue: the list plus the way into a new capture. */
-export const capturesPage = {
-  tour: tours.captures,
-  items: [{ label: 'Manage', to: '/manage' }, { label: 'Captures' }] as const,
-  title: 'Everything the intake caught',
-  subtitle: 'A capture is a file until you say what it was; the settled ones stay.',
-  action: (
-    <Link {...deeplink.newCapture()} className={buttonStyles({ tone: 'quiet', size: 'sm' })}>
-      <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
-      New capture
-    </Link>
-  ),
+export function useCapturesCopy() {
+  const { t } = useTranslation()
+
+  return {
+    tour: tours.captures,
+    items: [{ label: t('capture.manage'), to: '/manage' }, { label: t('capture.captures') }],
+    title: t('capture.queue.title'),
+    subtitle: t('capture.queue.subtitle'),
+    action: (
+      <Link {...deeplink.newCapture()} className={buttonStyles({ tone: 'quiet', size: 'sm' })}>
+        <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
+        {t('capture.queue.newCapture')}
+      </Link>
+    ),
+  }
 }
 
 /** One capture under review: what the rail answered, or what is left to do with it. */
-export function reviewCopy({
+export function useReviewCopy({
   title,
   extractionError,
   pending,
@@ -40,32 +49,37 @@ export function reviewCopy({
   extractionError: string | undefined
   pending: boolean
   status: string
-}): { items: typeof captureCrumbs; title: string; subtitle: string } {
+}) {
+  const { t } = useTranslation()
+
   const subtitle =
     extractionError !== undefined && extractionError !== ''
-      ? `The rail did not answer: ${extractionError}`
+      ? t('capture.review.railFailed', { error: extractionError })
       : pending
-        ? 'Two ways out: draft the entry the rail read, or reject the capture.'
-        : `This capture is ${status}.`
+        ? t('capture.review.pending')
+        : t('capture.review.isStatus', { status })
 
-  return { items: captureCrumbs, title, subtitle }
+  return { items: useCaptureCrumbs(), title, subtitle }
 }
 
 /** A settled capture: there is nothing left to confirm. */
-export function settledCopy(status: string) {
+export function useSettledCopy(status: string) {
+  const { t } = useTranslation()
+
   return {
-    items: captureCrumbs,
-    title: 'This capture is settled',
-    subtitle: `It is ${status}, so there is nothing left to confirm.`,
-  } as const
+    items: useCaptureCrumbs(),
+    title: t('capture.review.settledTitle'),
+    subtitle: t('capture.review.settledBody', { status }),
+  }
 }
 
 /** The draft screen: the merchant names the page when the rail read one. */
-export function draftCopy(merchant: string | undefined) {
+export function useDraftCopy(merchant: string | undefined) {
+  const { t } = useTranslation()
+
   return {
-    items: [...captureCrumbs, { label: 'Draft' }] as const,
-    title: merchant === undefined || merchant === '' ? 'The draft' : merchant,
-    subtitle:
-      'Every field the rail could answer is filled. Confirm writes the entry, and approving is the only thing that does.',
-  } as const
+    items: [...useCaptureCrumbs(), { label: t('capture.review.draftIt') }],
+    title: merchant === undefined || merchant === '' ? t('capture.review.draftTitle') : merchant,
+    subtitle: t('capture.review.draftSubtitle'),
+  }
 }

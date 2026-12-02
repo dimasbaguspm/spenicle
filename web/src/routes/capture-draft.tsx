@@ -1,5 +1,6 @@
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import type { Account, Payee } from '@/api/types'
 import { Button, buttonStyles } from '@/components/primitives/button'
@@ -9,11 +10,12 @@ import { Text } from '@/components/primitives/text'
 import { Form } from '@/components/primitives/form'
 import { useCaptures, useReviewCapture } from '@/hooks/queries/use-captures'
 import { useMeta } from '@/hooks/queries/use-meta'
+import { useOptionalApiError } from '@/hooks/use-api-error'
 import { useMoney } from '@/hooks/use-money'
 import { deeplink } from '@/lib/deeplink'
 import { cn } from '@/lib/cn'
 import { parseMoney } from '@/lib/money'
-import { draftCopy, entryResolver, settledCopy, type EntryFormValues } from '@/modules'
+import { entryResolver, useDraftCopy, useSettledCopy, type EntryFormValues } from '@/modules'
 import { DraftFields } from '@/modules/capture/draft-fields'
 import { draftChoices, draftDefaults, draftPrefill, parseDraft } from '@/modules/capture/draft'
 
@@ -23,6 +25,7 @@ import { draftChoices, draftDefaults, draftPrefill, parseDraft } from '@/modules
  * one verb; nothing here writes until it is pressed.
  */
 export function CaptureDraftPage() {
+  const { t } = useTranslation()
   const { ref } = useParams({ from: '/manage/captures/$ref/draft' })
   const held = useCaptures({ refs: ref, limit: 1 })
   const meta = useMeta()
@@ -34,7 +37,7 @@ export function CaptureDraftPage() {
   if (capture === undefined || meta.data === undefined) {
     return (
       <Text as="p" tone="muted" className="p-5 sm:p-6">
-        Reading the capture.
+        {t('capture.review.reading')}
       </Text>
     )
   }
@@ -60,9 +63,14 @@ function DraftForm({
   accounts: readonly Account[]
   payees: readonly Payee[]
 }) {
+  const { t } = useTranslation()
+  const optionalError = useOptionalApiError()
   const money = useMoney()
   const navigate = useNavigate()
   const review = useReviewCapture()
+  const draftForCopy = parseDraft(capture.draft_json)
+  const copy = useDraftCopy(draftForCopy?.merchant)
+  const settled = useSettledCopy(capture.status)
 
   const draft = parseDraft(capture.draft_json)
   const read = draftPrefill(draft, {
@@ -78,14 +86,14 @@ function DraftForm({
   if (!pending) {
     return (
       <div className="space-y-6">
-        <PageHeader {...settledCopy(capture.status)} />
+        <PageHeader {...settled} />
         <Panel pad="md">
           <Link
             {...deeplink.capture(captureRef)}
             className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
           >
             <ArrowLeft className="size-3.5" aria-hidden="true" strokeWidth={2} />
-            Back to the capture
+            {t('capture.review.backToCapture')}
           </Link>
         </Panel>
       </div>
@@ -94,7 +102,7 @@ function DraftForm({
 
   return (
     <div className="space-y-6">
-      <PageHeader {...draftCopy(draft?.merchant)} />
+      <PageHeader {...copy} />
 
       <Panel pad="md">
         <Form<EntryFormValues>
@@ -159,7 +167,7 @@ function DraftForm({
               payees={payees}
               categoryOptions={categoryOptions}
               accountOptions={accountOptions}
-              error={review.error?.message}
+              error={optionalError(review.error)}
             />
           )}
         </Form>

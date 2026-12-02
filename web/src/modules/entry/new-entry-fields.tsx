@@ -8,7 +8,7 @@ import { Field } from '@/components/primitives/field'
 import { SegmentGroup } from '@/components/primitives/segment-group'
 import { SelectInput } from '@/components/primitives/select-input'
 import { DateField, MoneyField, TextField } from '@/components/primitives/form'
-import { isMoneyKind } from '@/lib/account'
+import { directions, isMoneyKind } from '@/lib/account'
 import { writeDraft } from '@/lib/draft'
 import { entryFieldOrder, entryFieldOrderDesk, type EntryFormValues } from '@/lib/entry-form'
 
@@ -44,10 +44,10 @@ export function ManualFields({
   }) => ReactNode
 }) {
   const { t } = useTranslation()
-  const directions = [
-    { label: t('entry.composeForm.moneyOut'), value: 'expense' },
-    { label: t('entry.composeForm.moneyIn'), value: 'income' },
-  ]
+  const kinds = directions.map((direction) => ({
+    value: direction.value,
+    label: t(direction.key),
+  }))
 
   const categoriesOf = (kind: Direction) =>
     accounts
@@ -89,7 +89,7 @@ export function ManualFields({
         <SegmentGroup
           block
           value={direction}
-          options={directions}
+          options={kinds}
           onValueChange={(next) => {
             form.setValue(
               'categoryRef',

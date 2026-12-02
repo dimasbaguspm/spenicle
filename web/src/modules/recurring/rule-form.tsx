@@ -1,5 +1,6 @@
 import { Schema } from 'effect'
 import type { Resolver } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 
 import type { Account, Payee, RecurringCreate, RecurringPatch, RecurringRule } from '@/api/types'
 import { Field } from '@/components/primitives/field'
@@ -63,6 +64,7 @@ export function RecurringFields({
   payees: readonly Payee[]
   units: number
 }) {
+  const { t } = useTranslation()
   const form = useFormProvider<RecurringFormValues>()
   const categoryRef = form.watch('categoryRef')
   const cadence = form.watch('cadence')
@@ -85,13 +87,18 @@ export function RecurringFields({
     .filter((account) => isMoneyKind(account.kind))
     .map((account) => ({ label: account.name, value: account.ref }))
 
+  const kinds = directions.map((direction) => ({
+    value: direction.value,
+    label: t(direction.key),
+  }))
+
   return (
     <>
       <Field label="Kind">
         <SegmentGroup
           block
           value={income ? 'income' : 'expense'}
-          options={[...directions]}
+          options={kinds}
           onValueChange={(next) => {
             form.setValue('categoryRef', categories.find((row) => row.kind === next)?.ref ?? '', {
               shouldDirty: true,

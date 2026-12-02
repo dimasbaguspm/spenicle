@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next'
+
 import type { AuditRow } from '@/api/types'
 import { DateFormat, formatDate } from '@/lib/date'
 import type { TimelineRow } from '@/lib/timeline'
@@ -17,7 +19,8 @@ type Snapshot = {
   resolved_entry_ref?: string
 }
 
-const actorOf = (kind: string | undefined): string => (kind === 'user' ? 'you' : 'the worker')
+const actorOf = (kind: string | undefined, t: TFunction): string =>
+  kind === 'user' ? t('capture.timeline.you') : t('capture.timeline.worker')
 
 /**
  * One capture's life from the journal, newest first. The journal records the status a change moved
@@ -28,6 +31,7 @@ const actorOf = (kind: string | undefined): string => (kind === 'user' ? 'you' :
 export function captureTimeline(
   rows: readonly AuditRow[],
   capture: TimelineCapture | undefined,
+  t: TFunction,
 ): TimelineRow[] {
   const rail = capture?.extraction_rail ?? 'the rail'
   const read = (capture?.draft_json ?? '') !== ''
@@ -40,10 +44,12 @@ export function captureTimeline(
     if (row.action === 'create') {
       return {
         ref: row.ref,
-        label: 'Arrived',
-        detail: `A ${capture?.kind ?? 'capture'}`,
+        label: t('capture.timeline.arrived'),
+        detail: t('capture.timeline.aCapture', {
+          kind: capture?.kind ?? t('capture.timeline.capture'),
+        }),
         related: undefined,
-        actor: actorOf(row.actor_kind),
+        actor: actorOf(row.actor_kind, t),
         when,
       }
     }
@@ -51,10 +57,10 @@ export function captureTimeline(
     if (row.action === 'reject') {
       return {
         ref: row.ref,
-        label: 'Rejected',
+        label: t('capture.timeline.rejected'),
         detail: capture?.resolution_note,
         related: undefined,
-        actor: actorOf(row.actor_kind),
+        actor: actorOf(row.actor_kind, t),
         when,
       }
     }
@@ -62,10 +68,10 @@ export function captureTimeline(
     if (row.action === 'approve') {
       return {
         ref: row.ref,
-        label: 'Approved',
+        label: t('capture.timeline.approved'),
         detail: undefined,
         related: snapshot.resolved_entry_ref,
-        actor: actorOf(row.actor_kind),
+        actor: actorOf(row.actor_kind, t),
         when,
       }
     }
@@ -73,34 +79,34 @@ export function captureTimeline(
     if (row.action === 'retry') {
       return {
         ref: row.ref,
-        label: 'Asked the rail again',
+        label: t('capture.timeline.askedAgain'),
         detail: undefined,
         related: undefined,
-        actor: actorOf(row.actor_kind),
+        actor: actorOf(row.actor_kind, t),
         when,
       }
     }
 
     const label =
       status === 'extracting'
-        ? 'Sent to the rail'
+        ? t('capture.timeline.sent')
         : status === 'failed'
-          ? 'The rail gave up'
+          ? t('capture.timeline.gaveUp')
           : status === 'duplicate'
-            ? 'Matched an existing entry'
+            ? t('capture.timeline.matched')
             : read
-              ? `Read by ${rail}`
-              : 'Waiting for review'
+              ? t('capture.timeline.readBy', { rail })
+              : t('capture.timeline.waiting')
 
     return {
       ref: row.ref,
       label,
       detail:
-        label === `Read by ${rail}` && capture?.extraction_model !== undefined
-          ? capture.extraction_model
+        read && status !== 'extracting' && status !== 'failed'
+          ? capture?.extraction_model
           : undefined,
       related: snapshot.resolved_entry_ref,
-      actor: actorOf(row.actor_kind),
+      actor: actorOf(row.actor_kind, t),
       when,
     }
   })

@@ -1,5 +1,6 @@
 import { Link, useNavigate, useParams } from '@tanstack/react-router'
 import { Repeat } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import type { Capture } from '@/api/types'
 import { buttonStyles } from '@/components/primitives/button'
@@ -16,6 +17,7 @@ import {
 } from '@/hooks/queries/use-captures'
 import { useEntry } from '@/hooks/queries/use-entries'
 import { useMeta } from '@/hooks/queries/use-meta'
+import { useOptionalApiError } from '@/hooks/use-api-error'
 import { useMoney } from '@/hooks/use-money'
 import { cn } from '@/lib/cn'
 import { draftFacts, parseDraft } from '@/modules/capture/draft'
@@ -27,7 +29,7 @@ import {
   ReadPanel,
   captureTimeline,
   recurringPrefill,
-  reviewCopy,
+  useReviewCopy,
 } from '@/modules'
 
 /**
@@ -36,6 +38,8 @@ import {
  * reading surface and the queue has one decision instead of a form pre-filled on a guess.
  */
 export function CaptureReviewPage() {
+  const { t } = useTranslation()
+  const optionalError = useOptionalApiError()
   const { ref } = useParams({ from: '/manage/captures/$ref' })
   const held = useCaptures({ refs: ref, limit: 1 })
   const meta = useMeta()
@@ -52,7 +56,7 @@ export function CaptureReviewPage() {
   const draft = parseDraft(capture?.draft_json)
   const unitsOf = (code: string): number =>
     meta.data?.currencies.find((row) => row.code === code)?.minor_units ?? money.scale.units
-  const facts = draftFacts(draft, unitsOf, money.scale.currency)
+  const facts = draftFacts(draft, unitsOf, money.scale.currency, t)
 
   // an approved capture points at the entry it wrote: that entry is what a schedule starts from
   const settled = useEntry(capture?.resolved_entry_ref ?? '')
@@ -64,14 +68,18 @@ export function CaptureReviewPage() {
     links.push({
       to: '/ledger/$ref',
       ref: capture?.resolved_entry_ref ?? '',
-      label: 'The entry it wrote',
+      label: t('capture.review.wroteEntry'),
     })
   }
 
   const ruleRef = ruleRefOf(capture?.draft_json)
 
   if (ruleRef !== '') {
-    links.push({ to: '/manage/recurring/$ref', ref: ruleRef, label: 'The rule that queued it' })
+    links.push({
+      to: '/manage/recurring/$ref',
+      ref: ruleRef,
+      label: t('capture.review.queuedBy'),
+    })
   }
 
   const pending = capture?.status === 'pending' || capture?.status === 'duplicate'
@@ -90,7 +98,7 @@ export function CaptureReviewPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        {...reviewCopy({
+        {...useReviewCopy({
           title,
           extractionError: capture?.extraction_error,
           pending,
@@ -100,7 +108,7 @@ export function CaptureReviewPage() {
 
       {held.error === null ? null : (
         <Text as="p" tone="caption" className="text-danger" role="alert">
-          {held.error.message}
+          {optionalError(held.error)}
         </Text>
       )}
 
@@ -110,7 +118,7 @@ export function CaptureReviewPage() {
             <CaptureSource
               url={artifact.data}
               saving={save.isPending}
-              error={save.error?.message}
+              error={optionalError(save.error)}
               onSave={() => {
                 save.mutate(ref)
               }}
@@ -130,13 +138,13 @@ export function CaptureReviewPage() {
             <Panel pad="md">
               <div className="space-y-2">
                 <Text as="p" tone="section">
-                  Settled
+                  {t('capture.review.settledSection')}
                 </Text>
                 <Text as="p" tone="muted">
-                  This capture is {capture.status}.{' '}
+                  {t('capture.review.isStatusShort', { status: capture.status })}{' '}
                   {capture.resolved_entry_ref === undefined
-                    ? 'It posted nothing; approving is the only thing that writes an entry.'
-                    : 'It posted an entry, and that entry is in the register.'}
+                    ? t('capture.review.postedNothing')
+                    : t('capture.review.postedEntry')}
                 </Text>
               </div>
             </Panel>
@@ -149,7 +157,7 @@ export function CaptureReviewPage() {
           <Panel>
             <div className="border-border border-b px-5 py-4">
               <Text as="p" tone="section">
-                What happened
+                {t('capture.review.whatHappened')}
               </Text>
             </div>
             <CaptureTimeline capture={capture} />
@@ -157,7 +165,7 @@ export function CaptureReviewPage() {
 
           {links.length === 0 && prefill === undefined ? null : (
             <Panel pad="md">
-              <PanelHead eyebrow="Related" />
+              <PanelHead eyebrow={t('capture.review.related')} />
               <nav className="flex flex-col items-start gap-2 pt-3">
                 {links.map((link) => (
                   <Link
@@ -176,7 +184,7 @@ export function CaptureReviewPage() {
                     className={cn(buttonStyles({ tone: 'ghost', size: 'sm' }))}
                   >
                     <Repeat className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
-                    Make it recurring
+                    {t('capture.review.makeRecurring')}
                   </Link>
                 )}
               </nav>
@@ -190,13 +198,13 @@ export function CaptureReviewPage() {
           bleed
           hint={
             <Text as="p" tone="caption" className="text-text-muted">
-              Nothing is written until you confirm.
+              {t('capture.review.nothingWritten')}
             </Text>
           }
         >
           <RejectDialog
             pending={review.isPending}
-            error={review.error?.message}
+            error={optionalError(review.error)}
             onReject={(reason) => {
               review.mutate(
                 {
@@ -219,7 +227,7 @@ export function CaptureReviewPage() {
             params={{ ref }}
             className={cn(buttonStyles({ tone: 'primary', size: 'md' }))}
           >
-            Draft it
+            {t('capture.review.draftIt')}
           </Link>
         </ActionBar>
       ) : null}
@@ -233,7 +241,9 @@ export function CaptureReviewPage() {
 function CaptureTimeline({ capture }: { capture: Capture | undefined }) {
   const audit = useEntityAudit('capture', capture?.ref ?? '')
 
-  return <EntryTimeline rows={captureTimeline(audit.data?.audit ?? [], capture)} />
+  return (
+    <EntryTimeline rows={captureTimeline(audit.data?.audit ?? [], capture, useTranslation().t)} />
+  )
 }
 
 function ruleRefOf(draft: string | undefined): string {

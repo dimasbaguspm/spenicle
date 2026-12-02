@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { buttonStyles } from '@/components/primitives/button'
 import { Field } from '@/components/primitives/field'
@@ -12,21 +13,22 @@ import { Text } from '@/components/primitives/text'
 import { DebounceForm, TextField } from '@/components/primitives/form'
 import { useCaptures } from '@/hooks/queries/use-captures'
 import { useMeta } from '@/hooks/queries/use-meta'
+import { useApiError } from '@/hooks/use-api-error'
 import { useMoney } from '@/hooks/use-money'
 import { cn } from '@/lib/cn'
-import { CaptureList, captureRow, capturesPage } from '@/modules'
+import { CaptureList, captureRow, useCapturesCopy } from '@/modules'
 
-/** The two questions a queue answers, then the exact states behind them. */
+/** The two questions a queue answers, then the exact states behind them. The words are the catalog's. */
 const statuses = [
-  { label: 'To review', value: 'open' },
-  { label: 'Settled', value: 'settled' },
-  { label: 'All', value: 'all' },
-  { label: 'Pending', value: 'pending' },
-  { label: 'Extracting', value: 'extracting' },
-  { label: 'Duplicate', value: 'duplicate' },
-  { label: 'Failed', value: 'failed' },
-  { label: 'Approved', value: 'approved' },
-  { label: 'Rejected', value: 'rejected' },
+  { key: 'capture.filters.open', value: 'open' },
+  { key: 'capture.filters.settled', value: 'settled' },
+  { key: 'capture.filters.all', value: 'all' },
+  { key: 'capture.filters.pending', value: 'pending' },
+  { key: 'capture.filters.extracting', value: 'extracting' },
+  { key: 'capture.filters.duplicate', value: 'duplicate' },
+  { key: 'capture.filters.failed', value: 'failed' },
+  { key: 'capture.filters.approved', value: 'approved' },
+  { key: 'capture.filters.rejected', value: 'rejected' },
 ] as const
 
 type Status = (typeof statuses)[number]['value']
@@ -39,6 +41,9 @@ const openStatuses = new Set(['pending', 'duplicate', 'extracting'])
  * rejected capture is part of the record, so the filter starts on "To review" and never deletes.
  */
 export function CapturesPage() {
+  const { t } = useTranslation()
+  const apiError = useApiError()
+  const copy = useCapturesCopy()
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState<Status>('open')
   const captures = useCaptures({ limit: 100 })
@@ -69,13 +74,13 @@ export function CapturesPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader {...capturesPage} />
+      <PageHeader {...copy} />
 
       <div className="flex flex-wrap items-end gap-3">
-        <Field label="Status">
+        <Field label={t('capture.details.status')}>
           <SelectInput
             value={status}
-            options={[...statuses]}
+            options={statuses.map((row) => ({ value: row.value, label: t(row.key) }))}
             onChange={(next) => {
               setStatus(statuses.find((row) => row.value === next)?.value ?? 'open')
             }}
@@ -90,14 +95,18 @@ export function CapturesPage() {
           }}
         >
           {() => (
-            <TextField<{ q: string }> name="q" label="Search" placeholder="text, ref or merchant" />
+            <TextField<{ q: string }>
+              name="q"
+              label={t('capture.filters.search')}
+              placeholder={t('capture.filters.searchPlaceholder')}
+            />
           )}
         </DebounceForm>
       </div>
 
       {captures.error === null ? null : (
         <Text as="p" tone="caption" className="text-danger" role="alert">
-          {captures.error.message}
+          {apiError(captures.error)}
         </Text>
       )}
 
@@ -105,24 +114,26 @@ export function CapturesPage() {
         {rows.length === 0 ? (
           <EmptyState
             glyph={needle === '' ? <ReceiptGlyph /> : <SearchGlyph />}
-            title={needle === '' ? 'Empty queue' : 'Nothing matches'}
+            title={
+              needle === '' ? t('capture.filters.emptyQueue') : t('capture.filters.nothingMatches')
+            }
             action={
               <Link
                 to={needle === '' ? '/manage/captures/new' : '/ledger'}
                 className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
               >
-                {needle === '' ? 'Capture one' : 'Open register'}
+                {needle === ''
+                  ? t('capture.filters.captureOne')
+                  : t('capture.filters.openRegister')}
                 <ArrowRight className="size-3.5" aria-hidden="true" strokeWidth={2} />
               </Link>
             }
           >
-            {needle === ''
-              ? 'A receipt photo, a share sheet, a forwarded mail. It lands here until you decide what it was. Nothing posts itself.'
-              : 'No capture carries that text or that ref. Clear the search to see the whole queue.'}
+            {needle === '' ? t('capture.filters.emptyBody') : t('capture.filters.noMatch')}
           </EmptyState>
         ) : (
           <>
-            <PanelHead eyebrow="Captures" />
+            <PanelHead eyebrow={t('capture.filters.eyebrow')} />
             <div className="pt-4">
               <CaptureList rows={rows} />
             </div>

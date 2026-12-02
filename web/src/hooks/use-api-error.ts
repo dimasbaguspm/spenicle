@@ -63,3 +63,17 @@ export function useApiError(): (error: unknown) => string {
     [t],
   )
 }
+
+/**
+ * The same sentence, for the many places that hold a mutation's failure as "something or nothing"
+ * and must hand a form an `undefined` rather than a message. Kept here so no screen writes the
+ * `null` test itself, in three slightly different ways.
+ */
+export function useOptionalApiError(): (error: unknown) => string | undefined {
+  const text = useApiError()
+
+  return useCallback(
+    (error: unknown) => (error === null || error === undefined ? undefined : text(error)),
+    [text],
+  )
+}

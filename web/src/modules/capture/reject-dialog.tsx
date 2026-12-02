@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/primitives/button'
 import { Dialog } from '@/components/primitives/dialog'
@@ -20,6 +21,7 @@ export function RejectDialog({
   /** called with the reason, which may be empty: the API stores it on the event, not the batch */
   onReject: (reason: string) => void
 }) {
+  const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState('')
 
@@ -27,17 +29,17 @@ export function RejectDialog({
     <Dialog
       open={open}
       onOpenChange={setOpen}
-      title="Reject this capture?"
-      description="Rejecting keeps the file and the words, and writes nothing to the ledger. It cannot be undone; a new capture starts over."
+      title={t('capture.reject.title')}
+      description={t('capture.reject.description')}
       trigger={
         <Button tone="quiet" size="sm" type="button">
-          Reject
+          {t('capture.reject.trigger')}
         </Button>
       }
       footer={
         <div className="flex justify-end gap-2">
           <Button tone="quiet" onClick={() => setOpen(false)}>
-            Keep it
+            {t('capture.reject.keep')}
           </Button>
           <Button
             tone="danger"
@@ -46,15 +48,15 @@ export function RejectDialog({
               onReject(reason.trim())
             }}
           >
-            Reject capture
+            {t('capture.reject.submit')}
           </Button>
         </div>
       }
     >
-      <Field label="Reason">
+      <Field label={t('capture.reject.reason')}>
         <TextInput
           value={reason}
-          placeholder="not a receipt, already logged"
+          placeholder={t('capture.reject.reasonPlaceholder')}
           autoComplete="off"
           onChange={(event) => {
             setReason(event.target.value)

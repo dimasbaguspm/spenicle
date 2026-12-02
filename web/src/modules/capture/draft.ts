@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next'
+
 import type { Account } from '@/api/types'
 import { isCategoryKind, isMoneyKind } from '@/lib/account'
 import { emptyEntryForm, type EntryFormValues } from '@/lib/entry-form'
@@ -129,11 +131,24 @@ export function draftPrefill(
   }
 }
 
+/**
+ * The labels the panel above the form uses. Typed by hand rather than derived from the catalog, because
+ * this file is pure and must stay callable without a translation instance.
+ */
+export type DraftFactKey =
+  | 'capture.read.merchant'
+  | 'capture.read.day'
+  | 'capture.read.total'
+  | 'capture.read.totalForeign'
+  | 'capture.read.paidWith'
+  | 'capture.read.reference'
+
 /** The panel above the form: what was read, so a person verifies a figure instead of typing it. */
 export function draftFacts(
   draft: Draft | undefined,
   unitsOf: (code: string) => number,
   currency: string,
+  t: TFunction,
 ): { label: string; value: string }[] {
   if (draft === undefined) {
     return []
@@ -146,11 +161,14 @@ export function draftFacts(
   const foreign = draft.currency !== '' && draft.currency !== currency
 
   return [
-    { label: 'Merchant', value: draft.merchant },
-    { label: 'Day', value: draft.occurredOn },
-    { label: 'Total', value: foreign ? `${total} (not in ${currency})` : total },
-    { label: 'Paid with', value: draft.paymentMethod },
-    { label: 'Reference', value: draft.reference },
+    { label: t('capture.read.merchant'), value: draft.merchant },
+    { label: t('capture.read.day'), value: draft.occurredOn },
+    {
+      label: t('capture.read.total'),
+      value: foreign ? t('capture.read.totalForeign', { total, currency }) : total,
+    },
+    { label: t('capture.read.paidWith'), value: draft.paymentMethod },
+    { label: t('capture.read.reference'), value: draft.reference },
   ].filter((row) => row.value !== '')
 }
 

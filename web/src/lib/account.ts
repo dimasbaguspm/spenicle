@@ -35,10 +35,13 @@ export function kindIcon(kind: string | undefined): LucideIcon {
   }
 }
 
-/** The two directions a payment runs, as a form asks for one: a category decides which. */
+/**
+ * The two directions a payment runs, as a form asks for one: a category decides which. The keys, not
+ * the words — a pure module has no reader to write for.
+ */
 export const directions = [
-  { label: 'Money out', value: 'expense' },
-  { label: 'Money in', value: 'income' },
+  { key: 'entry.composeForm.moneyOut', value: 'expense' },
+  { key: 'entry.composeForm.moneyIn', value: 'income' },
 ] as const
 
 /** Both screens together: what a picker or a roll-up still needs. */
