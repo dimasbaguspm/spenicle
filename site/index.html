@@ -3,10 +3,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Spenicle: a self-hosted expense tracker for one person</title>
+    <title data-i18n="meta.title">Spenicle: a self-hosted expense tracker for one person</title>
     <meta
       name="description"
-      content="Expense trackers fail because they make you organize while you capture. Spenicle separates the two: log it in two seconds, decide later. One container, one SQLite file."
+      data-i18n-attr="content:meta.description"
+      content="Expense trackers fail because they ask you to sort things while you are paying for them. Spenicle keeps the two apart: log it in two seconds, decide later."
     />
     <meta name="color-scheme" content="dark light" />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
@@ -15,7 +16,7 @@
     <meta property="og:title" content="Spenicle. Capture. Keep. Know." />
     <meta
       property="og:description"
-      content="Capture is not organizing. Log a coffee in two seconds and clear the queue later, on your own box."
+      content="Log a coffee in two seconds and sort it out later, on your own computer."
     />
     <meta
       property="og:image"
@@ -24,7 +25,7 @@
     <meta name="twitter:card" content="summary" />
   </head>
   <body>
-    <a class="skip" href="#problem">Skip to the content</a>
+    <a class="skip" href="#problem" data-i18n="a11y.skip">Skip to the content</a>
 
     <canvas id="ledger" aria-hidden="true"></canvas>
     <div class="veil" aria-hidden="true"></div>
@@ -33,61 +34,102 @@
     <div class="wrap">
       <header class="top">
         <a class="brand" href="./">
-          <span class="mark" aria-hidden="true">S</span>
+          <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+            <defs>
+              <radialGradient id="lacquer" cx="30%" cy="24%" r="82%">
+                <stop offset="0" stop-color="#b23a3f" />
+                <stop offset="55%" stop-color="#94292e" />
+                <stop offset="100%" stop-color="#56171a" />
+              </radialGradient>
+              <linearGradient id="brass" x1="0" y1="0" x2="0.4" y2="1">
+                <stop offset="0" stop-color="#f4e4bd" />
+                <stop offset="45%" stop-color="#d9b96b" />
+                <stop offset="100%" stop-color="#a8853b" />
+              </linearGradient>
+            </defs>
+            <rect width="32" height="32" rx="8" fill="url(#lacquer)" />
+            <rect
+              x="1"
+              y="1"
+              width="30"
+              height="30"
+              rx="7.4"
+              fill="none"
+              stroke="url(#brass)"
+              stroke-opacity="0.55"
+              stroke-width="0.6"
+            />
+            <path
+              d="M20.9 11.4c-1-.9-2.5-1.5-4.1-1.5-3.1 0-5.1 1.6-5.1 4 0 2.1 1.4 3.2 4 3.8l1.4.3c1.3.3 1.8.7 1.8 1.5 0 .9-.9 1.5-2.3 1.5-1.4 0-2.7-.5-3.7-1.6l-1.7 2.2c1.4 1.3 3.2 2 5.4 2 3.3 0 5.4-1.7 5.4-4.3 0-2.2-1.3-3.4-4.2-4l-1.4-.3c-1.2-.2-1.7-.6-1.7-1.3 0-.8.8-1.3 2-1.3 1.2 0 2.2.4 3.1 1.2z"
+              fill="url(#brass)"
+            />
+          </svg>
           Spenicle
         </a>
-        <nav aria-label="Elsewhere">
-          <a href="https://github.com/dimasbaguspm/spenicle#readme">Readme</a>
-          <a href="https://github.com/dimasbaguspm/spenicle/releases">Releases</a>
-          <a href="https://github.com/dimasbaguspm/spenicle">GitHub</a>
+        <nav class="top-links" aria-label="Elsewhere">
+          <a href="https://github.com/dimasbaguspm/spenicle#readme" data-i18n="nav.readme">Readme</a>
+          <a href="https://github.com/dimasbaguspm/spenicle/releases" data-i18n="nav.releases"
+            >Releases</a
+          >
+          <a href="https://github.com/dimasbaguspm/spenicle" data-i18n="nav.github">GitHub</a>
         </nav>
+        <div class="lang" role="group" aria-label="Language">
+          <button type="button" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" data-lang="id" aria-pressed="false">ID</button>
+        </div>
       </header>
 
       <section class="hero">
-        <p class="slogan">Capture. Keep. Know.</p>
-        <h1>Log a coffee in two seconds. Keep the ledger.</h1>
-        <p class="lede">
-          A self-hosted expense tracker for one person. One container, one SQLite file, no bank
-          credentials, no subscription.
+        <p class="slogan" data-i18n="hero.slogan">Capture. Keep. Know.</p>
+        <h1 data-i18n="hero.title">Log a coffee in two seconds. Keep the books.</h1>
+        <p class="lede" data-i18n="hero.lede">
+          A spending diary that runs on your own computer. No monthly fee, no bank logins, no company
+          holding your history.
         </p>
 
         <div class="cta">
-          <a class="button primary" href="#run">Run it in a minute</a>
-          <a class="button ghost" href="https://github.com/dimasbaguspm/spenicle">Read the source</a>
+          <a class="button primary" href="#run" data-i18n="hero.run">Try it in a minute</a>
+          <a
+            class="button ghost"
+            href="https://github.com/dimasbaguspm/spenicle"
+            data-i18n="hero.source"
+            >See how it works</a
+          >
         </div>
       </section>
     </div>
 
     <div class="wrap">
       <section class="section" id="problem" data-reveal>
-        <p class="step" data-rise>01 / The problem</p>
-        <h2 class="section-title" data-rise>Every tracker asks you to organize while you capture.</h2>
-        <p class="section-lede" data-rise>
-          A coffee is two seconds of attention. Pick a category, a payee, an account, and those two
-          seconds are gone. So the app goes quiet for a week, and the week is what makes people
-          quit.
+        <p class="step" data-rise data-i18n="p01.step">01 / The problem</p>
+        <h2 class="section-title" data-rise data-i18n="p01.title">
+          Every tracker asks you to sort things while you are paying for them.
+        </h2>
+        <p class="section-lede" data-rise data-i18n="p01.lede">
+          A coffee is two seconds of attention. Pick a category, a person, an account, and those two
+          seconds are gone. So the app goes quiet for a week, and the week is what makes people quit.
         </p>
 
         <ul class="claims" data-rise>
           <li>
-            <strong>The form is the work.</strong>
-            <span
+            <strong data-i18n="p01.a.title">Filling the form is the work.</strong>
+            <span data-i18n="p01.a.body"
               >You were standing at a counter. You did not want to file a receipt. Most apps spend
               your two seconds deciding a category for you.</span
             >
           </li>
           <li>
-            <strong>Stars and smart guesses.</strong>
-            <span
-              >The categorization gets invented, silently. Then it is wrong, and you have to notice,
-              and noticing is another job you did not ask for.</span
+            <strong data-i18n="p01.b.title">Silent guesses.</strong>
+            <span data-i18n="p01.b.body"
+              >The sorting gets invented quietly. Then it is wrong, and you have to notice, and
+              noticing is another job you did not ask for.</span
             >
           </li>
           <li>
-            <strong>Your ledger is not yours.</strong>
-            <span
-              >A subscription holds the data, the bank password, and the sync. One price change and
-              ten years of history are on someone else's disk.</span
+            <strong data-i18n="p01.c.title">Your history is not yours.</strong>
+            <span data-i18n="p01.c.body"
+              >A subscription holds the data, the bank login and the backup. One price change and ten
+              years of your life sit on someone else's disk.</span
             >
           </li>
         </ul>
@@ -96,47 +138,48 @@
 
     <div class="wrap">
       <section class="section" id="why" data-reveal>
-        <p class="step" data-rise>02 / Why this one</p>
-        <h2 class="section-title" data-rise>Capture is separate from organizing.</h2>
-        <p class="section-lede" data-rise>
-          That is the whole product. Everything else follows from it, and it is enforced, not
-          promised.
+        <p class="step" data-rise data-i18n="p02.step">02 / Why this one</p>
+        <h2 class="section-title" data-rise data-i18n="p02.title">
+          Saving it and sorting it out are two different jobs.
+        </h2>
+        <p class="section-lede" data-rise data-i18n="p02.lede">
+          That is the whole idea, and the app cannot quietly break it.
         </p>
 
         <ul class="claims" data-rise>
           <li>
-            <strong>A capture is not an entry.</strong>
-            <span
-              >A photo, a sentence or a forwarded mail waits in a queue. Approving is the only thing
-              that posts, so a wrong guess costs one edit instead of one receipt.</span
+            <strong data-i18n="p02.a.title">Saving is not recording.</strong>
+            <span data-i18n="p02.a.body"
+              >A photo, a sentence or a forwarded email waits in a queue. Only you can turn one into a
+              real entry, so a wrong guess costs one correction instead of one receipt.</span
             >
           </li>
           <li>
-            <strong>Nothing is organized for you.</strong>
-            <span
-              >A rule may suggest a category. It never decides. You can ignore every suggestion and
-              the ledger is still correct.</span
+            <strong data-i18n="p02.b.title">It never decides for you.</strong>
+            <span data-i18n="p02.b.body"
+              >The app may suggest where something belongs. It never fills it in behind your back.
+              Ignore every suggestion and your books are still right.</span
             >
           </li>
           <li>
-            <strong>Nothing is deleted.</strong>
-            <span
-              >A mistake is reversed: a mirror entry cancels it, both rows stay in the journal, and
-              the reports stop counting it.</span
+            <strong data-i18n="p02.c.title">Nothing disappears.</strong>
+            <span data-i18n="p02.c.body"
+              >A mistake is cancelled, not erased. Both the mistake and its cancellation stay in the
+              history, and the totals stop counting it.</span
             >
           </li>
           <li>
-            <strong>The money is exact.</strong>
-            <span
-              >Minor units and an ISO 4217 code. Rates are exact decimals. Rounding happens once,
-              half away from zero.</span
+            <strong data-i18n="p02.d.title">Every number adds up.</strong>
+            <span data-i18n="p02.d.body"
+              >Money leaves one place and arrives in another, always in the same amount, and the app
+              refuses a record that does not balance.</span
             >
           </li>
           <li>
-            <strong>No extra infrastructure.</strong>
-            <span
-              >No Postgres, no Redis, no queue, no sidecar. Adding one needs a design change first,
-              not a compose file.</span
+            <strong data-i18n="p02.e.title">One small box, in your house.</strong>
+            <span data-i18n="p02.e.body"
+              >One program, one file, nothing else to run. No database to babysit, no queue server, no
+              sidecar.</span
             >
           </li>
         </ul>
@@ -145,32 +188,34 @@
 
     <div class="wrap">
       <section class="section" id="how" data-reveal>
-        <p class="step" data-rise>03 / How it works</p>
-        <h2 class="section-title" data-rise>Three steps, and the middle one is yours.</h2>
+        <p class="step" data-rise data-i18n="p03.step">03 / How it works</p>
+        <h2 class="section-title" data-rise data-i18n="p03.title">
+          Three steps, and the middle one is yours.
+        </h2>
 
         <div class="jobs">
           <div class="card" data-rise>
-            <span class="tag">Capture</span>
-            <h3>One number, any shape</h3>
-            <p>
-              Type it, snap the receipt, say the sentence. A forwarded mail and a bank statement
-              land in the same queue. Two seconds, no form.
+            <span class="tag" data-i18n="p03.a.tag">Save it</span>
+            <h3 data-i18n="p03.a.title">Anything, in two seconds</h3>
+            <p data-i18n="p03.a.body">
+              Type the amount, photograph the receipt, or say it out loud. A forwarded email and a
+              bank statement land in the same place.
             </p>
           </div>
           <div class="card" data-rise>
-            <span class="tag">Approve</span>
-            <h3>A queue you clear later</h3>
-            <p>
-              Each capture waits as a card: what arrived, what was read from it, two decisions. Spend
-              ten minutes on Sunday, or when the mood takes you.
+            <span class="tag" data-i18n="p03.b.tag">Sort it</span>
+            <h3 data-i18n="p03.b.title">A pile you clear later</h3>
+            <p data-i18n="p03.b.body">
+              Everything waits as a card: what arrived, what was read from it, two choices. Ten
+              minutes on Sunday, or whenever you feel like it.
             </p>
           </div>
           <div class="card" data-rise>
-            <span class="tag">Keep</span>
-            <h3>Double-entry, checked</h3>
-            <p>
-              The approved capture becomes an entry: two or more postings that sum to zero, verified
-              before the write opens its transaction.
+            <span class="tag" data-i18n="p03.c.tag">Keep it</span>
+            <h3 data-i18n="p03.c.title">A book that balances</h3>
+            <p data-i18n="p03.c.body">
+              What you confirm becomes a proper record: both sides of the money, the same amount, and
+              the app checks it adds up before saving.
             </p>
           </div>
         </div>
@@ -182,9 +227,9 @@
               width="720"
               height="1560"
               loading="lazy"
-              alt="The bottom bar's plus, spread into three intakes: type it, snap it, say it."
+              alt="A plus button spreading into three ways to add something: type it, photograph it, say it."
             />
-            <figcaption>Three ways in. No form first.</figcaption>
+            <figcaption data-i18n="p03.shot1">Three ways in. No form first.</figcaption>
           </figure>
           <figure data-rise>
             <img
@@ -192,9 +237,11 @@
               width="720"
               height="1560"
               loading="lazy"
-              alt="One capture: what arrived, what the rail read, and two decisions at the thumb."
+              alt="One saved receipt: what arrived, what was read from it, and two decisions within thumb reach."
             />
-            <figcaption>A receipt waits until you say what it was.</figcaption>
+            <figcaption data-i18n="p03.shot2">
+              A receipt waits until you say what it was.
+            </figcaption>
           </figure>
           <figure data-rise>
             <img
@@ -204,77 +251,215 @@
               loading="lazy"
               alt="A year of money in and out, the biggest day, and the categories that took it."
             />
-            <figcaption>The year, once there is a year.</figcaption>
+            <figcaption data-i18n="p03.shot3">The year, once there is a year.</figcaption>
           </figure>
         </div>
       </section>
     </div>
 
     <div class="wrap">
+      <section class="section" id="features" data-reveal>
+        <p class="step" data-rise data-i18n="p04.step">04 / Everything in it</p>
+        <h2 class="section-title" data-rise data-i18n="p04.title">
+          Small enough to learn in an evening, complete enough to keep for years.
+        </h2>
+
+        <div class="grid">
+          <div class="cell" data-rise>
+            <h3 data-i18n="f.intake.title">Four ways to add something</h3>
+            <p data-i18n="f.intake.body">
+              Type it, photograph it, say it out loud, or forward the email. A statement file works
+              too.
+            </p>
+          </div>
+          <div class="cell" data-rise>
+            <h3 data-i18n="f.statements.title">Bank statements</h3>
+            <p data-i18n="f.statements.body">
+              Upload the file your bank gives you. Every line arrives as a draft you accept or skip,
+              one by one.
+            </p>
+          </div>
+          <div class="cell" data-rise>
+            <h3 data-i18n="f.recurring.title">Bills that come back</h3>
+            <p data-i18n="f.recurring.body">
+              Rent, subscriptions, salary. They appear in your queue on the day they are due, waiting
+              for your yes.
+            </p>
+          </div>
+          <div class="cell" data-rise>
+            <h3 data-i18n="f.rules.title">It learns your shops</h3>
+            <p data-i18n="f.rules.body">
+              Tell it once that the corner shop is groceries, and next time it offers that. You still
+              confirm.
+            </p>
+          </div>
+          <div class="cell" data-rise>
+            <h3 data-i18n="f.reconcile.title">Match the statement</h3>
+            <p data-i18n="f.reconcile.body">
+              Tick off what your bank already shows, so the gap between your books and reality is a
+              number you can see.
+            </p>
+          </div>
+          <div class="cell" data-rise>
+            <h3 data-i18n="f.reports.title">Where the month went</h3>
+            <p data-i18n="f.reports.body">
+              Months, categories, people, accounts. What came in, what went out, and what stayed.
+            </p>
+          </div>
+          <div class="cell" data-rise>
+            <h3 data-i18n="f.money.title">More than one currency</h3>
+            <p data-i18n="f.money.body">
+              Travel spending converts at the day's rate and keeps that rate forever. Amounts stay
+              exact to the cent.
+            </p>
+          </div>
+          <div class="cell" data-rise>
+            <h3 data-i18n="f.export.title">Take it with you</h3>
+            <p data-i18n="f.export.body">
+              Ask for everything as one file, or as spreadsheets. It is yours, and no one can switch
+              it off.
+            </p>
+          </div>
+          <div class="cell" data-rise>
+            <h3 data-i18n="f.lang.title">Two languages</h3>
+            <p data-i18n="f.lang.body">
+              English or Bahasa Indonesia, chosen per device, remembered on that device.
+            </p>
+          </div>
+          <div class="cell" data-rise>
+            <h3 data-i18n="f.theme.title">Day or night</h3>
+            <p data-i18n="f.theme.body">
+              Light, dark, or whatever your phone prefers. It follows you without a reload.
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="wrap">
+      <section class="section" id="highlights" data-reveal>
+        <p class="step" data-rise data-i18n="p05.step">05 / Worth pointing out</p>
+        <h2 class="section-title" data-rise data-i18n="p05.title">
+          Four things you will not find in the usual app.
+        </h2>
+
+        <div class="jobs">
+          <div class="card tall" data-rise>
+            <span class="tag" data-i18n="h.intake.tag">Four doors, one room</span>
+            <h3 data-i18n="h.intake.title">Photograph, speak, type, forward</h3>
+            <p data-i18n="h.intake.body">
+              Most apps have one way in, and it is a form. Here the camera reads the receipt, the
+              microphone takes a sentence, a forwarded email becomes a card, and a statement becomes
+              lines you tick off. All four land in the same queue, and none of them touches your books
+              until you say so.
+            </p>
+          </div>
+          <div class="card tall" data-rise>
+            <span class="tag" data-i18n="h.audit.tag">Nothing lost</span>
+            <h3 data-i18n="h.audit.title">A diary of every change</h3>
+            <p data-i18n="h.audit.body">
+              Every edit, approval, cancellation and rename is written down, with what changed and
+              who changed it. Nothing is ever deleted, so a year from now you can still answer why a
+              number moved, and when it moved.
+            </p>
+          </div>
+          <div class="card tall" data-rise>
+            <span class="tag" data-i18n="h.agent.tag">Scripts welcome</span>
+            <h3 data-i18n="h.agent.title">A key for your own tools</h3>
+            <p data-i18n="h.agent.body">
+              If you write scripts, give one its own key that can only do what you allow, and revoke
+              it later without touching your password. Your phone stays signed in while a forgotten
+              script stops working.
+            </p>
+          </div>
+          <div class="card tall" data-rise>
+            <span class="tag" data-i18n="h.own.tag">Yours</span>
+            <h3 data-i18n="h.own.title">No account, no server, no expiry</h3>
+            <p data-i18n="h.own.body">
+              There is no sign-up and nothing phones home. Your history lives in one file you can copy
+              to a stick, and the app keeps working on a laptop with no internet, for as long as you
+              keep the file.
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="wrap">
       <section class="section" id="run" data-reveal>
-        <p class="step" data-rise>04 / Run it</p>
-        <h2 class="section-title" data-rise>One command. Then it is yours.</h2>
-        <p class="section-lede" data-rise>
-          You need Docker and a 32-byte secret. The first boot prints a one-time password to the log,
-          and the wizard replaces it with yours.
+        <p class="step" data-rise data-i18n="p06.step">06 / Put it on your computer</p>
+        <h2 class="section-title" data-rise data-i18n="p06.title">
+          One command. Then it is yours.
+        </h2>
+        <p class="section-lede" data-rise data-i18n="p06.lede">
+          You need Docker, and one password of your own. The first start prints a temporary password,
+          and the welcome screen replaces it with yours.
         </p>
 
         <div class="install" data-rise>
-          <div class="bar"><span>Run it</span></div>
+          <div class="bar"><span data-i18n="p06.bar">Run it</span></div>
           <pre><code>docker run -d --name spenicle -p 8080:8080 -v spenicle-data:/data \
   -e APP_SECRET="$(openssl rand -base64 32)" \
   ghcr.io/dimasbaguspm/spenicle:latest</code></pre>
         </div>
 
         <ul class="facts" data-rise>
-          <li>One binary</li>
-          <li>One SQLite file</li>
-          <li>No Postgres, Redis or queue</li>
-          <li>English or Bahasa Indonesia</li>
+          <li data-i18n="p06.a">One program</li>
+          <li data-i18n="p06.b">One file of your own</li>
+          <li data-i18n="p06.c">No extra services</li>
+          <li data-i18n="p06.d">English or Bahasa Indonesia</li>
         </ul>
       </section>
     </div>
 
     <div class="wrap">
       <section class="section" id="result" data-reveal>
-        <p class="step" data-rise>05 / What you get</p>
-        <h2 class="section-title" data-rise>A year you can read.</h2>
-        <p class="section-lede" data-rise>
-          Not a dashboard of guesses. Twelve months, both directions, by category and by payee, from
-          the postings you approved.
+        <p class="step" data-rise data-i18n="p07.step">07 / What you get</p>
+        <h2 class="section-title" data-rise data-i18n="p07.title">A year you can read.</h2>
+        <p class="section-lede" data-rise data-i18n="p07.lede">
+          Not a wall of guesses. Twelve months, both directions, by category and by person, built only
+          from what you confirmed.
         </p>
 
         <ul class="claims" data-rise>
           <li>
-            <strong>What a month really cost.</strong>
-            <span>Money out, money in, and the part of the income that stayed.</span>
+            <strong data-i18n="p07.a.title">What a month really cost.</strong>
+            <span data-i18n="p07.a.body">Money out, money in, and the part of your income that stayed.</span>
           </li>
           <li>
-            <strong>Where it went.</strong>
-            <span>Each category and each payee against its own largest, in both directions.</span>
-          </li>
-          <li>
-            <strong>What is still waiting.</strong>
-            <span>The queue, the reconciliation gap, and the entries a statement has not matched.</span
+            <strong data-i18n="p07.b.title">Where it went.</strong>
+            <span data-i18n="p07.b.body"
+              >Each category and each person against its own biggest, in both directions.</span
             >
           </li>
           <li>
-            <strong>A file when you want one.</strong>
-            <span
-              >A JSON document, or a zip of CSV sheets with a summary and a manifest. The worker
-              renders it, and it waits a month.</span
+            <strong data-i18n="p07.c.title">What is still waiting.</strong>
+            <span data-i18n="p07.c.body"
+              >The pile to sort, and the spending no bank statement has matched yet.</span
+            >
+          </li>
+          <li>
+            <strong data-i18n="p07.d.title">A file, whenever you want one.</strong>
+            <span data-i18n="p07.d.body"
+              >Everything as one document, or as spreadsheets you can open in any office app.</span
             >
           </li>
         </ul>
 
         <div class="limits-block" data-rise>
-          <h3>What it is not</h3>
+          <h3 data-i18n="not.title">What it is not</h3>
           <ul class="limits">
-            <li>One person. No multi-tenant mode, no workspace, no shared ledger.</li>
-            <li>No bank connection. Statements are CSV files you upload yourself.</li>
-            <li>No cloud sync, no mobile app. It is a web page your own box serves.</li>
-            <li>No budgeting envelopes, no subscription detection, no month close.</li>
-            <li>No telemetry. Point it at a collector or it sends nothing at all.</li>
+            <li data-i18n="not.a">One person. No shared accounts, no family plan, no workspace.</li>
+            <li data-i18n="not.b">
+              No bank login. You download the statement and upload it yourself.
+            </li>
+            <li data-i18n="not.c">
+              No phone app and no sync. It is a web page your own computer serves.
+            </li>
+            <li data-i18n="not.d">
+              No budgeting envelopes, no bill detection, no month-end closing ceremony.
+            </li>
+            <li data-i18n="not.e">No tracking. Nothing leaves your computer unless you ask.</li>
           </ul>
         </div>
       </section>
@@ -283,37 +468,36 @@
     <div class="wrap">
       <section class="section" id="licence" data-reveal>
         <div class="licence" data-rise>
-          <h3>Source-available, not open source</h3>
-          <p>
-            Read the source. Run an unmodified copy for yourself. No modification, no
-            redistribution, no commercial use. The text is the PolyForm Strict License 1.0.0, used
-            unmodified.
+          <h3 data-i18n="lic.title">Free to use, not open source</h3>
+          <p data-i18n="lic.body">
+            You may read the code and run an unchanged copy for yourself. You may not modify it, share
+            it, or sell it. That is the PolyForm Strict License 1.0.0, used as written.
           </p>
           <p>
-            <a href="https://github.com/dimasbaguspm/spenicle/blob/main/LICENSE"
+            <a
+              href="https://github.com/dimasbaguspm/spenicle/blob/main/LICENSE"
+              data-i18n="lic.link"
               >Read the full licence</a
             >
           </p>
         </div>
 
         <div class="cta" data-rise>
-          <a class="button primary" href="https://github.com/dimasbaguspm/spenicle/releases"
-            >Get the container</a
+          <a
+            class="button primary"
+            href="https://github.com/dimasbaguspm/spenicle/releases"
+            data-i18n="cta.get"
+            >Get it</a
           >
-          <a class="button ghost" href="https://github.com/dimasbaguspm/spenicle">Read the source</a>
+          <a
+            class="button ghost"
+            href="https://github.com/dimasbaguspm/spenicle"
+            data-i18n="cta.source"
+            >See the code</a
+          >
         </div>
       </section>
     </div>
-
-    <footer class="bottom">
-      <div class="wrap row">
-        <span>Capture. Keep. Know.</span>
-        <span>
-          <a href="https://github.com/dimasbaguspm/spenicle">dimasbaguspm/spenicle</a>
-          <span class="dot" aria-hidden="true">/</span> source-available
-        </span>
-      </div>
-    </footer>
 
     <script type="module" src="./src/main.js"></script>
   </body>

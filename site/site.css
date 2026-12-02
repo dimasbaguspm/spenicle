@@ -205,15 +205,54 @@ header.top {
 }
 
 .brand .mark {
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 0.4rem;
-  background: var(--primary);
-  display: grid;
-  place-items: center;
-  color: var(--on-primary);
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: none;
+  border-radius: 0.45rem;
+}
+
+/* the header is three groups now: wordmark, links, language */
+header.top {
+  gap: 1rem 1.5rem;
+}
+
+.top-links {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  margin-left: auto;
+}
+
+.lang {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.15rem;
+  gap: 0.15rem;
+}
+
+.lang button {
+  min-height: 1.9rem;
+  min-width: 2.4rem;
+  padding: 0.2rem 0.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+.lang button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.lang button:hover:not([aria-pressed='true']) {
+  color: var(--text);
 }
 
 .top nav {
@@ -402,6 +441,37 @@ p.section-lede {
   color: var(--text-muted);
 }
 
+/* ── the feature grid: ten small tiles, no icons competing with the words ──────────── */
+
+.grid {
+  display: grid;
+  gap: 1rem;
+  margin-top: 2.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+}
+
+.cell {
+  padding: 1.1rem 1.2rem;
+  border: 1px solid var(--border);
+  border-radius: 0.7rem;
+  background: color-mix(in srgb, var(--surface-raised) 82%, transparent);
+}
+
+.cell h3 {
+  font-size: 0.9375rem;
+}
+
+.cell p {
+  margin-top: 0.45rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
+.card.tall p {
+  max-width: 46ch;
+}
+
 /* ── the invariants, as a list of claims ──────────────────────────────────────────── */
 
 .claims {
@@ -537,36 +607,6 @@ a:focus-visible {
   outline-offset: 3px;
 }
 
-/* ── the footer ───────────────────────────────────────────────────────────────────── */
-
-footer.bottom {
-  padding-block: 2rem 3rem;
-  border-top: 1px solid var(--border);
-  color: var(--text-faint);
-  font-size: 0.8125rem;
-}
-
-footer.bottom .row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-footer.bottom a {
-  text-decoration: none;
-  color: var(--text-muted);
-}
-
-footer.bottom a:hover {
-  color: var(--text);
-}
-
-footer.bottom .dot {
-  padding-inline: 0.35rem;
-  color: var(--border-strong);
-}
 
 @media (prefers-reduced-motion: reduce) {
   * {

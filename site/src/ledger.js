@@ -82,6 +82,37 @@ export function createLedger() {
   scene.add(fill)
   scene.add(new THREE.AmbientLight(0xffffff, 0.35))
 
+  /**
+   * The dust: fine specks drifting through the light, so the space on either side of the two stacks
+   * is not empty. Points, not spheres, at a pixel or two each, faint enough to never read as dots.
+   */
+  const dustCount = 1100
+  const dustGeometry = new THREE.BufferGeometry()
+  const dustPositions = new Float32Array(dustCount * 3)
+  const dustDrift = new Float32Array(dustCount)
+  const dustSpread = 9
+
+  for (let index = 0; index < dustCount; index += 1) {
+    dustPositions[index * 3] = (Math.random() - 0.5) * dustSpread
+    dustPositions[index * 3 + 1] = Math.random() * 7 - 1.2
+    dustPositions[index * 3 + 2] = (Math.random() - 0.5) * dustSpread
+    dustDrift[index] = 0.15 + Math.random() * 0.5
+  }
+
+  dustGeometry.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3))
+
+  const dustMaterial = new THREE.PointsMaterial({
+    color: ink.brass,
+    size: 0.022,
+    sizeAttenuation: true,
+    transparent: true,
+    opacity: 0.5,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  })
+  const dust = new THREE.Points(dustGeometry, dustMaterial)
+  scene.add(dust)
+
   let count = 0
 
   /** Both stacks are built from the same count, so they cannot disagree. */
@@ -124,11 +155,37 @@ export function createLedger() {
   /** Where the reader is on the page, and where the pointer is over it. Both eased, both cheap. */
   const state = { scroll: 0, yaw: 0, pitch: 0, wantYaw: 0, wantPitch: 0, spin: 0 }
 
+  /** Drift the dust sideways and lift it, wrapping at the edges so it never runs out. */
+  const moveDust = (seconds) => {
+    const position = dustGeometry.getAttribute('position')
+
+    for (let index = 0; index < dustCount; index += 1) {
+      const offset = index * 3
+      position.array[offset] += dustDrift[index] * seconds * 0.5
+      position.array[offset + 1] += dustDrift[index] * seconds * 0.12
+
+      if (position.array[offset] > dustSpread / 2) {
+        position.array[offset] = -dustSpread / 2
+      }
+
+      if (position.array[offset + 1] > 6) {
+        position.array[offset + 1] = -1.2
+      }
+    }
+
+    position.needsUpdate = true
+  }
+
   const render = () => {
     renderer.render(scene, camera)
   }
 
-  const frame = () => {
+  let last = 0
+
+  const frame = (now = 0) => {
+    const seconds = last === 0 ? 0.016 : Math.min(0.05, (now - last) / 1000 || 0.016)
+    last = now
+
     state.yaw += (state.wantYaw - state.yaw) * 0.07
     state.pitch += (state.wantPitch - state.pitch) * 0.07
     state.spin += 0.0012
@@ -138,6 +195,8 @@ export function createLedger() {
 
     camera.position.set(Math.sin(orbit) * 4.1, lift, Math.cos(orbit) * 4.1)
     camera.lookAt(0, Math.min(1.4, count * 0.085), 0)
+    moveDust(seconds)
+    dustMaterial.opacity = 0.34 + state.scroll * 0.22
     render()
   }
 
@@ -146,8 +205,8 @@ export function createLedger() {
   let running = false
   let handle = 0
 
-  const loop = () => {
-    frame()
+  const loop = (now) => {
+    frame(now)
     handle = requestAnimationFrame(loop)
   }
 
@@ -183,6 +242,7 @@ export function createLedger() {
     },
     repaint() {
       ink = palette()
+      dustMaterial.color = ink.brass
       leftMaterial.color = ink.plate
       rightMaterial.color = ink.plate
       barMaterial.color = ink.brass

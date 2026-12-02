@@ -1,5 +1,6 @@
 import { animate, stagger, utils } from 'animejs'
 
+import { mount as mountLanguages } from './i18n.js'
 import { createLedger } from './ledger.js'
 
 // the stylesheet hides the copy only under this class, so a page without JavaScript still reads
@@ -142,5 +143,6 @@ if (ledger !== null) {
 }
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+mountLanguages()
 reveal(reduced)
 progress(reduced)

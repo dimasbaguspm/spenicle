@@ -118,12 +118,15 @@ tools/openapi/         the OpenAPI 3.1 generator: `go run ./tools/openapi` reads
                        repo root
 site/                  the landing page: `index.html`, `site.css` (the palette tokens from
                        `web/src/styles.css`, copied), `src/ledger.js` (a three.js scene: two stacks
-                       of plates that always hold the same number, joined by one bar, with the
-                       pointer moving the camera and the scroll filling the stacks), `src/main.js`
-                       (anime.js reveals and a scroll progress bar) and the three phone
-                       screenshots. Vite builds it to `site/dist`, `base` is `/spenicle/` because
-                       this is a project page, and `.github/workflows/site.yml` publishes that
-                       folder to Pages. `make site` builds it, `make dev-site` serves it.
+                       of plates that always hold the same number, joined by one bar, dust drifting
+                       through the light beside them, with the pointer moving the camera and the
+                       scroll filling the stacks), `src/main.js` (anime.js reveals and a scroll
+                       progress bar), `src/i18n.js` (English and Indonesian, chosen from
+                       `?lang=`, then a past click, then `navigator.languages`, never the user
+                       agent) and the three phone screenshots. Vite builds it to `site/dist`,
+                       `base` is `/spenicle/` because this is a project page, and
+                       `.github/workflows/site.yml` publishes that folder to Pages. `make site`
+                       builds it, `make dev-site` serves it.
                        Deliberately not served by the binary: `/` in the container is the
                        product's own door, and a marketing page inside it is an advertisement
                        shown to someone who already installed it
