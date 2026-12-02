@@ -1,19 +1,11 @@
 import { Check, Monitor, Moon, Sun, type LucideIcon } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import { Text } from '@/components/primitives/text'
 import { cn } from '@/lib/cn'
 import { useTheme, type Theme, type ThemeChoice } from '@/providers'
 
-const options: { choice: ThemeChoice; label: string; caption: string; Icon: LucideIcon }[] = [
-  { choice: 'light', label: 'Light', caption: 'Paper and ink.', Icon: Sun },
-  { choice: 'dark', label: 'Dark', caption: 'Charcoal and lamplight.', Icon: Moon },
-  {
-    choice: 'system',
-    label: 'Match the client',
-    caption: 'Whichever this device asks for, and it follows when that changes.',
-    Icon: Monitor,
-  },
-]
+type Option = { choice: ThemeChoice; label: string; caption: string; Icon: LucideIcon }
 
 /**
  * The theme, chosen by looking at it. Each option is a miniature of the screen it produces, drawn
@@ -22,10 +14,36 @@ const options: { choice: ThemeChoice; label: string; caption: string; Icon: Luci
  * "this one" announcement come from the platform rather than from a re-implementation.
  */
 export function ThemePicker() {
+  const { t } = useTranslation()
   const { choice, setTheme } = useTheme()
 
+  const options: Option[] = [
+    {
+      choice: 'light',
+      label: t('settings.appearance.light'),
+      caption: t('settings.appearance.lightCaption'),
+      Icon: Sun,
+    },
+    {
+      choice: 'dark',
+      label: t('settings.appearance.dark'),
+      caption: t('settings.appearance.darkCaption'),
+      Icon: Moon,
+    },
+    {
+      choice: 'system',
+      label: t('settings.appearance.system'),
+      caption: t('settings.appearance.systemCaption'),
+      Icon: Monitor,
+    },
+  ]
+
   return (
-    <div role="radiogroup" aria-label="Theme" className="grid gap-3 sm:grid-cols-3">
+    <div
+      role="radiogroup"
+      aria-label={t('settings.appearance.themeGroup')}
+      className="grid gap-3 sm:grid-cols-3"
+    >
       {options.map(({ choice: option, label, caption, Icon }) => {
         const active = choice === option
 

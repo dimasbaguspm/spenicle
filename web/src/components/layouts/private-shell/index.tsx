@@ -1,5 +1,6 @@
 import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
 import { BookOpen, ChartLine, Layers, LogOut, Settings as SettingsIcon } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import { Brand } from '@/components/layouts/brand'
 import { ShellFooter } from '@/components/layouts/footer'
@@ -11,17 +12,17 @@ import { cn } from '@/lib/cn'
 
 /** The three screens the desk nav carries; everything else is one click from Manage. */
 const deskSections = [
-  { to: '/ledger', label: 'Register' },
-  { to: '/analytics', label: 'Analytics' },
-  { to: '/manage', label: 'Manage' },
+  { to: '/ledger', key: 'nav.register' },
+  { to: '/analytics', key: 'nav.analytics' },
+  { to: '/manage', key: 'nav.manage' },
 ] as const
 
 /** The thumb bar: five slots, the register in the middle, settings on the end. */
 const thumbSections = [
-  { to: '/ledger', label: 'Register', Icon: BookOpen, prefix: true },
-  { to: '/analytics', label: 'Analytics', Icon: ChartLine, prefix: false },
-  { to: '/manage', label: 'Manage', Icon: Layers, prefix: true },
-  { to: '/settings', label: 'Settings', Icon: SettingsIcon, prefix: false },
+  { to: '/ledger', key: 'nav.register', Icon: BookOpen, prefix: true },
+  { to: '/analytics', key: 'nav.analytics', Icon: ChartLine, prefix: false },
+  { to: '/manage', key: 'nav.manage', Icon: Layers, prefix: true },
+  { to: '/settings', key: 'nav.settings', Icon: SettingsIcon, prefix: false },
 ] as const
 
 type ThumbSection = (typeof thumbSections)[number]
@@ -68,6 +69,7 @@ export function PrivateShell() {
 }
 
 function DeskHeader() {
+  const { t } = useTranslation()
   const { signOut } = useAuth()
   const navigate = useNavigate()
   const path = useRouterState({ select: (state) => state.location.pathname })
@@ -88,7 +90,7 @@ function DeskHeader() {
           <Brand size="sm" />
         </Link>
 
-        <nav className="flex min-w-0 flex-1 items-center gap-6" aria-label="Sections">
+        <nav className="flex min-w-0 flex-1 items-center gap-6" aria-label={t('nav.sections')}>
           {deskSections.map((section) => (
             <Link
               key={section.to}
@@ -96,7 +98,7 @@ function DeskHeader() {
               className={cn(tab, inside(section.to) ? activeTab : undefined)}
               aria-current={inside(section.to) ? 'page' : undefined}
             >
-              {section.label}
+              {t(section.key)}
             </Link>
           ))}
         </nav>
@@ -110,8 +112,8 @@ function DeskHeader() {
               'px-2',
               inside('/settings') ? 'text-accent' : undefined,
             )}
-            aria-label="Settings"
-            title="Settings"
+            aria-label={t('nav.settings')}
+            title={t('nav.settings')}
             aria-current={inside('/settings') ? 'page' : undefined}
           >
             <SettingsIcon className="size-4" aria-hidden="true" strokeWidth={1.75} />
@@ -120,8 +122,8 @@ function DeskHeader() {
             tone="ghost"
             size="sm"
             className="px-2"
-            aria-label="Log out"
-            title="Log out"
+            aria-label={t('nav.signOut')}
+            title={t('nav.signOut')}
             onClick={leave}
           >
             <LogOut className="size-4" aria-hidden="true" strokeWidth={1.75} />
@@ -133,6 +135,7 @@ function DeskHeader() {
 }
 
 function ThumbBar() {
+  const { t } = useTranslation()
   const path = useRouterState({ select: (state) => state.location.pathname })
 
   const active = (section: ThumbSection) =>
@@ -140,7 +143,7 @@ function ThumbBar() {
 
   return (
     <nav
-      aria-label="Sections"
+      aria-label={t('nav.sections')}
       className="border-border bg-surface-sunken/95 fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-sm lg:hidden"
     >
       <div className="grid grid-cols-5 items-center">
@@ -154,12 +157,14 @@ function ThumbBar() {
   )
 }
 
-function ThumbLink({ to, label, Icon, active }: ThumbSection & { active: boolean }) {
+function ThumbLink({ to, key, Icon, active }: ThumbSection & { active: boolean }) {
+  const { t } = useTranslation()
+
   return (
     <Link
       to={to}
       className={cn(thumbItem, active ? 'text-accent' : 'text-text-faint hover:text-text')}
-      aria-label={label}
+      aria-label={t(key)}
       aria-current={active ? 'page' : undefined}
     >
       <Icon className="size-5" aria-hidden="true" strokeWidth={1.75} />

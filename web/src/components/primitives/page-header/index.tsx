@@ -1,5 +1,6 @@
 import { CircleHelp } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Breadcrumb } from '@/components/primitives/breadcrumb'
 import { Button } from '@/components/primitives/button'
@@ -41,7 +42,10 @@ export function PageHeader({
   action?: ReactNode
   tour?: Tour | undefined
 }) {
-  const trail = items[0]?.label === 'Home' ? items : [{ label: 'Home', to: '/dashboard' }, ...items]
+  const { t } = useTranslation()
+  const home = t('common.home')
+  // a screen that already starts at the dashboard carries its own crumb; the rest get one prepended
+  const trail = items[0]?.label === home ? items : [{ label: home, to: '/dashboard' }, ...items]
   const [open, setOpen] = useState(false)
 
   return (

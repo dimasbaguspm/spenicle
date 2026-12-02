@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+
 import { tours } from '@/lib/tour'
 
 /** What every settings screen says at the top: the trail, the name and the one sentence. */
@@ -18,11 +20,25 @@ export const activityCopy = {
   subtitle: 'One journal for the instance, each line a link to the row it changed.',
 } as const
 
-export const appearanceCopy = {
-  items: child('Appearance'),
-  title: 'Light or dark',
-  subtitle: 'The theme this browser uses.',
-} as const
+/**
+ * The appearance screen is the first one translated end to end, so it is the shape the others take
+ * as their slice lands: a hook, not a constant, because a sentence is now read in the reader's
+ * language and a `const` is evaluated before one has been chosen.
+ */
+export function useAppearanceCopy() {
+  const { t } = useTranslation()
+
+  return {
+    // the trail is translated whole, parent included: a crumb in one language above a crumb in the
+    // other is worse than either
+    items: [
+      { label: t('settings.crumb'), to: '/settings' },
+      { label: t('settings.appearance.crumb') },
+    ],
+    title: t('settings.appearance.title'),
+    subtitle: t('settings.appearance.subtitle'),
+  }
+}
 
 export const intakeCopy = {
   items: child('Mailbox'),
