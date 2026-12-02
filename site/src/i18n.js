@@ -22,11 +22,19 @@ export const messages = {
     'nav.github': 'GitHub',
 
     'hero.slogan': 'Capture. Keep. Know.',
-    'hero.title': 'Log a coffee in two seconds. Keep the books.',
+    'hero.title': 'Free to use. Yours to keep. Nowhere else.',
     'hero.lede':
-      'A spending diary that runs on your own computer. No monthly fee, no bank logins, no company holding your history.',
-    'hero.run': 'Try it in a minute',
-    'hero.source': 'See how it works',
+      'A spending diary that runs on your own computer. No subscription, no sign-up, no server of ours. Your history lives on your machine and never travels anywhere you did not send it.',
+    'hero.run': 'Get it free',
+    'hero.source': 'Read the code first',
+    'hero.free.title': 'Free for your own use',
+    'hero.free.body': 'No subscription, no per-seat fee, no upsell.',
+    'hero.privacy.title': 'Your data stays at home',
+    'hero.privacy.body':
+      'One file on your disk. Nothing is uploaded to us, because there is no us.',
+    'hero.readable.title': 'Nothing to take on trust',
+    'hero.readable.body':
+      'The whole program is readable, so you can check what it sends. It sends nothing.',
 
     'p01.step': '01 / The problem',
     'p01.title': 'Every tracker asks you to sort things while you are paying for them.',
@@ -165,8 +173,8 @@ export const messages = {
     'lic.body':
       'You may read the code and run an unchanged copy for yourself. You may not modify it, share it, or sell it. That is the PolyForm Strict License 1.0.0, used as written.',
     'lic.link': 'Read the full licence',
-    'cta.get': 'Get it',
-    'cta.source': 'See the code',
+    'cta.get': 'Get it free',
+    'cta.source': 'Read the code',
   },
 
   id: {
@@ -179,11 +187,19 @@ export const messages = {
     'nav.github': 'GitHub',
 
     'hero.slogan': 'Catat. Simpan. Tahu.',
-    'hero.title': 'Catat kopi dalam dua detik. Buku tetap rapi.',
+    'hero.title': 'Gratis dipakai. Milikmu. Tidak ke mana-mana.',
     'hero.lede':
-      'Buku pengeluaran yang jalan di komputer kamu sendiri. Tanpa langganan, tanpa login bank, tanpa perusahaan yang menyimpan riwayatmu.',
-    'hero.run': 'Coba dalam satu menit',
-    'hero.source': 'Lihat cara kerjanya',
+      'Buku pengeluaran yang jalan di komputer kamu sendiri. Tanpa langganan, tanpa pendaftaran, tanpa server milik kami. Riwayatmu ada di mesinmu dan tidak pergi ke mana pun yang tidak kamu kirimi.',
+    'hero.run': 'Ambil gratis',
+    'hero.source': 'Baca kodenya dulu',
+    'hero.free.title': 'Gratis untuk dipakai sendiri',
+    'hero.free.body': 'Tanpa langganan, tanpa biaya per pengguna, tanpa jualan tambahan.',
+    'hero.privacy.title': 'Datamu tetap di rumah',
+    'hero.privacy.body':
+      'Satu berkas di diskmu. Tidak ada yang diunggah ke kami, karena tidak ada kami.',
+    'hero.readable.title': 'Tidak ada yang perlu dipercaya buta',
+    'hero.readable.body':
+      'Seluruh programnya bisa dibaca, jadi kamu bisa periksa apa yang ia kirim. Ia tidak mengirim apa pun.',
 
     'p01.step': '01 / Masalahnya',
     'p01.title': 'Aplikasi pengeluaran meminta kamu merapikan sambil membayar.',
@@ -321,8 +337,8 @@ export const messages = {
     'lic.body':
       'Kamu boleh membaca kodenya dan menjalankan salinan tanpa perubahan untuk dirimu sendiri. Kamu tidak boleh mengubahnya, membagikannya, atau menjualnya. Itu PolyForm Strict License 1.0.0, apa adanya.',
     'lic.link': 'Baca lisensinya',
-    'cta.get': 'Ambil',
-    'cta.source': 'Lihat kodenya',
+    'cta.get': 'Ambil gratis',
+    'cta.source': 'Baca kodenya',
   },
 }
 

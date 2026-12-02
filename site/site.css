@@ -331,6 +331,35 @@ header.top {
   color: var(--text-faint);
 }
 
+/* the three promises under the hero: no numbers, no buttons, just the words that decide */
+.trust {
+  display: grid;
+  gap: 1.25rem;
+  margin: 3rem 0 0;
+  padding: 0;
+  list-style: none;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  max-width: 56rem;
+}
+
+.trust li {
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--accent);
+}
+
+.trust strong {
+  display: block;
+  font-size: 0.9375rem;
+}
+
+.trust span {
+  display: block;
+  margin-top: 0.35rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+
 .facts {
   display: flex;
   flex-wrap: wrap;
