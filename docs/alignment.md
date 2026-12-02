@@ -37,6 +37,8 @@ Append a row per check; never rewrite a past one.
 
 | 2026-11-30T20:15Z | uncommitted (the deck and boot-state read-through in this change) | `main` | Dimas Mukti (PI-Desktop agent) | `docs/product-deck/` read against the two-transport credential model, `GET /api/bootstrap` against `GET /healthz`, the capture submit path, and the three migrations: F1's `claimable`/open-mode section, the deck's "the password answers the header" line, `worker_last_run_at` on `/healthz`, `/api/settings`' unknown-field status, `v2-api` §1.16 and §3.20, and `AGENTS.md`'s known traps | **GO** |
 | 2026-12-02T09:30Z | uncommitted (the `en` + `id` foundation in this change) | `main` | Dimas Mukti (PI-Desktop agent) | `docs/plan/i18n.md` against the tree: the 1,379 literals, the five hidden catalogs, the 33 error mappings over 26 codes, the 27 currency labels; `AGENTS.md`'s `/settings/appearance` sentence, the `src/providers/` sentence and the plan index | **GO** |
+| 2026-12-02T09:45Z | uncommitted (the door in `en` + `id` in this change) | `main` | Dimas Mukti (PI-Desktop agent) | the sign-in screen, the four-step wizard and `/welcome` against their catalog keys; `lib/currencies.ts` reduced to 27 codes behind `Intl.DisplayNames`; `passwordProblem`'s new shape and its two call sites; `hooks/use-api-error.ts` over 23 codes | **GO** |
+
 
 
 ## What a check covers

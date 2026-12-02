@@ -1,33 +1,54 @@
 /**
  * The codes a claim can pick from. `GET /api/meta` knows the full list, but it sits behind a
  * credential and the claim screen holds none yet, so this is the short list a household needs.
+ *
+ * A code, not a label: the name of a currency in the reader's language comes from
+ * `Intl.DisplayNames`, which is the one place that already knows both — 27 hand-written labels are
+ * 54 strings nobody has to keep in step.
  */
 export const claimCurrencies = [
-  { label: 'IDR — Indonesian rupiah', value: 'IDR' },
-  { label: 'USD — US dollar', value: 'USD' },
-  { label: 'EUR — Euro', value: 'EUR' },
-  { label: 'GBP — Pound sterling', value: 'GBP' },
-  { label: 'SGD — Singapore dollar', value: 'SGD' },
-  { label: 'MYR — Malaysian ringgit', value: 'MYR' },
-  { label: 'THB — Thai baht', value: 'THB' },
-  { label: 'VND — Vietnamese dong', value: 'VND' },
-  { label: 'PHP — Philippine peso', value: 'PHP' },
-  { label: 'INR — Indian rupee', value: 'INR' },
-  { label: 'JPY — Japanese yen', value: 'JPY' },
-  { label: 'CNY — Chinese yuan', value: 'CNY' },
-  { label: 'HKD — Hong Kong dollar', value: 'HKD' },
-  { label: 'KRW — South Korean won', value: 'KRW' },
-  { label: 'AUD — Australian dollar', value: 'AUD' },
-  { label: 'NZD — New Zealand dollar', value: 'NZD' },
-  { label: 'CAD — Canadian dollar', value: 'CAD' },
-  { label: 'CHF — Swiss franc', value: 'CHF' },
-  { label: 'SEK — Swedish krona', value: 'SEK' },
-  { label: 'NOK — Norwegian krone', value: 'NOK' },
-  { label: 'DKK — Danish krone', value: 'DKK' },
-  { label: 'PLN — Polish złoty', value: 'PLN' },
-  { label: 'TRY — Turkish lira', value: 'TRY' },
-  { label: 'BRL — Brazilian real', value: 'BRL' },
-  { label: 'MXN — Mexican peso', value: 'MXN' },
-  { label: 'ZAR — South African rand', value: 'ZAR' },
-  { label: 'AED — UAE dirham', value: 'AED' },
+  'IDR',
+  'USD',
+  'EUR',
+  'GBP',
+  'SGD',
+  'MYR',
+  'THB',
+  'VND',
+  'PHP',
+  'INR',
+  'JPY',
+  'CNY',
+  'HKD',
+  'KRW',
+  'AUD',
+  'NZD',
+  'CAD',
+  'CHF',
+  'SEK',
+  'NOK',
+  'DKK',
+  'PLN',
+  'TRY',
+  'BRL',
+  'MXN',
+  'ZAR',
+  'AED',
 ] as const
+
+/** What this build offers when the instance's own sheet has not arrived. */
+export type ClaimCurrency = (typeof claimCurrencies)[number]
+
+/**
+ * `IDR — Rupiah Indonesia`, in the language the reader chose. A code the browser has no name for is
+ * shown as the code alone rather than as `undefined`: a currency chosen once is not worth a crash.
+ */
+export function currencyLabel(code: string, language: string): string {
+  try {
+    const name = new Intl.DisplayNames([language], { type: 'currency' }).of(code)
+
+    return name === undefined || name === code ? code : `${code} — ${name}`
+  } catch {
+    return code
+  }
+}

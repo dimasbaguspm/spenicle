@@ -28,16 +28,10 @@ export function AppearancePage() {
           <Text as="p" tone="caption" className="text-text-faint">
             {choice === 'system'
               ? t('settings.appearance.nowSystem', {
-                  theme:
-                    theme === 'dark'
-                      ? t('settings.appearance.dark')
-                      : t('settings.appearance.light'),
+                  theme: theme === 'dark' ? t('theme.dark') : t('theme.light'),
                 })
               : t('settings.appearance.nowPinned', {
-                  theme:
-                    theme === 'dark'
-                      ? t('settings.appearance.dark')
-                      : t('settings.appearance.light'),
+                  theme: theme === 'dark' ? t('theme.dark') : t('theme.light'),
                 })}
           </Text>
 

@@ -1,4 +1,5 @@
 import { Plus, Trash2 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/primitives/button'
 import { Field } from '@/components/primitives/field'
@@ -25,18 +26,22 @@ export function OpeningStep({
   ready: boolean
   onChange: (next: readonly OpeningDraft[]) => void
 }) {
+  const { t } = useTranslation()
   const nextKey = drafts.reduce((highest, draft) => Math.max(highest, draft.key), 0) + 1
+  const kinds = openingKinds.map((kind) => ({
+    value: kind.value,
+    label: t(`setup.accounts.kinds.${kind.value}`),
+  }))
 
   return (
     <section className="space-y-4">
       <Text as="p" tone="muted" className="text-sm">
-        What you already have, so the first balance is true. Leave this empty and the ledger starts
-        at zero.
+        {t('setup.accounts.intro')}
       </Text>
 
       {drafts.length === 0 ? (
         <Text as="p" tone="caption" className="text-text-faint">
-          No accounts yet.
+          {t('setup.accounts.none')}
         </Text>
       ) : (
         <List className="space-y-3">
@@ -45,20 +50,20 @@ export function OpeningStep({
               key={draft.key}
               className="border-border grid gap-3 rounded-md border p-3 sm:grid-cols-[1fr_9rem_9rem_auto]"
             >
-              <Field label="Account">
+              <Field label={t('setup.accounts.account')}>
                 <TextInput
                   name={`account-${String(draft.key)}`}
-                  placeholder="Cash, Card, Bank"
+                  placeholder={t('setup.accounts.accountPlaceholder')}
                   value={draft.name}
                   onChange={(event) => {
                     onChange(rename(drafts, draft.key, event.target.value))
                   }}
                 />
               </Field>
-              <Field label="Kind">
+              <Field label={t('setup.accounts.kind')}>
                 <SelectInput
                   value={draft.kind}
-                  options={openingKinds}
+                  options={kinds}
                   onChange={(next) => {
                     onChange(
                       rekind(drafts, draft.key, next === 'liability' ? 'liability' : 'asset'),
@@ -66,7 +71,7 @@ export function OpeningStep({
                   }}
                 />
               </Field>
-              <Field label={`Opening (${currency})`}>
+              <Field label={t('setup.accounts.amount', { currency })}>
                 <TextInput
                   name={`amount-${String(draft.key)}`}
                   inputMode="decimal"
@@ -81,7 +86,9 @@ export function OpeningStep({
                 <Button
                   tone="quiet"
                   size="sm"
-                  aria-label={`Remove ${draft.name === '' ? 'this account' : draft.name}`}
+                  aria-label={t('setup.accounts.remove', {
+                    name: draft.name === '' ? t('setup.accounts.thisAccount') : draft.name,
+                  })}
                   onClick={() => {
                     onChange(removeOpening(drafts, draft.key))
                   }}
@@ -102,18 +109,17 @@ export function OpeningStep({
           onChange([...drafts, emptyOpening(nextKey)])
         }}
       >
-        Add an account
+        {t('setup.accounts.add')}
       </Button>
 
       {ready ? null : (
         <Text as="p" tone="caption" className="text-danger" role="alert">
-          Every account needs an amount. Write 0 if it holds nothing.
+          {t('setup.accounts.needsAmount')}
         </Text>
       )}
 
       <Text as="p" tone="caption" className="text-text-faint">
-        A liability (a card, a loan) is money you owe: give it the amount outstanding and the ledger
-        opens with the debt already in it.
+        {t('setup.accounts.liability')}
       </Text>
     </section>
   )

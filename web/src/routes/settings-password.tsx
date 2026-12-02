@@ -9,7 +9,7 @@ import { Panel } from '@/components/primitives/panel'
 import { PasswordInput } from '@/components/primitives/password-input'
 import { Text } from '@/components/primitives/text'
 import { useRotatePassword } from '@/hooks/queries/use-auth'
-import { passwordCopy, passwordProblem } from '@/modules'
+import { passwordCopy, passwordProblem, usePasswordProblemText } from '@/modules'
 
 /**
  * Rotating the root credential. Minted tokens keep working, because a token is its own credential;
@@ -23,6 +23,7 @@ export function PasswordPage() {
   const navigate = useNavigate()
 
   const rotate = useRotatePassword()
+  const problemText = usePasswordProblemText()
   const problem = passwordProblem(next)
 
   const submit = () => {
@@ -102,7 +103,8 @@ export function PasswordPage() {
                 tone="caption"
                 className={problem === undefined ? 'text-text-faint' : 'text-danger'}
               >
-                {problem ?? 'Eight characters with upper and lower case, a digit and a symbol.'}
+                {problemText(problem) ??
+                  'Eight characters with upper and lower case, a digit and a symbol.'}
               </Text>
             )}
           </Field>

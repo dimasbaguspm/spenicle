@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+
 import { Facts, Fact } from '@/components/primitives/facts'
 import { Text } from '@/components/primitives/text'
 import { parseMoney } from '@/lib/money'
@@ -18,9 +20,11 @@ export function ReviewStep({
   units: number
   error: string | undefined
 }) {
+  const { t } = useTranslation()
+
   const starting =
     openings.length === 0
-      ? 'none — the ledger starts at zero'
+      ? t('setup.review.none')
       : openings
           .map(
             (draft) =>
@@ -31,9 +35,9 @@ export function ReviewStep({
   return (
     <section className="space-y-5">
       <Facts divided>
-        <Fact label="Ledger" value={name.trim()} />
-        <Fact label="Base currency" value={currency} />
-        <Fact label="Starting accounts" value={starting} />
+        <Fact label={t('setup.review.ledger')} value={name.trim()} />
+        <Fact label={t('setup.review.base')} value={currency} />
+        <Fact label={t('setup.review.starting')} value={starting} />
       </Facts>
       {error === undefined ? null : (
         <Text as="p" tone="caption" className="text-danger" role="alert">
@@ -41,8 +45,7 @@ export function ReviewStep({
         </Text>
       )}
       <Text as="p" tone="caption" className="text-text-faint">
-        Opening the ledger locks the currency and posts one balanced entry per account. After this,
-        money only moves through entries.
+        {t('setup.review.note')}
       </Text>
     </section>
   )

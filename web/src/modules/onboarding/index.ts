@@ -16,11 +16,22 @@ export {
   rename,
   type OpeningDraft,
 } from './draft'
-export { currencyCode, openingKinds, passwordMin, passwordProblem, steps, type Step } from './steps'
+export {
+  currencyCode,
+  openingKinds,
+  passwordMin,
+  passwordProblem,
+  steps,
+  type OpeningKind,
+  type PasswordGap,
+  type PasswordProblem,
+  type Step,
+} from './steps'
+export { usePasswordProblemText } from './problem'
 export { SetupProgress } from './progress'
 export { OwnerStep } from './owner-step'
 export { CurrencyStep } from './currency-step'
 export { OpeningStep } from './opening-step'
 export { ReviewStep } from './review-step'
-export { welcomePage } from './page'
+export { useWelcomeCopy } from './page'
 export { PresetPicker } from './preset-picker'

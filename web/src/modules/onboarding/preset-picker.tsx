@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+
 import { Panel, PanelHead } from '@/components/primitives/panel'
 import { List, ListItem } from '@/components/primitives/list'
 import { Text } from '@/components/primitives/text'
@@ -20,15 +22,19 @@ export function PresetPicker({
   outcomes: Readonly<Record<string, Outcome>>
   onToggle: (name: string) => void
 }) {
+  const { t } = useTranslation()
+
+  const cards = [
+    { word: t('welcome.account'), says: t('welcome.accountSays') },
+    { word: t('welcome.category'), says: t('welcome.categorySays') },
+    { word: t('welcome.payee'), says: t('welcome.payeeSays') },
+    { word: t('welcome.entry'), says: t('welcome.entrySays') },
+  ]
+
   return (
     <div className="space-y-6">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          { word: 'Account', says: 'BCA, Cash, GoPay. Where the money sits.' },
-          { word: 'Category', says: 'Makan & Minum, Transport. What it was for.' },
-          { word: 'Payee', says: 'Indomaret, Gojek. Who it went to.' },
-          { word: 'Entry', says: 'Two sides, one amount. What actually happened.' },
-        ].map((card) => (
+        {cards.map((card) => (
           <Panel key={card.word}>
             <div className="space-y-1 p-4 sm:p-5">
               <Text as="p" tone="caption" decoration="uppercase" className="text-text-faint">
@@ -69,10 +75,10 @@ export function PresetPicker({
                       {outcome === undefined || outcome === 'pending' ? null : (
                         <Text as="span" tone="caption" className="text-text-faint">
                           {outcome === 'created'
-                            ? 'added'
+                            ? t('welcome.added')
                             : outcome === 'existed'
-                              ? 'already there'
-                              : 'failed'}
+                              ? t('welcome.existed')
+                              : t('welcome.failed')}
                         </Text>
                       )}
                     </button>

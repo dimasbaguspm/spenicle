@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import { List, ListItem } from '@/components/primitives/list'
 import { cn } from '@/lib/cn'
@@ -7,6 +8,8 @@ import { steps } from './steps'
 
 /** The four steps as a list, the ones behind ticked and the current one lit. */
 export function SetupProgress({ at }: { at: number }) {
+  const { t } = useTranslation()
+
   return (
     <List as="ol" className="max-w-xs space-y-3 text-xs">
       {steps.map((step, index) => {
@@ -28,7 +31,7 @@ export function SetupProgress({ at }: { at: number }) {
             <span
               className={cn('tracking-[0.08em] uppercase', now ? 'text-text' : 'text-text-faint')}
             >
-              {step.label}
+              {t(`setup.steps.${step.id}`)}
             </span>
           </ListItem>
         )

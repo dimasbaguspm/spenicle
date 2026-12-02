@@ -1,11 +1,12 @@
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Button, buttonStyles } from '@/components/primitives/button'
 import { PageHeader } from '@/components/primitives/page-header'
 import { useCreateAccount } from '@/hooks/queries/use-accounts'
 import { useCreatePayee } from '@/hooks/queries/use-payees'
-import { PresetPicker, presetGroups, type Outcome, type Preset, welcomePage } from '@/modules'
+import { PresetPicker, presetGroups, useWelcomeCopy, type Outcome, type Preset } from '@/modules'
 import { useApp } from '@/providers'
 
 /**
@@ -15,6 +16,8 @@ import { useApp } from '@/providers'
  * failing the batch, and every outcome is shown.
  */
 export function WelcomePage() {
+  const { t } = useTranslation()
+  const copy = useWelcomeCopy()
   const { bootstrap } = useApp()
   const createAccount = useCreateAccount()
   const createPayee = useCreatePayee()
@@ -81,16 +84,16 @@ export function WelcomePage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader {...welcomePage} />
+      <PageHeader {...copy} />
 
       <PresetPicker groups={presetGroups} chosen={chosen} outcomes={outcomes} onToggle={toggle} />
 
       <div className="flex flex-wrap items-center gap-2">
         <Button loading={running} onClick={() => void create()}>
-          Create the ticked rows
+          {t('welcome.create')}
         </Button>
         <Link to="/dashboard" className={buttonStyles({ tone: 'ghost', size: 'md' })}>
-          Skip for now
+          {t('welcome.skip')}
         </Link>
       </div>
     </div>

@@ -20,30 +20,26 @@ export function ThemePicker() {
   const options: Option[] = [
     {
       choice: 'light',
-      label: t('settings.appearance.light'),
-      caption: t('settings.appearance.lightCaption'),
+      label: t('theme.light'),
+      caption: t('theme.lightCaption'),
       Icon: Sun,
     },
     {
       choice: 'dark',
-      label: t('settings.appearance.dark'),
-      caption: t('settings.appearance.darkCaption'),
+      label: t('theme.dark'),
+      caption: t('theme.darkCaption'),
       Icon: Moon,
     },
     {
       choice: 'system',
-      label: t('settings.appearance.system'),
-      caption: t('settings.appearance.systemCaption'),
+      label: t('theme.system'),
+      caption: t('theme.systemCaption'),
       Icon: Monitor,
     },
   ]
 
   return (
-    <div
-      role="radiogroup"
-      aria-label={t('settings.appearance.themeGroup')}
-      className="grid gap-3 sm:grid-cols-3"
-    >
+    <div role="radiogroup" aria-label={t('theme.group')} className="grid gap-3 sm:grid-cols-3">
       {options.map(({ choice: option, label, caption, Icon }) => {
         const active = choice === option
 
