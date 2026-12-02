@@ -48,6 +48,8 @@ Append a row per check; never rewrite a past one.
 | 2026-12-02T13:45Z | uncommitted (the landing page and the licence in this change) | `main` | Dimas Mukti (PI-Desktop agent) | `LICENSE` replaced with PolyForm Strict 1.0.0 and every claim it makes checked against that text; the new `site/` one-pager against `README.md`, `docs/v2-design.md` and `docs/screens/`; the `AGENTS.md` layout row and the README licence note | **GO** |
 | 2026-12-02T14:30Z | uncommitted (the scene and the copy arc in this change) | `main` | Dimas Mukti (PI-Desktop agent) | the `site/` row in `AGENTS.md` against `site/vite.config.js`, `package.json` and the workflow; the page restructured around problem, why, how, run, result | **GO** |
 | 2026-12-02T15:20Z | uncommitted (the plain-language pass, the dust and the two languages in this change) | `main` | Dimas Mukti (PI-Desktop agent) | the `site/` row in `AGENTS.md` against `site/src/i18n.js` (113 keys, both languages, no unused or missing), `site/src/ledger.js` and the workflow; the page's five sections, the feature grid and the highlights checked against `docs/product-deck/` and the live routes | **GO** |
+| 2026-12-02T16:10Z | `e0f37e5` + the README, `planned.md` and `stability.md` in this change | `main` | Dimas Mukti (PI-Desktop agent) | every factual claim in `README.md` against the tree (docker targets, the `users` row, merge routes, the rates routes, the thirteen environment variables, no safe-to-spend), the three corrected rows in `planned.md`, and the new `docs/stability.md` against the tests that hold each promise | **GO** |
+
 
 
 
@@ -146,7 +148,7 @@ it and nothing fails if it stops doing it.
 | F6 | statement import | **GO** | clash kinds, commit, reject, chunk assembly, suggestions on both upload paths, and the reject reason kept on the event (`get_api_imports_ref_events__a_reject_keeps_its_reason`) | nothing |
 | F7 | insights | **GO** | dashboard tiles, month series, saved views, window validation, and an empty window omitting the `months` key (`get_api_analytics_custom_ref__a_window_with_no_rows_omits_months`) | category ordering on a tie |
 | F8 | export | **GO** | queue, worker render, download, events, retention | the per-file `sha256` in the manifest |
-| F9 | gaps and next | n/a | the list itself: every "not shipped" row was checked against the tree | — |
+| F9 | gaps and next | **re-checked** | the list itself. The 2026-12-02 pass found three rows that had become false (no frontend assets, no FX stage, no `trace_parent` on jobs) and corrected them in `planned.md`. Every remaining row was checked against the tree again | — |
 | F10 | categories | **GO** | tiers, archived-category skip, rule caps, suggestions | the archived-category scenario asserts the wrong tier |
 
 Two entry fields the deck used to promise (`reverses_entry_id`, `recurring_rule_id`) do not

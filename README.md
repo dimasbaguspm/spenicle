@@ -10,8 +10,10 @@
 [![go](https://img.shields.io/github/go-mod/go-version/dimasbaguspm/spenicle)](./go.mod)
 [![licence](https://img.shields.io/badge/licence-source--available-4b5563)](./LICENSE)
 
-**Capture. Keep. Know.** A self-hosted expense tracker for one person. One container, one SQLite
-file, no bank credentials, no subscription.
+**Capture. Keep. Know.**
+
+Your own spending diary, on your own computer. One container, one file, no subscription, and
+nothing leaves your machine.
 
 ```bash
 docker run -d --name spenicle -p 8080:8080 -v spenicle-data:/data \
@@ -19,62 +21,69 @@ docker run -d --name spenicle -p 8080:8080 -v spenicle-data:/data \
   ghcr.io/dimasbaguspm/spenicle:latest
 ```
 
-Open `http://localhost:8080`. The first boot prints a one-time password to the log. Sign in with
-it and finish onboarding: your own password, the base currency, and optionally one opening account.
+Open `http://localhost:8080`. The first start prints a one-time password to the log. Sign in with
+it and finish the wizard: your own password, the currency you think in, and one opening account if
+you want one.
 
-Spenicle is **source-available, not open source**: read it freely, and run an unmodified copy for
-yourself. Modifying it, distributing it and commercial use are not granted — see
-[`LICENSE`](./LICENSE), which is the PolyForm Strict License 1.0.0.
+That is the whole install. No database to run, no queue, no account on anyone's server.
 
-## In your hand
+## The idea, in one paragraph
 
-| Add it in two seconds | Check what arrived | See the year |
+Most expense trackers ask you to sort things while you are paying for them. That is where the two
+seconds you had goes, and it is why the app goes quiet for a week and then gets deleted. Spenicle
+splits the two jobs. **Capture** is one number: typed, photographed, said out loud, forwarded, or
+dropped in as a bank statement. **Organizing** is a queue you clear later, when you feel like it. A
+capture is not an entry, and approving one is the only thing that touches your books.
+
+## What that looks like
+
+| Add it in two seconds | Decide when you want to | See the year |
 | --- | --- | --- |
-| ![The bottom bar's plus, spread into type it, snap it and say it](./docs/screens/phone-add.webp) | ![One capture, what arrived and what the rail read, with its two decisions at the thumb](./docs/screens/phone-check.webp) | ![A year kept, money in and out, and the biggest day](./docs/screens/phone-analytics.webp) |
+| ![The plus in the bottom bar spread into three ways in](./docs/screens/phone-add.webp) | ![One capture: what arrived, what was read from it, and two decisions](./docs/screens/phone-check.webp) | ![A year of money in and out, the biggest day, and the categories](./docs/screens/phone-analytics.webp) |
 
-## Two jobs, not one
+## What is in it
 
-Logging a coffee takes two seconds. **Capture** is one number, typed, snapped or said, and it never
-touches the ledger. **Organizing** is a queue you clear later: a capture waits as a card with an
-amount, a payee, a day, an account and a category, and approving it writes the entry. Missing a day
-costs nothing, because nothing was due.
-
-The ledger is real double-entry. Every entry is two or more postings that sum to zero, in its own
-currency and in the base currency. Balances come from postings, never from a typed figure. Nothing
-is deleted: entries are reversed, captures rejected, accounts archived, and every change lands in a
-journal you can read on `/settings/activity`.
-
-## What you get
-
-- **Three ways in.** Type it, snap it, say it. A photo, a PDF or a dictated line lands in the same
-  queue, and SnapToJSON reads any of them when its key is set.
-- **Accounts, categories, payees** of your own, each with a register, an archive and a merge that
-  keeps history.
-- **Recurring bills** stage themselves as cards. Nothing posts itself.
-- **Statement import.** Upload `occurred_on,amount_minor,description`, review the draft, commit the
-  rows you accept. Duplicates are caught first and a replay posts nothing.
-- **Exports.** The whole ledger as one JSON document or a zip of CSV sheets.
-- **FX** for the currencies you spend, with a manual sheet for the days the feed misses.
+- **Four ways to save something.** Type it, photograph it, say it, or forward the email. A PDF or a
+  CSV statement lands in the same queue. With `SNAPTOJSON_API_KEY` set, the reading is automated;
+  without it you type what the receipt says.
+- **A real ledger.** Every entry is two or more postings that balance, in its own currency and in
+  yours. Balances come from the postings, never from a number someone typed.
+- **Nothing is deleted.** A mistake is reversed: a mirror entry cancels it, both stay in the
+  history, and the totals stop counting it.
+- **Your own accounts, categories and payees**, each with a register and an archive. Two rows that
+  turned out to be one can be merged, and the history follows.
+- **A payee can remember where it is.** You save the spot while standing in it, and the entry form
+  offers that payee when you are nearby.
+- **Recurring bills**, including a total split across occurrences. The worker stages a capture on
+  the due day and never posts it.
+- **Bank statements, two phase.** Upload the file, review every line, accept or skip, then commit.
+  Duplicates are spotted on upload, and replaying a commit posts nothing twice.
+- **Rules that suggest.** "Indomaret is groceries" is written once. It never files anything on its
+  own.
+- **Reconciliation.** Tick off what your bank statement already shows, so the gap between your books
+  and reality is a number you can look at.
+- **Rates** from the ECB sheet the worker keeps fresh, or a rate you type on the posting. The rate
+  an entry was posted with never moves afterwards.
+- **Exports.** Everything as one JSON document, or as CSV sheets in a zip.
 - **Mail intake** through your own Google OAuth client.
-- **Analytics** by month, category, payee and account, plus saved views.
-- **Two credentials.** A session cookie for the browser, a scoped token for scripts. The password is
-  only ever exchanged for one of them.
-- **One binary, two processes.** `spenicle http` listens, `spenicle worker` stages, renders and
-  prunes. One SQLite file in WAL, one writer at a time.
+- **Two kinds of credential.** A session cookie for your browser, scoped tokens for scripts. A token
+  can only do what its scopes allow, and can never mint another token.
+- **A journal of every change**, on `/settings/activity`, each line a link to the row it changed.
+- **English or Bahasa Indonesia**, per device, and light or dark, following your phone.
 
 ## Compose
 
 ```yaml
 services:
   spenicle:
-    image: ghcr.io/dimasbaguspm/spenicle:1.3.5
+    image: ghcr.io/dimasbaguspm/spenicle:latest
     container_name: spenicle
     restart: unless-stopped
     ports: ["8080:8080"]
     volumes: ["spenicle-data:/data"]
     environment:
       APP_SECRET: "paste-a-32-byte-secret"
-      APP_TIMEZONE: "Asia/Jakarta"          # optional, UTC by default
+      APP_TIMEZONE: "Asia/Jakarta" # optional, UTC by default
       # SNAPTOJSON_API_KEY: "..."
       # OTEL_EXPORTER_OTLP_ENDPOINT: "https://otel.example.com"
 
@@ -83,35 +92,43 @@ volumes:
 ```
 
 A named volume gets the right ownership by itself. For a bind mount, hand the directory to the
-image's uid first: `sudo chown -R 10001:10001 ./data`.
+image's user first: `sudo chown -R 10001:10001 ./data`.
 
-`latest` and `vX.Y.Z` embed the SPA and serve it on the API's port. `server` ships the API and the
-worker with no SPA bytes, and `web` and `cli` come from the same Dockerfile on request. Migrations
-run on boot, and both processes run under `runsvdir` from `/data`.
+`latest` and `vX.Y.Z` carry the web app and serve it on the API's port. `server` is the same binary
+without the web app, `web` puts the app behind nginx for a split deploy, and `cli` is the command
+alone. Both processes run under `runsvdir` from `/etc/service`, so `sv restart spenicle-worker`
+restarts one without touching the other.
 
-## First boot
+## First start
 
-There is no open mode. A fresh container writes the owner row with a password it generates and
-prints once, at `warn`, with the owner ref beside it. From that moment the instance answers nothing
-without a credential.
+There is no open mode. A fresh container writes the owner row with a password it generates, and
+prints it once, at `warn`, with the owner's ref beside it. From that moment the instance answers
+nothing without a credential.
 
-Sign in with that password and finish onboarding: your own password, the base currency, and
-optionally one opening account. Nonzero openings post as double-entry adjustments against `Opening
-balance`, and the currency locks for good. Lose the printed password before onboarding and the only
-way back is a fresh database, so finish the wizard.
+Sign in with it and finish the wizard. Nonzero opening balances post as a balanced entry against
+`Opening balance`, and the currency locks for good. If the printed password is lost before you
+finish, the only way back is a fresh database, so finish the wizard.
 
 ## Environment
 
+Thirteen variables: five you might care about, and eight limits you probably will not.
+
 | var | default | meaning |
 | --- | --- | --- |
-| `APP_SECRET` | **required** | 16 bytes or more. Seals settings, encrypts blobs, identifies the database |
-| `APP_TIMEZONE` | `UTC` | IANA name for every calendar decision. Set once, at the first boot |
-| `SNAPTOJSON_API_KEY` | unset | Enables receipt extraction. Unset means manual entry |
-| `SNAPTOJSON_ENDPOINT` | vendor route | Override for a proxy or a staging account |
+| `APP_SECRET` | **required** | 16 bytes or more. Seals settings and artifacts, and identifies the database |
+| `APP_TIMEZONE` | `UTC` | IANA name for every calendar decision. Set once, at the first start |
+| `SNAPTOJSON_API_KEY` | unset | Turns on receipt reading. Unset means you type it yourself |
+| `SNAPTOJSON_ENDPOINT` | vendor route | A proxy or a staging account |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | OTLP/HTTP collector for spans, metrics and logs |
 
-Every other knob (listen address, data directory, retention, caps, timeouts) is a constant in
-`internal/common/config/config.go`. The password and the base currency live in the settings row.
+The eight limits are `APP_MAX_BODY_BYTES`, `APP_ARTIFACT_MAX_BYTES`, `APP_IMPORT_MAX_BYTES`,
+`APP_ARTIFACT_RETENTION`, `APP_EXPORT_RETENTION`, `APP_WORKER_INTERVAL`, `APP_HEALTH_TIMEOUT` and
+`APP_IMPORT_COMMIT_CHUNK`, each with its default in
+[`internal/common/config/config.go`](./internal/common/config/config.go). Every other knob is a
+constant in that file.
+
+The password lives in the `users` row, not in the settings blob. The currency lives in `settings`,
+chosen once by the wizard.
 
 ## Backups
 
@@ -124,60 +141,79 @@ docker start spenicle
 ```
 
 The database, the `artifacts/`, `exports/` and `imports/` directories, and **the `APP_SECRET`
-value**. Without the secret, sealed settings, receipt images and exports are unrecoverable. The
-ledger itself stays readable in `sqlite3`.
+value**. Without that secret the sealed settings and the receipt images are unrecoverable. The
+ledger itself stays readable in `sqlite3`, so a lost secret costs the documents, not the books.
 
-## API
+## Talking to it from a script
 
-Every screen is the same HTTP API an agent would use. Mint a scoped token in
-`/manage/access/token/new`, then:
+Every screen is the same HTTP API an agent would use. Mint a token in `/manage/access/token/new`,
+then:
 
 ```bash
 # queue a receipt
 curl -X POST http://localhost:8080/api/captures \
   -H "Authorization: Bearer spl_..." -F kind=image -F file=@receipt.jpg
 
-# read the month
+# read a month
 curl 'http://localhost:8080/api/dashboard?from=2026-02-01&to=2026-02-28' \
   -H "Authorization: Bearer spl_..."
 ```
 
 A token answers only the routes its scopes cover. The root routes (`/api/tokens`, `/api/password`,
 `PATCH /api/settings`) are unreachable with one, so a token can never mint another token. `/healthz`
-and `GET /api/bootstrap` are the only public reads.
+and `GET /api/bootstrap` are the only public reads. [`openapi.json`](./openapi.json) is generated
+from the handlers themselves.
 
-## Run it locally
+## Working on it
 
 ```bash
 mise install          # go, golangci-lint, lefthook, node and pnpm
-make dev              # API and worker in one process, SPA on :8080, db in ./data
+make dev              # API and worker in one process, SPA on :8080, database in ./data
 make dev-web          # SPA with HMR on :5173, proxying /api to :8080
+make dev-site         # the landing page on :5173, from site/
 make fresh            # stop, delete ./data, rebuild the SPA, boot a fresh instance
 ```
 
-`make dev` keeps one secret per checkout in `.dev-secret`, so the existing database stays readable
-across runs. Go side: `make test`, `make uat` (Gherkin with containerised mocks, needs Docker),
-`make lint`. SPA side: `make web-check`, `make web`.
+`make dev` keeps one secret per checkout in `.dev-secret`, so an existing database stays readable
+across runs. Go side: `make test`, `make uat` (Gherkin over a real SQLite file, needs Docker),
+`make lint`. Web side: `make web-check`. `make hooks` installs the pre-commit hook that runs the
+same checks CI does.
 
 Read [`CONTRIBUTING.md`](./CONTRIBUTING.md) first, then [`AGENTS.md`](./AGENTS.md) for the invariants
-a change must respect. `make hooks` installs the pre-commit hook that runs the same checks CI does.
+a change has to respect. The design is locked in [`docs/v2-design.md`](./docs/v2-design.md).
 
 ## What it is not
 
-- **More than one person.** This is one household, one ledger.
-- **Bank sync.** No credentials, no scraping. Google OAuth is a mailbox, not a bank link.
-- **Multi-currency accounts.** A foreign currency belongs to one transaction. Accounts settle in the
-  base currency.
-- **Envelope budgets.** It answers "can I spend this today", not "Rp 400k left in Groceries".
+- **More than one person.** One household, one ledger. No workspace, no shared accounts.
+- **Connected to your bank.** No credentials, no scraping. You download the statement and upload it.
+- **A phone app, or a sync.** It is a web page your own computer serves.
+- **Envelope budgets.** There is no "Rp 400k left in Groceries" and no month-end close.
+- **Talking to anyone.** No telemetry, no update check, no account. Point it at a collector or it
+  sends nothing at all.
+
+## Where it stands
+
+Development is paused: the product does what it set out to do, and everything below is a promise
+rather than a plan.
+
+**Stable**, meaning it will not break without a major version: the `/api` wire shape, the `ref`
+identifiers, forwards-only migrations, no deletion of your records, integer money, and one container
+with no extra services.
+
+**Not stable**, meaning it may change in any release: the screens, the wording, the
+[`planned list`](./docs/endpoints/planned.md), and anything under `internal/` that the API does not
+expose.
+
+The full promise is in [`docs/stability.md`](./docs/stability.md).
 
 ## Read more
 
 [Design](./docs/v2-design.md) · [schema and API](./docs/v2-api.md) ·
-[endpoints](./docs/endpoints/README.md) · [screens](./docs/screens) · [landing page](./site) ·
+[endpoints](./docs/endpoints/README.md) · [stability](./docs/stability.md) ·
 [observability](./docs/observability.md) · [releasing](./docs/releasing.md) ·
-[docs checked against the code](./docs/alignment.md).
+[landing page](./site) · [docs checked against the code](./docs/alignment.md).
 
 ## Licence
 
-Source-available, not open source: personal use of an unmodified copy, no redistribution, no
-commercial use. See [`LICENSE`](./LICENSE).
+Free to use, not open source. Read the code, run an unchanged copy for yourself. No modification,
+no redistribution, no commercial use: that is the [PolyForm Strict License 1.0.0](./LICENSE).
