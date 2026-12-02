@@ -117,9 +117,12 @@ tools/openapi/         the OpenAPI 3.1 generator: `go run ./tools/openapi` reads
                        annotations on the handlers and writes `openapi.json` at the
                        repo root
 site/                  the landing page: one `index.html`, one `site.css` that copies the
-                       palette tokens from `web/src/styles.css`, and the three phone
-                       screenshots. No build step and no dependency — `.github/workflows/site.yml`
-                       publishes the folder to Pages on every push to `main` that touches it.
+                       palette tokens from `web/src/styles.css`, `ledger.js` (a canvas 2D
+                       isometric background: two stacks of plates that always hold the same
+                       number, joined by one bar, parallaxed by the pointer and filled by the
+                       scroll), and the three phone screenshots. No build step and no
+                       dependency — `.github/workflows/site.yml` publishes the folder to Pages on
+                       every push to `main` that touches it.
                        Deliberately not served by the binary: `/` in the container is the
                        product's own door, and a marketing page inside it is an advertisement
                        shown to someone who already installed it

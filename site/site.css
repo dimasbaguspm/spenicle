@@ -54,6 +54,41 @@
   box-sizing: border-box;
 }
 
+/*
+ * The background is one fixed canvas behind every section, with a veil over it: the scene is a
+ * decoration and the veil is what makes the copy readable over it, so the veil is the thing to
+ * tune if the text ever fights the art.
+ */
+#ledger {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.veil {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  /* a flat wash for contrast, then a vignette so the centre stays legible and the edges recede */
+  background:
+    radial-gradient(
+      110% 85% at 50% 42%,
+      transparent 38%,
+      color-mix(in srgb, var(--surface) 92%, transparent) 100%
+    ),
+    color-mix(in srgb, var(--surface) 58%, transparent);
+}
+
+body > .wrap,
+body > footer {
+  position: relative;
+  z-index: 1;
+}
+
 ::selection {
   background: var(--selection);
   color: var(--text);
