@@ -1,5 +1,6 @@
 import { Send, Square, Mic } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/primitives/button'
 import { Text } from '@/components/primitives/text'
@@ -11,21 +12,31 @@ import {
   type DictationFailure,
 } from '@/modules/capture/dictation'
 
+import { useLocale } from '@/providers'
 import { useDictation } from './dictation-session'
 import { IntakeStage, StageCluster, StageControls, StageRound, StageSwap } from './intake-stage'
 
 const chip =
   'bg-ink-950/70 rounded-full border border-white/25 px-2.5 py-1 text-[0.625rem] tracking-[0.12em] text-white/70 uppercase'
 
-/** One sentence per cause, because a refusal a person cannot name is a refusal they cannot fix. */
-const why: Record<DictationFailure, string> = {
-  insecure:
-    'The microphone needs a secure page. Open this instance over https and tap again — a phone will not listen over plain http.',
-  unsupported: 'This browser has no speech recogniser. Type it instead, using the form beside it.',
-  blocked: 'The browser is blocking the microphone. Allow it for this site, then tap again.',
-  'no-mic': 'No microphone answered. Check the device, then tap again.',
-  offline: 'The recogniser could not reach its service. Check the connection, then tap again.',
+/**
+ * One sentence per cause, because a refusal a person cannot name is a refusal they cannot fix. The
+ * key, not the sentence: it is the screen that knows the reader's language.
+ */
+const why: Record<DictationFailure, WhyKey> = {
+  insecure: 'entry.voice.insecure',
+  unsupported: 'entry.voice.unsupported',
+  blocked: 'entry.voice.blocked',
+  'no-mic': 'entry.voice.noMic',
+  offline: 'entry.voice.offline',
 }
+
+type WhyKey =
+  | 'entry.voice.insecure'
+  | 'entry.voice.unsupported'
+  | 'entry.voice.blocked'
+  | 'entry.voice.noMic'
+  | 'entry.voice.offline'
 
 /**
  * The voice path, holding the screen. The stage is the microphone: one tap opens it, another closes
@@ -50,6 +61,8 @@ export function VoicePanel({
   onSwap: () => void
   onSend: (text: string) => void
 }) {
+  const { t } = useTranslation()
+  const { language } = useLocale()
   const locale = dictationLocale(currency)
   const [support] = useState(dictationSupport)
   const { phase, failure, line, tried, levels, metered, speaking, listening, start, stop } =
@@ -72,20 +85,20 @@ export function VoicePanel({
     spoken !== ''
       ? spoken
       : listening
-        ? 'Listening. Say the amount and where it went.'
+        ? t('entry.voice.prompt')
         : failure === undefined
-          ? 'Say what you spent: “25k coffee at the corner shop”.'
-          : why[failure]
+          ? t('entry.voice.example')
+          : t(why[failure])
 
   const hint = listening
     ? phase === 'retrying'
-      ? 'Still listening'
-      : 'Listening'
+      ? t('entry.voice.stillListening')
+      : t('entry.voice.listening')
     : spoken !== ''
-      ? 'Not sent yet'
+      ? t('entry.voice.notSent')
       : tried
-        ? 'Nothing came through. Tap to try again.'
-        : 'Tap anywhere to speak'
+        ? t('entry.voice.nothingCame')
+        : t('entry.voice.tapToSpeak')
 
   return (
     <IntakeStage>
@@ -95,7 +108,7 @@ export function VoicePanel({
         </div>
 
         <Text as="span" tone="caption" className={chip}>
-          {deaf ? 'no speech here' : languageName(locale)}
+          {deaf ? t('entry.voice.noSpeech') : languageName(locale, language)}
         </Text>
       </div>
 
@@ -105,7 +118,7 @@ export function VoicePanel({
         className="absolute inset-0 z-0 h-full w-full rounded-none border-0 bg-transparent p-0 hover:bg-transparent"
       >
         <Text as="span" className="sr-only">
-          {listening ? 'Stop listening' : 'Start listening'}
+          {listening ? t('entry.voice.stopListening') : t('entry.voice.startListening')}
         </Text>
       </Button>
 
@@ -126,7 +139,7 @@ export function VoicePanel({
 
           {spoken === '' ? null : (
             <Text as="p" tone="caption" className="text-white/40">
-              {listening ? 'Still listening. Tap to stop, then send' : 'Not sent yet'}
+              {listening ? t('entry.voice.stillListeningTap') : t('entry.voice.notSent')}
             </Text>
           )}
         </div>
@@ -143,18 +156,21 @@ export function VoicePanel({
       </div>
 
       <StageControls>
-        <StageCluster caption={listening ? 'Stop' : 'Say more'} align="start">
+        <StageCluster
+          caption={listening ? t('entry.voice.stop') : t('entry.voice.sayMore')}
+          align="start"
+        >
           <StageRound
-            label={listening ? 'Stop listening' : 'Keep listening'}
+            label={listening ? t('entry.voice.stopListening') : t('entry.voice.keepListening')}
             Icon={listening ? Square : Mic}
             onClick={listening ? stop : start}
             disabled={deaf}
           />
         </StageCluster>
 
-        <StageCluster caption="Send" align="center">
+        <StageCluster caption={t('entry.voice.send')} align="center">
           <StageRound
-            label="Send the sentence"
+            label={t('entry.voice.sendSentence')}
             Icon={Send}
             size="lg"
             tone="accent"

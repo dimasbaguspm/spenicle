@@ -120,10 +120,14 @@ export function dictationLocale(currency: string): string {
   return locales[currency.toUpperCase()] ?? browserLocale()
 }
 
-/** The language of a locale, named in the reader's own words: `id-ID` reads "Indonesian". */
-export function languageName(locale: string): string {
+/**
+ * The language of a locale, named in the reader's own words: `id-ID` reads "Indonesian" in English
+ * and "Indonesia" in Indonesian. The language is passed in, because the reader chose it and the
+ * device's tag is only the default that choice started from.
+ */
+export function languageName(locale: string, language: string): string {
   try {
-    return new Intl.DisplayNames([browserLocale()], { type: 'language' }).of(locale) ?? locale
+    return new Intl.DisplayNames([language], { type: 'language' }).of(locale) ?? locale
   } catch {
     return locale
   }

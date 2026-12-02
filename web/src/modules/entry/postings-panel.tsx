@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 
 import type { Entry } from '@/api/types'
 import { Icon } from '@/components/primitives/icon'
@@ -42,7 +43,10 @@ function postingLine(
     fx:
       posting.fx_rate === undefined
         ? undefined
-        : `at ${posting.fx_rate}${posting.fx_source === undefined ? '' : ` (${posting.fx_source})`}`,
+        : {
+            rate: posting.fx_rate,
+            source: posting.fx_source,
+          },
   }
 }
 
@@ -56,20 +60,25 @@ export function PostingsPanel({
   accounts: AccountIndex
   scale: MoneyScale
 }) {
+  const { t } = useTranslation()
   const postings = (entry.postings ?? []).map((posting) => postingLine(posting, accounts, scale))
   const sides = [
-    { key: 'out', label: 'Out of', rows: postings.filter((line) => line.outgoing) },
-    { key: 'in', label: 'Into', rows: postings.filter((line) => !line.outgoing) },
+    {
+      key: 'out',
+      label: t('entry.postings.outOf'),
+      rows: postings.filter((line) => line.outgoing),
+    },
+    { key: 'in', label: t('entry.postings.into'), rows: postings.filter((line) => !line.outgoing) },
   ]
 
   return (
     <Panel>
       <PanelBody gap="4">
         <PanelHead
-          eyebrow="Postings"
+          eyebrow={t('entry.postings.eyebrow')}
           action={
             <Text as="p" tone="caption" className="text-text-faint">
-              {`${String(postings.length)} sides, ${scale.currency}`}
+              {t('entry.postings.sides', { count: postings.length, currency: scale.currency })}
             </Text>
           }
         />
@@ -106,7 +115,12 @@ export function PostingsPanel({
                       )}
                       {posting.fx === undefined ? null : (
                         <Text as="span" tone="caption" className="text-text-faint block">
-                          {posting.fx}
+                          {posting.fx.source === undefined
+                            ? t('entry.postings.fx', { rate: posting.fx.rate })
+                            : t('entry.postings.fxSource', {
+                                rate: posting.fx.rate,
+                                source: posting.fx.source,
+                              })}
                         </Text>
                       )}
                     </span>
@@ -132,8 +146,7 @@ export function PostingsPanel({
         )}
 
         <Text as="p" tone="caption" className="text-text-faint">
-          Both sides are the same money: what left one account landed in the other, and the pair
-          sums to zero because the API refuses an entry that does not.
+          {t('entry.postings.note')}
         </Text>
       </PanelBody>
     </Panel>

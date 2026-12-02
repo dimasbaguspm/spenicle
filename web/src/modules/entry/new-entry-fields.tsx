@@ -1,5 +1,6 @@
 import { Fragment, useEffect, type ReactNode } from 'react'
 import type { UseFormReturn } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { Controller } from 'react-hook-form'
 
 import type { Account, Payee } from '@/api/types'
@@ -14,12 +15,6 @@ import { entryFieldOrder, entryFieldOrderDesk, type EntryFormValues } from '@/li
 import { NearestPayees } from './nearest-payees'
 
 export type Direction = 'expense' | 'income'
-
-/** The two kinds a person can mean, in the words the ledger files them under. */
-const directions = [
-  { label: 'Money out', value: 'expense' },
-  { label: 'Money in', value: 'income' },
-]
 
 /**
  * The manual form reads top to bottom as one sentence: money out or in, what it was for, what it
@@ -48,6 +43,12 @@ export function ManualFields({
     options: { label: string; value: string }[]
   }) => ReactNode
 }) {
+  const { t } = useTranslation()
+  const directions = [
+    { label: t('entry.composeForm.moneyOut'), value: 'expense' },
+    { label: t('entry.composeForm.moneyIn'), value: 'income' },
+  ]
+
   const categoriesOf = (kind: Direction) =>
     accounts
       .filter((account) => account.kind === kind)
@@ -76,9 +77,15 @@ export function ManualFields({
   }, [form])
 
   const fields = {
-    amount: <MoneyField<EntryFormValues> name="amount" label="Amount" placeholder="0" />,
+    amount: (
+      <MoneyField<EntryFormValues>
+        name="amount"
+        label={t('entry.composeForm.amountLabel')}
+        placeholder="0"
+      />
+    ),
     kind: (
-      <Field label="Kind">
+      <Field label={t('entry.composeForm.kind')}>
         <SegmentGroup
           block
           value={direction}
@@ -99,21 +106,30 @@ export function ManualFields({
     note: (
       <TextField<EntryFormValues>
         name="note"
-        label="What was it"
-        placeholder="coffee, taxi, salary"
+        label={t('entry.composeForm.whatWasIt')}
+        placeholder={t('entry.composeForm.whatWasItPlaceholder')}
       />
     ),
-    payee: <PayeeField form={form} payees={payees} label={income ? 'Received from' : 'Paid to'} />,
+    payee: (
+      <PayeeField
+        form={form}
+        payees={payees}
+        label={income ? t('entry.composeForm.receivedFrom') : t('entry.composeForm.paidTo')}
+      />
+    ),
     account: (
       <Controller
         control={form.control}
         name="accountRef"
         render={({ field, fieldState }) => (
-          <Field label={income ? 'Received in' : 'Paid from'} error={fieldState.error?.message}>
+          <Field
+            label={income ? t('entry.composeForm.receivedIn') : t('entry.composeForm.paidFrom')}
+            error={fieldState.error?.message}
+          >
             <SelectInput
               value={field.value}
               options={accountOptions}
-              placeholder="pick an account"
+              placeholder={t('entry.composeForm.pickAccount')}
               onChange={(next) => {
                 field.onChange(next)
               }}
@@ -122,7 +138,7 @@ export function ManualFields({
         )}
       />
     ),
-    day: <DateField<EntryFormValues> name="occurredOn" label="Day" />,
+    day: <DateField<EntryFormValues> name="occurredOn" label={t('entry.composeForm.day')} />,
   }
 
   const order: readonly (keyof typeof fields)[] = desktop ? entryFieldOrderDesk : entryFieldOrder
@@ -164,8 +180,9 @@ function PayeeField({
   payees: readonly Payee[]
   label: string
 }) {
+  const { t } = useTranslation()
   const options = [
-    { label: 'No payee', value: '' },
+    { label: t('entry.composeForm.noPayee'), value: '' },
     ...payees.map((payee) => ({ label: payee.name, value: payee.ref })),
   ]
 
@@ -179,7 +196,7 @@ function PayeeField({
             <SelectInput
               value={field.value}
               options={options}
-              placeholder="nobody in particular"
+              placeholder={t('entry.composeForm.nobodyInParticular')}
               onChange={(next) => {
                 choosePayee(form, payees, next)
               }}

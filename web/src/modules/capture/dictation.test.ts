@@ -170,8 +170,15 @@ describe('dictationLocale', () => {
     expect(dictationLocale('EUR')).toBe(navigator.language === '' ? 'en-US' : navigator.language)
   })
 
-  it("names a language in the reader's own words", () => {
-    expect(languageName('id-ID')).toMatch(/indonesia/i)
+  it('names a language in the language it was asked for', () => {
+    const tests = [
+      { language: 'en', want: 'Indonesian (Indonesia)' },
+      { language: 'id', want: 'Indonesia (Indonesia)' },
+    ]
+
+    const wrong = tests.filter((test) => languageName('id-ID', test.language) !== test.want)
+
+    expect(wrong).toStrictEqual([])
   })
 })
 

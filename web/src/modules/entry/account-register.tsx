@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import type { Entry } from '@/api/types'
 import { Icon } from '@/components/primitives/icon'
@@ -51,6 +52,7 @@ export function AccountRegister({
   onSelect?: ((ref: string) => void) | undefined
   onSelectAll?: (() => void) | undefined
 }) {
+  const { t } = useTranslation()
   const selecting = selected !== undefined && onSelect !== undefined
   const tickable = entries.filter((entry) => !isReversalPair(entry))
   const allSelected =
@@ -77,18 +79,22 @@ export function AccountRegister({
           <span className="flex shrink-0 items-center gap-2">
             <ReconcileBox
               reconciled={allSelected}
-              label={allSelected ? 'Untick every loaded row' : 'Tick every loaded row'}
+              label={allSelected ? t('entry.register.untickAll') : t('entry.register.tickAll')}
               onToggle={() => {
                 onSelectAll?.()
               }}
             />
-            <span className="sm:hidden">All</span>
+            <span className="sm:hidden">{t('entry.register.all')}</span>
           </span>
         ) : null}
-        <span className="hidden sm:order-1 sm:block">Day</span>
-        <span className="hidden min-w-0 sm:order-2 sm:block">Entry</span>
-        {hideCategory ? null : <span className="hidden sm:order-3 sm:block">Category</span>}
-        <span className="hidden text-right sm:order-4 sm:block">Amount</span>
+        <span className="hidden sm:order-1 sm:block">{t('entry.register.day')}</span>
+        <span className="hidden min-w-0 sm:order-2 sm:block">{t('entry.register.entry')}</span>
+        {hideCategory ? null : (
+          <span className="hidden sm:order-3 sm:block">{t('entry.register.category')}</span>
+        )}
+        <span className="hidden text-right sm:order-4 sm:block">
+          {t('entry.register.amount', { currency: scale.currency })}
+        </span>
         <button
           type="button"
           aria-pressed={column === 'reconciled'}
@@ -97,7 +103,7 @@ export function AccountRegister({
           }}
           className="hover:text-text hidden text-right uppercase transition-colors sm:order-5 sm:block"
         >
-          {column === 'book' ? 'Balance' : 'Reconciled'}
+          {column === 'book' ? t('entry.register.balance') : t('entry.register.reconciled')}
         </button>
       </div>
       <List variant="divided">

@@ -8,7 +8,7 @@ import { useMeta } from '@/hooks/queries/use-meta'
 import { usePayees } from '@/hooks/queries/use-payees'
 import { useMoney } from '@/hooks/use-money'
 import { parseMoney } from '@/lib/money'
-import { EntryEditForm, editDraft, editEntryCopy, type EntryEditValues } from '@/modules'
+import { EntryEditForm, editDraft, useEditEntryCopy, type EntryEditValues } from '@/modules'
 
 /**
  * One form for everything a client may change on an entry: the day, the words, the merchant and the
@@ -17,6 +17,7 @@ import { EntryEditForm, editDraft, editEntryCopy, type EntryEditValues } from '@
  */
 export function EntryEditPage() {
   const { ref } = useParams({ from: '/ledger/$ref/edit' })
+  const copy = useEditEntryCopy(ref)
   const navigate = useNavigate()
   const entry = useEntry(ref)
   const meta = useMeta()
@@ -66,7 +67,7 @@ export function EntryEditPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader {...editEntryCopy(ref)} />
+      <PageHeader {...copy} />
 
       {entry.error === null ? null : (
         <Text as="p" tone="caption" className="text-danger" role="alert">

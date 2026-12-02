@@ -1,4 +1,5 @@
 import { SlidersHorizontal } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import type { Account, Payee } from '@/api/types'
 import { Button } from '@/components/primitives/button'
@@ -35,14 +36,20 @@ function FilterFields({
   payees,
   hidden = none,
 }: Pick<FilterProps, 'accounts' | 'payees' | 'hidden'>) {
+  const { t } = useTranslation()
+  const reversals = reversedChoices.map((choice) => ({
+    value: choice.value,
+    label: t(choice.key),
+  }))
+
   return (
     <div className="grid gap-4">
-      <DateRangePickerField<EntrySearch> from="from" to="to" label="When" />
+      <DateRangePickerField<EntrySearch> from="from" to="to" label={t('entry.filters.when')} />
       {hidden.includes('account') ? null : (
         <MultiSelectField<EntrySearch>
           name="account"
-          label="Account"
-          placeholder="add an account"
+          label={t('entry.filters.account')}
+          placeholder={t('entry.filters.addAccount')}
           options={accounts
             .filter((account) => isMoneyKind(account.kind))
             .map((account) => ({ label: accountName(account), value: account.ref }))}
@@ -51,8 +58,8 @@ function FilterFields({
       {hidden.includes('category') ? null : (
         <MultiSelectField<EntrySearch>
           name="category"
-          label="Category"
-          placeholder="add a category"
+          label={t('entry.filters.category')}
+          placeholder={t('entry.filters.addCategory')}
           options={accounts
             .filter((account) => isCategoryKind(account.kind))
             .map((account) => ({ label: accountName(account), value: account.ref }))}
@@ -61,26 +68,34 @@ function FilterFields({
       {hidden.includes('payee') ? null : (
         <MultiSelectField<EntrySearch>
           name="payee"
-          label="Payee"
-          placeholder="add a payee"
+          label={t('entry.filters.payee')}
+          placeholder={t('entry.filters.addPayee')}
           options={payees.map((payee) => ({ label: payee.name, value: payee.ref }))}
         />
       )}
-      <TextField<EntrySearch> name="q" label="Text" placeholder="coffee, rent, taxi" />
-      <SelectField<EntrySearch> name="reversed" label="Reversals" options={[...reversedChoices]} />
+      <TextField<EntrySearch>
+        name="q"
+        label={t('entry.filters.text')}
+        placeholder={t('entry.filters.textPlaceholder')}
+      />
+      <SelectField<EntrySearch>
+        name="reversed"
+        label={t('entry.filters.reversals')}
+        options={reversals}
+      />
       <SelectField<EntrySearch>
         name="reconciled"
-        label="Reconciled"
+        label={t('entry.filters.reconciled')}
         options={[
-          { label: 'Any entry', value: '' },
-          { label: 'Reconciled only', value: 'true' },
-          { label: 'Hide reconciled', value: 'false' },
+          { label: t('entry.filters.anyEntry'), value: '' },
+          { label: t('entry.filters.reconciledOnly'), value: 'true' },
+          { label: t('entry.filters.hideReconciled'), value: 'false' },
         ]}
       />
       <TextField<EntrySearch>
         name="refs"
-        label="Reference"
-        placeholder="the whole 32-character ref"
+        label={t('entry.filters.reference')}
+        placeholder={t('entry.filters.referencePlaceholder')}
       />
     </div>
   )
@@ -95,17 +110,18 @@ export function EntryFilterRail({
   hidden,
   total,
 }: Omit<FilterProps, 'onClear'> & { total: number }) {
+  const { t } = useTranslation()
   const active = filterCount(value, hidden)
 
   return (
     <Panel className="space-y-4 p-4 lg:sticky lg:top-[4.5rem] lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
       <div className="flex items-baseline justify-between gap-2">
         <Text as="p" tone="section">
-          Filter
+          {t('entry.filters.title')}
         </Text>
         <Text as="p" tone="caption" className="text-text-faint">
-          {total === 0 ? 'none' : `${String(total)} rows`}
-          {active === 0 ? '' : `, ${String(active)} on`}
+          {total === 0 ? t('entry.filters.none') : t('entry.filters.rows', { count: total })}
+          {active === 0 ? '' : `, ${t('entry.filters.on', { count: active })}`}
         </Text>
       </div>
 
@@ -134,17 +150,18 @@ export function EntryFilterSheet({
   payees,
   hidden,
 }: FilterProps) {
+  const { t } = useTranslation()
   const active = filterCount(value, hidden)
 
   return (
     <Drawer
-      label="Filter"
+      label={t('entry.filters.title')}
       side="bottom"
       closeOnContentClick={false}
       trigger={
         <Button tone="quiet" size="sm" className="gap-2">
           <SlidersHorizontal className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
-          Filter
+          {t('entry.filters.title')}
           {active === 0 ? null : (
             <span className="bg-accent text-on-accent rounded-full px-1.5 py-0.5 text-[0.625rem] leading-none font-semibold">
               {active}

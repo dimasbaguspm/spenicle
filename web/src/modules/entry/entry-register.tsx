@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import type { Entry } from '@/api/types'
 import { Icon } from '@/components/primitives/icon'
@@ -15,6 +16,7 @@ import { EntryAmount } from './entry-amount'
 import { EntrySource } from './entry-source'
 import { ReconciledMark } from '@/components/primitives/reconcile-box'
 import { monthGroups } from './month-groups'
+import { useLocale } from '@/providers'
 import { entryRow } from './row'
 
 /**
@@ -33,15 +35,22 @@ export function EntryRegister({
   scale: MoneyScale
   onEditNote?: ((ref: string, note: string) => void) | undefined
 }) {
-  const groups = monthGroups(entries.map((entry) => entryRow(entry, accounts, scale)))
+  const { t } = useTranslation()
+  const { language } = useLocale()
+  const groups = monthGroups(
+    entries.map((entry) => entryRow(entry, accounts, scale)),
+    language,
+  )
 
   return (
     <>
       <div className="text-text-faint border-border hidden items-center gap-3 border-t px-6 py-2.5 text-[0.5625rem] font-medium tracking-[0.16em] uppercase sm:flex">
-        <span className="w-[5.5rem] shrink-0">Day</span>
-        <span className="min-w-0 flex-1">Entry</span>
-        <span className="w-32 shrink-0">Category</span>
-        <span className="w-28 shrink-0 text-right">Amount ({scale.currency})</span>
+        <span className="w-[5.5rem] shrink-0">{t('entry.register.day')}</span>
+        <span className="min-w-0 flex-1">{t('entry.register.entry')}</span>
+        <span className="w-32 shrink-0">{t('entry.register.category')}</span>
+        <span className="w-28 shrink-0 text-right">
+          {t('entry.register.amount', { currency: scale.currency })}
+        </span>
       </div>
       {groups.map((group) => (
         <section key={group.key} aria-label={group.label}>
@@ -51,7 +60,7 @@ export function EntryRegister({
             </Text>
             <div className="flex items-baseline gap-3">
               <Text as="span" tone="caption" className="text-text-faint hidden sm:inline">
-                {group.count === 1 ? '1 entry' : `${String(group.count)} entries`}
+                {t('entry.register.count', { count: group.count })}
               </Text>
               <Text
                 as="span"

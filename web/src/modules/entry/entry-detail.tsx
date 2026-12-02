@@ -1,5 +1,6 @@
 import type { Entry } from '@/api/types'
 import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 
 import { Panel } from '@/components/primitives/panel'
 import { Facts, Fact } from '@/components/primitives/facts'
@@ -41,6 +42,7 @@ export function EntryDetail({
   scale: MoneyScale
   onEditNote?: ((ref: string, note: string) => void) | undefined
 }) {
+  const { t } = useTranslation()
   const row = entryRow(entry, accounts, scale)
 
   return (
@@ -71,7 +73,7 @@ export function EntryDetail({
             </div>
             {row.isReversed ? (
               <Text as="p" tone="caption" className="text-danger">
-                reversed
+                {t('entry.detail.reversed')}
               </Text>
             ) : null}
           </div>
@@ -79,12 +81,12 @@ export function EntryDetail({
 
         <Facts className="border-border grid gap-y-2 border-t px-5 py-4 text-sm sm:px-6">
           <Fact
-            label="Day"
+            label={t('entry.detail.day')}
             layout="inline"
             mono
             value={formatDate(entry.occurred_on, DateFormat.Day)}
           />
-          <Fact label="Payee" layout="inline">
+          <Fact label={t('entry.detail.payee')} layout="inline">
             {entry.payee === undefined ? (
               absent
             ) : (
@@ -96,31 +98,31 @@ export function EntryDetail({
               </Link>
             )}
           </Fact>
-          <Fact label="Source" layout="inline" value={entry.source ?? absent} />
+          <Fact label={t('entry.detail.source')} layout="inline" value={entry.source ?? absent} />
           {typeof entry.reversal_of_ref === 'string' && entry.reversal_of_ref !== '' ? (
-            <Chain label="Replaces" target={entry.reversal_of_ref} />
+            <Chain label={t('entry.detail.replaces')} target={entry.reversal_of_ref} />
           ) : null}
           {typeof entry.reversed_by_ref === 'string' && entry.reversed_by_ref !== '' ? (
-            <Chain label="Replaced by" target={entry.reversed_by_ref} />
+            <Chain label={t('entry.detail.replacedBy')} target={entry.reversed_by_ref} />
           ) : null}
           {entry.reconciled_at === undefined ? null : (
             <Fact
-              label="Reconciled"
+              label={t('entry.detail.reconciled')}
               layout="inline"
               value={formatDate(entry.reconciled_at, DateFormat.Day)}
             />
           )}
           {typeof entry.recurring_rule_ref === 'string' && entry.recurring_rule_ref !== '' ? (
-            <Fact label="Schedule" layout="inline">
+            <Fact label={t('entry.detail.schedule')} layout="inline">
               <Link
                 {...deeplink.recur(entry.recurring_rule_ref)}
                 className="hover:text-accent underline-offset-4 hover:underline"
               >
-                From a recurring rule
+                {t('entry.detail.fromRule')}
               </Link>
             </Fact>
           ) : null}
-          <Fact label="Ref" layout="inline" mono value={entry.ref} />
+          <Fact label={t('entry.detail.ref')} layout="inline" mono value={entry.ref} />
         </Facts>
       </Panel>
 

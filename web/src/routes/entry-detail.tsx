@@ -1,6 +1,7 @@
 import { Link, useParams } from '@tanstack/react-router'
 import { Pencil, Undo2 } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Breadcrumb } from '@/components/primitives/breadcrumb'
 import { Button, buttonStyles } from '@/components/primitives/button'
@@ -10,14 +11,12 @@ import { Panel } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { TextInput } from '@/components/primitives/text-input'
 import { useEntityAudit, useLedgerAudit } from '@/hooks/queries/use-audit'
+import { useApiError } from '@/hooks/use-api-error'
 import { useEntry, usePatchEntry } from '@/hooks/queries/use-entries'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { useMoney } from '@/hooks/use-money'
 import { cn } from '@/lib/cn'
 import { accountIndex, EntryDetail, EntryTimeline, timelineRows } from '@/modules'
-
-/** Stable crumbs: a new array on every render would re-render the trail for nothing. */
-const entryCrumbs = [{ label: 'Home', to: '/dashboard' }, { label: 'Ledger' }] as const
 
 /**
  * One entry, whole: its postings, the accounts behind them and the metadata a row cannot hold.
@@ -26,7 +25,10 @@ const entryCrumbs = [{ label: 'Home', to: '/dashboard' }, { label: 'Ledger' }] a
  * it, both stay in the journal, and the pair is what the audit trail reads later.
  */
 export function EntryDetailPage() {
+  const { t } = useTranslation()
+  const apiError = useApiError()
   const { ref } = useParams({ from: '/ledger/$ref' })
+  const entryCrumbs = [{ label: t('common.home'), to: '/dashboard' }, { label: t('nav.register') }]
   const entry = useEntry(ref)
   const meta = useMeta()
   const money = useMoney()
@@ -50,7 +52,7 @@ export function EntryDetailPage() {
             className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
           >
             <Pencil className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
-            Edit
+            {t('entry.action.edit')}
           </Link>
           {reversible ? <ReverseAction entryRef={ref} /> : null}
         </div>
@@ -58,7 +60,7 @@ export function EntryDetailPage() {
 
       {entry.error === null ? null : (
         <Text as="p" tone="caption" className="text-danger" role="alert">
-          {entry.error.message}
+          {apiError(entry.error)}
         </Text>
       )}
 
@@ -76,7 +78,7 @@ export function EntryDetailPage() {
           <Panel>
             <div className="border-border border-b px-5 py-4 sm:px-6">
               <Text as="p" tone="section">
-                Timeline
+                {t('entry.action.timeline')}
               </Text>
             </div>
             <EntryTimeline
@@ -94,6 +96,8 @@ export function EntryDetailPage() {
  * in the journal, and a mirror entry that does the cancelling.
  */
 function ReverseAction({ entryRef }: { entryRef: string }) {
+  const { t } = useTranslation()
+  const apiError = useApiError()
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState('')
   const patch = usePatchEntry()
@@ -102,12 +106,12 @@ function ReverseAction({ entryRef }: { entryRef: string }) {
     <Dialog
       open={open}
       onOpenChange={setOpen}
-      title="Reverse this entry?"
-      description="It is not erased. A mirror entry cancels it, both stay in the ledger, and the reports stop counting it."
+      title={t('entry.action.reverseTitle')}
+      description={t('entry.action.reverseDescription')}
       trigger={
         <Button tone="quiet" size="sm" className="text-danger hover:text-danger">
           <Undo2 className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
-          Reverse
+          {t('entry.action.reverse')}
         </Button>
       }
       footer={
@@ -127,15 +131,15 @@ function ReverseAction({ entryRef }: { entryRef: string }) {
             )
           }}
         >
-          Reverse entry
+          {t('entry.action.reverseSubmit')}
         </Button>
       }
     >
       <div className="space-y-3">
-        <Field label="Reason">
+        <Field label={t('entry.action.reverseReason')}>
           <TextInput
             value={reason}
-            placeholder="wrong amount, duplicate, refunded"
+            placeholder={t('entry.action.reverseReasonPlaceholder')}
             autoComplete="off"
             onChange={(event) => {
               setReason(event.target.value)
@@ -144,11 +148,11 @@ function ReverseAction({ entryRef }: { entryRef: string }) {
         </Field>
         {patch.error === null ? null : (
           <Text as="p" tone="caption" className="text-danger" role="alert">
-            {patch.error.message}
+            {apiError(patch.error)}
           </Text>
         )}
         <Text as="p" tone="caption" className="text-text-faint">
-          Reversing cannot be undone here; the ledger keeps both rows.
+          {t('entry.action.reverseNote')}
         </Text>
       </div>
     </Dialog>

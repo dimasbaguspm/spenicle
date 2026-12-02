@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { MapPin, Navigation } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import type { Payee } from '@/api/types'
 import { Button } from '@/components/primitives/button'
@@ -34,6 +35,7 @@ export function NearestPayees({
   selected: string
   onPick: (ref: string) => void
 }) {
+  const { t } = useTranslation()
   const [fix, setFix] = useState<Fix>()
 
   const placed = payees.flatMap((payee) =>
@@ -97,20 +99,20 @@ export function NearestPayees({
       <div className="flex flex-wrap items-center gap-2">
         <Button tone="quiet" size="sm" onClick={locate}>
           <Navigation className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
-          Near me
+          {t('entry.intake.nearMe')}
         </Button>
 
         {fix?.failure === 'denied' ? (
           <Text as="span" tone="caption" className="text-text-faint">
-            This browser is blocking the location. Allow it for this site to get suggestions.
+            {t('entry.intake.denied')}
           </Text>
         ) : fix?.failure === 'unavailable' ? (
           <Text as="span" tone="caption" className="text-text-faint">
-            No location came back. Try again, or pick a payee.
+            {t('entry.intake.unavailable')}
           </Text>
         ) : fix?.tried === true && fix.places.length === 0 ? (
           <Text as="span" tone="caption" className="text-text-faint">
-            Nothing saved within {distanceLabel(DOORSTEP)} of here.
+            {t('entry.intake.nothingNear', { distance: distanceLabel(DOORSTEP) })}
           </Text>
         ) : null}
       </div>

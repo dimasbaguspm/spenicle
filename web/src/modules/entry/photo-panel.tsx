@@ -1,5 +1,6 @@
 import { FolderOpen, RotateCcw, Send, SwitchCamera } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/primitives/button'
 import { cameraSupported, useCamera } from '@/components/primitives/camera-shot'
@@ -42,6 +43,7 @@ export function PhotoPanel({
   onSwap: () => void
   onSend: (file: File) => void
 }) {
+  const { t } = useTranslation()
   const [shot, setShot] = useState<File>()
   const [preview, setPreview] = useState('')
   const canShoot = cameraSupported()
@@ -114,7 +116,7 @@ export function PhotoPanel({
                 className="absolute inset-0 z-0 h-full w-full rounded-none border-0 bg-transparent p-0 hover:bg-transparent"
               >
                 <Text as="span" className="sr-only">
-                  Focus here
+                  {t('entry.photo.focusHere')}
                 </Text>
               </Button>
 
@@ -131,12 +133,16 @@ export function PhotoPanel({
 
               <div className="absolute top-1/2 right-3 z-10 flex -translate-y-1/2 flex-col gap-2">
                 {camera.canFlip ? (
-                  <StageRound label="Switch camera" Icon={SwitchCamera} onClick={camera.flip} />
+                  <StageRound
+                    label={t('entry.photo.switchCamera')}
+                    Icon={SwitchCamera}
+                    onClick={camera.flip}
+                  />
                 ) : null}
 
                 {steps.length === 0 ? null : (
                   <Button
-                    aria-label={`Zoom to ${String(next)}x`}
+                    aria-label={t('entry.photo.zoomTo', { step: next })}
                     onClick={() => {
                       camera.setZoom(next)
                     }}
@@ -152,14 +158,14 @@ export function PhotoPanel({
             <PlateNotice>
               <Text as="p" tone="body" className="text-sm text-white/80">
                 {!canShoot
-                  ? 'This device has no camera: pick a file instead.'
+                  ? t('entry.photo.noCamera')
                   : camera.failed
-                    ? 'The camera did not open. Pick a file instead, or try again.'
-                    : 'Opening the camera'}
+                    ? t('entry.photo.cameraFailed')
+                    : t('entry.photo.opening')}
               </Text>
               {canShoot && camera.failed ? (
                 <StageRound
-                  label="Try the camera again"
+                  label={t('entry.photo.tryAgain')}
                   Icon={RotateCcw}
                   onClick={() => {
                     void camera.start()
@@ -184,11 +190,11 @@ export function PhotoPanel({
             tone="caption"
             className={cn(chip, 'border-cherry-400/50 text-cherry-200')}
           >
-            over {formatBytes(maxBytes)}
+            {t('entry.photo.oversized', { size: formatBytes(maxBytes) })}
           </Text>
         ) : extractionEnabled ? null : (
           <Text as="span" tone="caption" className={chip}>
-            typed by hand
+            {t('entry.photo.typedByHand')}
           </Text>
         )}
       </div>
@@ -198,15 +204,15 @@ export function PhotoPanel({
 
         {shot === undefined ? (
           <StageShutter
-            label="Take the photo"
-            caption="Take"
+            label={t('entry.photo.takePhoto')}
+            caption={t('entry.photo.take')}
             disabled={!camera.live}
             onClick={camera.capture}
           />
         ) : (
-          <StageCluster caption="Send" align="center">
+          <StageCluster caption={t('entry.photo.send')} align="center">
             <StageRound
-              label="Send the receipt"
+              label={t('entry.photo.sendReceipt')}
               Icon={Send}
               size="lg"
               tone="accent"
@@ -219,7 +225,7 @@ export function PhotoPanel({
         )}
 
         {shot === undefined ? (
-          <StageCluster caption="Browse">
+          <StageCluster caption={t('entry.photo.browse')}>
             <FileUpload
               onFilesChange={(files) => {
                 const file = files[0]
@@ -228,12 +234,12 @@ export function PhotoPanel({
                   take(file)
                 }
               }}
-              trigger={<StageRound label="Browse for a file" Icon={FolderOpen} />}
+              trigger={<StageRound label={t('entry.photo.browseFile')} Icon={FolderOpen} />}
             />
           </StageCluster>
         ) : (
-          <StageCluster caption="Retake">
-            <StageRound label="Take another" Icon={RotateCcw} onClick={discard} />
+          <StageCluster caption={t('entry.photo.retake')}>
+            <StageRound label={t('entry.photo.takeAnother')} Icon={RotateCcw} onClick={discard} />
           </StageCluster>
         )}
       </StageControls>

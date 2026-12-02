@@ -1,22 +1,10 @@
 import { AlertTriangle, ArrowLeft, ReceiptText, RotateCcw } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/primitives/button'
 import { Text } from '@/components/primitives/text'
 
 import { IntakeStage } from './intake-stage'
-
-/** What a hand-off is doing, said in the screen's own words rather than the rail's. */
-const copy = {
-  photo: {
-    title: 'Reading your receipt',
-    caption:
-      'We are finding the shop, the day and the amounts, so the draft is half-written by the time it reaches you.',
-  },
-  voice: {
-    title: 'Making sense of what you said',
-    caption: 'We are turning the sentence into money out, a payee and a day.',
-  },
-} as const
 
 /**
  * The hand-off screen: the second or two between sending something and holding a draft. It says
@@ -38,8 +26,12 @@ export function IntakeProgress({
   onRetry: () => void
   onBack: () => void
 }) {
+  const { t } = useTranslation()
   const failed = error !== undefined
-  const words = copy[kind]
+  const words: { title: string; caption: string } = {
+    title: t(kind === 'photo' ? 'entry.intake.reading' : 'entry.intake.listening'),
+    caption: t(kind === 'photo' ? 'entry.intake.readingCaption' : 'entry.intake.listeningCaption'),
+  }
 
   return (
     <IntakeStage>
@@ -58,7 +50,7 @@ export function IntakeProgress({
 
         <div className="space-y-2.5">
           <Text as="p" aria-live="polite" className="text-lg text-white/95">
-            {failed ? 'That did not go through' : words.title}
+            {failed ? t('entry.intake.failed') : words.title}
           </Text>
           <Text
             as="p"
@@ -76,7 +68,7 @@ export function IntakeProgress({
               className="bg-porcelain-50 text-ink-950 border-porcelain-100 hover:bg-white rounded-full px-5"
               onClick={onRetry}
             >
-              Send it again
+              {t('entry.intake.sendAgain')}
             </Button>
             <Button
               tone="quiet"
@@ -84,14 +76,14 @@ export function IntakeProgress({
               className="border-white/25 bg-white/10 text-white/90 hover:bg-white/20 rounded-full px-5"
               onClick={onBack}
             >
-              Back
+              {t('common.back')}
             </Button>
           </div>
         ) : (
           <>
             <ThinkingDots />
             <Text as="p" tone="caption" className="max-w-[16rem] text-[0.6875rem] text-white/30">
-              Nothing to press here. The capture opens itself the moment the draft lands.
+              {t('entry.intake.nothingToPress')}
             </Text>
           </>
         )}

@@ -116,11 +116,14 @@ export const entryFilterSpec: FilterSpec<EntrySearch, EntryFilters> = {
   active: filterCount,
 }
 
-/** The three answers a list may give about reversals, as the words a control shows. */
+/**
+ * The three answers a list may give about reversals. No label: the control that shows them reads the
+ * words from the catalog, so this stays a list of values.
+ */
 export const reversedChoices = [
-  { label: 'Live entries only', value: '' },
-  { label: 'Reversed only', value: 'true' },
-  { label: 'Reversed and live', value: 'all' },
+  { key: 'entry.filters.live', value: '' },
+  { key: 'entry.filters.reversedOnly', value: 'true' },
+  { key: 'entry.filters.reversedAndLive', value: 'all' },
 ] as const
 
 /** A draft is a URL waiting to happen: drop the empty fields before it becomes one. */

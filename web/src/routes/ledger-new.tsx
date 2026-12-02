@@ -1,6 +1,7 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
 import { X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Controller, type UseFormReturn } from 'react-hook-form'
 
 import type { Account, Payee } from '@/api/types'
@@ -13,6 +14,7 @@ import { Text } from '@/components/primitives/text'
 import { SelectInput } from '@/components/primitives/select-input'
 import { Form } from '@/components/primitives/form'
 import { useDebounced } from '@/components/primitives/form/use-debounced'
+import { useApiError } from '@/hooks/use-api-error'
 import { useQueueCapture, type CaptureUpload } from '@/hooks/queries/use-captures'
 import { useSuggestion } from '@/hooks/queries/use-rules'
 import { useCreateEntry } from '@/hooks/queries/use-entries'
@@ -33,7 +35,7 @@ import {
   IntakeProgress,
   type Direction,
   IntakeChooser,
-  newEntryCopy,
+  useNewEntryCopy,
   type Mode,
   VoicePanel,
   type EntryFormValues,
@@ -59,6 +61,9 @@ type Handoff = {
 }
 
 export function NewEntryPage() {
+  const { t } = useTranslation()
+  const apiError = useApiError()
+  const copy = useNewEntryCopy()
   const { mode } = useSearch({ from: '/ledger/new' })
   const navigate = useNavigate({ from: '/ledger/new' })
   const meta = useMeta()
@@ -97,7 +102,7 @@ export function NewEntryPage() {
 
   return (
     <div className="space-y-6">
-      {immersive ? null : <PageHeader {...newEntryCopy} />}
+      {immersive ? null : <PageHeader {...copy} />}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start">
         <div className="min-w-0 space-y-3">
@@ -109,7 +114,7 @@ export function NewEntryPage() {
                 pick('choose')
               }}
             >
-              Pick another way in
+              {t('entry.intake.anotherWay')}
             </Button>
           )}
 
@@ -127,7 +132,7 @@ export function NewEntryPage() {
             sent?.kind === 'photo' ? (
               <IntakeProgress
                 kind="photo"
-                error={intake.error?.message}
+                error={intake.error === null ? undefined : apiError(intake.error)}
                 onRetry={() => {
                   hand(sent.kind, sent.body)
                 }}
@@ -154,7 +159,7 @@ export function NewEntryPage() {
             sent?.kind === 'voice' ? (
               <IntakeProgress
                 kind="voice"
-                error={intake.error?.message}
+                error={intake.error === null ? undefined : apiError(intake.error)}
                 onRetry={() => {
                   hand(sent.kind, sent.body)
                 }}
@@ -201,6 +206,8 @@ function ManualEntry({
   payees: readonly Payee[]
   ready: boolean
 }) {
+  const { t } = useTranslation()
+  const apiError = useApiError()
   const navigate = useNavigate()
   const money = useMoney()
   const post = useCreateEntry()
@@ -239,7 +246,7 @@ function ManualEntry({
             ...draft,
           }}
           resolver={entryResolver}
-          submitLabel="Post entry"
+          submitLabel={t('entry.composeForm.post')}
           onCancel={() => {
             clearDraft()
             void navigate({ to: '/ledger' })
@@ -294,7 +301,7 @@ function ManualEntry({
 
         {post.error === null ? null : (
           <Text as="p" tone="caption" className="text-danger pt-3" role="alert">
-            {post.error.message}
+            {apiError(post.error)}
           </Text>
         )}
       </PanelBody>
@@ -318,6 +325,7 @@ function CategoryField({
   direction: Direction
   options: { label: string; value: string }[]
 }) {
+  const { t } = useTranslation()
   const note = form.watch('note')
   const payeeRef = form.watch('payeeRef')
   const chosen = form.watch('categoryRef')
@@ -353,12 +361,12 @@ function CategoryField({
       control={form.control}
       name="categoryRef"
       render={({ field, fieldState }) => (
-        <Field label="Category" error={fieldState.error?.message}>
+        <Field label={t('entry.composeForm.category')} error={fieldState.error?.message}>
           <div className="space-y-1.5">
             <SelectInput
               value={field.value}
               options={options}
-              placeholder="pick a category"
+              placeholder={t('entry.composeForm.pickCategory')}
               onChange={(next) => {
                 field.onChange(next)
               }}
@@ -378,11 +386,11 @@ function CategoryField({
                     setDismissed(shown.ref)
                   }}
                 >
-                  Use {shown.name}
+                  {t('entry.composeForm.use', { name: shown.name })}
                 </Button>
                 <button
                   type="button"
-                  aria-label="Put the suggestion aside"
+                  aria-label={t('entry.composeForm.dismissSuggestion')}
                   className="text-text-faint hover:text-danger shrink-0"
                   onClick={() => {
                     setDismissed(shown.ref)

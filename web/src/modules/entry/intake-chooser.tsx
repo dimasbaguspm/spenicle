@@ -1,25 +1,15 @@
 import { Camera, Keyboard, Mic } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/lib/cn'
 
 export type Mode = 'choose' | 'manual' | 'photo' | 'voice'
 
+/** The three ways in. No label: the catalog has the words, keyed by the mode. */
 export const intakes = [
-  {
-    mode: 'manual',
-    label: 'Type it',
-    Icon: Keyboard,
-  },
-  {
-    mode: 'photo',
-    label: 'Snap it',
-    Icon: Camera,
-  },
-  {
-    mode: 'voice',
-    label: 'Say it',
-    Icon: Mic,
-  },
+  { mode: 'manual', key: 'entry.intake.type', Icon: Keyboard },
+  { mode: 'photo', key: 'entry.intake.snap', Icon: Camera },
+  { mode: 'voice', key: 'entry.intake.say', Icon: Mic },
 ] as const
 
 /** The three ways in, as cards: a phone gets the page, a desk gets the rail. */
@@ -32,13 +22,15 @@ export function IntakeChooser({
   onPick: (mode: Mode) => void
   big?: boolean
 }) {
+  const { t } = useTranslation()
+
   return (
     <div className="grid gap-2">
       {intakes.map((intake) => (
         <button
           key={intake.mode}
           type="button"
-          aria-label={intake.label}
+          aria-label={t(intake.key)}
           onClick={() => {
             onPick(intake.mode)
           }}
@@ -55,7 +47,7 @@ export function IntakeChooser({
             aria-hidden="true"
             strokeWidth={1.75}
           />
-          <span className="min-w-0 text-sm font-medium">{intake.label}</span>
+          <span className="min-w-0 text-sm font-medium">{t(intake.key)}</span>
         </button>
       ))}
     </div>

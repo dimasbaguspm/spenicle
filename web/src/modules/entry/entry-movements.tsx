@@ -2,6 +2,7 @@ import type { Account, Entry, Payee } from '@/api/types'
 import { BreakpointTablet } from '@/components/primitives/breakpoint'
 import { Button } from '@/components/primitives/button'
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { EmptyState, SearchGlyph } from '@/components/primitives/empty'
 import { Panel, PanelBody } from '@/components/primitives/panel'
@@ -69,6 +70,8 @@ export function EntryMovements({
       }
     | undefined
 }) {
+  const { t } = useTranslation()
+
   return (
     <div className="grid gap-6 lg:grid-cols-[20%_minmax(0,1fr)]">
       <aside className="hidden lg:block">
@@ -94,7 +97,9 @@ export function EntryMovements({
               hidden={asksOwn[mode]}
             />
             <Text as="p" tone="caption" className="text-text-faint">
-              {view.rows.length === 0 ? 'nothing matched' : `${String(view.rows.length)} movements`}
+              {view.rows.length === 0
+                ? t('entry.movements.nothingMatched')
+                : t('entry.movements.count', { count: view.rows.length })}
             </Text>
           </div>
         </BreakpointTablet>
@@ -125,8 +130,8 @@ export function EntryMovements({
           ) : null}
 
           {view.rows.length === 0 && view.settled ? (
-            <EmptyState glyph={<SearchGlyph />} title="Nothing in this window">
-              Every entry this page would list sits outside the days it is showing.
+            <EmptyState glyph={<SearchGlyph />} title={t('entry.movements.emptyTitle')}>
+              {t('entry.movements.emptyBody')}
             </EmptyState>
           ) : null}
 
@@ -148,7 +153,7 @@ export function EntryMovements({
           {view.hasNext ? (
             <div className="border-border flex justify-center border-t p-4">
               <Button tone="quiet" size="sm" loading={view.fetchingNext} onClick={view.onMore}>
-                Load more
+                {t('entry.movements.loadMore')}
               </Button>
             </div>
           ) : null}

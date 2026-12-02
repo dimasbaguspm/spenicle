@@ -1,4 +1,5 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { EmptyState, SearchGlyph } from '@/components/primitives/empty'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Button } from '@/components/primitives/button'
@@ -8,6 +9,7 @@ import { Text } from '@/components/primitives/text'
 import { useEntryPages } from '@/hooks/queries/use-entries'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { useMoney } from '@/hooks/use-money'
+import { useApiError } from '@/hooks/use-api-error'
 import { usePayees } from '@/hooks/queries/use-payees'
 import { useFilterQuery } from '@/hooks/use-filter-query'
 import {
@@ -17,7 +19,7 @@ import {
   EntryRegister,
   accountIndex,
   entryFilterSpec,
-  ledgerPage,
+  useLedgerCopy,
 } from '@/modules'
 
 const listLimit = 100
@@ -28,6 +30,9 @@ const listLimit = 100
  * query param and a narrowed view is a link.
  */
 export function LedgerPage() {
+  const { t } = useTranslation()
+  const apiError = useApiError()
+  const copy = useLedgerCopy()
   const search = useSearch({ from: '/ledger' })
   const navigate = useNavigate({ from: '/ledger' })
   const meta = useMeta()
@@ -52,7 +57,7 @@ export function LedgerPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader {...ledgerPage} />
+      <PageHeader {...copy} />
 
       <div className="grid gap-6 lg:grid-cols-[20%_minmax(0,1fr)]">
         <aside className="hidden lg:block">
@@ -75,7 +80,9 @@ export function LedgerPage() {
               payees={payeeRows}
             />
             <Text as="p" tone="caption" className="text-text-faint">
-              {rows.length === 0 ? 'nothing matched' : `${String(rows.length)} entries`}
+              {rows.length === 0
+                ? t('entry.ledger.nothingMatched')
+                : t('entry.ledger.count', { count: rows.length })}
             </Text>
           </div>
 
@@ -91,7 +98,7 @@ export function LedgerPage() {
 
           {entries.error === null ? null : (
             <Text as="p" tone="caption" className="text-danger" role="alert">
-              {entries.error.message}
+              {apiError(entries.error)}
             </Text>
           )}
 
@@ -104,8 +111,8 @@ export function LedgerPage() {
             ) : null}
 
             {rows.length === 0 && entries.isSuccess ? (
-              <EmptyState glyph={<SearchGlyph />} title="Nothing matched">
-                Widen the filter, or write the first entry for this window.
+              <EmptyState glyph={<SearchGlyph />} title={t('entry.ledger.emptyTitle')}>
+                {t('entry.ledger.emptyBody')}
               </EmptyState>
             ) : null}
 
@@ -123,7 +130,7 @@ export function LedgerPage() {
                     void entries.fetchNextPage()
                   }}
                 >
-                  Load more
+                  {t('entry.movements.loadMore')}
                 </Button>
               </div>
             ) : null}

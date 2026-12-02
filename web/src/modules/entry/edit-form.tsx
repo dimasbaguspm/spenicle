@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+
 import { Panel, PanelBody, PanelHead } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { ComboboxField, DateField, Form, MoneyField, TextField } from '@/components/primitives/form'
@@ -31,14 +33,16 @@ export function EntryEditForm({
   onSubmit: (next: EntryEditValues) => void
   onCancel: () => void
 }) {
+  const { t } = useTranslation()
+
   return (
     <Panel>
       <PanelBody>
-        <PanelHead eyebrow="Entry" />
+        <PanelHead eyebrow={t('entry.composeForm.eyebrow')} />
         <Form<EntryEditValues>
           className="mt-4"
           defaultValues={values}
-          submitLabel="Save entry"
+          submitLabel={t('entry.composeForm.save')}
           onCancel={onCancel}
           onSubmit={onSubmit}
         >
@@ -47,41 +51,40 @@ export function EntryEditForm({
               {editable ? (
                 <MoneyField<EntryEditValues>
                   name="amount"
-                  label={`Amount ${currency}`}
+                  label={t('entry.composeForm.amount', { currency })}
                   placeholder="0"
                 />
               ) : null}
               {editable ? (
                 <ComboboxField<EntryEditValues>
                   name="categoryRef"
-                  label="Category"
+                  label={t('entry.composeForm.category')}
                   options={categoryOptions}
-                  placeholder="pick a category"
+                  placeholder={t('entry.composeForm.pickCategory')}
                 />
               ) : null}
-              <TextField<EntryEditValues> name="note" label="Note" />
+              <TextField<EntryEditValues> name="note" label={t('entry.composeForm.note')} />
               <ComboboxField<EntryEditValues>
                 name="payeeRef"
-                label="Paid to"
+                label={t('entry.composeForm.paidTo')}
                 options={payeeOptions}
-                placeholder="nobody in particular"
+                placeholder={t('entry.composeForm.nobodyInParticular')}
               />
               {editable ? (
                 <ComboboxField<EntryEditValues>
                   name="accountRef"
-                  label="Paid from"
+                  label={t('entry.composeForm.paidFrom')}
                   options={moneyOptions}
-                  placeholder="pick an account"
+                  placeholder={t('entry.composeForm.pickAccount')}
                 />
               ) : null}
-              <DateField<EntryEditValues> name="occurredOn" label="Day" />
+              <DateField<EntryEditValues> name="occurredOn" label={t('entry.composeForm.day')} />
             </div>
           )}
         </Form>
         {editable ? null : (
           <Text as="p" tone="caption" className="text-text-faint pt-3">
-            This entry carries more than one money leg, so its postings are a reversal: change the
-            day, the words and the merchant here, or reverse it and write the entry again.
+            {t('entry.composeForm.locked')}
           </Text>
         )}
         {error === undefined ? null : (

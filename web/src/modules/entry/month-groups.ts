@@ -16,7 +16,7 @@ export type MonthGroup = {
  * budgets in — so the list carries its own month breaks and each one states its verdict, which a
  * flat list of rows cannot. The rows arrive newest first and keep that order.
  */
-export function monthGroups(rows: readonly EntryRow[]): MonthGroup[] {
+export function monthGroups(rows: readonly EntryRow[], language: string): MonthGroup[] {
   const groups: MonthGroup[] = []
 
   for (const row of rows) {
@@ -32,7 +32,7 @@ export function monthGroups(rows: readonly EntryRow[]): MonthGroup[] {
 
     groups.push({
       key,
-      label: monthName(key),
+      label: monthName(key, language),
       count: 1,
       total: BigInt(row.baseMinor),
       rows: [row],
@@ -42,8 +42,12 @@ export function monthGroups(rows: readonly EntryRow[]): MonthGroup[] {
   return groups
 }
 
-/** `2026-03` as `March 2026`: the bar says which month, and the year is not negotiable. */
-function monthName(key: string): string {
+/**
+ * `2026-03` as `March 2026` — or `Maret 2026`. The bar says which month, the year is not negotiable,
+ * and the name of the month is the reader's, which is why the language is passed in rather than
+ * read off the device.
+ */
+function monthName(key: string, language: string): string {
   const [year = '', month = ''] = key.split('-')
   const date = new Date(Number(year), Number(month) - 1, 1)
 
@@ -51,5 +55,5 @@ function monthName(key: string): string {
     return key
   }
 
-  return new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' }).format(date)
+  return new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric' }).format(date)
 }
