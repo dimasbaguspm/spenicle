@@ -1,51 +1,72 @@
 import { Link } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import { buttonStyles } from '@/components/primitives/button'
 import { deeplink } from '@/lib/deeplink'
 import { tours } from '@/lib/tour'
 
-/** What every payee screen says at the top: the trail, the name and the one sentence. */
-export const payeeCrumbs = [
-  { label: 'Manage', to: '/manage' },
-  { label: 'Payees', to: '/manage/payees' },
-] as const
+/** The trail every payee screen carries. */
+function usePayeeCrumbs() {
+  const { t } = useTranslation()
+
+  return [
+    { label: t('manage.crumb'), to: '/manage' },
+    { label: t('payee.crumb'), to: '/manage/payees' },
+  ]
+}
 
 /** The list: every name, and the way into a new one. */
-export const payeesPage = {
-  tour: tours.payees,
-  items: [{ label: 'Manage', to: '/manage' }, { label: 'Payees' }] as const,
-  title: 'Who you pay',
-  subtitle: 'A name, and the account and category it defaults to.',
-  action: (
-    <Link {...deeplink.newPayee()} className={buttonStyles({ tone: 'quiet', size: 'sm' })}>
-      <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
-      New payee
-    </Link>
-  ),
+export function usePayeesCopy() {
+  const { t } = useTranslation()
+
+  return {
+    tour: tours.payees,
+    items: [{ label: t('manage.crumb'), to: '/manage' }, { label: t('payee.crumb') }],
+    title: t('payee.list.title'),
+    subtitle: t('payee.list.subtitle'),
+    action: (
+      <Link {...deeplink.newPayee()} className={buttonStyles({ tone: 'quiet', size: 'sm' })}>
+        <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
+        {t('payee.list.newPayee')}
+      </Link>
+    ),
+  }
 }
 
 /** One payee: the name it carries becomes the page's name. */
-export function payeeDetailCopy(name: string) {
+export function usePayeeDetailCopy(name: string) {
+  const { t } = useTranslation()
+
   return {
     tour: tours.payees,
-    items: payeeCrumbs,
+    items: usePayeeCrumbs(),
     title: name,
-    subtitle: 'What this payee cost, and at which accounts.',
-  } as const
+    subtitle: t('payee.detail.subtitle'),
+  }
 }
 
-export const newPayeeCopy = {
-  items: [...payeeCrumbs, { label: 'New' }] as const,
-  title: 'A payee to add',
-  subtitle: 'A name, and the defaults it carries into an entry.',
-} as const
+export function useNewPayeeCopy() {
+  const { t } = useTranslation()
+
+  return {
+    items: [...usePayeeCrumbs(), { label: t('payee.new') }],
+    title: t('payee.create.title'),
+    subtitle: t('payee.create.subtitle'),
+  }
+}
 
 /** Editing keeps the way back to the row it is editing. */
-export function payeeEditCopy(name: string, ref: string) {
+export function usePayeeEditCopy(name: string, ref: string) {
+  const { t } = useTranslation()
+
   return {
-    items: [...payeeCrumbs, { label: name, to: `/manage/payees/${ref}` }, { label: 'Edit' }],
-    title: 'Change this payee',
-    subtitle: 'Its name, and where an entry should default to.',
+    items: [
+      ...usePayeeCrumbs(),
+      { label: name, to: `/manage/payees/${ref}` },
+      { label: t('payee.edit') },
+    ],
+    title: t('payee.update.title'),
+    subtitle: t('payee.update.subtitle'),
   }
 }

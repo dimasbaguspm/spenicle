@@ -1,1 +1,1 @@
-export { managePage, ratesPage } from './page'
+export { useManageCopy, useRatesCopy } from './page'

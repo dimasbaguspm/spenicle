@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next'
+
 import type { Account, Payee } from '@/api/types'
 import { absent } from '@/lib/text'
 
@@ -32,11 +34,11 @@ export function payeeRows(payees: readonly Payee[], accounts: readonly Account[]
 }
 
 /** What a row says under the name: the defaults it would fill in, or the fact that it has none. */
-export function payeeCaption(row: PayeeRow): string {
+export function payeeCaption(row: PayeeRow, t: TFunction): string {
   const parts = [
-    row.account === absent ? undefined : `paid from ${row.account}`,
-    row.category === absent ? undefined : `in ${row.category}`,
+    row.account === absent ? undefined : t('payee.row.paidFrom', { account: row.account }),
+    row.category === absent ? undefined : t('payee.row.inCategory', { category: row.category }),
   ].filter((part) => part !== undefined)
 
-  return parts.length === 0 ? 'no defaults' : parts.join('; ')
+  return parts.length === 0 ? t('payee.row.noDefaults') : parts.join('; ')
 }

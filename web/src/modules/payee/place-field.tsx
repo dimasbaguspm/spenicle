@@ -1,4 +1,5 @@
 import { Navigation, X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/primitives/button'
 import { Text } from '@/components/primitives/text'
@@ -14,6 +15,7 @@ import type { PayeeFormValues } from './schema'
  * suggestion is one tap away from filling the account and the category the payee already defaults to.
  */
 export function PlaceField() {
+  const { t } = useTranslation()
   const form = useFormProvider<PayeeFormValues>()
   const latE6 = form.watch('latE6')
   const lngE6 = form.watch('lngE6')
@@ -46,14 +48,17 @@ export function PlaceField() {
     <div className="border-border space-y-2 rounded-md border p-3">
       <Text as="p" tone="caption" className="text-text-faint">
         {placed
-          ? `Saved here: ${(latE6 / 1e6).toFixed(5)}, ${(lngE6 / 1e6).toFixed(5)}. The entry form suggests this payee when you are near.`
-          : 'No place yet. Save it while you are standing here, and the entry form will suggest this payee when you are near.'}
+          ? t('payee.place.saved', {
+              lat: (latE6 / 1e6).toFixed(5),
+              lng: (lngE6 / 1e6).toFixed(5),
+            })
+          : t('payee.place.empty')}
       </Text>
 
       <div className="flex flex-wrap gap-2">
         <Button type="button" tone="quiet" size="sm" onClick={save}>
           <Navigation className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
-          {placed ? 'Move it here' : 'Save this location'}
+          {placed ? t('payee.place.move') : t('payee.place.save')}
         </Button>
 
         {placed ? (
@@ -67,7 +72,7 @@ export function PlaceField() {
             }}
           >
             <X className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
-            Forget the place
+            {t('payee.place.forget')}
           </Button>
         ) : null}
       </div>

@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+
 import { Button } from '@/components/primitives/button'
 import { Dialog } from '@/components/primitives/dialog'
 import { Facts, Fact } from '@/components/primitives/facts'
@@ -32,7 +34,7 @@ export function ReconcileDialog({
   onConfirm: () => void
   onClose: () => void
 }) {
-  const rows = count === 1 ? 'row' : 'rows'
+  const { t } = useTranslation()
 
   return (
     <Dialog
@@ -44,12 +46,12 @@ export function ReconcileDialog({
       }}
       trigger={<span className="hidden" />}
       title={
-        ask === true ? `Tick ${String(count)} ${rows} off?` : `Untick ${String(count)} ${rows}?`
+        ask === true
+          ? t('account.reconcile.tickTitle', { count })
+          : t('account.reconcile.untickTitle', { count })
       }
       description={
-        ask === true
-          ? 'These rows have been matched against the statement. The money does not move: not one posting changes.'
-          : 'These rows go back into the audit queue. The money does not move: not one posting changes.'
+        ask === true ? t('account.reconcile.tickBody') : t('account.reconcile.untickBody')
       }
       footer={
         <Button
@@ -58,12 +60,14 @@ export function ReconcileDialog({
           loading={pending}
           onClick={onConfirm}
         >
-          {ask === true ? `Tick ${String(count)} off` : 'Untick'}
+          {ask === true
+            ? t('account.reconcile.tickSubmit', { count })
+            : t('account.reconcile.untickSubmit')}
         </Button>
       }
     >
       <Facts className="border-border divide-border grid divide-y">
-        <Fact label="Reconciled" layout="inline" className="py-2">
+        <Fact label={t('account.reconcile.reconciled')} layout="inline" className="py-2">
           <span className="text-right">
             <Text as="span" tone="figure" className="text-text-muted text-xs">
               {formatMoney(reconciledBefore.toString(), scale.units).toDisplay()}
@@ -74,10 +78,10 @@ export function ReconcileDialog({
             </Text>
           </span>
         </Fact>
-        <Fact label="Book" layout="inline" className="py-2">
+        <Fact label={t('account.reconcile.book')} layout="inline" className="py-2">
           <Text as="span" tone="figure" className="text-text-muted text-xs">
             {book === '' ? absent : book}
-            <span className="text-text-faint pl-2">unchanged</span>
+            <span className="text-text-faint pl-2">{t('account.reconcile.unchanged')}</span>
           </Text>
         </Fact>
       </Facts>

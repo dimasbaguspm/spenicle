@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Panel } from '@/components/primitives/panel'
 import { PageHeader } from '@/components/primitives/page-header'
@@ -8,22 +9,17 @@ import { Button, buttonStyles } from '@/components/primitives/button'
 import { Text } from '@/components/primitives/text'
 import { DebounceForm, TextField } from '@/components/primitives/form'
 import { useAccountPages } from '@/hooks/queries/use-accounts'
+import { useApiError } from '@/hooks/use-api-error'
 import { useMoney } from '@/hooks/use-money'
 import { cn } from '@/lib/cn'
-import {
-  AccountBalances,
-  accountScope,
-  accountsPage,
-  categoriesPage,
-  type AccountScope,
-} from '@/modules'
+import { AccountBalances, accountScope, useAccountListCopy, type AccountScope } from '@/modules'
 
 /** What you hold and what you owe: the balance sheet, nothing that names a purpose. */
 export function AccountsPage() {
   return (
     <ScopePage
       scope="money"
-      copy={accountsPage}
+      label="account"
       newTo="/manage/accounts/new"
       otherTo="/manage/categories"
     />
@@ -35,7 +31,7 @@ export function CategoriesPage() {
   return (
     <ScopePage
       scope="category"
-      copy={categoriesPage}
+      label="category"
       newTo="/manage/categories/new"
       otherTo="/manage/accounts"
     />
@@ -44,14 +40,17 @@ export function CategoriesPage() {
 
 type ScopePageProps = {
   scope: AccountScope
-  /** the words this scope says: title, sentence, crumbs, empty state, action label */
-  copy: typeof accountsPage | typeof categoriesPage
+  /** which of the two lists this is: the words are the catalog's, keyed off it */
+  label: 'account' | 'category'
   newTo: '/manage/accounts/new' | '/manage/categories/new'
   otherTo: '/manage/accounts' | '/manage/categories'
 }
 
 /** The two index screens differ in the groups they ask for and the words they say, nothing else. */
-function ScopePage({ scope, copy, newTo, otherTo }: ScopePageProps) {
+function ScopePage({ scope, label, newTo, otherTo }: ScopePageProps) {
+  const { t } = useTranslation()
+  const apiError = useApiError()
+  const copy = useAccountListCopy(label)
   const [query, setQuery] = useState('')
   const accounts = useAccountPages({
     limit: 50,
@@ -85,19 +84,25 @@ function ScopePage({ scope, copy, newTo, otherTo }: ScopePageProps) {
           setQuery(values.q)
         }}
       >
-        {() => <TextField<{ q: string }> name="q" label="Search" placeholder="Search" />}
+        {() => (
+          <TextField<{ q: string }>
+            name="q"
+            label={t('account.balances.search')}
+            placeholder={t('account.balances.searchPlaceholder')}
+          />
+        )}
       </DebounceForm>
 
       {accounts.error === null ? null : (
         <Text as="p" tone="caption" className="text-danger" role="alert">
-          {accounts.error.message}
+          {apiError(accounts.error)}
         </Text>
       )}
 
       {rows.length === 0 ? (
         <Panel gap="3" pad="md">
           <Text as="p" tone="muted">
-            {accounts.isPending ? 'Loading' : copy.emptyLabel}
+            {accounts.isPending ? t('account.balances.loading') : copy.emptyLabel}
           </Text>
           {accounts.isPending ? null : (
             <Link to={newTo} className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}>
@@ -120,7 +125,7 @@ function ScopePage({ scope, copy, newTo, otherTo }: ScopePageProps) {
                   void accounts.fetchNextPage()
                 }}
               >
-                Load more
+                {t('account.balances.loadMore')}
               </Button>
             </div>
           ) : null}
@@ -130,7 +135,7 @@ function ScopePage({ scope, copy, newTo, otherTo }: ScopePageProps) {
       <Text as="p" tone="caption" className="text-text-faint">
         {copy.otherLabel}{' '}
         <Link to={otherTo} className="hover:text-text underline underline-offset-4">
-          Open {otherTo === '/manage/categories' ? 'categories' : 'accounts'}
+          {otherTo === '/manage/categories' ? t('account.categories') : t('account.accounts')}
         </Link>
       </Text>
     </div>

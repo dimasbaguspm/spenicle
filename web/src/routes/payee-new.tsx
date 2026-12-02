@@ -9,20 +9,21 @@ import { useCreatePayee } from '@/hooks/queries/use-payees'
 import {
   PayeeFields,
   emptyPayeeForm,
-  newPayeeCopy,
+  useNewPayeeCopy,
   payeeBody,
   payeeResolver,
   type PayeeFormValues,
 } from '@/modules'
 
 export function NewPayeePage() {
+  const copy = useNewPayeeCopy()
   const navigate = useNavigate()
   const meta = useMeta()
   const create = useCreatePayee()
 
   return (
     <div className="space-y-6">
-      <PageHeader {...newPayeeCopy} />
+      <PageHeader {...copy} />
 
       <Panel>
         <PanelBody>

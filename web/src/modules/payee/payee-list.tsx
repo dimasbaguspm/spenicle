@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { deeplink } from '@/lib/deeplink'
 
 import { List, ListItem } from '@/components/primitives/list'
@@ -11,6 +12,8 @@ import { payeeCaption, type PayeeRow } from './row'
  * hover. The name is the subject, the defaults are the detail, and a retired name says so.
  */
 export function PayeeList({ rows }: { rows: readonly PayeeRow[] }) {
+  const { t } = useTranslation()
+
   return (
     <>
       <div className="text-text-faint border-border hidden items-center gap-3 border-t px-6 py-2.5 text-[0.5625rem] tracking-[0.16em] uppercase sm:flex">
@@ -28,7 +31,7 @@ export function PayeeList({ rows }: { rows: readonly PayeeRow[] }) {
               <span className="min-w-0 space-y-0.5">
                 <span className="text-text block truncate">{row.name}</span>
                 <Text as="span" tone="caption" className="text-text-faint block">
-                  {payeeCaption(row)}
+                  {payeeCaption(row, t)}
                 </Text>
               </span>
               <span className="justify-self-end">

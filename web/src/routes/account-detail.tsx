@@ -1,5 +1,6 @@
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { PageHeader } from '@/components/primitives/page-header'
 import { useAccounts, usePatchAccount } from '@/hooks/queries/use-accounts'
@@ -16,7 +17,7 @@ import {
   EntryMovements,
   ReconcileDialog,
   ReconcileToolbar,
-  accountDetailCopy,
+  useAccountDetailCopy,
   accountIndex,
   allTicked,
   auditCaption,
@@ -35,6 +36,7 @@ import {
  * the route, the rest comes from the URL, and every row carries the balance it left behind.
  */
 export function AccountDetailPage() {
+  const { t } = useTranslation()
   const { ref } = useParams({ from: '/manage/accounts/$ref' })
   const search = useSearch({ from: '/manage/accounts/$ref' })
   const navigate = useNavigate({ from: '/manage/accounts/$ref' })
@@ -55,6 +57,7 @@ export function AccountDetailPage() {
   const accounts = meta.data?.accounts ?? []
   const account = held.data?.accounts[0]
   const payeeRows = payees.data?.payees ?? []
+  const copy = useAccountDetailCopy('account', account?.name ?? absent)
 
   const batch = useReconcileEntries()
   const patchAccount = usePatchAccount()
@@ -78,12 +81,12 @@ export function AccountDetailPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        {...accountDetailCopy(account?.name ?? absent)}
+        {...copy}
         action={
           <AccountHeadingActions
             accountRef={ref}
             figure={account === undefined ? absent : money.figure(account.base_amount_minor)}
-            caption={account === undefined ? absent : auditCaption(account, money.scale.units)}
+            caption={account === undefined ? absent : auditCaption(account, money.scale.units, t)}
             archived={account?.archived === true}
             pending={patchAccount.isPending}
             onArchive={(archived) => {

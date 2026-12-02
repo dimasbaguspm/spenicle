@@ -1,18 +1,23 @@
 import { Link } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { PageHeader } from '@/components/primitives/page-header'
 import { Button, buttonStyles } from '@/components/primitives/button'
 import { Panel } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { DebounceForm, TextField } from '@/components/primitives/form'
+import { useApiError } from '@/hooks/use-api-error'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { usePayeePages } from '@/hooks/queries/use-payees'
 import { cn } from '@/lib/cn'
-import { PayeeList, payeeRows, payeesPage } from '@/modules'
+import { PayeeList, payeeRows, usePayeesCopy } from '@/modules'
 
 export function PayeesPage() {
+  const { t } = useTranslation()
+  const apiError = useApiError()
+  const copy = usePayeesCopy()
   const [query, setQuery] = useState('')
   const payees = usePayeePages({
     limit: 50,
@@ -27,7 +32,7 @@ export function PayeesPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader {...payeesPage} />
+      <PageHeader {...copy} />
 
       <DebounceForm<{ q: string }>
         className="max-w-sm"
@@ -36,19 +41,25 @@ export function PayeesPage() {
           setQuery(values.q)
         }}
       >
-        {() => <TextField<{ q: string }> name="q" label="Search" placeholder="Search payees" />}
+        {() => (
+          <TextField<{ q: string }>
+            name="q"
+            label={t('account.balances.search')}
+            placeholder={t('payee.list.search')}
+          />
+        )}
       </DebounceForm>
 
       {payees.error === null ? null : (
         <Text as="p" tone="caption" className="text-danger" role="alert">
-          {payees.error.message}
+          {apiError(payees.error)}
         </Text>
       )}
 
       {rows.length === 0 ? (
         <Panel gap="3" pad="md">
           <Text as="p" tone="muted">
-            {payees.isPending ? 'Loading' : 'No payees yet. A name is all one needs.'}
+            {payees.isPending ? t('account.balances.loading') : t('payee.list.empty')}
           </Text>
           {payees.isPending ? null : (
             <Link
@@ -56,7 +67,7 @@ export function PayeesPage() {
               className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
             >
               <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
-              New payee
+              {t('payee.list.newPayee')}
             </Link>
           )}
         </Panel>

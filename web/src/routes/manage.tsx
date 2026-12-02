@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { ArrowRight } from 'lucide-react'
 
 import { PageHeader } from '@/components/primitives/page-header'
@@ -9,7 +10,7 @@ import { useCaptures } from '@/hooks/queries/use-captures'
 import { useExports } from '@/hooks/queries/use-exports'
 import { usePayees } from '@/hooks/queries/use-payees'
 import { useRecurring } from '@/hooks/queries/use-recurring'
-import { accountScope, managePage } from '@/modules'
+import { accountScope, useManageCopy } from '@/modules'
 
 /**
  * The parent of everything you keep rather than everything you read. The desk header carries one
@@ -17,6 +18,8 @@ import { accountScope, managePage } from '@/modules'
  * sets an instance up.
  */
 export function ManagePage() {
+  const { t } = useTranslation()
+  const copy = useManageCopy()
   const accounts = useAccounts({ limit: 200 })
   const payees = usePayees({ limit: 200 })
   const captures = useCaptures({ status: 'pending', limit: 50 })
@@ -30,69 +33,69 @@ export function ManagePage() {
   const sections = [
     {
       to: '/manage/accounts',
-      label: 'Accounts',
-      caption: 'What money sits in: assets, liabilities, equity.',
+      label: t('account.accounts'),
+      caption: t('manage.sections.accountsCaption'),
       count: accounts.isSuccess ? String(money) : '',
     },
     {
       to: '/manage/categories',
-      label: 'Categories',
-      caption: 'What money was for: expense and income.',
+      label: t('account.categories'),
+      caption: t('manage.sections.categoriesCaption'),
       count: accounts.isSuccess ? String(categories) : '',
     },
     {
       to: '/manage/payees',
-      label: 'Payees',
-      caption: 'Who was paid, and the defaults each name carries.',
+      label: t('payee.crumb'),
+      caption: t('manage.sections.payeesCaption'),
       count: payees.isSuccess ? String(payees.data.payees.length) : '',
     },
     {
       to: '/manage/recurring',
-      label: 'Recurring',
-      caption: 'What comes back around, and when it is next due.',
+      label: t('manage.sections.recurring'),
+      caption: t('manage.sections.recurringCaption'),
       count: recurring.isSuccess ? String(recurring.data.recurring.length) : '',
     },
     {
       to: '/manage/rules',
-      label: 'Rules',
-      caption: 'What the ledger pre-fills, and why: a pattern, a field, a category.',
+      label: t('manage.sections.rules'),
+      caption: t('manage.sections.rulesCaption'),
       count: '',
     },
     {
       to: '/manage/captures',
-      label: 'Captures',
-      caption: 'The review queue. Nothing posts itself.',
+      label: t('capture.captures'),
+      caption: t('manage.sections.capturesCaption'),
       count: captures.isSuccess ? String(captures.data.captures.length) : '',
     },
     {
       to: '/manage/imports',
-      label: 'Imports',
-      caption: 'Statements in, as a draft you approve row by row.',
+      label: t('manage.sections.imports'),
+      caption: t('manage.sections.importsCaption'),
       count: '',
     },
     {
       to: '/manage/exports',
-      label: 'Exports',
-      caption: 'The ledger as a file, rendered by the worker.',
+      label: t('manage.sections.exports'),
+      caption: t('manage.sections.exportsCaption'),
       count: exports.isSuccess ? String(exports.data.exports.length) : '',
     },
     {
       to: '/manage/access',
-      label: 'Access',
-      caption: 'The devices holding the cookie, and the scoped tokens an agent may hold.',
+      label: t('manage.sections.access'),
+      caption: t('manage.sections.accessCaption'),
       count: '',
     },
     {
       to: '/manage/rates',
-      label: 'Rates',
-      caption: 'What one currency is worth in another, on a day.',
+      label: t('manage.rates'),
+      caption: t('manage.sections.ratesCaption'),
       count: '',
     },
   ] as const
 
   return (
     <div className="space-y-6">
-      <PageHeader {...managePage} />
+      <PageHeader {...copy} />
 
       <Panel className="divide-border divide-y">
         {sections.map((section) => (

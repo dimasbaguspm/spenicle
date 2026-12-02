@@ -1,5 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import { Schema } from 'effect'
+import { useTranslation } from 'react-i18next'
 import type { Resolver } from 'react-hook-form'
 
 import { PageHeader } from '@/components/primitives/page-header'
@@ -7,7 +8,7 @@ import { Panel, PanelBody, PanelHead } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { Form, SelectField, TextField } from '@/components/primitives/form'
 import { useCreateAccount } from '@/hooks/queries/use-accounts'
-import { defaultKind, kindOptions, newAccountCopy, type AccountScope } from '@/modules'
+import { defaultKind, kindOptions, useNewAccountCopy, type AccountScope } from '@/modules'
 
 const AccountForm = Schema.Struct({
   name: Schema.NonEmptyString,
@@ -36,22 +37,26 @@ export function NewCategoryPage() {
 }
 
 function ScopeCreate({ scope }: { scope: AccountScope }) {
+  const { t } = useTranslation()
+  const copy = useNewAccountCopy(scope === 'category' ? 'category' : 'account')
   const navigate = useNavigate()
   const create = useCreateAccount()
   const detail = scope === 'category' ? '/manage/categories/$ref' : '/manage/accounts/$ref'
 
   return (
     <div className="space-y-6">
-      <PageHeader {...newAccountCopy(scope === 'category' ? 'category' : 'account')} />
+      <PageHeader {...copy} />
 
       <Panel>
         <PanelBody>
-          <PanelHead eyebrow={scope === 'category' ? 'Categories' : 'Accounts'} />
+          <PanelHead
+            eyebrow={scope === 'category' ? t('account.categories') : t('account.accounts')}
+          />
           <Form<AccountFormValues>
             className="mt-4"
             defaultValues={{ name: '', kind: defaultKind(scope) }}
             resolver={resolver}
-            submitLabel={scope === 'category' ? 'Create category' : 'Create account'}
+            submitLabel={copy.submitLabel}
             onCancel={() =>
               void navigate({
                 to: scope === 'category' ? '/manage/categories' : '/manage/accounts',
@@ -70,10 +75,14 @@ function ScopeCreate({ scope }: { scope: AccountScope }) {
           >
             {() => (
               <>
-                <TextField<AccountFormValues> name="name" label="Name" placeholder="Groceries" />
+                <TextField<AccountFormValues>
+                  name="name"
+                  label={t('account.balances.name')}
+                  placeholder={t('account.balances.namePlaceholder')}
+                />
                 <SelectField<AccountFormValues>
                   name="kind"
-                  label="Kind"
+                  label={t('account.balances.kind')}
                   options={kindOptions(scope)}
                 />
               </>

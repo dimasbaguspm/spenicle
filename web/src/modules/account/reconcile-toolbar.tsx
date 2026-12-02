@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+
 import { Button } from '@/components/primitives/button'
 import { Text } from '@/components/primitives/text'
 import { ReconcileBox } from '@/components/primitives/reconcile-box'
@@ -18,17 +20,19 @@ export function ReconcileToolbar({
   /** `true` reconciles the selection, `false` puts it back in the queue */
   onAsk: (target: boolean) => void
 }) {
+  const { t } = useTranslation()
+
   return (
     <div className="border-border-strong bg-surface-raised flex flex-wrap items-center gap-2 rounded-full border px-3 py-1.5 shadow-xl">
       <span className="sm:hidden">
         <ReconcileBox
           reconciled={allSelected}
-          label={allSelected ? 'Untick every loaded row' : 'Tick every loaded row'}
+          label={allSelected ? t('entry.register.untickAll') : t('entry.register.tickAll')}
           onToggle={onToggleAll}
         />
       </span>
       <Text as="p" tone="caption" className="text-text-muted px-1">
-        {`${String(count)} selected`}
+        {t('account.reconcile.selected', { count })}
       </Text>
       <Button
         tone="quiet"
@@ -37,7 +41,7 @@ export function ReconcileToolbar({
           onAsk(true)
         }}
       >
-        Reconcile
+        {t('account.reconcile.reconcile')}
       </Button>
       <Button
         tone="quiet"
@@ -46,7 +50,7 @@ export function ReconcileToolbar({
           onAsk(false)
         }}
       >
-        Unreconcile
+        {t('account.reconcile.unreconcile')}
       </Button>
     </div>
   )

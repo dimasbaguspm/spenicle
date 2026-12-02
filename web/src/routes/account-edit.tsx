@@ -1,8 +1,8 @@
 import { useNavigate, useParams } from '@tanstack/react-router'
-import { accountEditCopy } from '@/modules'
-
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 
+import { useAccountEditCopy } from '@/modules'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel, PanelBody, PanelHead } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
@@ -42,11 +42,17 @@ export function CategoryEditPage() {
 
 /** A category is an account, so renaming one is the same form with a different trail home. */
 function RenameAccount({ accountRef, listTo, detailTo }: RenameProps) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const held = useAccounts({ refs: accountRef, limit: 1 })
   const patch = usePatchAccount()
 
   const account = held.data?.accounts[0]
+  const copy = useAccountEditCopy(
+    listTo === '/manage/categories' ? 'category' : 'account',
+    account?.name ?? '',
+    accountRef,
+  )
   const values = useMemo(
     () => (account === undefined ? undefined : { name: account.name }),
     [account],
@@ -54,18 +60,12 @@ function RenameAccount({ accountRef, listTo, detailTo }: RenameProps) {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        {...accountEditCopy(
-          account?.name ?? 'Account',
-          accountRef,
-          listTo === '/manage/categories' ? 'category' : 'account',
-        )}
-      />
+      <PageHeader {...copy} />
 
       {values === undefined ? null : (
         <Panel>
           <PanelBody>
-            <PanelHead eyebrow={account?.kind ?? 'Account'} />
+            <PanelHead eyebrow={account?.kind ?? t('account.accounts')} />
             <Form<AccountEditValues>
               className="mt-4"
               defaultValues={values}

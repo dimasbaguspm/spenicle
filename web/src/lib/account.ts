@@ -3,20 +3,28 @@ import { CreditCard, Scale, Tag, TrendingUp, Wallet, type LucideIcon } from 'luc
 import type { Account } from '@/api/types'
 import { absent } from '@/lib/text'
 
-/** One heading in a grouped balance list. */
-export type AccountGroup = { readonly kind: string; readonly label: string }
+/** The catalog keys a grouped balance list draws its headings from. */
+export type AccountGroupKey =
+  | 'account.kinds.asset'
+  | 'account.kinds.liability'
+  | 'account.kinds.equity'
+  | 'account.kinds.expense'
+  | 'account.kinds.income'
+
+/** One heading in a grouped balance list: the kind, and the catalog key that names it. */
+export type AccountGroup = { readonly kind: string; readonly key: AccountGroupKey }
 
 /** The kinds that hold money, in the order a balance sheet reads them. */
 export const moneyGroups: readonly AccountGroup[] = [
-  { kind: 'asset', label: 'Assets' },
-  { kind: 'liability', label: 'Liabilities' },
-  { kind: 'equity', label: 'Equity' },
+  { kind: 'asset', key: 'account.kinds.asset' },
+  { kind: 'liability', key: 'account.kinds.liability' },
+  { kind: 'equity', key: 'account.kinds.equity' },
 ]
 
 /** The kinds that name what money was for. A category is an account with no money in it. */
 export const categoryGroups: readonly AccountGroup[] = [
-  { kind: 'expense', label: 'Expense' },
-  { kind: 'income', label: 'Income' },
+  { kind: 'expense', key: 'account.kinds.expense' },
+  { kind: 'income', key: 'account.kinds.income' },
 ]
 
 /** The glyph a kind wears: a wallet holds money, a card owes it, a tag is what it was for. */

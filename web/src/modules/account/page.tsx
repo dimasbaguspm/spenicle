@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+
 import { tours } from '@/lib/tour'
 
 /**
@@ -5,72 +7,71 @@ import { tours } from '@/lib/tour'
  * different words, so the words live here, in one place per scope, and the route passes only its
  * scope.
  */
-export const accountCrumbs = [{ label: 'Manage', to: '/manage' }, { label: 'Accounts' }] as const
+type Scope = 'account' | 'category'
 
-export const categoryCrumbs = [{ label: 'Manage', to: '/manage' }, { label: 'Categories' }] as const
-
-export const accountsPage = {
-  tour: tours.accounts,
-  items: accountCrumbs,
-  title: 'Money you hold',
-  subtitle: 'Assets, liabilities and equity, with the balance the postings leave.',
-  emptyLabel: 'No accounts yet: an entry needs one to be paid from.',
-  newLabel: 'New account',
-  otherLabel: 'Categories are on their own screen.',
-} as const
-
-export const categoriesPage = {
-  tour: tours.categories,
-  items: categoryCrumbs,
-  title: 'What money was for',
-  subtitle: 'Expense and income categories, and what each one took.',
-  emptyLabel: 'No categories yet: nothing can be filed without one.',
-  newLabel: 'New category',
-  otherLabel: 'Accounts hold the money itself.',
-} as const
-
-/** One account: the name it carries becomes the page's name. */
-export function accountDetailCopy(name: string) {
-  return {
-    tour: tours.accounts,
-    items: accountCrumbs,
-    title: name,
-    subtitle: 'Movements, and the balance the postings leave.',
-  } as const
+/** One trail per list, chosen from a value rather than by branching between two hooks. */
+function crumbsOf(
+  t: (key: 'manage.crumb' | 'account.accounts' | 'account.categories') => string,
+  scope: Scope,
+) {
+  return [
+    { label: t('manage.crumb'), to: '/manage' },
+    { label: t(scope === 'category' ? 'account.categories' : 'account.accounts') },
+  ]
 }
 
-/** One category: what it took, entry by entry. */
-export function categoryDetailCopy(name: string) {
+/** The two indexes are one screen: the scope decides the words, the trail and the tour. */
+export function useAccountListCopy(scope: Scope) {
+  const { t } = useTranslation()
+  const isCategory = scope === 'category'
+
   return {
-    tour: tours.categories,
-    items: categoryCrumbs,
+    tour: isCategory ? tours.categories : tours.accounts,
+    items: crumbsOf(t, scope),
+    title: t(isCategory ? 'account.list.categoriesTitle' : 'account.list.accountsTitle'),
+    subtitle: t(isCategory ? 'account.list.categoriesSubtitle' : 'account.list.accountsSubtitle'),
+    emptyLabel: t(isCategory ? 'account.list.categoriesEmpty' : 'account.list.accountsEmpty'),
+    newLabel: t(isCategory ? 'account.list.newCategory' : 'account.list.newAccount'),
+    otherLabel: t(isCategory ? 'account.list.categoriesOther' : 'account.list.accountsOther'),
+  }
+}
+
+/** One account: the name it carries becomes the page's name. */
+export function useAccountDetailCopy(scope: Scope, name: string) {
+  const { t } = useTranslation()
+  const isCategory = scope === 'category'
+
+  return {
+    tour: isCategory ? tours.categories : tours.accounts,
+    items: crumbsOf(t, scope),
     title: name,
-    subtitle: 'What this category took, entry by entry.',
-  } as const
+    subtitle: t(isCategory ? 'account.detail.categorySubtitle' : 'account.detail.accountSubtitle'),
+  }
 }
 
 /** Adding a row to either list: the scope decides the words and the trail. */
-export function newAccountCopy(kind: 'account' | 'category') {
-  const list = kind === 'category' ? categoriesPage : accountsPage
+export function useNewAccountCopy(scope: Scope) {
+  const { t } = useTranslation()
+  const isCategory = scope === 'category'
+  const list = useAccountListCopy(scope)
 
   return {
-    items: [...list.items, { label: 'New' }],
-    title: kind === 'category' ? 'A category to add' : 'An account to add',
-    subtitle:
-      kind === 'category'
-        ? 'A name, a kind, and the parent it rolls up into.'
-        : 'A name, a kind, and where it sits in the tree.',
+    items: [...list.items, { label: t('account.new') }],
+    title: t(isCategory ? 'account.create.categoryTitle' : 'account.create.accountTitle'),
+    subtitle: t(isCategory ? 'account.create.categorySubtitle' : 'account.create.accountSubtitle'),
+    submitLabel: t(isCategory ? 'account.list.createCategory' : 'account.list.createAccount'),
   }
 }
 
 /** Renaming is the only thing this screen does, so it says so. */
-export function accountEditCopy(name: string, ref: string, kind: 'account' | 'category') {
-  const list = kind === 'category' ? categoriesPage : accountsPage
-  const base = kind === 'category' ? '/manage/categories' : '/manage/accounts'
+export function useAccountEditCopy(scope: Scope, name: string, ref: string) {
+  const { t } = useTranslation()
+  const list = useAccountListCopy(scope)
+  const base = scope === 'category' ? '/manage/categories' : '/manage/accounts'
 
   return {
-    items: [...list.items, { label: name, to: `${base}/${ref}` }, { label: 'Edit' }],
-    title: 'Rename this row',
-    subtitle: 'The kind and the opening balance are history; only the name moves.',
+    items: [...list.items, { label: name, to: `${base}/${ref}` }, { label: t('account.edit') }],
+    title: t('account.rename.title'),
+    subtitle: t('account.rename.subtitle'),
   }
 }

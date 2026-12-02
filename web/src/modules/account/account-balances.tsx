@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 
 import type { Account } from '@/api/types'
 import { List, ListItem } from '@/components/primitives/list'
@@ -31,6 +32,7 @@ export function AccountBalances({
   scale: MoneyScale
   scope: AccountScope
 }) {
+  const { t } = useTranslation()
   const groups = scope === 'category' ? categoryGroups : moneyGroups
 
   // A category is a purpose, not a balance: "what money was for" reads as the magnitude that moved,
@@ -54,7 +56,7 @@ export function AccountBalances({
           <Panel key={group.kind}>
             <div className="flex items-baseline justify-between gap-4 px-5 py-4 sm:px-6">
               <Text as="p" tone="section">
-                {group.label}
+                {t(group.key)}
               </Text>
               <Text as="p" tone="figure" className="text-text-muted text-xs">
                 {total}
@@ -62,9 +64,9 @@ export function AccountBalances({
             </div>
 
             <div className="text-text-faint border-border hidden items-center gap-3 border-t px-6 py-2.5 text-[0.5625rem] tracking-[0.16em] uppercase sm:flex">
-              <span className="min-w-0 flex-1">Account</span>
-              <span className="w-24 shrink-0">Kind</span>
-              <span className="w-32 shrink-0 text-right">Balance</span>
+              <span className="min-w-0 flex-1">{t('account.balances.account')}</span>
+              <span className="w-24 shrink-0">{t('account.balances.kind')}</span>
+              <span className="w-32 shrink-0 text-right">{t('account.balances.balance')}</span>
             </div>
 
             <List>
@@ -79,7 +81,7 @@ export function AccountBalances({
                       {account.name}
                       {account.parent_ref === undefined ? null : (
                         <Text as="span" tone="caption" className="text-text-faint ml-2">
-                          sub-account
+                          {t('account.balances.subAccount')}
                         </Text>
                       )}
                     </span>

@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+
 import type { Account } from '@/api/types'
 import { SelectField, TextField } from '@/components/primitives/form'
 import { isCategoryKind, isMoneyKind } from '@/lib/account'
@@ -16,6 +18,7 @@ export function PayeeFields({
   accounts: readonly Account[]
   emptyLabel: string
 }) {
+  const { t } = useTranslation()
   const accountOptions = [
     { label: emptyLabel, value: '' },
     ...accounts
@@ -32,15 +35,19 @@ export function PayeeFields({
 
   return (
     <>
-      <TextField<PayeeFormValues> name="name" label="Name" placeholder="Corner shop" />
+      <TextField<PayeeFormValues>
+        name="name"
+        label={t('payee.fields.name')}
+        placeholder={t('payee.fields.namePlaceholder')}
+      />
       <SelectField<PayeeFormValues>
         name="accountRef"
-        label="Default account"
+        label={t('payee.fields.defaultAccount')}
         options={accountOptions}
       />
       <SelectField<PayeeFormValues>
         name="categoryRef"
-        label="Default category"
+        label={t('payee.fields.defaultCategory')}
         options={categoryOptions}
       />
       <PlaceField />

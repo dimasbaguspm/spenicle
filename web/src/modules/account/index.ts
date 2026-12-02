@@ -20,14 +20,10 @@ export { reconcileShift, allTicked, toggleTicked } from './selection'
 export { ReconcileDialog } from './reconcile-dialog'
 export { ReconcileToolbar } from './reconcile-toolbar'
 export {
-  accountCrumbs,
-  accountsPage,
-  accountDetailCopy,
-  accountEditCopy,
-  categoriesPage,
-  categoryCrumbs,
-  categoryDetailCopy,
-  newAccountCopy,
+  useAccountDetailCopy,
+  useAccountEditCopy,
+  useAccountListCopy,
+  useNewAccountCopy,
 } from './page'
 export { AccountHeadingActions } from './heading-actions'
 export { auditCaption } from './heading'

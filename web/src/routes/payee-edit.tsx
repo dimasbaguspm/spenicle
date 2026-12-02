@@ -1,5 +1,6 @@
 import { useNavigate, useParams } from '@tanstack/react-router'
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel, PanelBody, PanelHead } from '@/components/primitives/panel'
@@ -10,7 +11,7 @@ import { usePatchPayee, usePayees } from '@/hooks/queries/use-payees'
 import {
   PayeeFields,
   payeeBody,
-  payeeEditCopy,
+  usePayeeEditCopy,
   payeeResolver,
   type PayeeFormValues,
 } from '@/modules'
@@ -22,7 +23,9 @@ export function PayeeEditPage() {
   const held = usePayees({ refs: ref, limit: 1 })
   const patch = usePatchPayee()
 
+  const { t } = useTranslation()
   const payee = held.data?.payees[0]
+  const copy = usePayeeEditCopy(payee?.name ?? t('payee.list.singular'), ref)
   const values = useMemo(
     () =>
       payee === undefined
@@ -39,7 +42,7 @@ export function PayeeEditPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader {...payeeEditCopy(payee?.name ?? 'Payee', ref)} />
+      <PageHeader {...copy} />
 
       {values === undefined ? null : (
         <Panel>

@@ -11,7 +11,7 @@ import { useMoney } from '@/hooks/use-money'
 import { formatMoney } from '@/lib/money'
 import { absent } from '@/lib/text'
 import { DetailHeading } from '@/components/primitives'
-import { EntryMovements, accountIndex, categoryDetailCopy } from '@/modules'
+import { EntryMovements, accountIndex, useAccountDetailCopy } from '@/modules'
 
 /** One category and what it filed, with the register's filters: the month question lives here. */
 export function CategoryDetailPage() {
@@ -36,11 +36,12 @@ export function CategoryDetailPage() {
   const account = held.data?.accounts[0]
   const patchAccount = usePatchAccount()
   const payeeRows = payees.data?.payees ?? []
+  const copy = useAccountDetailCopy('category', account?.name ?? absent)
 
   return (
     <div className="space-y-6">
       <PageHeader
-        {...categoryDetailCopy(account?.name ?? absent)}
+        {...copy}
         action={
           <DetailHeading
             figure={

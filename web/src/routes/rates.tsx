@@ -13,7 +13,7 @@ import { useRateSheet } from '@/hooks/queries/use-rates'
 import { cn } from '@/lib/cn'
 import { DateFormat, formatDate } from '@/lib/date'
 import type { Currency, Rate, RateSheet } from '@/api/types'
-import { ratesPage } from '@/modules'
+import { useRatesCopy } from '@/modules'
 
 /**
  * Everything the instance knows about what money is worth: one row per pair the ECB sheet carries,
@@ -21,6 +21,7 @@ import { ratesPage } from '@/modules'
  * nearest earlier one, which the plate says outright.
  */
 export function RatesPage() {
+  const copy = useRatesCopy()
   const [day, setDay] = useState(() => formatDate(new Date(), DateFormat.Iso))
   const sheet = useRateSheet(day)
   const meta = useMeta()
@@ -34,7 +35,7 @@ export function RatesPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader {...ratesPage} />
+      <PageHeader {...copy} />
 
       <Panel>
         <div className="space-y-4 p-5 sm:p-6">

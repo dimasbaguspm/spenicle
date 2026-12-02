@@ -12,7 +12,7 @@ import { useMoney } from '@/hooks/use-money'
 import { DateFormat, formatDate } from '@/lib/date'
 import { absent } from '@/lib/text'
 import { DetailHeading } from '@/components/primitives'
-import { EntryMovements, accountIndex, payeeDetailCopy, payeeRows } from '@/modules'
+import { EntryMovements, accountIndex, usePayeeDetailCopy, payeeRows } from '@/modules'
 
 /** One payee: the defaults it carries, and everything paid to it, narrowed like the register. */
 export function PayeeDetailPage() {
@@ -35,12 +35,13 @@ export function PayeeDetailPage() {
   const payee = held.data?.payees[0]
   const accounts = meta.data?.accounts ?? []
   const row = payeeRows(payee === undefined ? [] : [payee], accounts)[0]
+  const copy = usePayeeDetailCopy(row?.name ?? absent)
   const patchPayee = usePatchPayee()
 
   return (
     <div className="space-y-6">
       <PageHeader
-        {...payeeDetailCopy(row?.name ?? absent)}
+        {...copy}
         action={
           <DetailHeading
             caption={row?.archived === true ? 'archived' : undefined}
