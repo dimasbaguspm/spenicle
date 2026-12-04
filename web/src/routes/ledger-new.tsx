@@ -80,15 +80,8 @@ export function NewEntryPage() {
   const maxBytes = app.bootstrap.artifact_max_bytes ?? 0
   const extractionEnabled = settings.data?.extraction_enabled === true
 
-  // one control, three ways in: the swap circles the intakes, and a replace keeps the history one
-  // step long, so Back returns to the ledger rather than to the previous method
-  const order: readonly Mode[] = ['photo', 'voice', 'choose']
-  const swapTo = (current: Mode): Mode => {
-    const at = order.indexOf(current)
-
-    return order[(at + 1) % order.length] ?? 'photo'
-  }
-
+  // a replace keeps the history one step long: Back returns to the ledger, not to the previous
+  // method, because changing method is not a place a person wants to go back to
   const pick = (next: Mode) => {
     void navigate({ to: '/ledger/new', search: { mode: next }, replace: true })
   }
@@ -151,9 +144,7 @@ export function NewEntryPage() {
               <PhotoPanel
                 maxBytes={maxBytes}
                 extractionEnabled={extractionEnabled}
-                onSwap={() => {
-                  pick(swapTo(active))
-                }}
+                onSwap={pick}
                 onSend={(file) => {
                   hand('photo', {
                     file,
@@ -177,9 +168,7 @@ export function NewEntryPage() {
             ) : (
               <VoicePanel
                 currency={money.scale.currency}
-                onSwap={() => {
-                  pick(swapTo(active))
-                }}
+                onSwap={pick}
                 onSend={(text) => {
                   hand('voice', { kind: 'manual', rawText: text })
                 }}

@@ -9,7 +9,7 @@ import { FileUpload } from '@/components/primitives/file-upload'
 import { Text } from '@/components/primitives/text'
 import { cn } from '@/lib/cn'
 import { formatBytes } from '@/lib/text'
-
+import type { Mode } from './intake-chooser'
 import {
   IntakeStage,
   StageCluster,
@@ -40,7 +40,7 @@ export function PhotoPanel({
   /** the upload ceiling the API published, so an oversized file is refused before it is sent */
   maxBytes: number
   extractionEnabled: boolean
-  onSwap: () => void
+  onSwap: (mode: Mode) => void
   onSend: (file: File) => void
 }) {
   const { t } = useTranslation()
@@ -193,7 +193,7 @@ export function PhotoPanel({
 
       <StageControls>
         <div className="flex">
-          <StageSwap onClick={onSwap} />
+          <StageSwap current="photo" onPick={onSwap} />
         </div>
 
         {shot === undefined ? (

@@ -3,8 +3,11 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/primitives/button'
+import { Menu } from '@/components/primitives/menu'
 import { Text } from '@/components/primitives/text'
 import { cn } from '@/lib/cn'
+
+import { intakes, type Mode } from './intake-chooser'
 
 /**
  * An intake's whole screen: a plate that owns the viewport instead of a card sitting inside one. A
@@ -153,19 +156,35 @@ export function StageShutter({
   )
 }
 
-/** The way out of an intake: the next method in the circle, never out of the ledger. */
-export function StageSwap({ onClick }: { onClick: () => void }) {
+/**
+ * The way out of an intake, in the same corner of both stages. One menu rather than a cycle: the
+ * other two ways in are named, so a person chooses instead of guessing what the next tap does —
+ * and the menu is the only thing that opens, never a screen.
+ */
+export function StageSwap({ current, onPick }: { current: Mode; onPick: (mode: Mode) => void }) {
   const { t } = useTranslation()
 
   return (
-    <Button
-      tone="quiet"
-      size="sm"
-      className="border-border bg-surface text-text hover:border-border-strong hover:bg-surface-raised"
-      leadingIcon={ArrowLeftRight}
-      onClick={onClick}
-    >
-      {t('entry.intake.swap')}
-    </Button>
+    <Menu
+      align="start"
+      trigger={
+        <Button
+          tone="quiet"
+          size="sm"
+          className="border-border bg-surface text-text hover:border-border-strong hover:bg-surface-raised"
+          leadingIcon={ArrowLeftRight}
+        >
+          {t('entry.intake.swap')}
+        </Button>
+      }
+      items={intakes
+        .filter((intake) => intake.mode !== current)
+        .map((intake) => ({
+          label: t(intake.key),
+          onSelect: () => {
+            onPick(intake.mode)
+          },
+        }))}
+    />
   )
 }

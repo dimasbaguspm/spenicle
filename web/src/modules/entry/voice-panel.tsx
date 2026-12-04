@@ -14,6 +14,7 @@ import {
 
 import { useLocale } from '@/providers'
 import { useDictation } from './dictation-session'
+import type { Mode } from './intake-chooser'
 import { IntakeStage, StageCluster, StageControls, StageRound, StageSwap } from './intake-stage'
 
 const chip =
@@ -103,7 +104,7 @@ export function VoicePanel({
 }: {
   /** the ledger's currency is the only signal an instance gives about who is talking */
   currency: string
-  onSwap: () => void
+  onSwap: (mode: Mode) => void
   onSend: (text: string) => void
 }) {
   const { t } = useTranslation()
@@ -263,17 +264,9 @@ export function VoicePanel({
       </div>
 
       <StageControls>
-        <StageCluster
-          caption={listening ? t('entry.voice.stop') : t('entry.voice.sayMore')}
-          align="start"
-        >
-          <StageRound
-            label={listening ? t('entry.voice.stopListening') : t('entry.voice.keepListening')}
-            Icon={listening ? Square : Mic}
-            onClick={listening ? stop : start}
-            disabled={deaf}
-          />
-        </StageCluster>
+        <div className="flex">
+          <StageSwap current="voice" onPick={onSwap} />
+        </div>
 
         <StageCluster caption={t('entry.voice.send')} align="center">
           <span className="relative inline-flex">
@@ -294,9 +287,17 @@ export function VoicePanel({
           </span>
         </StageCluster>
 
-        <div className="flex justify-end">
-          <StageSwap onClick={onSwap} />
-        </div>
+        <StageCluster
+          caption={listening ? t('entry.voice.stop') : t('entry.voice.sayMore')}
+          align="end"
+        >
+          <StageRound
+            label={listening ? t('entry.voice.stopListening') : t('entry.voice.keepListening')}
+            Icon={listening ? Square : Mic}
+            onClick={listening ? stop : start}
+            disabled={deaf}
+          />
+        </StageCluster>
       </StageControls>
     </IntakeStage>
   )

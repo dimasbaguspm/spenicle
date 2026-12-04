@@ -170,9 +170,9 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        stage on that same surface — a receipt under a sweeping beam, three thinking
                        dots, and what is being read — and lands on the capture it made; a failure
                        keeps the stage and offers the same file again. Swap sits at the left of the
-                       bottom row, at the right on the say stage, and walks the three ways in a
-                       circle — snap, say, choose — so a phone changes method without changing
-                       screen, and the one thing it is never is a close that leaves the ledger),
+                       bottom row on both stages and opens a menu of the other two ways in — snap,
+                       say, type — so a phone changes method without changing screen, and the one
+                       thing it is never is a close that leaves the ledger),
                        `/ledger/{ref}`, `/analytics`,
                       and `/manage` (the index plus everything it owns: `/manage/accounts` (+
                       `/new`, `/{ref}`, `/{ref}/edit`: asset, liability, equity),
