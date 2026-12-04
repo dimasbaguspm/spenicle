@@ -4,19 +4,21 @@ import { useTranslation } from 'react-i18next'
 
 import { useApiError } from '@/hooks/use-api-error'
 import { cn } from '@/lib/cn'
-import { setStatusSink, type StatusReport } from '@/lib/status'
+import { setStatusSink, type StatusAction, type StatusReport } from '@/lib/status'
 
-/** One line on screen: what it says, and whether it is a thing done or a thing refused. */
+/** One line on screen: what it says, whether it is a thing done or a thing refused, and one way back. */
 type Item = {
   id: number
   tone: 'done' | 'failed'
   text: string
+  action?: StatusAction | undefined
 }
 
 /** How long a line stays: long enough to read twice, short enough not to sit over the next thing. */
-/** How long a line stays: long enough to read twice, short enough not to sit over the next thing. */
 const doneFor = 4_000
 const failedFor = 8_000
+/** A line with something to press stays put: an undo a person was still reaching for is a bug. */
+const undoFor = 10_000
 /** Three at once is a stack a phone can still show without covering the screen it is about. */
 const keep = 3
 
@@ -48,7 +50,7 @@ export function StatusProvider({ children }: { children: ReactNode }) {
     setStatusSink((report: StatusReport) => {
       push(
         report.tone === 'done'
-          ? { tone: 'done', text: report.message }
+          ? { tone: 'done', text: report.message, action: report.action }
           : { tone: 'failed', text: latest.current(report.error) },
       )
     })
@@ -81,13 +83,13 @@ function StatusCard({ item, onDismiss }: { item: Item; onDismiss: (id: number) =
       () => {
         onDismiss(item.id)
       },
-      item.tone === 'failed' ? failedFor : doneFor,
+      item.action === undefined ? (item.tone === 'failed' ? failedFor : doneFor) : undoFor,
     )
 
     return () => {
       window.clearTimeout(timer)
     }
-  }, [item.id, item.tone, onDismiss])
+  }, [item.id, item.tone, item.action, onDismiss])
 
   const failed = item.tone === 'failed'
   const Icon = failed ? CircleAlert : CircleCheck
@@ -103,6 +105,19 @@ function StatusCard({ item, onDismiss }: { item: Item; onDismiss: (id: number) =
     >
       <Icon className="mt-0.5 size-4 shrink-0" aria-hidden="true" strokeWidth={1.75} />
       <span className="min-w-0 flex-1 leading-snug">{item.text}</span>
+      {item.action === undefined ? null : (
+        <button
+          type="button"
+          onClick={() => {
+            item.action?.onSelect()
+            onDismiss(item.id)
+          }}
+          className="text-accent hover:text-accent focus-visible:ring-accent shrink-0 rounded text-[0.8125rem] font-medium underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none"
+        >
+          {item.action.label}
+        </button>
+      )}
+
       <button
         type="button"
         onClick={() => {

@@ -1,4 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 
 import {
   createEntry,
@@ -10,6 +11,7 @@ import {
 } from '@/api/entries'
 import { queryClient } from '@/api/query'
 import type { EntryCreate, EntryPatch } from '@/api/types'
+import { reportStatus } from '@/lib/status'
 
 export function useEntries(filters: EntryFilters = {}) {
   return useQuery({ queryKey: ['entries', filters], queryFn: () => listEntries(filters) })
@@ -53,9 +55,27 @@ export function useEntry(ref: string) {
 }
 
 export function useCreateEntry() {
+  const { t } = useTranslation()
+
   return useMutation({
     mutationFn: (body: EntryCreate) => createEntry(body),
-    onSuccess: async () => {
+    onSuccess: async (entry) => {
+      // the one write a person makes in a hurry gets a way back: a reversal is what the ledger
+      // already means by undo, so the line offers the same act the detail screen does
+      reportStatus({
+        tone: 'done',
+        message: t('entry.posted'),
+        action: {
+          label: t('common.undo'),
+          onSelect: () => {
+            void (async () => {
+              await patchEntry(entry.ref, { reverse: true })
+              await queryClient.invalidateQueries({ queryKey: ['entries'] })
+              await queryClient.invalidateQueries({ queryKey: ['accounts'] })
+            })()
+          },
+        },
+      })
       await queryClient.invalidateQueries({ queryKey: ['entries'] })
       await queryClient.invalidateQueries({ queryKey: ['meta'] })
     },

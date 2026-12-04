@@ -1,5 +1,13 @@
+/** The one thing a line can offer: undo the write it is about. */
+export type StatusAction = {
+  label: string
+  onSelect: () => void
+}
+
 /** One line the shell says about a write: what it did, or why it did not. */
-export type StatusReport = { tone: 'done'; message: string } | { tone: 'failed'; error: unknown }
+export type StatusReport =
+  | { tone: 'done'; message: string; action?: StatusAction | undefined }
+  | { tone: 'failed'; error: unknown }
 
 type StatusSink = (report: StatusReport) => void
 

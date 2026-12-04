@@ -30,6 +30,7 @@ export const id: IdCatalogue = {
     tour: 'Untuk apa layar ini',
     back: 'Kembali',
     continue: 'Lanjut',
+    undo: 'Batalkan',
   },
   crash: {
     title: 'Layar ini berhenti',
@@ -163,6 +164,7 @@ export const id: IdCatalogue = {
     skip: 'Lewati dulu',
   },
   entry: {
+    posted: 'Entri tercatat',
     list: {
       title: 'Semua yang sudah kamu catat',
       subtitle: 'Setiap entri, hari terbaru dulu. Persempit lewat rel samping.',

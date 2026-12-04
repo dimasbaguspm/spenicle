@@ -44,6 +44,7 @@ export const en = {
     tour: 'What this screen is for',
     back: 'Back',
     continue: 'Continue',
+    undo: 'Undo',
   },
   crash: {
     title: 'This screen stopped',
@@ -177,6 +178,7 @@ export const en = {
     skip: 'Skip for now',
   },
   entry: {
+    posted: 'Entry posted',
     list: {
       title: 'Everything you logged',
       subtitle: 'Every entry, the newest day first. Narrow it with the rail.',
