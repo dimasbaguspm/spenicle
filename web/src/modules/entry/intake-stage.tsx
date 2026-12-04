@@ -1,5 +1,5 @@
 import { ArrowLeftRight, type LucideIcon } from 'lucide-react'
-import { createContext, useContext, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/primitives/button'
@@ -7,60 +7,29 @@ import { Text } from '@/components/primitives/text'
 import { cn } from '@/lib/cn'
 
 /**
- * What an intake's plate is made of. A camera is a dark plate because a viewfinder is: the frame has
- * to be the brightest thing on the screen. A microphone has no such need, and a black rectangle under
- * a sentence reads as a hole in the page, so the voice path wears the page's own paper instead.
- */
-type StageTone = 'ink' | 'surface'
-
-const StageToneContext = createContext<StageTone>('ink')
-
-/**
  * An intake's whole screen: a plate that owns the viewport instead of a card sitting inside one. A
  * phone gets the column between the header and the thumb bar, bled to both edges; a desk keeps the
  * plate beside the chooser, because a scanner filling a 27-inch window is a mask, not a tool. The
  * difference is three classes and not a second layout.
+ *
+ * It wears the page's own paper. A camera's darkness used to sell the viewfinder, but the frame a
+ * person aims at is the video itself, and a black plate turned the step from "snap it" to "reading
+ * it" into a hole in the page.
  */
 export function IntakeStage({
   children,
   className,
-  tone = 'ink',
 }: {
   children: ReactNode
   className?: string | undefined
-  tone?: StageTone
 }) {
-  return (
-    <StageToneContext.Provider value={tone}>
-      <div
-        className={cn(
-          'relative isolate overflow-hidden',
-          tone === 'ink' ? 'bg-ink-950 text-porcelain-100' : 'bg-surface-sunken text-text',
-          '-mx-4 -mt-6 -mb-24 flex h-[calc(100dvh-var(--bottom-bar,0px))] flex-col sm:-mx-8 sm:-mt-8',
-          'lg:mx-0 lg:mt-0 lg:mb-0 lg:h-[34rem] lg:rounded-lg',
-          className,
-        )}
-      >
-        {children}
-      </div>
-    </StageToneContext.Provider>
-  )
-}
-
-const scrim: Record<StageTone, string> = {
-  ink: 'from-ink-950 via-ink-950/85',
-  surface: 'from-surface-sunken via-surface-sunken/85',
-}
-
-/** The row the intake commits from: a scrim under it, so a white receipt never eats the buttons. */
-export function StageControls({ children }: { children: ReactNode }) {
-  const tone = useContext(StageToneContext)
-
   return (
     <div
       className={cn(
-        scrim[tone],
-        'relative z-10 mt-auto grid grid-cols-3 items-end gap-3 bg-gradient-to-t to-transparent px-5 pt-12 pb-6',
+        'bg-surface-sunken text-text relative isolate overflow-hidden',
+        '-mx-4 -mt-6 -mb-24 flex h-[calc(100dvh-var(--bottom-bar,0px))] flex-col sm:-mx-8 sm:-mt-8',
+        'lg:mx-0 lg:mt-0 lg:mb-0 lg:h-[34rem] lg:rounded-lg',
+        className,
       )}
     >
       {children}
@@ -68,23 +37,21 @@ export function StageControls({ children }: { children: ReactNode }) {
   )
 }
 
-const names: Record<StageTone, string> = {
-  ink: 'text-white/60',
-  surface: 'text-text-muted',
+/** The row the intake commits from: a scrim under it, so a white receipt never eats the buttons. */
+export function StageControls({ children }: { children: ReactNode }) {
+  return (
+    <div className="from-surface-sunken via-surface-sunken/85 relative z-10 mt-auto grid grid-cols-3 items-end gap-3 bg-gradient-to-t to-transparent px-5 pt-12 pb-6">
+      {children}
+    </div>
+  )
 }
 
-const caption = 'text-[0.625rem] tracking-[0.14em] uppercase'
+const caption = 'text-text-muted text-[0.625rem] tracking-[0.14em] uppercase'
 
-const actions: Record<StageTone, Record<'plain' | 'accent', string>> = {
-  ink: {
-    plain: 'border border-white/25 bg-white/10 text-white/90 hover:bg-white/20',
-    accent: 'bg-porcelain-50 text-ink-950 border-porcelain-100 hover:bg-white',
-  },
-  surface: {
-    plain: 'border border-border-strong bg-surface text-text hover:bg-surface-raised',
-    accent: 'border border-accent bg-accent text-on-accent',
-  },
-}
+const rounds = {
+  plain: 'border border-border-strong bg-surface text-text hover:bg-surface-raised',
+  accent: 'border border-accent bg-accent text-on-accent',
+} as const
 
 /** A round action on the stage, with no name of its own: the cluster says what it is. */
 export function StageRound({
@@ -98,12 +65,10 @@ export function StageRound({
   label: string
   Icon: LucideIcon
   onClick?: (() => void) | undefined
-  tone?: 'plain' | 'accent'
+  tone?: keyof typeof rounds
   size?: 'md' | 'lg'
   disabled?: boolean
 }) {
-  const stage = useContext(StageToneContext)
-
   return (
     <Button
       aria-label={label}
@@ -112,7 +77,7 @@ export function StageRound({
       className={cn(
         'rounded-full p-0 transition duration-150 active:scale-[0.97]',
         size === 'lg' ? 'size-16' : 'size-12',
-        actions[stage][tone],
+        rounds[tone],
       )}
     >
       <Icon
@@ -138,8 +103,6 @@ export function StageCluster({
   align?: 'start' | 'center' | 'end'
   children: ReactNode
 }) {
-  const tone = useContext(StageToneContext)
-
   return (
     <div
       className={cn(
@@ -148,7 +111,7 @@ export function StageCluster({
       )}
     >
       {children}
-      <Text as="span" tone="caption" className={cn(caption, names[tone])}>
+      <Text as="span" tone="caption" className={caption}>
         {name}
       </Text>
     </div>
@@ -174,15 +137,15 @@ export function StageShutter({
         disabled={disabled === true}
         onClick={onClick}
         className={cn(
-          'size-16 rounded-full border-4 bg-white/10 p-0 hover:bg-white/20',
-          disabled === true ? 'border-white/25' : 'border-white/85',
+          'size-16 rounded-full border-4 bg-accent/10 p-0 hover:bg-accent/20',
+          disabled === true ? 'border-border' : 'border-accent',
         )}
       >
         <span
           aria-hidden="true"
           className={cn(
             'size-11 rounded-full transition-colors',
-            disabled === true ? 'bg-white/20' : 'bg-white/90',
+            disabled === true ? 'bg-border' : 'bg-accent',
           )}
         />
       </Button>
@@ -190,21 +153,15 @@ export function StageShutter({
   )
 }
 
-const ways: Record<StageTone, string> = {
-  ink: 'border-white/25 bg-ink-950/70 hover:bg-ink-900 text-white/90 hover:text-white',
-  surface: 'border-border bg-surface hover:bg-surface-raised text-text',
-}
-
-/** The way out of an intake: back to the other two, never out of the ledger. */
+/** The way out of an intake: the next method in the circle, never out of the ledger. */
 export function StageSwap({ onClick }: { onClick: () => void }) {
   const { t } = useTranslation()
-  const tone = useContext(StageToneContext)
 
   return (
     <Button
       tone="quiet"
       size="sm"
-      className={ways[tone]}
+      className="border-border bg-surface text-text hover:border-border-strong hover:bg-surface-raised"
       leadingIcon={ArrowLeftRight}
       onClick={onClick}
     >

@@ -20,7 +20,7 @@ import {
 } from './intake-stage'
 
 const chip =
-  'bg-ink-950/70 rounded-full border border-white/25 px-2.5 py-1 text-[0.625rem] tracking-[0.12em] text-white/70 uppercase'
+  'bg-surface/90 border-border text-text-muted rounded-full border px-2.5 py-1 text-[0.625rem] tracking-[0.12em] uppercase'
 
 /**
  * The phone as a scanner: the lens fills the screen, one shutter in the middle of the bottom row and
@@ -146,7 +146,7 @@ export function PhotoPanel({
                     onClick={() => {
                       camera.setZoom(next)
                     }}
-                    className="size-12 rounded-full border border-white/25 bg-white/10 p-0 text-[0.75rem] font-medium text-white/90 hover:bg-white/20"
+                    className="border-border-strong bg-surface/90 text-text hover:bg-surface-raised size-12 rounded-full border p-0 text-[0.75rem] font-medium backdrop-blur"
                   >
                     {factor}×
                   </Button>
@@ -156,7 +156,7 @@ export function PhotoPanel({
           ) : null}
           {camera.live ? null : (
             <PlateNotice>
-              <Text as="p" tone="body" className="text-sm text-white/80">
+              <Text as="p" tone="body" className="text-text-muted text-sm">
                 {!canShoot
                   ? t('entry.photo.noCamera')
                   : camera.failed
@@ -179,17 +179,9 @@ export function PhotoPanel({
         <ShotPlate file={shot} preview={preview} />
       )}
 
-      <div className="from-ink-950/85 pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 bg-gradient-to-b to-transparent px-4 pt-4 pb-10">
-        <div className="pointer-events-auto">
-          <StageSwap onClick={onSwap} />
-        </div>
-
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-end gap-3 px-4 pt-4">
         {oversized ? (
-          <Text
-            as="span"
-            tone="caption"
-            className={cn(chip, 'border-cherry-400/50 text-cherry-200')}
-          >
+          <Text as="span" tone="caption" className={cn(chip, 'border-danger/50 text-danger')}>
             {t('entry.photo.oversized', { size: formatBytes(maxBytes) })}
           </Text>
         ) : extractionEnabled ? null : (
@@ -200,7 +192,9 @@ export function PhotoPanel({
       </div>
 
       <StageControls>
-        <span aria-hidden="true" />
+        <div className="flex">
+          <StageSwap onClick={onSwap} />
+        </div>
 
         {shot === undefined ? (
           <StageShutter

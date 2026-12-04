@@ -160,12 +160,8 @@ export function VoicePanel({
   const hintLine = useCrossfade(hint, hint)
 
   return (
-    <IntakeStage tone="surface">
-      <div className="from-surface-sunken pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-3 bg-gradient-to-b to-transparent px-4 pt-4 pb-10">
-        <div className="pointer-events-auto">
-          <StageSwap onClick={onSwap} />
-        </div>
-
+    <IntakeStage>
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-end gap-3 px-4 pt-4">
         <Text as="span" tone="caption" className={chip}>
           {deaf ? t('entry.voice.noSpeech') : languageName(locale, language)}
         </Text>
@@ -298,7 +294,9 @@ export function VoicePanel({
           </span>
         </StageCluster>
 
-        <span aria-hidden="true" />
+        <div className="flex justify-end">
+          <StageSwap onClick={onSwap} />
+        </div>
       </StageControls>
     </IntakeStage>
   )

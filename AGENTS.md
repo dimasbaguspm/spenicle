@@ -150,8 +150,9 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        wizard (password, base currency, one optional opening account),
                        `/dashboard`, `/ledger` (+ `/ledger/new`: one form and three intakes —
                        type it, snap it, say it — behind `?mode=`. Snap opens the camera as a
-                       full-screen scanner with the shutter in the middle of the bottom row and a
-                       file button beside it that takes any file; the lens is the person's to steer
+                       full-screen scanner with the shutter in the middle of the bottom row, a
+                       file button beside it that takes any file, and the whole plate on the page's
+                       own surface rather than a black one; the lens is the person's to steer
                        — a tap focuses where they tapped, a switch swaps the camera, and a zoom
                        button cycles the steps the track reports — each control drawn only when the
                        track admits it has one; say is the same stage, where a tap starts and stops
@@ -166,10 +167,12 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        not measure, and the analyser is the reader that gives way on a desk that
                        refuses it too — and a page that is not a secure origin says so instead of
                        pretending to listen. Sent, either one shows a hand-off
-                       stage — a receipt under a sweeping beam, three thinking dots, and what is
-                       being read — and lands on the capture it made; a failure keeps the stage and
-                       offers the same file again, and the way out is Swap, back to the other two,
-                       never a close that leaves the ledger),
+                       stage on that same surface — a receipt under a sweeping beam, three thinking
+                       dots, and what is being read — and lands on the capture it made; a failure
+                       keeps the stage and offers the same file again. Swap sits at the left of the
+                       bottom row, at the right on the say stage, and walks the three ways in a
+                       circle — snap, say, choose — so a phone changes method without changing
+                       screen, and the one thing it is never is a close that leaves the ledger),
                        `/ledger/{ref}`, `/analytics`,
                       and `/manage` (the index plus everything it owns: `/manage/accounts` (+
                       `/new`, `/{ref}`, `/{ref}/edit`: asset, liability, equity),

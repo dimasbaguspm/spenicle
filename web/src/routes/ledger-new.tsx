@@ -51,7 +51,8 @@ import {
  * A desk opens the form and keeps the three intakes in a rail beside it, so switching is one click
  * and never a page change. A phone has no room for both: it asks which way in first, big enough to
  * hit with a thumb, and the chosen intake replaces the question. The choice lives in the URL either
- * way, so a camera shortcut is still one link.
+ * way, so a camera shortcut is still one link — and Swap walks the three in a circle, so a phone
+ * changes method without changing screen and the chooser is never behind a dead end.
  */
 type Handoff = {
   kind: 'photo' | 'voice'
@@ -79,8 +80,17 @@ export function NewEntryPage() {
   const maxBytes = app.bootstrap.artifact_max_bytes ?? 0
   const extractionEnabled = settings.data?.extraction_enabled === true
 
+  // one control, three ways in: the swap circles the intakes, and a replace keeps the history one
+  // step long, so Back returns to the ledger rather than to the previous method
+  const order: readonly Mode[] = ['photo', 'voice', 'choose']
+  const swapTo = (current: Mode): Mode => {
+    const at = order.indexOf(current)
+
+    return order[(at + 1) % order.length] ?? 'photo'
+  }
+
   const pick = (next: Mode) => {
-    void navigate({ to: '/ledger/new', search: { mode: next } })
+    void navigate({ to: '/ledger/new', search: { mode: next }, replace: true })
   }
 
   const hand = (kind: Handoff['kind'], body: CaptureUpload) => {
@@ -142,7 +152,7 @@ export function NewEntryPage() {
                 maxBytes={maxBytes}
                 extractionEnabled={extractionEnabled}
                 onSwap={() => {
-                  pick('choose')
+                  pick(swapTo(active))
                 }}
                 onSend={(file) => {
                   hand('photo', {
@@ -168,7 +178,7 @@ export function NewEntryPage() {
               <VoicePanel
                 currency={money.scale.currency}
                 onSwap={() => {
-                  pick('choose')
+                  pick(swapTo(active))
                 }}
                 onSend={(text) => {
                   hand('voice', { kind: 'manual', rawText: text })

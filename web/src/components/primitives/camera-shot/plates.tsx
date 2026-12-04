@@ -22,7 +22,7 @@ export function CameraPlate({ video }: { video: RefObject<HTMLVideoElement | nul
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-5 rounded border border-white/25"
+        className="border-text/30 pointer-events-none absolute inset-5 rounded border"
       />
     </>
   )
@@ -34,16 +34,16 @@ export function CameraPlate({ video }: { video: RefObject<HTMLVideoElement | nul
  */
 export function ShotPlate({ file, preview }: { file: File; preview: string }) {
   return (
-    <div className="bg-ink-950 absolute inset-0">
+    <div className="bg-surface-sunken absolute inset-0">
       {file.type.startsWith('image/') ? (
         <img src={preview} alt="What you chose" className="size-full object-contain" />
       ) : (
         <div className="flex size-full flex-col items-center justify-center gap-3 px-8 text-center">
-          <FileText className="size-10 text-white/50" aria-hidden="true" strokeWidth={1.5} />
-          <Text as="p" tone="body" className="text-text max-w-full truncate text-white/85">
+          <FileText className="text-text-faint size-10" aria-hidden="true" strokeWidth={1.5} />
+          <Text as="p" tone="body" className="text-text max-w-full truncate">
             {file.name}
           </Text>
-          <Text as="p" tone="caption" className="text-white/50">
+          <Text as="p" tone="caption" className="text-text-muted">
             {formatBytes(file.size)}
           </Text>
         </div>
