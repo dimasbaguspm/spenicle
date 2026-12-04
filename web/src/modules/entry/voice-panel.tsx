@@ -17,7 +17,7 @@ import { useDictation } from './dictation-session'
 import { IntakeStage, StageCluster, StageControls, StageRound, StageSwap } from './intake-stage'
 
 const chip =
-  'bg-ink-950/70 rounded-full border border-white/25 px-2.5 py-1 text-[0.625rem] tracking-[0.12em] text-white/70 uppercase'
+  'bg-surface rounded-full border border-border px-2.5 py-1 text-[0.625rem] tracking-[0.12em] text-text-muted uppercase'
 
 /**
  * One sentence per cause, because a refusal a person cannot name is a refusal they cannot fix. The
@@ -101,8 +101,8 @@ export function VoicePanel({
         : t('entry.voice.tapToSpeak')
 
   return (
-    <IntakeStage>
-      <div className="from-ink-950/85 pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-3 bg-gradient-to-b to-transparent px-4 pt-4 pb-10">
+    <IntakeStage tone="surface">
+      <div className="from-surface-sunken pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-3 bg-gradient-to-b to-transparent px-4 pt-4 pb-10">
         <div className="pointer-events-auto">
           <StageSwap onClick={onSwap} />
         </div>
@@ -130,15 +130,15 @@ export function VoicePanel({
             className={cn(
               'text-pretty transition-all duration-300',
               spoken === ''
-                ? 'mx-auto max-w-xs text-base leading-relaxed text-white/45'
-                : 'text-[1.375rem] leading-snug text-white/95 sm:text-[1.625rem]',
+                ? 'mx-auto max-w-xs text-base leading-relaxed text-text-muted'
+                : 'text-[1.375rem] leading-snug text-text sm:text-[1.625rem]',
             )}
           >
             {words}
           </Text>
 
           {spoken === '' ? null : (
-            <Text as="p" tone="caption" className="text-white/40">
+            <Text as="p" tone="caption" className="text-text-faint">
               {listening ? t('entry.voice.stillListeningTap') : t('entry.voice.notSent')}
             </Text>
           )}
@@ -150,7 +150,7 @@ export function VoicePanel({
           <Pulse speaking={listening && speaking} />
         )}
 
-        <Text as="p" tone="caption" className="text-[0.75rem] text-white/35">
+        <Text as="p" tone="caption" className="text-[0.75rem] text-text-faint">
           {hint}
         </Text>
       </div>
@@ -210,7 +210,7 @@ function Pulse({ speaking }: { speaking: boolean }) {
         <span
           key={id}
           className={cn(
-            'bg-porcelain-100 w-[3px] origin-center rounded-full transition-[height] duration-200 ease-out',
+            'bg-accent w-[3px] origin-center rounded-full transition-[height] duration-200 ease-out',
             speaking ? 'speech-pulse' : '',
           )}
           style={{
@@ -239,7 +239,7 @@ function Meter({ levels, active }: { levels: number[]; active: boolean }) {
       {levels.map((level, index) => (
         <span
           key={BAR_IDS[index] ?? 'bar'}
-          className="bg-porcelain-100 w-[3px] rounded-full transition-[height] duration-75 ease-out"
+          className="bg-accent w-[3px] rounded-full transition-[height] duration-75 ease-out"
           style={{ height: `${String(Math.round(Math.max(0.04, Math.min(1, level)) * 100))}%` }}
         />
       ))}
