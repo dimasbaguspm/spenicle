@@ -141,7 +141,8 @@ export function SelectInput({
         </ArkSelect.Trigger>
       </ArkSelect.Control>
 
-      {sheet ? (
+      {/* Ark keeps a closed positioner in the tree; a sheet that ate every tap would be worse than none */}
+      {sheet && open ? (
         <Portal>
           {/* Ark floats this element; a sheet is not floated, so its own placement is overridden here */}
           <ArkSelect.Positioner
