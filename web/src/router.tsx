@@ -540,6 +540,9 @@ export const router = createRouter({
   defaultPreload: 'intent',
   // a screen change is one page becoming another: the browser's own transition, not a spinner
   defaultViewTransition: true,
+  // back is how a phone returns from a detail screen, and it has to land where the reader left
+  // the register rather than at its first row
+  scrollRestoration: true,
 })
 
 declare module '@tanstack/react-router' {

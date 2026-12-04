@@ -1,5 +1,7 @@
 import { useRouterState } from '@tanstack/react-router'
 
+import { RouteFocus } from '@/components/layouts/app-shell/route-focus'
+
 import { PrivateShell } from '@/components/layouts/private-shell'
 import { UpdatePrompt } from '@/components/layouts/update-prompt'
 import { PublicShell } from '@/components/layouts/public-shell'
@@ -18,6 +20,7 @@ export function AppShell() {
 
   return (
     <>
+      <RouteFocus />
       {signedIn ? <PrivateShell /> : <PublicShell />}
       <UpdatePrompt />
     </>
