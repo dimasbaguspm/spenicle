@@ -75,7 +75,25 @@ export function useCamera(onFrame: (file: File) => void, active: boolean) {
 
       const opened = lensOf(stream.current.getVideoTracks()[0])
       setLens(opened)
-      setZoom(opened.zoom?.min)
+
+      // 1x is the lens a person means when they point a phone at a receipt. The track's own minimum is
+      // the ultra-wide on a phone that exposes three lenses behind one device, so it is not the opening
+      // framing — it stays one step down the list, where a thumb can still reach it.
+      const opening =
+        opened.zoom === undefined
+          ? undefined
+          : Math.min(Math.max(1, opened.zoom.min), opened.zoom.max)
+      setZoom(opening)
+
+      if (opening !== undefined) {
+        try {
+          await stream.current.getVideoTracks()[0]?.applyConstraints({
+            advanced: [{ zoom: opening }] as unknown as MediaTrackConstraintSet[],
+          })
+        } catch {
+          /* a lens that refuses the framing keeps the one it opened with */
+        }
+      }
       setFailed(false)
       setLive(true)
 

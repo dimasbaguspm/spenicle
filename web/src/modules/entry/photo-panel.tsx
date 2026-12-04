@@ -75,7 +75,7 @@ export function PhotoPanel({
 
   // a phone's rear lens carries a zoom range, not a ladder: the steps are derived from what it
   // reports, so 1x/2x/3x are offered only when the lens actually has them
-  const steps = zoomSteps(camera.zoomRange?.max ?? 1)
+  const steps = zoomSteps(camera.zoomRange?.min ?? 1, camera.zoomRange?.max ?? 1)
   const factor = camera.zoom === undefined ? 1 : Math.round(camera.zoom * 10) / 10
   const next =
     steps.length === 0
@@ -247,15 +247,20 @@ export function PhotoPanel({
   )
 }
 
-/** The steps a lens offers, in the words a camera app uses: 1x, 2x, 3x, or whatever it reports. */
-function zoomSteps(max: number): number[] {
+/**
+ * The steps a lens offers, in the words a camera app uses: 1x, 2x, 3x, or whatever it reports. A range
+ * that starts below 1x is a phone with an ultra-wide behind the same device, and it is offered as the
+ * step before 1x — never as the framing the camera opens on.
+ */
+function zoomSteps(min: number, max: number): number[] {
   if (!Number.isFinite(max) || max <= 1) {
     return []
   }
 
+  const wide = Number.isFinite(min) && min > 0 && min < 1 ? [Math.round(min * 10) / 10] : []
   const steps = [1, 2, 3].filter((step) => step <= max)
 
-  return steps.length === 0 ? [max] : steps
+  return [...wide, ...(steps.length === 0 ? [max] : steps)]
 }
 
 /** The step nearest to what the lens is at now, so a cycle always moves. */
