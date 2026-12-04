@@ -220,9 +220,10 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        left and Settings plus Log out on the right — the section a subpage belongs
                        to carries the accent, in the word and in the hairline under it, because
                        "Manage, then accounts" is one place — below `lg` no header at all, and a five-slot bottom bar: register, analytics, a new entry in the middle —
-                       a plus that spreads the three intakes into a triangle around it, staggered
-                       with animejs, inert while shut, and standing over the bar rather than
-                       dimming it (the other four slots keep working) — manage and settings. A screen opens with `PageHeader`: a breadcrumb, then
+                       a plus that spreads four things into a square around it: the three intakes and
+                       the search that jumps anywhere, staggered with animejs, inert while shut, and
+                       standing over the bar rather than dimming it (the other four slots keep
+                       working) — manage and settings. A screen opens with `PageHeader`: a breadcrumb, then
                        a title that is not the last crumb read aloud again, then one sentence for
                        what the screen is for (`lg` and up only), then one transparent action. An
                        amount a person types is grouped for the eye and plain in the form — a dot

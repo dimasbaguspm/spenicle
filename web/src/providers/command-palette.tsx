@@ -9,6 +9,7 @@ import { useEntries } from '@/hooks/queries/use-entries'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { usePayees } from '@/hooks/queries/use-payees'
 import { deeplink } from '@/lib/deeplink'
+import { setPaletteOpener } from '@/lib/palette'
 import { entryQuery } from '@/modules/entry/filters'
 import { entryRow } from '@/modules/entry/row'
 import { useMoney } from '@/hooks/use-money'
@@ -97,6 +98,18 @@ export function CommandPaletteHost() {
 
     return () => {
       window.removeEventListener('keydown', onKey)
+    }
+  }, [])
+
+  useEffect(() => {
+    // the panel in the thumb bar has no room for a trigger of its own, so the palette registers
+    // where it can be opened from: one function, replaced when this host unmounts
+    setPaletteOpener(() => {
+      setOpen(true)
+    })
+
+    return () => {
+      setPaletteOpener(undefined)
     }
   }, [])
 
