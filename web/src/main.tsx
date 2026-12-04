@@ -4,7 +4,14 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { queryClient } from '@/api/query'
-import { AppProvider, AuthProvider, LocaleProvider, ThemeProvider } from '@/providers'
+import {
+  AppProvider,
+  AuthProvider,
+  CrashGuard,
+  LocaleProvider,
+  StatusProvider,
+  ThemeProvider,
+} from '@/providers'
 import { router } from '@/router'
 
 import './styles.css'
@@ -21,12 +28,19 @@ createRoot(container).render(
           credential exists and before the instance has answered */}
       <LocaleProvider>
         <ThemeProvider>
-          {/* bootstrap is the gate: nothing below it renders before the instance answered */}
-          <AppProvider>
-            <AuthProvider>
-              <RouterProvider router={router} />
-            </AuthProvider>
-          </AppProvider>
+          {/* a screen that throws lands on a page that names what happened and offers the way out,
+              rather than on an empty document with the same broken screen waiting for a reload */}
+          <CrashGuard>
+            {/* every write answers back through here: the line a screen that stays put needs */}
+            <StatusProvider>
+              {/* bootstrap is the gate: nothing below it renders before the instance answered */}
+              <AppProvider>
+                <AuthProvider>
+                  <RouterProvider router={router} />
+                </AuthProvider>
+              </AppProvider>
+            </StatusProvider>
+          </CrashGuard>
         </ThemeProvider>
       </LocaleProvider>
     </QueryClientProvider>

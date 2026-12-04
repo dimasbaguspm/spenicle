@@ -1,8 +1,11 @@
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 
 import { createPayee, listPayees, patchPayee, type PayeeFilters } from '@/api/payees'
 import { queryClient } from '@/api/query'
+import { patchRow } from '@/api/optimistic'
 import type { PayeeCreate, PayeePatch } from '@/api/types'
+import { reportStatus } from '@/lib/status'
 
 type PatchPayeeVars = {
   ref: string
@@ -35,9 +38,24 @@ export function useCreatePayee() {
 }
 
 export function usePatchPayee() {
+  const { t } = useTranslation()
+
   return useMutation({
     mutationFn: ({ ref, body }: PatchPayeeVars) => patchPayee(ref, body),
-    onSuccess: async () => {
+    // the row says it before the server does, and a refusal hands the cache back as it was
+    onMutate: ({ ref, body }) => patchRow(['payees'], ref, { ...body }),
+    onError: (_error, _vars, rollback) => {
+      rollback?.()
+    },
+    onSuccess: async (_payee, { body }) => {
+      // an archive leaves the row where it is, so the row alone would be the only answer it gets
+      if (body.archived !== undefined) {
+        reportStatus({
+          tone: 'done',
+          message: t(body.archived ? 'status.archived' : 'status.restored'),
+        })
+      }
+
       await queryClient.invalidateQueries({ queryKey: ['payees'] })
       await queryClient.invalidateQueries({ queryKey: ['meta'] })
     },

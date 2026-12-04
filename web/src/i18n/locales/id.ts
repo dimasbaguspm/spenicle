@@ -31,6 +31,19 @@ export const id: IdCatalogue = {
     back: 'Kembali',
     continue: 'Lanjut',
   },
+  crash: {
+    title: 'Layar ini berhenti',
+    body: 'Tidak ada yang tersimpan di tengah jalan: catatan tetap memegang baris terakhir yang dijawab server. Muat ulang untuk kembali, atau salin detailnya kalau ingin dilaporkan.',
+    copy: 'Salin detail',
+    escape: 'Kembali ke awal',
+  },
+  status: {
+    archived: 'Diarsipkan',
+    restored: 'Dipulihkan',
+    revoked: 'Dicabut',
+    paused: 'Dijeda',
+    resumed: 'Dilanjutkan',
+  },
   theme: {
     group: 'Tema',
     light: 'Terang',

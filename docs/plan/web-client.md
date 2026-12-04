@@ -190,6 +190,30 @@ Effect stays where it was: a Schema parses what a person typed, at the form reso
 path is a promise + TanStack on purpose; an Effect runtime there would add a bridge without
 adding a capability.
 
+Two things sit on top of that split. `src/api/optimistic.ts` writes the answer before the server
+gives it: a row whose new field the client already knows — `archived`, `revoked_at`, `state` — is
+rewritten in every cached page that carries it, and the mutation's `onError` hands the cache back
+exactly as it was. A figure the server computes (an amount, a balance) is never guessed. And a
+write that fails is said once: the query client's `MutationCache` reports anything that is not a
+`422` a form answers inline or a `401` that redirects, and `providers/status-provider.tsx` shows
+it in a polite live region above the bottom bar. The same line is where an in-place write
+announces itself — archived, paused, revoked — because those leave the screen exactly where it is.
+
+## What a screen shows while it waits
+
+A pending query draws the shape it is about to become, never a spinner and never the empty state
+wearing a different sentence: `Skeleton`, `SkeletonRows` (a list) and `SkeletonFacts` (one
+record), all `aria-hidden`, so a reader who cannot see them is not read a wall of placeholders. An
+empty state means empty — a screen that has not answered yet is not a screen without rows.
+
+Two more things keep a screen honest about where it is. `CrashGuard`
+(`providers/crash-guard.tsx`) sits under the theme and language providers: a render that throws
+lands on a page that says so, shows the trace, and offers a reload, a copy of the details and the
+way back to the start, instead of an empty document whose only exit is a reload into the same
+broken screen. And `RouteFocus` moves focus to the heading of the screen that arrived — the scroll
+already returns to the top, but focus otherwise stays on the link that was taken — while the
+router's `scrollRestoration` gives back the place a back button left.
+
 ## How it ships
 
 `make web` writes `web/dist`; `go build -tags web` embeds it (`web/assets_web.go`) and the `http`

@@ -45,6 +45,19 @@ export const en = {
     back: 'Back',
     continue: 'Continue',
   },
+  crash: {
+    title: 'This screen stopped',
+    body: 'Nothing was saved halfway: the ledger keeps the last row the server answered with. Reload to come back to it, or copy the details if you mean to report this.',
+    copy: 'Copy details',
+    escape: 'Back to the start',
+  },
+  status: {
+    archived: 'Archived',
+    restored: 'Restored',
+    revoked: 'Revoked',
+    paused: 'Paused',
+    resumed: 'Resumed',
+  },
   theme: {
     group: 'Theme',
     light: 'Light',

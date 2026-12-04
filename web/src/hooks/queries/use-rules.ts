@@ -1,6 +1,8 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 
 import { queryClient } from '@/api/query'
+import { patchRow } from '@/api/optimistic'
 import {
   createRule,
   listRules,
@@ -10,6 +12,7 @@ import {
   type SuggestFilters,
 } from '@/api/rules'
 import type { RuleCreate, RulePatch } from '@/api/types'
+import { reportStatus } from '@/lib/status'
 
 export function useRules(filters: RuleFilters = {}) {
   return useQuery({
@@ -33,9 +36,24 @@ type PatchVars = {
 }
 
 export function usePatchRule() {
+  const { t } = useTranslation()
+
   return useMutation({
     mutationFn: ({ ref, body }: PatchVars) => patchRule(ref, body),
-    onSuccess: async () => {
+    // the row says it before the server does, and a refusal hands the cache back as it was
+    onMutate: ({ ref, body }) => patchRow(['rules'], ref, { ...body }),
+    onError: (_error, _vars, rollback) => {
+      rollback?.()
+    },
+    onSuccess: async (_rule, { body }) => {
+      // an archive leaves the row where it is, so the row alone would be the only answer it gets
+      if (body.archived !== undefined) {
+        reportStatus({
+          tone: 'done',
+          message: t(body.archived ? 'status.archived' : 'status.restored'),
+        })
+      }
+
       await queryClient.invalidateQueries({ queryKey: ['rules'] })
     },
   })
