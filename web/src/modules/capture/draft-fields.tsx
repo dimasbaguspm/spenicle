@@ -42,6 +42,11 @@ export function DraftFields({
   const { t } = useTranslation()
   const categoryRef = form.watch('categoryRef')
   const income = accounts.find((row) => row.ref === categoryRef)?.kind === 'income'
+  // the direction is the category's kind: money out offers expense categories, money in offers income
+  const categories = categoryOptions.filter(
+    (option) =>
+      accounts.find((row) => row.ref === option.value)?.kind === (income ? 'income' : 'expense'),
+  )
   const kinds = directions.map((direction) => ({
     value: direction.value,
     label: t(direction.key),
@@ -85,7 +90,7 @@ export function DraftFields({
           >
             <SelectInput
               value={field.value}
-              options={[...categoryOptions]}
+              options={categories}
               placeholder={t('entry.composeForm.pickCategory')}
               title={t('entry.composeForm.category')}
               onChange={(next) => {

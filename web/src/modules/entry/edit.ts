@@ -79,16 +79,24 @@ export function editDraft({
   const sameCurrency = accounts.filter((account) => account.currency === entry?.currency)
   const moneyAccounts = sameCurrency.filter((account) => isMoneyKind(account.kind))
 
+  const incoming = legs?.money === undefined ? false : BigInt(legs.money.amount_minor) > 0n
+
   return {
     values,
     editable,
-    incoming: legs?.money === undefined ? false : BigInt(legs.money.amount_minor) > 0n,
+    incoming,
     moneyOptions: (moneyAccounts.length === 0
       ? accounts.filter((account) => isMoneyKind(account.kind))
       : moneyAccounts
     ).map((account) => ({ label: account.name, value: account.ref })),
+    // the direction is the category's kind: an entry that brings money in picks from the income side
     categoryOptions: accounts
-      .filter((account) => isCategoryKind(account.kind) && !account.archived)
+      .filter(
+        (account) =>
+          isCategoryKind(account.kind) &&
+          !account.archived &&
+          (account.kind === 'income') === incoming,
+      )
       .map((account) => ({ label: account.name, value: account.ref })),
     payeeOptions: [
       { label: 'No payee', value: '' },
