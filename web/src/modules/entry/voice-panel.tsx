@@ -1,5 +1,5 @@
 import { Send, Square, Mic } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/primitives/button'
@@ -37,6 +37,51 @@ type WhyKey =
   | 'entry.voice.blocked'
   | 'entry.voice.noMic'
   | 'entry.voice.offline'
+
+/** A value and the one leaving it: a swap on this stage is a crossfade, never a cut. */
+type Swapped = {
+  current: { key: string; value: string }
+  leaving: { key: string; value: string } | null
+}
+
+/**
+ * A string that changes with a crossfade: the new one arrives while the old one is still leaving, so
+ * nothing is ever replaced between two frames. A change under the same key is written in place
+ * instead — dictation grows one sentence, and it must not flash once per token.
+ */
+function useCrossfade(key: string, value: string): Swapped {
+  const [pair, setPair] = useState<Swapped>(() => ({ current: { key, value }, leaving: null }))
+
+  if (pair.current.key !== key || pair.current.value !== value) {
+    setPair(
+      pair.current.key === key
+        ? { current: { key, value }, leaving: pair.leaving }
+        : { current: { key, value }, leaving: pair.current },
+    )
+  }
+
+  useEffect(() => {
+    if (pair.leaving === null) {
+      return
+    }
+
+    const gone = setTimeout(() => {
+      setPair((state) => ({ current: state.current, leaving: null }))
+    }, 200)
+
+    return () => {
+      clearTimeout(gone)
+    }
+  }, [pair.leaving])
+
+  return pair
+}
+
+/** A sentence spoken is the loud thing on the stage; a prompt, a hint or a refusal stays a whisper. */
+const sentenceLook = (key: string) =>
+  key === 'spoken'
+    ? 'text-[1.375rem] leading-snug text-text sm:text-[1.625rem]'
+    : 'mx-auto max-w-xs text-base leading-relaxed text-text-muted'
 
 /**
  * The voice path, holding the screen. The stage is the microphone: one tap opens it, another closes
@@ -100,7 +145,8 @@ export function VoicePanel({
         ? t('entry.voice.nothingCame')
         : t('entry.voice.tapToSpeak')
 
-  // a change of state re-mounts the sentence so it can land; an interim word would flash the paragraph
+  // a change of state swaps the sentence; a word arriving inside one state is written in place, so
+  // dictation does not flash the whole paragraph once per token
   const wordsKey =
     spoken === ''
       ? listening
@@ -109,6 +155,9 @@ export function VoicePanel({
           ? 'idle'
           : 'failure'
       : 'spoken'
+
+  const sentence = useCrossfade(wordsKey, words)
+  const hintLine = useCrossfade(hint, hint)
 
   return (
     <IntakeStage tone="surface">
@@ -136,7 +185,7 @@ export function VoicePanel({
         <div
           aria-hidden="true"
           className={cn(
-            'pointer-events-none absolute inset-0 flex items-center justify-center transition-opacity duration-500',
+            'pointer-events-none absolute inset-0 flex items-center justify-center transition-opacity duration-500 ease-[cubic-bezier(0.22,0.61,0.36,1)]',
             listening ? 'opacity-100' : 'opacity-0',
           )}
         >
@@ -144,19 +193,30 @@ export function VoicePanel({
         </div>
 
         <div className="w-full max-w-md space-y-3">
-          <Text
-            key={wordsKey}
-            as="p"
-            aria-live="polite"
-            className={cn(
-              'word-in text-pretty',
-              spoken === ''
-                ? 'mx-auto max-w-xs text-base leading-relaxed text-text-muted'
-                : 'text-[1.375rem] leading-snug text-text sm:text-[1.625rem]',
+          <div className="relative">
+            {sentence.leaving === null ? null : (
+              <Text
+                aria-hidden="true"
+                as="p"
+                className={cn(
+                  'word-out text-pretty absolute inset-x-0 top-0',
+                  sentenceLook(sentence.leaving.key),
+                )}
+              >
+                {sentence.leaving.value}
+              </Text>
             )}
-          >
-            {words}
-          </Text>
+
+            <div key={sentence.current.key} className="word-in">
+              <Text
+                aria-live="polite"
+                as="p"
+                className={cn('text-pretty', sentenceLook(sentence.current.key))}
+              >
+                {sentence.current.value}
+              </Text>
+            </div>
+          </div>
 
           {spoken === '' ? null : (
             <Text as="p" tone="caption" className="text-text-faint">
@@ -169,7 +229,7 @@ export function VoicePanel({
           <div
             aria-hidden={!metered}
             className={cn(
-              'absolute inset-0 transition-opacity duration-200',
+              'absolute inset-0 transition-opacity duration-200 ease-out',
               metered ? 'opacity-100' : 'opacity-0',
             )}
           >
@@ -178,7 +238,7 @@ export function VoicePanel({
           <div
             aria-hidden={metered}
             className={cn(
-              'absolute inset-0 transition-opacity duration-200',
+              'absolute inset-0 transition-opacity duration-200 ease-out',
               metered ? 'opacity-0' : 'opacity-100',
             )}
           >
@@ -186,9 +246,24 @@ export function VoicePanel({
           </div>
         </div>
 
-        <Text as="p" tone="caption" className="text-[0.75rem] text-text-faint">
-          {hint}
-        </Text>
+        <div className="relative min-h-4 w-full">
+          {hintLine.leaving === null ? null : (
+            <Text
+              aria-hidden="true"
+              as="p"
+              tone="caption"
+              className="word-out text-[0.75rem] text-text-faint absolute inset-x-0 top-0"
+            >
+              {hintLine.leaving.value}
+            </Text>
+          )}
+
+          <div key={hintLine.current.key} className="word-in">
+            <Text as="p" tone="caption" className="text-[0.75rem] text-text-faint">
+              {hintLine.current.value}
+            </Text>
+          </div>
+        </div>
       </div>
 
       <StageControls>

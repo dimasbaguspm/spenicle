@@ -425,8 +425,21 @@
     }
   }
 
+  /* one sentence hands over to the next: the new one rises while the old one lifts away, both on the
+     same curve as the sheet, so a change of state never reads as a cut */
   .word-in {
-    animation: word-in 180ms ease-out both;
+    animation: word-in 200ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+
+  .word-out {
+    animation: word-out 200ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+
+  @keyframes word-out {
+    to {
+      opacity: 0;
+      transform: translateY(-3px);
+    }
   }
 
   @keyframes word-in {
@@ -437,7 +450,7 @@
   }
 
   .stage-ring {
-    animation: stage-ring 420ms ease-out both;
+    animation: stage-ring 420ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
   }
 
   @keyframes stage-ring {
@@ -452,7 +465,7 @@
   }
 
   .icon-in {
-    animation: icon-in 120ms ease-out both;
+    animation: icon-in 140ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
   }
 
   @keyframes icon-in {
