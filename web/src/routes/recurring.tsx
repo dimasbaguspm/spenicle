@@ -9,6 +9,7 @@ import { PageHeader } from '@/components/primitives/page-header'
 import { Panel } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { DebounceForm, TextField } from '@/components/primitives/form'
+import { SkeletonRows } from '@/components/primitives/skeleton'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { useRecurring } from '@/hooks/queries/use-recurring'
 import { useMoney } from '@/hooks/use-money'
@@ -76,9 +77,13 @@ export function RecurringPage() {
 
       {rows.length === 0 ? (
         <Panel gap="3" pad="md">
-          <Text as="p" tone="muted">
-            {rules.isPending ? t('account.balances.loading') : t('recurring.list.empty')}
-          </Text>
+          {rules.isPending ? (
+            <SkeletonRows rows={3} />
+          ) : (
+            <Text as="p" tone="muted">
+              {t('recurring.list.empty')}
+            </Text>
+          )}
           {rules.isPending ? null : (
             <Link
               to="/manage/recurring/new"

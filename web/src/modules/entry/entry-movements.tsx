@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { EmptyState, SearchGlyph } from '@/components/primitives/empty'
 import { Panel, PanelBody } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
+import { SkeletonFacts } from '@/components/primitives/skeleton'
 import type { MoneyScale } from '@/lib/money'
 import type { AccountIndex } from '@/lib/account'
 
@@ -123,9 +124,8 @@ export function EntryMovements({
 
         <Panel>
           {view.pending ? (
-            <PanelBody gap="3" aria-hidden="true">
-              <div className="bg-surface-raised/60 h-3 w-1/3 animate-pulse rounded" />
-              <div className="bg-surface-raised/60 h-3 w-2/3 animate-pulse rounded" />
+            <PanelBody gap="3">
+              <SkeletonFacts rows={2} />
             </PanelBody>
           ) : null}
 

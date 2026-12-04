@@ -8,6 +8,7 @@ import { Button, buttonStyles } from '@/components/primitives/button'
 import { Panel } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { DebounceForm, TextField } from '@/components/primitives/form'
+import { SkeletonRows } from '@/components/primitives/skeleton'
 import { useApiError } from '@/hooks/use-api-error'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { usePayeePages } from '@/hooks/queries/use-payees'
@@ -58,9 +59,13 @@ export function PayeesPage() {
 
       {rows.length === 0 ? (
         <Panel gap="3" pad="md">
-          <Text as="p" tone="muted">
-            {payees.isPending ? t('account.balances.loading') : t('payee.list.empty')}
-          </Text>
+          {payees.isPending ? (
+            <SkeletonRows rows={3} />
+          ) : (
+            <Text as="p" tone="muted">
+              {t('payee.list.empty')}
+            </Text>
+          )}
           {payees.isPending ? null : (
             <Link
               to="/manage/payees/new"

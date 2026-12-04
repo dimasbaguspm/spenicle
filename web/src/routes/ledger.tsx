@@ -6,6 +6,7 @@ import { Button } from '@/components/primitives/button'
 
 import { Panel } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
+import { SkeletonRows } from '@/components/primitives/skeleton'
 import { useEntryPages } from '@/hooks/queries/use-entries'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { useMoney } from '@/hooks/use-money'
@@ -103,12 +104,7 @@ export function LedgerPage() {
           )}
 
           <Panel>
-            {entries.isPending ? (
-              <div className="space-y-3 p-5 sm:p-6" aria-hidden="true">
-                <div className="bg-surface-raised/60 h-3 w-1/3 animate-pulse rounded" />
-                <div className="bg-surface-raised/60 h-3 w-2/3 animate-pulse rounded" />
-              </div>
-            ) : null}
+            {entries.isPending ? <SkeletonRows rows={6} /> : null}
 
             {rows.length === 0 && entries.isSuccess ? (
               <EmptyState glyph={<SearchGlyph />} title={t('entry.ledger.emptyTitle')}>

@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/primitives/page-header'
 import { Button, buttonStyles } from '@/components/primitives/button'
 import { Text } from '@/components/primitives/text'
 import { DebounceForm, TextField } from '@/components/primitives/form'
+import { SkeletonRows } from '@/components/primitives/skeleton'
 import { useAccountPages } from '@/hooks/queries/use-accounts'
 import { useApiError } from '@/hooks/use-api-error'
 import { useMoney } from '@/hooks/use-money'
@@ -101,9 +102,13 @@ function ScopePage({ scope, label, newTo, otherTo }: ScopePageProps) {
 
       {rows.length === 0 ? (
         <Panel gap="3" pad="md">
-          <Text as="p" tone="muted">
-            {accounts.isPending ? t('account.balances.loading') : copy.emptyLabel}
-          </Text>
+          {accounts.isPending ? (
+            <SkeletonRows rows={3} />
+          ) : (
+            <Text as="p" tone="muted">
+              {copy.emptyLabel}
+            </Text>
+          )}
           {accounts.isPending ? null : (
             <Link to={newTo} className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}>
               <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />

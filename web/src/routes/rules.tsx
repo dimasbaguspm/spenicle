@@ -11,6 +11,7 @@ import { PageHeader } from '@/components/primitives/page-header'
 import { Panel } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { TextInput } from '@/components/primitives/text-input'
+import { SkeletonRows } from '@/components/primitives/skeleton'
 import { useApiError } from '@/hooks/use-api-error'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { useRules, useSuggestion } from '@/hooks/queries/use-rules'
@@ -57,9 +58,13 @@ export function RulesPage() {
 
       {rows.length === 0 ? (
         <Panel gap="3" pad="md">
-          <Text as="p" tone="muted">
-            {rules.isPending ? t('account.balances.loading') : t('rule.list.empty')}
-          </Text>
+          {rules.isPending ? (
+            <SkeletonRows rows={3} />
+          ) : (
+            <Text as="p" tone="muted">
+              {t('rule.list.empty')}
+            </Text>
+          )}
           {rules.isPending ? null : (
             <Link
               to="/manage/rules/new"

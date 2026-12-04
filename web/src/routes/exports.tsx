@@ -9,6 +9,7 @@ import { PageHeader } from '@/components/primitives/page-header'
 import { Panel } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { DebounceForm, TextField } from '@/components/primitives/form'
+import { SkeletonRows } from '@/components/primitives/skeleton'
 import { useApiError } from '@/hooks/use-api-error'
 import { useExports, useRefreshExports, useSaveExport } from '@/hooks/queries/use-exports'
 import { cn } from '@/lib/cn'
@@ -81,9 +82,7 @@ export function ExportsPage() {
       {jobs.length === 0 ? (
         <Panel>
           {exports.isPending ? (
-            <EmptyState glyph={<ExportGlyph />} title={t('export.list.reading')}>
-              {t('credential.queuedSoon')}
-            </EmptyState>
+            <SkeletonRows rows={4} />
           ) : (
             <EmptyState
               glyph={needle === '' ? <ExportGlyph /> : <SearchGlyph />}

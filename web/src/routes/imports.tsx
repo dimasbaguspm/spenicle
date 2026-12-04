@@ -9,6 +9,7 @@ import { PageHeader } from '@/components/primitives/page-header'
 import { Panel } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { DebounceForm, TextField } from '@/components/primitives/form'
+import { SkeletonRows } from '@/components/primitives/skeleton'
 import { useApiError } from '@/hooks/use-api-error'
 import { useImports } from '@/hooks/queries/use-imports'
 import { cn } from '@/lib/cn'
@@ -73,9 +74,7 @@ export function ImportsPage() {
       {rows.length === 0 ? (
         <Panel>
           {batches.isPending ? (
-            <EmptyState glyph={<ImportGlyph />} title={t('import.list.reading')}>
-              {t('credential.statementsSoon')}
-            </EmptyState>
+            <SkeletonRows rows={4} />
           ) : (
             <EmptyState
               glyph={needle === '' ? <ImportGlyph /> : <SearchGlyph />}

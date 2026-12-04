@@ -10,6 +10,7 @@ import { Field } from '@/components/primitives/field'
 import { Panel } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { TextInput } from '@/components/primitives/text-input'
+import { SkeletonFacts } from '@/components/primitives/skeleton'
 import { useEntityAudit, useLedgerAudit } from '@/hooks/queries/use-audit'
 import { useApiError } from '@/hooks/use-api-error'
 import { useEntry, usePatchEntry } from '@/hooks/queries/use-entries'
@@ -66,9 +67,8 @@ export function EntryDetailPage() {
 
       {entry.data === undefined ? (
         entry.isPending ? (
-          <Panel className="space-y-3 p-6" aria-hidden="true">
-            <div className="bg-surface-raised/60 h-4 w-1/3 animate-pulse rounded" />
-            <div className="bg-surface-raised/60 h-4 w-2/3 animate-pulse rounded" />
+          <Panel pad="md">
+            <SkeletonFacts rows={3} />
           </Panel>
         ) : null
       ) : (
