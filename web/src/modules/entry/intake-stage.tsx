@@ -110,12 +110,16 @@ export function StageRound({
       disabled={disabled === true}
       onClick={onClick}
       className={cn(
-        'rounded-full p-0',
+        'rounded-full p-0 transition duration-150 active:scale-[0.97]',
         size === 'lg' ? 'size-16' : 'size-12',
         actions[stage][tone],
       )}
     >
-      <Icon className={size === 'lg' ? 'size-6' : 'size-5'} aria-hidden="true" strokeWidth={1.75} />
+      <Icon
+        className={cn(size === 'lg' ? 'size-6' : 'size-5', 'icon-in')}
+        aria-hidden="true"
+        strokeWidth={1.75}
+      />
     </Button>
   )
 }

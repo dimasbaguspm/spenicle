@@ -100,6 +100,16 @@ export function VoicePanel({
         ? t('entry.voice.nothingCame')
         : t('entry.voice.tapToSpeak')
 
+  // a change of state re-mounts the sentence so it can land; an interim word would flash the paragraph
+  const wordsKey =
+    spoken === ''
+      ? listening
+        ? 'listening'
+        : failure === undefined
+          ? 'idle'
+          : 'failure'
+      : 'spoken'
+
   return (
     <IntakeStage tone="surface">
       <div className="from-surface-sunken pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-3 bg-gradient-to-b to-transparent px-4 pt-4 pb-10">
@@ -123,12 +133,23 @@ export function VoicePanel({
       </Button>
 
       <div className="pointer-events-none relative flex flex-1 flex-col items-center justify-center gap-8 px-6 text-center">
+        <div
+          aria-hidden="true"
+          className={cn(
+            'pointer-events-none absolute inset-0 flex items-center justify-center transition-opacity duration-500',
+            listening ? 'opacity-100' : 'opacity-0',
+          )}
+        >
+          <div className="stage-breath bg-accent/20 size-64 rounded-full blur-3xl" />
+        </div>
+
         <div className="w-full max-w-md space-y-3">
           <Text
+            key={wordsKey}
             as="p"
             aria-live="polite"
             className={cn(
-              'text-pretty transition-all duration-300',
+              'word-in text-pretty',
               spoken === ''
                 ? 'mx-auto max-w-xs text-base leading-relaxed text-text-muted'
                 : 'text-[1.375rem] leading-snug text-text sm:text-[1.625rem]',
@@ -143,12 +164,27 @@ export function VoicePanel({
             </Text>
           )}
         </div>
-
-        {metered ? (
-          <Meter levels={levels} active={listening} />
-        ) : (
-          <Pulse speaking={listening && speaking} />
-        )}
+        {/* the desk measures and the phone infers, so the two meters trade places instead of snapping */}
+        <div className="relative flex h-20 w-full items-center justify-center">
+          <div
+            aria-hidden={!metered}
+            className={cn(
+              'absolute inset-0 transition-opacity duration-200',
+              metered ? 'opacity-100' : 'opacity-0',
+            )}
+          >
+            <Meter levels={levels} active={listening && metered} />
+          </div>
+          <div
+            aria-hidden={metered}
+            className={cn(
+              'absolute inset-0 transition-opacity duration-200',
+              metered ? 'opacity-0' : 'opacity-100',
+            )}
+          >
+            <Pulse speaking={listening && !metered && speaking} />
+          </div>
+        </div>
 
         <Text as="p" tone="caption" className="text-[0.75rem] text-text-faint">
           {hint}
@@ -169,14 +205,22 @@ export function VoicePanel({
         </StageCluster>
 
         <StageCluster caption={t('entry.voice.send')} align="center">
-          <StageRound
-            label={t('entry.voice.sendSentence')}
-            Icon={Send}
-            size="lg"
-            tone="accent"
-            onClick={send}
-            disabled={!ready}
-          />
+          <span className="relative inline-flex">
+            {ready ? (
+              <span
+                aria-hidden="true"
+                className="stage-ring border-accent pointer-events-none absolute inset-0 rounded-full border"
+              />
+            ) : null}
+            <StageRound
+              label={t('entry.voice.sendSentence')}
+              Icon={Send}
+              size="lg"
+              tone="accent"
+              onClick={send}
+              disabled={!ready}
+            />
+          </span>
         </StageCluster>
 
         <span aria-hidden="true" />
