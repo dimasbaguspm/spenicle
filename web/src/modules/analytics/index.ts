@@ -9,7 +9,7 @@ export {
   type FlowMonth,
   type RankRow,
 } from './overview'
-export { YearFlow } from './year-flow'
+export { YearFlowLazy } from './year-flow-lazy'
 export { MonthPanel } from './month-panel'
 export { CounterTile } from './counter-tile'
 export { useAnalyticsCopy, useDashboardCopy } from './page'

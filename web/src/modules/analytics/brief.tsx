@@ -8,7 +8,7 @@ import { DateFormat, formatDate } from '@/lib/date'
 import type { MoneyScale } from '@/lib/money'
 
 import { AccountFlows } from './account-flows'
-import { YearFlow } from './year-flow'
+import { YearFlowLazy } from './year-flow-lazy'
 import { MoneyRanks } from './money-ranks'
 import { categoryRanks, monthlyFlow, overviewFigures, payeeRanks } from './overview'
 
@@ -76,7 +76,7 @@ export function Brief({ overview, scale }: { overview: AnalyticsOverview; scale:
                 })}
           </Text>
         </div>
-        <YearFlow
+        <YearFlowLazy
           months={monthlyFlow(overview, scale, (month) => formatDate(month, DateFormat.Month))}
           scale={scale}
         />

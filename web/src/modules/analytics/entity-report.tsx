@@ -5,7 +5,7 @@ import { Text } from '@/components/primitives/text'
 import { DateFormat, formatDate } from '@/lib/date'
 import { formatMoney, type MoneyScale } from '@/lib/money'
 
-import { YearFlow } from './year-flow'
+import { YearFlowLazy } from './year-flow-lazy'
 import type { MonthTotal } from '@/api/types'
 import { flowFromMonths } from './overview'
 import type { EntityReport } from './entity'
@@ -105,7 +105,7 @@ export function EntityReportPanels({
             {pending ? t('analytics.entity.reading') : t('analytics.entity.idle')}
           </Text>
         ) : (
-          <YearFlow
+          <YearFlowLazy
             months={flowFromMonths(months, scale, (month) => formatDate(month, DateFormat.Month))}
             scale={scale}
           />

@@ -10,7 +10,7 @@ import { cn } from '@/lib/cn'
 import { deeplink } from '@/lib/deeplink'
 import { absent } from '@/lib/text'
 import type { MoneyScale } from '@/lib/money'
-import { YearFlow } from './year-flow'
+import { YearFlowLazy } from './year-flow-lazy'
 import type { FlowMonth } from './overview'
 
 /**
@@ -100,7 +100,7 @@ export function MonthPanel({
             {t('dashboard.analytics')}
           </Link>
         </div>
-        <YearFlow months={flow} scale={scale} height="h-40" />
+        <YearFlowLazy months={flow} scale={scale} height="h-40" />
       </PanelBody>
     </Panel>
   )

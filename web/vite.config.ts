@@ -38,6 +38,12 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   build: {
+    // a link in index.html fetches a module before anything needs it, and Vite preloads the entry's
+    // dynamic imports too: that put Recharts — 436 kB, 122 kB gzipped — back on the first paint of
+    // every screen, including the register, which draws no chart at all
+    modulePreload: {
+      resolveDependencies: (_filename, deps) => deps.filter((dep) => !dep.includes('/charts-')),
+    },
     // a vendor change should not invalidate the app chunk, and one 750 kB file
     // means every deploy re-downloads the router along with the screen that changed
     rollupOptions: {
