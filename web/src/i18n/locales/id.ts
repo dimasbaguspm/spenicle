@@ -25,6 +25,8 @@ export const id: IdCatalogue = {
     revoke: 'Cabut',
     loading: 'Memuat',
     close: 'Tutup',
+    search: 'Cari',
+    nothingFound: 'tidak ada yang cocok',
     tour: 'Untuk apa layar ini',
     back: 'Kembali',
     continue: 'Lanjut',

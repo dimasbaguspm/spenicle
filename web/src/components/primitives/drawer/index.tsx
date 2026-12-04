@@ -4,6 +4,7 @@ import { X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 
 import { Button } from '@/components/primitives/button'
+import { SheetLayer } from '@/components/primitives/sheet-layer'
 
 type DrawerProps = {
   label: string
@@ -24,7 +25,9 @@ type DrawerProps = {
 
 /**
  * Ark owns focus trapping, the scroll lock, escape and the backdrop contract; we own the paper.
- * A left rail is the nav; a bottom sheet is a filter.
+ * A left rail is the nav; a bottom sheet is a filter, or a list to pick one row from — and a sheet
+ * that holds controls publishes its depth, so a picker inside it stays an anchored list instead of
+ * stacking a second sheet.
  *
  * The backdrop and the sheet are portalled to the body, not left where the trigger sits. A trigger
  * lives in a row that is often blurred (`backdrop-blur` on the action bar) or sticky, and either
@@ -90,7 +93,7 @@ export function Drawer({
               }
               role="presentation"
             >
-              {content}
+              {side === 'bottom' ? <SheetLayer>{content}</SheetLayer> : content}
             </div>
           </ArkDrawer.Content>
         </ArkDrawer.Positioner>

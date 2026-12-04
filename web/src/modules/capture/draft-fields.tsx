@@ -87,6 +87,7 @@ export function DraftFields({
               value={field.value}
               options={[...categoryOptions]}
               placeholder={t('entry.composeForm.pickCategory')}
+              title={t('entry.composeForm.category')}
               onChange={(next) => {
                 field.onChange(next)
               }}
@@ -121,6 +122,7 @@ export function DraftFields({
                   ...payees.map((payee) => ({ label: payee.name, value: payee.ref })),
                 ]}
                 placeholder={t('entry.composeForm.nobodyInParticular')}
+                title={income ? t('entry.composeForm.receivedFrom') : t('entry.composeForm.paidTo')}
                 onChange={(next) => {
                   field.onChange(next)
                 }}
@@ -143,7 +145,7 @@ export function DraftFields({
         name="accountRef"
         render={({ field, fieldState }) => (
           <Field
-            label={income ? 'Received in' : 'Paid from'}
+            label={income ? t('entry.composeForm.receivedIn') : t('entry.composeForm.paidFrom')}
             error={
               fieldState.error === undefined ? undefined : t(fieldState.error.message as never)
             }
@@ -151,7 +153,8 @@ export function DraftFields({
             <SelectInput
               value={field.value}
               options={[...accountOptions]}
-              placeholder="pick an account"
+              placeholder={t('entry.composeForm.pickAccount')}
+              title={income ? t('entry.composeForm.receivedIn') : t('entry.composeForm.paidFrom')}
               onChange={(next) => {
                 field.onChange(next)
               }}

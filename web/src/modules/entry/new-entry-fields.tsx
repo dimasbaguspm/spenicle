@@ -129,6 +129,7 @@ export function ManualFields({
             }
           >
             <SelectInput
+              title={income ? t('entry.composeForm.receivedIn') : t('entry.composeForm.paidFrom')}
               value={field.value}
               options={accountOptions}
               placeholder={t('entry.composeForm.pickAccount')}
@@ -202,6 +203,7 @@ function PayeeField({
               value={field.value}
               options={options}
               placeholder={t('entry.composeForm.nobodyInParticular')}
+              title={label}
               onChange={(next) => {
                 choosePayee(form, payees, next)
               }}

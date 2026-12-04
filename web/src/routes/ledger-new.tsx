@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Controller, type UseFormReturn } from 'react-hook-form'
 
 import type { Account, Payee } from '@/api/types'
-import { BreakpointDesktop } from '@/components/primitives/breakpoint'
+import { BreakpointDesktop, useDesktop } from '@/components/primitives/breakpoint'
 import { Button } from '@/components/primitives/button'
 import { Field } from '@/components/primitives/field'
 import { PageHeader } from '@/components/primitives/page-header'
@@ -20,7 +20,6 @@ import { useSuggestion } from '@/hooks/queries/use-rules'
 import { useCreateEntry } from '@/hooks/queries/use-entries'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { useSettings } from '@/hooks/queries/use-settings'
-import { useDesktop } from '@/hooks/use-desktop'
 import { useApp } from '@/providers'
 import { useMoney } from '@/hooks/use-money'
 import { clearDraft, readDraft } from '@/lib/draft'
@@ -370,6 +369,7 @@ function CategoryField({
               value={field.value}
               options={options}
               placeholder={t('entry.composeForm.pickCategory')}
+              title={t('entry.composeForm.category')}
               onChange={(next) => {
                 field.onChange(next)
               }}

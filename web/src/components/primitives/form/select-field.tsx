@@ -43,6 +43,7 @@ export function SelectField<Schema extends FieldValues>({
             value={field.value === undefined || field.value === null ? '' : String(field.value)}
             options={options}
             placeholder={placeholder}
+            title={label}
             onChange={(next) => {
               field.onChange(next)
             }}

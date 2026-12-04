@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Panel, PanelBody, PanelHead } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
-import { ComboboxField, DateField, Form, MoneyField, TextField } from '@/components/primitives/form'
+import { DateField, Form, MoneyField, SelectField, TextField } from '@/components/primitives/form'
 
 import type { EntryEditValues } from './edit'
 
@@ -56,7 +56,7 @@ export function EntryEditForm({
                 />
               ) : null}
               {editable ? (
-                <ComboboxField<EntryEditValues>
+                <SelectField<EntryEditValues>
                   name="categoryRef"
                   label={t('entry.composeForm.category')}
                   options={categoryOptions}
@@ -64,14 +64,14 @@ export function EntryEditForm({
                 />
               ) : null}
               <TextField<EntryEditValues> name="note" label={t('entry.composeForm.note')} />
-              <ComboboxField<EntryEditValues>
+              <SelectField<EntryEditValues>
                 name="payeeRef"
                 label={t('entry.composeForm.paidTo')}
                 options={payeeOptions}
                 placeholder={t('entry.composeForm.nobodyInParticular')}
               />
               {editable ? (
-                <ComboboxField<EntryEditValues>
+                <SelectField<EntryEditValues>
                   name="accountRef"
                   label={t('entry.composeForm.paidFrom')}
                   options={moneyOptions}

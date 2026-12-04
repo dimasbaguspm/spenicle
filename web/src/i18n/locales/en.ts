@@ -39,6 +39,8 @@ export const en = {
     revoke: 'Revoke',
     loading: 'Loading',
     close: 'Close',
+    search: 'Search',
+    nothingFound: 'nothing found',
     tour: 'What this screen is for',
     back: 'Back',
     continue: 'Continue',
