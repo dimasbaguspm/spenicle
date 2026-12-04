@@ -124,7 +124,7 @@ export function DraftFields({
                 placeholder={t('entry.composeForm.nobodyInParticular')}
                 title={income ? t('entry.composeForm.receivedFrom') : t('entry.composeForm.paidTo')}
                 onChange={(next) => {
-                  field.onChange(next)
+                  choosePayee(form, payees, next)
                 }}
               />
               <NearestPayees
