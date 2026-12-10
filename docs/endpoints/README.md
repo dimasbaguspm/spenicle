@@ -95,8 +95,9 @@ needs no credential. `root` needs the owner — a session cookie; a token never 
   no script can read it.
 - **No open mode.** The first boot writes the owner row with a password it generates and
   prints **once**, to the process log. There is no window in which a reachable instance
-  answers without a credential: sign in with the printed password, and
-  [`POST /api/setup`](./POST_api_setup.md) replaces it with yours while it locks the base
+  answers without a credential: the wizard at `/setup` is the only screen a browser may reach
+  holding nothing, its first field takes that printed password and signs in with it, and
+  [`POST /api/setup`](./POST_api_setup.md) then replaces it with yours while it locks the base
   currency and posts the opening balances. Lose the printed password and you are not
   locked out for long — delete the database and boot again — but the sealed receipts go
   with it.

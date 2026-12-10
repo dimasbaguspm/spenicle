@@ -23,13 +23,16 @@ still has a credential?" and "who reversed that entry?".
 | 6 | `POST /api/tokens {"name":"iphone-shortcut","scopes":["captures:write"]}` | this is an **agent's** credential, not the browser's: the shell keeps its session cookie and never holds a token |
 
 Step 2 is the only decision the shell has to make before it holds anything: an instance
-whose onboarding finished shows the sign-in screen, a fresh one shows the wizard.
+whose onboarding finished shows the sign-in screen, a fresh one shows the wizard. The wizard is
+public client-side — a fresh instance has nothing else to show — and its first field takes the
+password the boot printed to buy the session that steps 4 and 5 need.
 
 **The tradeoff, stated once.** A fresh database is not open, but its password is not the
 user's yet: the first boot writes the owner row with a generated password and prints it
 **once**, to the process log at `warn`, with the owner ref beside it. That line is the
-only place the plaintext exists. Sign in with it and the wizard replaces it with one the
-user chose, in the same transaction that locks the base currency and posts the opening
+only place the plaintext exists. The wizard's first field takes that password and exchanges it
+for a session; its second names the owner and replaces it with one the user chose, in the same
+transaction that locks the base currency and posts the opening
 balances. A boot that already has an owner row prints nothing. Lose the printed password
 before finishing the wizard and the way back is a fresh database — which costs the sealed
 receipts, so finish onboarding first.

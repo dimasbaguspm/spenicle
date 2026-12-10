@@ -3,14 +3,16 @@ import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { isApiError } from '@/api/error'
 import { Gate } from '@/components/layouts'
 import { ActionBar } from '@/components/primitives/action-bar'
 import { Text } from '@/components/primitives/text'
 import { Button } from '@/components/primitives/button'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { useSetup } from '@/hooks/queries/use-setup'
+import { useSignIn } from '@/hooks/queries/use-auth'
 import { useApiError } from '@/hooks/use-api-error'
-import { useApp, useLocale } from '@/providers'
+import { useApp, useAuth, useLocale } from '@/providers'
 import { claimCurrencies, currencyLabel } from '@/lib/currencies'
 import { parseMoney } from '@/lib/money'
 import {
@@ -29,9 +31,11 @@ import {
 
 /**
  * Onboarding, in four decisions instead of one form. The instance boots protected — the process
- * generated a password and printed it once — so this runs behind a session and ends with the
- * owner's own password replacing the printed one, in the same transaction that locks the base
- * currency and posts the opening balances.
+ * generated a password and printed it once — so this runs behind a session, and the session is what
+ * the first field buys: a browser that arrives holding nothing enters the password from the boot log
+ * and the wizard exchanges it for the cookie the next three steps need. The instance is claimed at
+ * the end, when the owner's own password replaces the printed one in the same transaction that locks
+ * the base currency and posts the opening balances.
  *
  * Each step holds its own fields and nothing advances until that step is answerable, so a mistyped
  * amount is caught where it was typed instead of at the end. Going back keeps everything entered.
@@ -42,15 +46,24 @@ export function SetupPage() {
   const apiError = useApiError()
   const navigate = useNavigate()
   const { bootstrap } = useApp()
-  const meta = useMeta()
+  const auth = useAuth()
+  const meta = useMeta(auth.isAuthenticated)
   const finish = useSetup()
+  const signIn = useSignIn()
 
   const [at, setAt] = useState<Step>('you')
+  const [boot, setBoot] = useState('')
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [currency, setCurrency] = useState(bootstrap.base_currency)
   const [drafts, setDrafts] = useState<readonly OpeningDraft[]>([])
+
+  // the claim write and the read beside it are root-only, so the first step is the door. A browser
+  // whose remembered session the instance no longer honours answers `401` on that read, which is
+  // the same as holding nothing: the field comes back instead of a form that cannot be sent
+  const stale = isApiError(meta.error) && meta.error.status === 401
+  const needsBoot = !auth.isAuthenticated || stale
 
   // the sheet decides what this instance can price, so the wizard offers exactly those codes; a
   // boot with no sheet yet (no network) falls back to the short list this build knows
@@ -90,13 +103,30 @@ export function SetupPage() {
 
   const index = steps.findIndex((step) => step.id === at)
   const ready = {
-    you: name.trim() !== '' && passwordProblem(password) === undefined && password === confirm,
+    you:
+      name.trim() !== '' &&
+      passwordProblem(password) === undefined &&
+      password === confirm &&
+      (!needsBoot || boot.trim() !== ''),
     money: currencyCode.test(currency),
     start: startReady,
     review: true,
   }[at]
 
   const advance = () => {
+    // the boot log password buys the session the rest of the wizard and the claim itself need; the
+    // field only exists while this browser has no session, and a signed-in reload skips it
+    if (at === 'you' && needsBoot) {
+      signIn.mutate(boot.trim(), {
+        onSuccess: () => {
+          auth.signIn()
+          setAt('money')
+        },
+      })
+
+      return
+    }
+
     const next = steps[index + 1]
     if (next === undefined) {
       claim()
@@ -132,9 +162,13 @@ export function SetupPage() {
       >
         {at === 'you' ? (
           <OwnerStep
+            needsBoot={needsBoot}
+            boot={boot}
+            bootError={signIn.error === null ? undefined : apiError(signIn.error)}
             name={name}
             password={password}
             confirm={confirm}
+            onBoot={setBoot}
             onName={setName}
             onPassword={setPassword}
             onConfirm={setConfirm}
@@ -184,9 +218,9 @@ export function SetupPage() {
           <Button
             type="submit"
             size="lg"
-            loading={finish.isPending}
+            loading={finish.isPending || signIn.isPending}
             trailingIcon={index === steps.length - 1 ? Check : ArrowRight}
-            disabled={!ready}
+            disabled={!ready || signIn.isPending}
             className="flex-1"
           >
             {index === steps.length - 1

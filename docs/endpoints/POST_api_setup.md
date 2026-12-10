@@ -71,8 +71,10 @@ the request was being saved.
 
 **There is no open window before this call lands.** The first boot writes the owner row with
 a password it generates and prints once, so this route is reachable only by whoever holds
-that password and a session from it. `GET /api/bootstrap` answers `setup_completed: false`
-until this call finishes, which is what sends the client here.
+that password and a session from it. A browser holding nothing still reaches the form: the
+wizard at `/setup` is public client-side, its first field takes that printed password and
+signs in with it, and only then does it call here. `GET /api/bootstrap` answers
+`setup_completed: false` until this call finishes, which is what sends a client here.
 
 The row is renamed and re-hashed in place: a second `users` row is never inserted, because
 two of them would leave the printed password working forever. Lose the printed password

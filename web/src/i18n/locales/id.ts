@@ -103,6 +103,10 @@ export const id: IdCatalogue = {
       },
     },
     owner: {
+      boot: 'Kata sandi dari log boot',
+      bootPlaceholder: 'Yang dicetak container',
+      bootNote:
+        'Instance baru terkunci dengan kata sandi yang dicetak sekali saat boot, di level warn, di log container. Kolom ini menukarnya dengan sesi; kolom berikutnya menggantikannya.',
       name: 'Catatan ini mau dinamai apa?',
       namePlaceholder: 'Namamu',
       password: 'Kata sandi barumu',

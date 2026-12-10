@@ -147,7 +147,8 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        builds `web/dist`, which the binary serves on the API's own port when
                        it was compiled with `-tags web` (the `latest` image); `web/assets_*.go`
                        is the whole switch. Screens: `/` sign in, `/setup` the claim
-                       wizard (password, base currency, one optional opening account),
+                       wizard (the password the boot printed, then the owner's own, the base
+                       currency and one optional opening account),
                        `/dashboard`, `/ledger` (+ `/ledger/new`: one form and three intakes —
                        type it, snap it, say it — behind `?mode=`. Snap opens the camera as a
                        full-screen scanner with the shutter in the middle of the bottom row, a
@@ -229,8 +230,9 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        amount a person types is grouped for the eye and plain in the form — a dot
                        between the thousands in a currency with no minor units, a comma in one with
                        a fraction — so a separator never reaches the wire as a decimal comma. The
-                       claim screen at `/setup` is two fields: password and currency, the second a
-                       list of codes rather than a typed one. The footer carries the slogan
+                       claim wizard at `/setup` is four steps: the password from the boot log and
+                       the owner's own, the currency, the opening accounts, and the review; the
+                       currency is a list of codes rather than a typed one. The footer carries the slogan
                        (`Capture. Keep. Know.`, three words for intake, ledger and insight),
                        the build's version, a theme toggle, beside the theme control in
                        Settings, and — on the signed-out shell only — the repository link.
@@ -391,8 +393,9 @@ legacy database with entries is already locked.
 generates, and prints it **once** — to the process log, at `warn`, with the owner ref
 beside it (`ensureOwner` in `internal/common/config/process.go`). That line is the only
 place the plaintext exists. From that moment a reachable container answers nothing without
-a credential: sign in with the printed password, and the onboarding wizard replaces it with
-the owner's own, in the same transaction that locks the base currency and posts the opening
+a credential, and the front door is the wizard at `/setup`: its first field takes that printed
+password, exchanges it for a session, and the wizard then replaces it with the
+owner's own, in the same transaction that locks the base currency and posts the opening
 balances. A boot that already has an owner row prints nothing. Lose the printed password
 before finishing onboarding and the only way back is a fresh database — which costs the
 sealed receipts, so finish the wizard. `GET /api/bootstrap` publishes `setup_completed`
@@ -837,7 +840,8 @@ layer-qualified (`Repository.Sqlite.InsertEntry`) and opened directly with
   release to migrate.
 - A fresh database is not open, but its password is not the user's yet: the first boot
   writes the owner row with a generated password and prints it once, at `warn`. That line
-  is the only copy. Finish the wizard (`POST /api/setup`) before publishing the port, and
+  is the only copy, and the wizard at `/setup` asks for it first. Finish the wizard
+  (`POST /api/setup`) before publishing the port, and
   remember that deleting `spenicle.db` starts over with a new printed password and no
   receipts. `GET /api/bootstrap` reports `setup_completed: false` until the wizard lands.
 - Migrations are embedded and applied on boot (`internal/repository/sqlite/migrations`).

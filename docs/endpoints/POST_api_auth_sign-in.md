@@ -11,8 +11,10 @@ and can be signed out one at a time.
 
 ## Upstream
 
-The sign-in screen. It is also how the operator reaches the onboarding wizard the first
-time: the boot printed a password once, and this is the only route that accepts it.
+The sign-in screen. It is also what the onboarding wizard calls first: a fresh instance has no
+session to claim its ledger with, so the wizard's first field takes the password the boot printed
+and exchanges it here, then asks for the owner's own. This is the only route that accepts that
+printed password.
 
 ## Downstream
 

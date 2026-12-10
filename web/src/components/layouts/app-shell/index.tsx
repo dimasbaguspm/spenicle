@@ -6,13 +6,12 @@ import { PrivateShell } from '@/components/layouts/private-shell'
 import { UpdatePrompt } from '@/components/layouts/update-prompt'
 import { PublicShell } from '@/components/layouts/public-shell'
 import { hasSession } from '@/lib/session'
-
-/** The one screen a visitor without a session is allowed to see. */
-const openPaths = new Set(['/'])
+import { openPaths } from '@/lib/guard'
 
 /**
- * Two shells, one switch: a signed-out visitor gets the claim or sign-in plate and nothing else,
- * a signed-in one gets the chrome. The route tree is the same either way.
+ * Two shells, one switch: a browser with no session gets the claim or sign-in plate and nothing else
+ * — the wizard included, because it is not a place to wander from — and a signed-in one gets the
+ * chrome. The route tree is the same either way.
  */
 export function AppShell() {
   const path = useRouterState({ select: (state) => state.location.pathname })

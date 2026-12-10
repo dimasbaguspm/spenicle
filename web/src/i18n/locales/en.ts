@@ -117,6 +117,10 @@ export const en = {
       },
     },
     owner: {
+      boot: 'The password from the boot log',
+      bootPlaceholder: 'The one the container printed',
+      bootNote:
+        'A fresh instance is locked with a password the boot printed once, at warn, in the container log. This field exchanges it for a session; the next one replaces it.',
       name: 'What should this ledger be called?',
       namePlaceholder: 'Your name',
       password: 'Your new password',

@@ -105,9 +105,11 @@ There is no open mode. A fresh container writes the owner row with a password it
 prints it once, at `warn`, with the owner's ref beside it. From that moment the instance answers
 nothing without a credential.
 
-Sign in with it and finish the wizard. Nonzero opening balances post as a balanced entry against
-`Opening balance`, and the currency locks for good. If the printed password is lost before you
-finish, the only way back is a fresh database, so finish the wizard.
+Open `/setup` and finish the wizard: its first field takes the password the boot printed, its
+second names you and replaces that password with your own, then the currency, then the opening
+balances. Nonzero opening balances post as a balanced entry against `Opening balance`, and the
+currency locks for good. If the printed password is lost before you finish, the only way back is a
+fresh database, so finish the wizard.
 
 ## Environment
 

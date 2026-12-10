@@ -6,6 +6,10 @@ import {
   redirect,
 } from '@tanstack/react-router'
 
+import { bootstrapKey } from '@/api/bootstrap'
+import { queryClient } from '@/api/query'
+import type { Bootstrap } from '@/api/types'
+import { landing } from '@/lib/guard'
 import { hasSession } from '@/lib/session'
 import { entrySearch } from '@/modules'
 import { AppShell } from '@/components/layouts/app-shell'
@@ -73,21 +77,31 @@ const entityRangeSearch = (
   return range === undefined ? {} : { range }
 }
 
-/** The one screen a visitor without a session is allowed to see. */
-const openPaths = new Set(['/'])
-
 const rootRoute = createRootRoute({
   component: AppShell,
   beforeLoad: ({ location }) => {
-    // the guard lives in the router, not in each screen
-    if (!hasSession() && !openPaths.has(location.pathname)) {
+    // the guard lives in the router, not in each screen; the instance's own answer decides whether
+    // a browser holding nothing belongs on the sign-in screen or on the wizard
+    const bootstrap = queryClient.getQueryData<Bootstrap>(bootstrapKey)
+    const to = landing({
+      pathname: location.pathname,
+      signedIn: hasSession(),
+      setupCompleted: bootstrap?.setup_completed ?? true,
+    })
+
+    if (to === undefined) {
+      return
+    }
+
+    if (to === '/') {
       throw redirect({ to: '/' })
     }
 
-    // a credential already in hand has nothing to do on the sign-in screen
-    if (hasSession() && location.pathname === '/') {
-      throw redirect({ to: '/dashboard' })
+    if (to === '/setup') {
+      throw redirect({ to: '/setup' })
     }
+
+    throw redirect({ to: '/dashboard' })
   },
 })
 

@@ -5,8 +5,10 @@
 ## Purpose
 
 The one read a client needs before it holds a credential: it says whether onboarding
-finished — `false` means sign in and finish the wizard, `true` means the ledger is open —
-and it carries the boot state that proves which build is answering.
+finished — `false` means the wizard at `/setup`, `true` means the sign-in screen — and it
+carries the boot state that proves which build is answering. The wizard is a client-side door
+only: it is served like any other screen, and the session `POST /api/setup` needs is bought by
+its first field, which takes the password the boot printed.
 
 ## Upstream
 
