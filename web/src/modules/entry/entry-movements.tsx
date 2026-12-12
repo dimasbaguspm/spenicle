@@ -143,7 +143,7 @@ export function EntryMovements({
               accounts={index}
               scale={scale}
               hideCategory={mode === 'category'}
-              focus={mode === 'account' ? view.value.account : undefined}
+              focus={view.value.account}
               selected={mode === 'account' ? selection?.selected : undefined}
               onSelect={mode === 'account' ? selection?.onSelect : undefined}
               onSelectAll={mode === 'account' ? selection?.onSelectAll : undefined}

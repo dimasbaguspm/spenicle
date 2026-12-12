@@ -85,7 +85,12 @@ export function entryRow(
   const categoryLegs = postings.filter((posting) =>
     isCategoryKind(accounts.get(posting.account_ref)?.kind),
   )
-  const shown = moneySide ?? postings[0]
+  // a category page is about the share that landed in it, not the payment: a split has one money
+  // leg and several shares, and showing the payment in each of them would double the spending
+  const focusLeg =
+    focus === undefined ? undefined : postings.find((posting) => posting.account_ref === focus)
+  const focusKind = focusLeg === undefined ? undefined : accounts.get(focusLeg.account_ref)?.kind
+  const shown = focusLeg ?? moneySide ?? postings[0]
   const figure = formatMoney(shown?.amount_minor ?? '0', scale.units)
   const moneyAccount = moneySide === undefined ? undefined : accounts.get(moneySide.account_ref)
 
@@ -102,7 +107,9 @@ export function entryRow(
     counterparty: otherSide === undefined ? '' : accountName(accounts.get(otherSide.account_ref)),
     amount: figure.absolute().toDisplay(),
     baseMinor: shown?.base_amount_minor ?? shown?.amount_minor ?? '0',
-    outgoing: figure.isNegative(),
+    // a category page reads its own kind, not the posting's sign: an expense line is money out of
+    // that category and an income line is money in, whichever side of the entry carried the cash
+    outgoing: isCategoryKind(focusKind) ? focusKind === 'expense' : figure.isNegative(),
     isReversed: entry.reversed_at !== undefined,
     isReconciled: entry.reconciled_at !== undefined,
     isPair: isReversalPair(entry),

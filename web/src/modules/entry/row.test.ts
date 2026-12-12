@@ -80,18 +80,47 @@ describe('entryRow', () => {
     expect(wrong.map((tc) => tc.name)).toStrictEqual([])
   })
 
-  it('still reads the payment total when the page focuses a category', () => {
-    const row = entryRow(
-      entry([
-        posting('groceries', '60000'),
-        posting('parking', '40000'),
-        posting('cash', '-100000'),
-      ]),
-      accounts,
-      scale,
-      'parking',
-    )
+  it('reads the share that landed on the account the page is about', () => {
+    const split = entry([
+      posting('groceries', '60000'),
+      posting('parking', '40000'),
+      posting('cash', '-100000'),
+    ])
+    const salary = entry([posting('salary', '-500000'), posting('cash', '500000')])
 
-    expect([row.category, row.amount]).toStrictEqual(['Groceries +1', '100.000'])
+    const cases: { name: string; row: Entry; focus: string; want: [string, boolean] }[] = [
+      {
+        name: 'the payment leg on the money account',
+        row: split,
+        focus: 'cash',
+        want: ['100.000', true],
+      },
+      {
+        name: 'its own share on the first expense category',
+        row: split,
+        focus: 'groceries',
+        want: ['60.000', true],
+      },
+      {
+        name: 'its own share on the second expense category',
+        row: split,
+        focus: 'parking',
+        want: ['40.000', true],
+      },
+      {
+        name: 'an income category reads as money in',
+        row: salary,
+        focus: 'salary',
+        want: ['500.000', false],
+      },
+    ]
+
+    const wrong = cases.filter((tc) => {
+      const row = entryRow(tc.row, accounts, scale, tc.focus)
+
+      return JSON.stringify([row.amount, row.outgoing]) !== JSON.stringify(tc.want)
+    })
+
+    expect(wrong.map((tc) => tc.name)).toStrictEqual([])
   })
 })
