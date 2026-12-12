@@ -834,6 +834,11 @@ layer-qualified (`Repository.Sqlite.InsertEntry`) and opened directly with
   removed from the lint configs; do not re-add them.
 - `internal/common/otel` is package `telemetry` (import alias) so it does not shadow
   `go.opentelemetry.io/otel`.
+- Gmail's `raw` field is documented as base64url **without padding** and is not reliably that:
+  some messages arrive padded, some in the standard alphabet, and `RawURLEncoding` refuses both.
+  `decodeRaw` folds the alphabet and drops the padding before one decode; do not "simplify" it
+  back to a single encoding, and remember `maxBodyBytes` has to hold Gmail's 25 MB ceiling plus
+  the third base64 adds.
 - The artifact files are encrypted with `APP_SECRET`, exactly like the sealed columns:
   a changed secret does not make them readable again, it makes them garbage. Restore the
   old secret or start over, and remember that the ledger survives either way. Rename the
