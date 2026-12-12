@@ -201,6 +201,12 @@ linters:
         linters:
           - ireturn
         text: NewQueue returns interface
+      # The extraction rail is the third of that shape: one seam both commands consume, and
+      # no rail at all is the documented "captures stay manual".
+      - path: internal/common/config/rail\.go
+        linters:
+          - ireturn
+        text: SelectRail returns interface
       # A swagger annotation block is machine-read metadata, not prose: swag wants
       # it directly above the handler, where it cannot start with the symbol name,
       # end in a period or respect the column budget.

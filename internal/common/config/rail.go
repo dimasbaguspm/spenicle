@@ -15,7 +15,7 @@ import (
 // and no rail otherwise, which is the documented "captures stay manual". OpenAI is not a
 // fallback on purpose: one vendor reads email, text and PDF, and one code path is easier to
 // trust than two that answer differently.
-func SelectRail( //nolint:ireturn // the rail is the seam both commands consume
+func SelectRail(
 	ctx context.Context,
 	cfg entity.AppConfig,
 	logger *logging.Logger,
