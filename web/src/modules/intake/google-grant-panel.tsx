@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/primitives/button'
+import { Clipboard } from '@/components/primitives/clipboard'
 import { Field } from '@/components/primitives/field'
 import { Panel } from '@/components/primitives/panel'
 import { PasswordInput } from '@/components/primitives/password-input'
@@ -84,10 +85,19 @@ export function GoogleGrantPanel({
                 }}
               />
             </Field>
-            <div className="sm:col-span-2">
-              <Field label="Redirect URL">
-                <TextInput name="google-redirect" value={redirectURL} readOnly />
-              </Field>
+            <div className="space-y-1 sm:col-span-2">
+              <Text as="p" tone="caption" className="text-text-muted">
+                {t('intake.redirect')}
+              </Text>
+              <div className="border-border bg-surface-sunken flex items-center justify-between gap-3 rounded border px-3 py-2">
+                <Text as="span" tone="code" className="min-w-0 break-all">
+                  {redirectURL}
+                </Text>
+                <Clipboard compact value={redirectURL} />
+              </div>
+              <Text as="p" tone="caption" className="text-text-faint">
+                {t('intake.redirectHint')}
+              </Text>
             </div>
             <div>
               <Button

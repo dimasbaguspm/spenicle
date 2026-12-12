@@ -2,15 +2,22 @@
   "messages": [
     {
       "capture_ref": "<ref>",
+      "from_address": "alerts@bank.example",
+      "from_name": "bank alerts",
       "handle": "gmail-uat-1",
       "last_synced_at": "<timestamp>",
       "message_id_header": "<uat-1@bank.example>",
       "observed_at": "<timestamp>",
-      "provider_revision": "1",
       "received_at": "<timestamp>",
       "ref": "<ref>",
+      "snippet": "You spent 18000 at KOPI KENANGAN",
       "source": "gmail",
-      "status": "captured"
+      "status": "captured",
+      "subject": "Card purchase",
+      "watch": {
+        "kind": "sender",
+        "pattern": "bank.example"
+      }
     }
   ],
   "meta": {

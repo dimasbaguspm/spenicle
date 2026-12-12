@@ -8,9 +8,11 @@ const (
 	MailStatusFailed   = "failed"
 	MailStatusGone     = "gone"
 
-	MailSkipSenderNotAllowed = "sender_not_allowed"
-	MailSkipNoBody           = "no_body"
-	MailSkipDuplicate        = "duplicate"
+	MailSkipNoBody    = "no_body"
+	MailSkipDuplicate = "duplicate"
 
 	MailErrorParse = "parse_failed"
+
+	MailWatchSender  = "sender"
+	MailWatchSubject = "subject"
 )

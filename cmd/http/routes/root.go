@@ -27,5 +27,6 @@ func RootRoutes(api *handlers.Server) []Route {
 		root(http.MethodGet, "/api/intake/messages", api.ListIntakeMessages),
 		root(http.MethodGet, "/api/intake/messages/{ref}", api.GetIntakeMessage),
 		root(http.MethodPost, "/api/intake/messages/{ref}/refresh", api.RefreshIntakeMessage),
+		root(http.MethodPost, "/api/intake/messages/{ref}/capture", api.CaptureIntakeMessage),
 	}
 }

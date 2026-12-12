@@ -7,7 +7,9 @@ import {
   type ConnectionStartRequest,
 } from '@/api/connections'
 import {
+  captureMessage,
   getIntakeConfig,
+  getMessage,
   listMessages,
   patchIntakeConfig,
   refreshMessage,
@@ -76,11 +78,31 @@ export function useMessages(filters: MessageFilters = {}) {
   })
 }
 
+export function useMessage(ref: string | null) {
+  return useQuery({
+    queryKey: ['intake', 'message', ref],
+    queryFn: () => getMessage(ref ?? ''),
+    enabled: ref !== null,
+  })
+}
+
 export function useRefreshMessage() {
   return useMutation({
     mutationFn: (ref: string) => refreshMessage(ref),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['intake', 'messages'] })
+      await queryClient.invalidateQueries({ queryKey: ['intake', 'message'] })
+      await queryClient.invalidateQueries({ queryKey: ['captures'] })
+    },
+  })
+}
+
+export function useCaptureMessage() {
+  return useMutation({
+    mutationFn: (ref: string) => captureMessage(ref),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['intake'] })
+      await queryClient.invalidateQueries({ queryKey: ['captures'] })
     },
   })
 }

@@ -62,7 +62,10 @@ import { SettingsPage } from '@/routes/settings'
 import { ActivityPage } from '@/routes/settings-activity'
 import { WelcomePage } from '@/routes/welcome'
 import { AppearancePage } from '@/routes/settings-appearance'
-import { MailboxPage } from '@/routes/settings-intake'
+import { MailboxSettingsPage } from '@/routes/settings-mailbox'
+import { WatchlistSettingsPage } from '@/routes/settings-watchlist'
+import { MessagesPage } from '@/routes/manage-messages'
+import { MessageDetailPage } from '@/routes/manage-message-detail'
 import { PasswordPage } from '@/routes/settings-password'
 import { SetupPage } from '@/routes/setup'
 
@@ -375,16 +378,43 @@ const settingsPasswordRoute = createRoute({
   component: PasswordPage,
 })
 
-const settingsIntakeRoute = createRoute({
+const settingsMailboxRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/settings/intake',
-  component: MailboxPage,
+  path: '/settings/mailbox',
+  component: MailboxSettingsPage,
+})
+
+const settingsWatchlistRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/settings/watchlist',
+  component: WatchlistSettingsPage,
+})
+
+/** The two things a mailbox link carries: a search and the watch that brought a mail in. */
+type MessageSearch = { q?: string; watch?: string }
+
+const messageSearch = (raw: Record<string, unknown>): MessageSearch => ({
+  ...(typeof raw.q === 'string' && raw.q !== '' ? { q: raw.q } : {}),
+  ...(typeof raw.watch === 'string' && raw.watch !== '' ? { watch: raw.watch } : {}),
 })
 
 const exportsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/manage/exports',
   component: ExportsPage,
+})
+
+const messagesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/messages',
+  validateSearch: messageSearch,
+  component: MessagesPage,
+})
+
+const messageRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/messages/$ref',
+  component: MessageDetailPage,
 })
 
 const importsRoute = createRoute({
@@ -524,6 +554,8 @@ export const routeTree = rootRoute.addChildren([
   exportsRoute,
   newExportRoute,
   exportDetailRoute,
+  messagesRoute,
+  messageRoute,
   importsRoute,
   newImportRoute,
   importRoute,
@@ -546,7 +578,8 @@ export const routeTree = rootRoute.addChildren([
   settingsActivityRoute,
   settingsAppearanceRoute,
   settingsPasswordRoute,
-  settingsIntakeRoute,
+  settingsMailboxRoute,
+  settingsWatchlistRoute,
 ])
 
 export const router = createRouter({

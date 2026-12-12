@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "no_watchlist",
+    "message": "intake has no watchlist"
+  }
+}

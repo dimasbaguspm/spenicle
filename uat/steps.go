@@ -78,6 +78,7 @@ func RegisterSteps(sc *godog.ScenarioContext, options Options) {
 	sc.Step(`^only the root credential is used$`, theRootCredentialOnly)
 	sc.Step(`^the bearer credential is "([^"]*)"$`, theBearerCredentialIs)
 	sc.Step(`^the last ref is remembered as "([^"]*)"$`, theLastRefIsRemembered)
+	sc.Step(`^the first mail ref is remembered as "([^"]*)"$`, theFirstMailRefIsRemembered)
 	sc.Step(`^the last ref is still "([^"]*)"$`, theLastRefIsStill)
 	sc.Step(`^the response JSON matches the snapshot "([^"]*)"$`, responseMatchesSnapshot)
 	sc.Step(`^the database matches the snapshot "([^"]*)"$`, databaseMatchesSnapshot)

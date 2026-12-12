@@ -1,6 +1,13 @@
 import { api } from './client'
 import { apiError } from './error'
-import type { IntakeConfig, IntakeResult, MailMessage, Paged, Paths } from './types'
+import type {
+  IntakeConfig,
+  IntakeResult,
+  MailMessage,
+  MailMessageDetail,
+  Paged,
+  Paths,
+} from './types'
 
 type MessagesPage =
   Paths['/api/intake/messages']['get']['responses'][200]['content']['application/json']
@@ -51,7 +58,7 @@ export async function listMessages(filters: MessageFilters = {}): Promise<Messag
   return data as MessageList
 }
 
-export async function getMessage(ref: string): Promise<MailMessage> {
+export async function getMessage(ref: string): Promise<MailMessageDetail> {
   const { data, error, response } = await api.GET('/api/intake/messages/{ref}', {
     params: { path: { ref } },
   })
@@ -59,10 +66,10 @@ export async function getMessage(ref: string): Promise<MailMessage> {
     throw apiError(response.status, error)
   }
 
-  return data as MailMessage
+  return data as MailMessageDetail
 }
 
-export async function refreshMessage(ref: string): Promise<MailMessage> {
+export async function refreshMessage(ref: string): Promise<MailMessageDetail> {
   const { data, error, response } = await api.POST('/api/intake/messages/{ref}/refresh', {
     params: { path: { ref } },
   })
@@ -70,5 +77,16 @@ export async function refreshMessage(ref: string): Promise<MailMessage> {
     throw apiError(response.status, error)
   }
 
-  return data as MailMessage
+  return data as MailMessageDetail
+}
+
+export async function captureMessage(ref: string): Promise<MailMessageDetail> {
+  const { data, error, response } = await api.POST('/api/intake/messages/{ref}/capture', {
+    params: { path: { ref } },
+  })
+  if (error !== undefined) {
+    throw apiError(response.status, error)
+  }
+
+  return data as MailMessageDetail
 }

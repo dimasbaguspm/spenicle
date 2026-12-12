@@ -216,6 +216,26 @@ func (q *listQuery) beforeRows(outer, inner, table, ref string) {
 	q.and(`(`+outer+`) < (SELECT `+inner+` FROM `+table+` WHERE ref = ?)`, ref)
 }
 
+// contains matches one term anywhere in any of the columns, case-insensitively: the mail a
+// human half-remembers is reached by its subject, its sender or a line inside it.
+func (q *listQuery) contains(columns []string, value string) {
+	term := strings.TrimSpace(value)
+	if term == "" || len(columns) == 0 {
+		return
+	}
+
+	pattern := `%` + escapeLike(asciiLower(term)) + `%`
+	clauses := make([]string, 0, len(columns))
+	args := make([]any, 0, len(columns))
+
+	for _, column := range columns {
+		clauses = append(clauses, `lower(`+column+`) LIKE ? ESCAPE '\'`)
+		args = append(args, pattern)
+	}
+
+	q.and(`(`+strings.Join(clauses, ` OR `)+`)`, args...)
+}
+
 func (q *listQuery) orderBy(clause string) {
 	q.order = clause
 }

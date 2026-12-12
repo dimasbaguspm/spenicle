@@ -277,7 +277,8 @@ func (w *world) boot(ctx context.Context) error {
 	w.openServer(handlers.Deps{
 		Ledger:   ledgerService,
 		Captures: queue,
-		Intake:   intake.New(store, queue, store, sealer, fakeMailbox{}),
+		Intake: intake.New(store, queue, store, sealer, fakeMailbox{},
+			config.DefaultMailRetention, config.DefaultArtifactMaxBytes),
 		Imports: imports.New(
 			store, store, store, store, ledgerService, artifacts, w.parts, settingsService,
 			clockSystem,

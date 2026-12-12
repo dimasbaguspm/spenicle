@@ -1,7 +1,7 @@
 Feature: GET /api/intake
   One file per route: every scenario here reads the intake configuration.
 
-  Scenario: A fresh instance has intake off and no allowlist
+  Scenario: A fresh instance has intake off and no watchlist
     Given a running API
     When I send a GET to "/api/intake"
     Then the response status is 200

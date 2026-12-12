@@ -50,7 +50,7 @@ func (r *Runner) Run(ctx context.Context) (Summary, error) {
 	r.collectImports(ctx, now)
 	r.collectUploads(ctx, now)
 	r.runExports(ctx, now)
-	r.runIntake(ctx, now)
+	r.sweepMail(ctx, now)
 	r.ensureRates(ctx, now)
 	r.optimizeStats(ctx)
 	r.record(ctx, r.clock.Now())
@@ -62,6 +62,7 @@ func (r *Runner) Serve(ctx context.Context, every time.Duration) {
 	r.tick(ctx)
 	r.submitTick(ctx)
 	r.pollTick(ctx)
+	r.runIntake(ctx, r.clock.Now())
 
 	full := time.NewTicker(every)
 	defer full.Stop()
@@ -71,6 +72,9 @@ func (r *Runner) Serve(ctx context.Context, every time.Duration) {
 
 	poll := time.NewTicker(PollEvery)
 	defer poll.Stop()
+
+	mail := time.NewTicker(IntakeEvery)
+	defer mail.Stop()
 
 	for {
 		select {
@@ -82,6 +86,8 @@ func (r *Runner) Serve(ctx context.Context, every time.Duration) {
 			r.submitTick(ctx)
 		case <-poll.C:
 			r.pollTick(ctx)
+		case <-mail.C:
+			r.runIntake(ctx, r.clock.Now())
 		}
 	}
 }

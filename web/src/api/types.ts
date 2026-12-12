@@ -179,10 +179,16 @@ export type Connection = Omitted<
 export type ConnectionStart = Fixed<Schemas['connectionStartResponse']>
 export type IntakeConfig = Fixed<Schemas['intakeConfigResponse']>
 export type IntakeResult = Fixed<Schemas['intakeResultResponse']>
-/** One polled mail: the reference, never the body, which stays sealed in the capture. */
+/** One polled mail: who sent it, what it says, and the capture it became. */
 export type MailMessage = Omitted<
   Fixed<Schemas['mailMessageResponse']>,
+  'capture_ref' | 'message_id_header' | 'skip_reason' | 'superseded_by' | 'thread_ref'
+>
+/** One mail, open: the same row plus the body the retention window may already have cleared. */
+export type MailMessageDetail = Omitted<
+  Fixed<Schemas['mailMessageDetailResponse']>,
   | 'capture_ref'
+  | 'content_purged_at'
   | 'message_id_header'
   | 'provider_revision'
   | 'skip_reason'

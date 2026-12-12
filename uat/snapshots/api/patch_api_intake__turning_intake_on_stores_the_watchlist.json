@@ -1,0 +1,10 @@
+{
+  "enabled": true,
+  "watchlist": [
+    {
+      "enabled": true,
+      "kind": "sender",
+      "pattern": "bank.example"
+    }
+  ]
+}

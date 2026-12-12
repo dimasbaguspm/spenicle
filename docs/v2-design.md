@@ -520,9 +520,11 @@ Gmail mailbox the user controls and turns a message into a capture.
 4. **Credentials belong to a connection, not to intake.** `connections` holds one row per
    provider (`UNIQUE (provider)`), tokens sealed with `APP_SECRET`, scopes kept as a union —
    so Calendar later re-authorises the same row instead of minting a second credential.
-5. **A reference per message, and no content.** `mail_messages` records the re-fetch handle,
-   the provider revision and when it was seen; never a subject, a sender or a body. Content
-   stays sealed in the capture, exactly like an artifact.
+5. **A watchlist, then a reference per message.** The poll asks the provider only for what
+   the sealed watchlist names — sender domains, exact addresses, subject phrases — so a mail
+   nothing watches is never read. `mail_messages` then records the re-fetch handle, the
+   provider revision and the capped subject, sender, snippet and plaintext body the listing
+   searches; the capture keeps its own sealed copy.
 6. **Refresh creates a new reference when the provider revision changes.** Re-reading a
    message can answer `unchanged`, or mark the old row `superseded_by` and link a new
    capture. No ledger mutation, no row delete.
@@ -532,6 +534,14 @@ Gmail mailbox the user controls and turns a message into a capture.
    (unverified) or refresh tokens expire weekly; `invalid_grant` is persisted as
    `status = reauth_required` so the UI asks for one re-authorisation instead of retrying
    forever.
+9. **The poll rides its own cadence.** `Module.Intake.Poll` runs every 15 minutes from the
+   worker, not on the hourly tick: the provider's `after:` is date-granular, so the handle
+   diff — not the query — is what makes a run exact, and one listing call with no unseen
+   handles costs nothing.
+10. **One document per mail, sealed.** The first PDF or image attachment is written through
+    the artifact store as the capture's document, so the rail reads a receipt rather than a
+    paragraph about one. The body is plaintext and capped; `APP_MAIL_RETENTION` (default 90
+    days) clears the words and keeps the row.
 
 Live routes: `GET/PATCH /api/intake`, `POST /api/intake/run`,
 `GET /api/intake/messages`, `GET /api/intake/messages/{ref}` and

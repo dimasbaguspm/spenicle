@@ -3,7 +3,7 @@
 // tree answers "what is the timeout" or "where does this value come from".
 //
 // No config file, no remote config, no precedence chain: this is a self-hosted
-// single binary, and eight environment variables do not need a framework. Adding
+// single binary, and nine environment variables do not need a framework. Adding
 // one means adding a column to this file, which is the point.
 package config
 
@@ -34,6 +34,7 @@ const (
 	EnvArtifactMaxBytes = "APP_ARTIFACT_MAX_BYTES"
 	EnvImportMaxBytes   = "APP_IMPORT_MAX_BYTES"
 	EnvArtifactKeep     = "APP_ARTIFACT_RETENTION"
+	EnvMailKeep         = "APP_MAIL_RETENTION"
 	EnvExportKeep       = "APP_EXPORT_RETENTION"
 	EnvWorkerInterval   = "APP_WORKER_INTERVAL"
 	EnvHealthTimeout    = "APP_HEALTH_TIMEOUT"
@@ -48,6 +49,8 @@ const (
 	DefaultArtifactDirName   = "artifacts"
 	DefaultArtifactRetention = 720 * time.Hour
 	DefaultArtifactMaxBytes  = 10 << 20
+
+	DefaultMailRetention = 90 * 24 * time.Hour
 
 	DefaultImportDirName     = "imports"
 	DefaultImportMaxBytes    = 32 << 20
@@ -90,6 +93,7 @@ func Defaults() entity.AppConfig {
 		ArtifactDir:              filepath.Join(DataDir, DefaultArtifactDirName),
 		ArtifactRetention:        DefaultArtifactRetention,
 		ArtifactMaxBytes:         DefaultArtifactMaxBytes,
+		MailRetention:            DefaultMailRetention,
 		ExportDir:                filepath.Join(DataDir, DefaultExportDirName),
 		ImportMaxBytes:           DefaultImportMaxBytes,
 		ImportMaxRows:            DefaultImportMaxRows,
@@ -141,6 +145,7 @@ func Load(ctx context.Context) (entity.AppConfig, error) {
 		{EnvArtifactMaxBytes, func() error { return envInt64(EnvArtifactMaxBytes, &cfg.ArtifactMaxBytes) }},
 		{EnvImportMaxBytes, func() error { return envInt64(EnvImportMaxBytes, &cfg.ImportMaxBytes) }},
 		{EnvArtifactKeep, func() error { return envDuration(EnvArtifactKeep, &cfg.ArtifactRetention) }},
+		{EnvMailKeep, func() error { return envDuration(EnvMailKeep, &cfg.MailRetention) }},
 		{EnvExportKeep, func() error { return envDuration(EnvExportKeep, &cfg.ExportRetention) }},
 		{EnvWorkerInterval, func() error { return envDuration(EnvWorkerInterval, &cfg.WorkerInterval) }},
 		{EnvHealthTimeout, func() error { return envDuration(EnvHealthTimeout, &cfg.HealthTimeout) }},

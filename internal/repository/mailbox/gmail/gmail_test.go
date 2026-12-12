@@ -93,18 +93,6 @@ func listingSince() time.Time {
 	return time.Date(2026, time.November, 20, 9, 0, 0, 0, time.UTC)
 }
 
-func newFetchClient(t *testing.T) (*gmail.Client, *recorder) {
-	t.Helper()
-
-	return newClient(t, func(r *http.Request) (int, string) {
-		if r.URL.Path == "/users/me/messages" {
-			return http.StatusOK, `{"messages":[{"id":"m1"},{"id":"m2"}]}`
-		}
-
-		return http.StatusOK, encodedMessage(strings.TrimPrefix(r.URL.Path, "/users/me/messages/"))
-	})
-}
-
 func TestSourceNamesTheProvider(t *testing.T) {
 	tokens := mocks.NewMockTokenSource(gomock.NewController(t))
 
@@ -113,15 +101,27 @@ func TestSourceNamesTheProvider(t *testing.T) {
 	}
 }
 
-func TestFetchListsTheInboxThenReadsEveryMessage(t *testing.T) {
-	client, seen := newFetchClient(t)
+func TestListAsksForWhatTheWatchlistWatches(t *testing.T) {
+	client, seen := newClient(t, func(*http.Request) (int, string) {
+		return http.StatusOK, `{"messages":[{"id":"m1"},{"id":"m2"}]}`
+	})
 
-	if _, err := client.Fetch(t.Context(), listingSince(), 0); err != nil {
-		t.Fatalf("fetch: %v", err)
+	watches := []intake.Watch{
+		{Kind: constant.MailWatchSender, Pattern: "@bank.example"},
+		{Kind: constant.MailWatchSubject, Pattern: `invoice "march"`},
 	}
 
-	if len(seen.requests) != 3 {
-		t.Fatalf("requests = %d, want one listing and one read per message", len(seen.requests))
+	refs, err := client.List(t.Context(), listingSince(), 0, watches)
+	if err != nil {
+		t.Fatalf("list: %v", err)
+	}
+
+	if len(refs) != 2 || refs[0] != "m1" || refs[1] != "m2" {
+		t.Fatalf("refs = %v, want both handles", refs)
+	}
+
+	if len(seen.requests) != 1 {
+		t.Fatalf("requests = %d, want the listing alone", len(seen.requests))
 	}
 
 	listing := seen.requests[0]
@@ -129,8 +129,9 @@ func TestFetchListsTheInboxThenReadsEveryMessage(t *testing.T) {
 		t.Fatalf("listing path = %q", listing.path)
 	}
 
-	if got := listing.query["q"]; got != "after:2026/11/20" {
-		t.Fatalf("q = %q, want the vendor date layout", got)
+	want := `after:2026/11/20 (from:bank.example OR subject:("invoice march"))`
+	if got := listing.query["q"]; got != want {
+		t.Fatalf("q = %q, want %q", got, want)
 	}
 
 	if got := listing.query["maxResults"]; got != "500" {
@@ -144,56 +145,61 @@ func TestFetchListsTheInboxThenReadsEveryMessage(t *testing.T) {
 	if listing.accept != "application/json" {
 		t.Fatalf("accept = %q", listing.accept)
 	}
-
-	read := seen.requests[1]
-	if read.path != "/users/me/messages/m1" {
-		t.Fatalf("read path = %q", read.path)
-	}
-
-	if got := read.query["format"]; got != "raw" {
-		t.Fatalf("format = %q, want raw", got)
-	}
 }
 
-func TestFetchParsesEveryMessageItReads(t *testing.T) {
-	client, _ := newFetchClient(t)
-
-	mail, err := client.Fetch(t.Context(), listingSince(), 0)
-	if err != nil {
-		t.Fatalf("fetch: %v", err)
-	}
-
-	if len(mail) != 2 {
-		t.Fatalf("mail = %+v, want two messages", mail)
-	}
-
-	fields := []struct {
-		name string
-		got  string
-		want string
+func TestSearchQueryBuildsEveryWatchKind(t *testing.T) {
+	tests := []struct {
+		name   string
+		watch  intake.Watch
+		want   string
+		absent string
 	}{
-		{name: "ref", got: mail[0].Ref, want: "m1"},
-		{name: "thread ref", got: mail[0].ThreadRef, want: "thread-m1"},
-		{name: "revision", got: mail[0].Revision, want: "42"},
-		{name: "message id", got: mail[0].MessageID, want: "<a@example.com>"},
-		{name: "subject", got: mail[0].Subject, want: "Café charge"},
-		{name: "from", got: mail[0].From, want: "alice <alice@example.com>"},
-		{name: "raw", got: string(mail[0].Raw), want: rawMessage},
-		{name: "second ref", got: mail[1].Ref, want: "m2"},
+		{
+			name:  "a domain is matched without the at-sign",
+			watch: intake.Watch{Kind: constant.MailWatchSender, Pattern: "@bca.co.id"},
+			want:  "(from:bca.co.id)",
+		},
+		{
+			name:  "an exact address keeps its at-sign",
+			watch: intake.Watch{Kind: constant.MailWatchSender, Pattern: "receipts@shop.example"},
+			want:  "(from:receipts@shop.example)",
+		},
+		{
+			name:  "a subject phrase is quoted",
+			watch: intake.Watch{Kind: constant.MailWatchSubject, Pattern: "invoice"},
+			want:  `(subject:("invoice"))`,
+		},
+		{
+			name:  "a watch the provider does not know is dropped",
+			watch: intake.Watch{Kind: "label", Pattern: "receipts"},
+			want:  "",
+		},
 	}
 
-	for _, field := range fields {
-		if field.got != field.want {
-			t.Fatalf("%s = %q, want %q", field.name, field.got, field.want)
-		}
-	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			client, seen := newClient(t, func(*http.Request) (int, string) {
+				return http.StatusOK, `{"messages":[]}`
+			})
 
-	if want := time.UnixMilli(1763654400000).UTC(); !mail[0].ReceivedAt.Equal(want) {
-		t.Fatalf("received at = %s, want %s", mail[0].ReceivedAt, want)
+			if _, err := client.List(t.Context(), listingSince(), 10,
+				[]intake.Watch{test.watch}); err != nil {
+				t.Fatalf("list: %v", err)
+			}
+
+			got := seen.last().query["q"]
+			if !strings.Contains(got, test.want) {
+				t.Fatalf("q = %q, want it to contain %q", got, test.want)
+			}
+
+			if strings.Contains(got, "label:") {
+				t.Fatalf("q = %q, an unknown kind must not reach the provider", got)
+			}
+		})
 	}
 }
 
-func TestFetchClampsThePageSize(t *testing.T) {
+func TestListClampsThePageSize(t *testing.T) {
 	tests := []struct {
 		name  string
 		limit int
@@ -212,8 +218,8 @@ func TestFetchClampsThePageSize(t *testing.T) {
 				return http.StatusOK, `{"messages":[]}`
 			})
 
-			if _, err := client.Fetch(t.Context(), time.Now(), tc.limit); err != nil {
-				t.Fatalf("fetch: %v", err)
+			if _, err := client.List(t.Context(), time.Now(), tc.limit, nil); err != nil {
+				t.Fatalf("list: %v", err)
 			}
 
 			if got := seen.last().query["maxResults"]; got != tc.want {
@@ -223,31 +229,31 @@ func TestFetchClampsThePageSize(t *testing.T) {
 	}
 }
 
-func TestFetchAnswersAnEmptySliceForAnEmptyInbox(t *testing.T) {
+func TestListAnswersAnEmptySliceForAnEmptyInbox(t *testing.T) {
 	client, _ := newClient(t, func(*http.Request) (int, string) {
 		return http.StatusOK, `{"messages":[]}`
 	})
 
-	mail, err := client.Fetch(t.Context(), time.Now(), 10)
+	refs, err := client.List(t.Context(), time.Now(), 10, nil)
 	if err != nil {
-		t.Fatalf("fetch: %v", err)
+		t.Fatalf("list: %v", err)
 	}
 
-	if mail == nil {
+	if refs == nil {
 		t.Fatal("an empty inbox must answer [] rather than nil")
 	}
 
-	if len(mail) != 0 {
-		t.Fatalf("mail = %+v, want none", mail)
+	if len(refs) != 0 {
+		t.Fatalf("refs = %v, want none", refs)
 	}
 }
 
-func TestFetchReturnsTheListingFailure(t *testing.T) {
+func TestListReturnsTheListingFailure(t *testing.T) {
 	client, _ := newClient(t, func(*http.Request) (int, string) {
 		return http.StatusInternalServerError, `{"error":"backend gone"}`
 	})
 
-	_, err := client.Fetch(t.Context(), time.Now(), 10)
+	_, err := client.List(t.Context(), time.Now(), 10, nil)
 	if err == nil {
 		t.Fatal("a 500 must fail the poll")
 	}
@@ -257,61 +263,80 @@ func TestFetchReturnsTheListingFailure(t *testing.T) {
 	}
 }
 
-func TestFetchStopsWhenOneMessageIsGone(t *testing.T) {
+func TestFetchParsesTheMessageItReads(t *testing.T) {
 	client, seen := newClient(t, func(r *http.Request) (int, string) {
-		switch r.URL.Path {
-		case "/users/me/messages":
-			return http.StatusOK, `{"messages":[{"id":"m1"},{"id":"m2"}]}`
-		case "/users/me/messages/m1":
-			return http.StatusNotFound, `{"error":"not found"}`
-		default:
-			return http.StatusOK, encodedMessage("m2")
-		}
+		return http.StatusOK, encodedMessage(strings.TrimPrefix(r.URL.Path,
+			"/users/me/messages/"))
 	})
 
-	_, err := client.Fetch(t.Context(), time.Now(), 10)
-	if !errors.Is(err, intake.ErrGone) {
-		t.Fatalf("err = %v, want intake.ErrGone", err)
+	mail, err := client.Fetch(t.Context(), "m1")
+	if err != nil {
+		t.Fatalf("fetch: %v", err)
 	}
 
-	if len(seen.requests) != 2 {
-		t.Fatalf("requests = %d, want the listing plus the missing read only", len(seen.requests))
+	read := seen.last()
+	if read.path != "/users/me/messages/m1" || read.query["format"] != "raw" {
+		t.Fatalf("read = %+v, want one raw read", read)
+	}
+
+	fields := []struct {
+		name string
+		got  string
+		want string
+	}{
+		{name: "ref", got: mail.Ref, want: "m1"},
+		{name: "thread ref", got: mail.ThreadRef, want: "thread-m1"},
+		{name: "revision", got: mail.Revision, want: "42"},
+		{name: "message id", got: mail.MessageID, want: "<a@example.com>"},
+		{name: "subject", got: mail.Subject, want: "Café charge"},
+		{name: "from", got: mail.From, want: "alice <alice@example.com>"},
+		{name: "raw", got: string(mail.Raw), want: rawMessage},
+	}
+
+	for _, field := range fields {
+		if field.got != field.want {
+			t.Fatalf("%s = %q, want %q", field.name, field.got, field.want)
+		}
+	}
+
+	if want := time.UnixMilli(1763654400000).UTC(); !mail.ReceivedAt.Equal(want) {
+		t.Fatalf("received at = %s, want %s", mail.ReceivedAt, want)
 	}
 }
 
-func TestRefreshReportsAMissingMessageAsGone(t *testing.T) {
+func TestFetchReportsAMissingMessageAsGone(t *testing.T) {
 	client, _ := newClient(t, func(*http.Request) (int, string) {
 		return http.StatusNotFound, `{"error":{"code":404}}`
 	})
 
-	if _, err := client.Refresh(t.Context(), "m1"); !errors.Is(err, intake.ErrGone) {
+	if _, err := client.Fetch(t.Context(), "m1"); !errors.Is(err, intake.ErrGone) {
 		t.Fatalf("err = %v, want intake.ErrGone", err)
 	}
 }
 
-func TestRefreshReportsAMalformedAnswer(t *testing.T) {
+func TestFetchReportsAMalformedAnswer(t *testing.T) {
 	client, _ := newClient(t, func(*http.Request) (int, string) {
 		return http.StatusOK, `not json`
 	})
 
-	_, err := client.Refresh(t.Context(), "m1")
+	_, err := client.Fetch(t.Context(), "m1")
 	if err == nil || !strings.Contains(err.Error(), "gmail answer") {
 		t.Fatalf("err = %v, want the answer to be wrapped", err)
 	}
 }
 
-func TestRefreshRejectsAnUndecodablePayload(t *testing.T) {
+func TestFetchRejectsAnUndecodablePayload(t *testing.T) {
 	client, _ := newClient(t, func(*http.Request) (int, string) {
 		return http.StatusOK, `{"id":"m1","raw":"!!!not base64!!!"}`
 	})
 
-	_, err := client.Refresh(t.Context(), "m1")
+	_, err := client.Fetch(t.Context(), "m1")
 	if err == nil || !strings.Contains(err.Error(), "decode raw message") {
 		t.Fatalf("err = %v, want the decode to be refused", err)
 	}
 }
 
-func TestRefreshKeepsWhatItCanRead(t *testing.T) {
+func TestFetchKeepsWhatItCanRead(t *testing.T) {
 	tests := []struct {
 		name        string
 		headers     string
@@ -365,9 +390,9 @@ func TestRefreshKeepsWhatItCanRead(t *testing.T) {
 					"internalDate":%q,"raw":%q}`, internalDate, raw)
 			})
 
-			mail, err := client.Refresh(t.Context(), "m1")
+			mail, err := client.Fetch(t.Context(), "m1")
 			if err != nil {
-				t.Fatalf("refresh: %v", err)
+				t.Fatalf("fetch: %v", err)
 			}
 
 			if mail.Subject != tc.wantSubject {
@@ -389,16 +414,16 @@ func TestRefreshKeepsWhatItCanRead(t *testing.T) {
 	}
 }
 
-func TestRefreshFallsBackToNowWhenTheDateIsNotAMillisecondStamp(t *testing.T) {
+func TestFetchFallsBackToNowWhenTheDateIsNotAMillisecondStamp(t *testing.T) {
 	client, _ := newClient(t, func(*http.Request) (int, string) {
 		return http.StatusOK, `{"id":"m1","internalDate":"not-a-number"}`
 	})
 
 	before := time.Now().Add(-time.Minute)
 
-	mail, err := client.Refresh(t.Context(), "m1")
+	mail, err := client.Fetch(t.Context(), "m1")
 	if err != nil {
-		t.Fatalf("refresh: %v", err)
+		t.Fatalf("fetch: %v", err)
 	}
 
 	if mail.ReceivedAt.Before(before) || mail.ReceivedAt.After(time.Now().Add(time.Minute)) {
@@ -422,7 +447,7 @@ func TestATokenFailureStopsBeforeTheRequest(t *testing.T) {
 
 	client := gmail.New(nil, server.URL, tokens)
 
-	if _, err := client.Fetch(t.Context(), time.Now(), 10); err == nil ||
+	if _, err := client.List(t.Context(), time.Now(), 10, nil); err == nil ||
 		!strings.Contains(err.Error(), "refresh token expired") {
 		t.Fatalf("err = %v, want the token failure", err)
 	}
@@ -441,7 +466,7 @@ func TestAVendorCallFailureIsWrapped(t *testing.T) {
 
 	server.Close()
 
-	_, err := client.Refresh(t.Context(), "m1")
+	_, err := client.Fetch(t.Context(), "m1")
 	if err == nil || !strings.Contains(err.Error(), "gmail call") {
 		t.Fatalf("err = %v, want the transport failure", err)
 	}
@@ -453,7 +478,7 @@ func TestAnUnusableBaseFailsBeforeTheVendorIsReached(t *testing.T) {
 
 	client := gmail.New(nil, "://bad", tokens)
 
-	_, err := client.Fetch(t.Context(), time.Now(), 10)
+	_, err := client.List(t.Context(), time.Now(), 10, nil)
 	if err == nil || !strings.Contains(err.Error(), "gmail request") {
 		t.Fatalf("err = %v, want the request to be refused", err)
 	}
@@ -475,8 +500,8 @@ func TestTheBaseURLIsTrimmedAndTheRefIsEscaped(t *testing.T) {
 
 	client := gmail.New(nil, server.URL+"/", tokens)
 
-	if _, err := client.Refresh(t.Context(), "a/b"); err != nil {
-		t.Fatalf("refresh: %v", err)
+	if _, err := client.Fetch(t.Context(), "a/b"); err != nil {
+		t.Fatalf("fetch: %v", err)
 	}
 
 	if len(paths) != 1 || paths[0] != "/users/me/messages/a%2Fb" {
@@ -484,7 +509,7 @@ func TestTheBaseURLIsTrimmedAndTheRefIsEscaped(t *testing.T) {
 	}
 }
 
-func TestFetchAndRefreshOpenTheirOwnSpans(t *testing.T) {
+func TestListAndFetchOpenTheirOwnSpans(t *testing.T) {
 	client, _ := newClient(t, func(r *http.Request) (int, string) {
 		if r.URL.Path == "/users/me/messages" {
 			return http.StatusOK, `{"messages":[{"id":"m1"}]}`
@@ -501,7 +526,11 @@ func TestFetchAndRefreshOpenTheirOwnSpans(t *testing.T) {
 	otel.SetTracerProvider(provider)
 	t.Cleanup(func() { otel.SetTracerProvider(previous) })
 
-	if _, err := client.Fetch(t.Context(), time.Now(), 10); err != nil {
+	if _, err := client.List(t.Context(), time.Now(), 10, nil); err != nil {
+		t.Fatalf("list: %v", err)
+	}
+
+	if _, err := client.Fetch(t.Context(), "m1"); err != nil {
 		t.Fatalf("fetch: %v", err)
 	}
 
@@ -510,7 +539,7 @@ func TestFetchAndRefreshOpenTheirOwnSpans(t *testing.T) {
 		ended[span.Name()] = true
 	}
 
-	for _, want := range []string{"Repository.Gmail.Fetch", "Repository.Gmail.Refresh"} {
+	for _, want := range []string{"Repository.Gmail.List", "Repository.Gmail.Fetch"} {
 		if !ended[want] {
 			t.Fatalf("span %q missing; got %v", want, ended)
 		}
