@@ -27,7 +27,7 @@ import (
 const (
 	DefaultEndpoint = "https://gmail.googleapis.com/gmail/v1"
 
-	maxBodyBytes   = 8 << 20
+	maxBodyBytes   = 36 << 20 // Gmail's own 25 MB ceiling, plus the third base64 adds
 	requestLimit   = 500
 	clientTimeout  = 30 * time.Second
 	maxDetailBytes = 512
@@ -121,9 +121,9 @@ func (c *Client) Fetch(ctx context.Context, messageRef string) (intake.Mail, err
 		return intake.Mail{}, err
 	}
 
-	raw, err := base64.RawURLEncoding.DecodeString(message.Raw)
+	raw, err := decodeRaw(message.Raw)
 	if err != nil {
-		return intake.Mail{}, fmt.Errorf("decode raw message: %w", err)
+		return intake.Mail{}, err
 	}
 
 	fetched := intake.Mail{
@@ -184,6 +184,27 @@ func (c *Client) get(ctx context.Context, path string, query url.Values, target 
 }
 
 var errNotFound = errors.New("gmail message not found")
+
+// decodeRaw reads the message bytes the provider hands back. The field is documented as
+// base64url without padding, but that is not the only dialect seen in the wild: some messages
+// arrive padded, some with the standard alphabet. Losing a receipt over punctuation is not a
+// trade worth making, so the padding is dropped and the alphabet folded before one decode.
+func decodeRaw(encoded string) ([]byte, error) {
+	trimmed := strings.TrimSpace(encoded)
+	if trimmed == "" {
+		return nil, nil
+	}
+
+	normalized := strings.TrimRight(
+		strings.NewReplacer("-", "+", "_", "/").Replace(trimmed), "=")
+
+	raw, err := base64.RawStdEncoding.DecodeString(normalized)
+	if err != nil {
+		return nil, fmt.Errorf("decode raw message: %w", err)
+	}
+
+	return raw, nil
+}
 
 // searchQuery is the watchlist in the provider's own language, plus the floor that keeps a
 // paused instance from re-reading its whole history. The provider reads `after:` as a date,

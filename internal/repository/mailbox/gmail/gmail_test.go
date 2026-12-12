@@ -1,6 +1,7 @@
 package gmail_test
 
 import (
+	"bytes"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -301,6 +302,39 @@ func TestFetchParsesTheMessageItReads(t *testing.T) {
 
 	if want := time.UnixMilli(1763654400000).UTC(); !mail.ReceivedAt.Equal(want) {
 		t.Fatalf("received at = %s, want %s", mail.ReceivedAt, want)
+	}
+}
+
+func TestFetchDecodesEveryBase64Dialect(t *testing.T) {
+	payload := []byte("\xfb\xff\xfe\xfd\x00\x01\x02")
+
+	tests := []struct {
+		name   string
+		encode func([]byte) string
+	}{
+		{name: "url alphabet without padding", encode: base64.RawURLEncoding.EncodeToString},
+		{name: "url alphabet with padding", encode: base64.URLEncoding.EncodeToString},
+		{name: "standard alphabet without padding", encode: base64.RawStdEncoding.EncodeToString},
+		{name: "standard alphabet with padding", encode: base64.StdEncoding.EncodeToString},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			encoded := test.encode(payload)
+
+			client, _ := newClient(t, func(*http.Request) (int, string) {
+				return http.StatusOK, fmt.Sprintf(`{"id":"m1","raw":%q}`, encoded)
+			})
+
+			mail, err := client.Fetch(t.Context(), "m1")
+			if err != nil {
+				t.Fatalf("fetch: %v", err)
+			}
+
+			if !bytes.Equal(mail.Raw, payload) {
+				t.Fatalf("raw = %q, want %q", mail.Raw, payload)
+			}
+		})
 	}
 }
 
