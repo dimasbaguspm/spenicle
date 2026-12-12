@@ -1,6 +1,7 @@
 package gmail_test
 
 import (
+	"bytes"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -330,7 +331,7 @@ func TestFetchDecodesEveryBase64Dialect(t *testing.T) {
 				t.Fatalf("fetch: %v", err)
 			}
 
-			if string(mail.Raw) != string(payload) {
+			if !bytes.Equal(mail.Raw, payload) {
 				t.Fatalf("raw = %q, want %q", mail.Raw, payload)
 			}
 		})
