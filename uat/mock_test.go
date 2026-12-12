@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -55,7 +56,8 @@ func startMock(ctx context.Context) (string, func(), error) {
 	binary := filepath.Join(dir, mockBinary)
 
 	build := exec.CommandContext(ctx, "go", "build", "-o", binary, "./"+mockBinary)
-	build.Env = append(os.Environ(), "CGO_ENABLED=0")
+	// the image is Linux: a host binary is `exec format error` inside it, however the suite runs
+	build.Env = append(os.Environ(), "CGO_ENABLED=0", "GOOS=linux", "GOARCH="+runtime.GOARCH)
 
 	if output, buildErr := build.CombinedOutput(); buildErr != nil {
 		_ = os.RemoveAll(dir)
