@@ -38,7 +38,7 @@ The table below records them once; section (A) lists only what is still open.
 | G3 | `POST /api/tokens` accepts optional `expires_at`; an expired credential is `401 unauthorized` and the listing exposes the expiry | `feat: add token expiry eligibility` |
 | correctness | list cursors now follow each endpoint's actual sort order (default and every allowed sort), so a client that walks all pages of a bootstrap collection neither skips nor repeats rows | `fix: align list cursors with their sort order` |
 | correctness | `/api/dashboard` takes one explicit `from`/`to` window for every tile; the server never derives a different period from the clock | `fix: give dashboard tiles one explicit window` |
-| correctness | `/healthz` reports this process's UTC `started_at`; every boot appends a `system`/`start` audit row with service, build, schema version and start time, and the worker heartbeat is stamped only after the whole run finishes | `fix: make recovery and release evidence durable` |
+| correctness | `GET /api/bootstrap` reports this process's UTC `started_at` and the `schema_version`; every boot appends a `system`/`start` audit row with service, build, schema version and start time, and the worker heartbeat is stamped only after the whole run finishes | `fix: make recovery and release evidence durable` |
 
 Still open: **G3** (per-token rate limit), the IMAP half of **G9**, the saved-view `income` kind,
 and `field: "note"` with `match_kind: "exact"`. Multipart capture attachments
@@ -107,7 +107,7 @@ slice with its own acceptance criteria, in the shape
 
 - **Client sees:** "you already logged this" — approve becomes approve-or-link.
 - **Backend change:** `{"action":"match","entry_ref":"…"}` in `Module.Captures` moves the
-  capture `pending → duplicate` with `resolved_entry_id` set; the status and the transition
+  capture `pending → duplicate` with `resolved_entry_ref` set; the status and the transition
   already exist.
 - **RRR:** *Requirement* — linking writes no ledger row. *Risk* — a wrong link hides a real
   spend; the review screen must show the linked entry inline, and there is no user-facing
@@ -217,6 +217,6 @@ part of this cut: revocation is final and a replacement token must be minted.
    promised yet — do not compute spend client-side and present it as the app's answer.
 3. **Treat additive change as normal.** There is no version prefix: new fields and new
    enum values will appear. Parse permissively, and pin `schema_version` from
-   `GET /healthz` for anything that reads the export document.
+   `GET /api/bootstrap` for anything that reads the export document.
 4. **Check `docs/v2-design.md` before building on a cut in (B).** Until the design doc
    changes, these are proposals, not contracts.

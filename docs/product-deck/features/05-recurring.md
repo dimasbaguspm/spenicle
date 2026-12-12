@@ -57,11 +57,11 @@ different account is a new rule.
 | --- | --- | --- |
 | 1 | `GET /api/captures?status=pending` | the due rule appears as `kind: "recurring"` |
 | 2 | read `draft_json` | `{recurring_rule_ref, payee_ref, account_ref, category_ref, amount_minor, currency, due_on}` — unsealed by the server, ready to pre-fill the approve form |
-| 3 | `PATCH /api/captures/{ref}` `{"action":"approve","occurred_on":"2026-03-01","currency":"IDR","postings":[…]}` | posts the entry with `recurring_rule_id` set |
+| 3 | `PATCH /api/captures/{ref}` `{"action":"approve","occurred_on":"2026-03-01","currency":"IDR","postings":[…]}` | posts the entry with `recurring_rule_ref` set |
 | 4 | (optional) `{"action":"reject","reason":"paid by card"}` | this month's bill is skipped, the rule keeps running |
 
 A double tap on approve cannot double-post: the ledger carries a unique index on
-`(recurring_rule_id, occurred_on)`, and the capture is `409 capture_resolved` on the
+`(recurring_rule_ref, occurred_on)`, and the capture is `409 capture_resolved` on the
 second tap anyway.
 
 ## 3. Backend, end to end
@@ -78,6 +78,7 @@ Worker.Recurring.Run    every WorkerInterval (1h):
       → Module.Captures.Enqueue(draft)  dedupe_key = sha256(rule|due)
       → AdvanceRecurring(ref, from=due, to=next, now)   compare-and-swap, audit advance
   then: reclaim artifacts · drop import drafts/uploads · claim+sweep exports · poll mailbox
+        · refresh the rate sheet · PRAGMA optimize
   record heartbeat (settings.worker_last_run_at) last, with the completion time
 ```
 
@@ -86,7 +87,7 @@ Worker.Recurring.Run    every WorkerInterval (1h):
   imports the ledger. That is invariant 6, and it is why an unapproved rule can never
   inflate the numbers.
 - **Idempotency twice.** The capture's `dedupe_key` (`sha256(rule|due)`) stops a second
-  queue row for the same occurrence; the ledger's `(recurring_rule_id, occurred_on)`
+  queue row for the same occurrence; the ledger's `(recurring_rule_ref, occurred_on)`
   unique index stops a second post if the capture somehow survives twice.
 - **Advance is a compare-and-swap.** `AdvanceRecurring` only moves `next_due_on` when the
   stored value still equals the occurrence it just queued; a second worker (or a stale
@@ -113,7 +114,7 @@ Worker.Recurring.Run    every WorkerInterval (1h):
 5. Every due occurrence in the backlog is eventually queued: the catch-up cap (60 per rule
    per run) spreads a large backlog over runs instead of dropping it.
 6. All calendar decisions use `APP_TIMEZONE`, the same calendar the client reads.
-7. The client can always tell why nothing arrived: `/healthz` carries
+7. The client can always tell why nothing arrived: `GET /api/bootstrap` carries
    `worker_last_run_at`, and a rule's `next_due_on` is visible in `GET /api/recurring`.
 
 ### Risks

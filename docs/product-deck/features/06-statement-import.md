@@ -1,6 +1,6 @@
 # F6 — A bank CSV becomes a reviewable draft
 
-**Status** partial — upload/review/commit are live; reordered headers and `conflict_refused` are covered by UAT, and the final chunk response has no category suggestion · **Client** import list, upload wizard, row editor, commit confirmation, history drawer
+**Status** partial — upload/review/commit are live; reordered headers and `conflict_refused` are covered by UAT, and a commit has no partial-failure report · **Client** import list, upload wizard, row editor, commit confirmation, history drawer
 **Routes** `POST /api/imports` · `GET /api/imports` · `GET /api/imports/{ref}` · `PATCH /api/imports/{ref}/rows/{index}` · `PATCH /api/imports/{ref}` · `GET /api/imports/{ref}/events`
 
 ## 1. The job the user has

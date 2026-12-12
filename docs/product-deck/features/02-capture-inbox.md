@@ -1,6 +1,6 @@
 # F2 — Capture now, decide later
 
-**Status** partial (capture and approval live; OpenAI is UAT-only and production-inert; malformed POST JSON is `400 invalid_request`; retry and unbalanced approval are covered by UAT) · **Client** share sheet, paste box, camera upload, review queue, receipt viewer, mail intake panel
+**Status** partial (capture and approval live; the OpenAI adapter is wired nowhere in production; malformed POST JSON is `400 invalid_request`; retry and unbalanced approval are covered by UAT) · **Client** share sheet, paste box, camera upload, review queue, receipt viewer, mail intake panel
 **Routes** `POST /api/captures` · `GET /api/captures` · `PATCH /api/captures/{ref}` · `GET /api/captures/{ref}/artifact` · `GET /api/intake` · `PATCH /api/intake` · `POST /api/intake/run` · `GET /api/intake/messages` · `GET /api/intake/messages/{ref}` · `POST /api/intake/messages/{ref}/refresh`
 
 ## 1. The job the user has
@@ -100,8 +100,8 @@ capture in one body, so the review screen advances without a second read.
 A due recurring rule appears here as `kind: "recurring"`, `status: "pending"`, with a
 sealed draft carrying `recurring_rule_ref`, `payee_ref`, `account_ref`, `category_ref`,
 `amount_minor`, `currency`, `due_on` — exactly the fields the approve call needs, pre-filled.
-Approving it posts with `recurring_rule_id` set, and the unique index
-`(recurring_rule_id, occurred_on)` is what makes a double tap impossible. Details in
+Approving it posts with `recurring_rule_ref` set, and the unique index
+`(recurring_rule_ref, occurred_on)` is what makes a double tap impossible. Details in
 [F5](./05-recurring.md).
 
 ### 2.4 Mail intake
@@ -149,7 +149,7 @@ POST /api/intake/run      Handler.Intake.Run → Module.Intake.Poll → Reposito
   decided row is `409 capture_resolved`.
 - **Approve is one atomic ledger write with a paper trail.** The entry is built and
   zero-sum checked before the write, then `Repository.Sqlite.Approve` rechecks the sum
-  and inserts the entry and postings, stamps `resolved_entry_id`, `resolved_at` and
+  and inserts the entry and postings, stamps `resolved_entry_ref`, `resolved_at` and
   status, and appends `entry/created` and `capture/approve` in one transaction. A step
   that fails rolls the whole approval back; the acting token is in `actor_ref`.
 - **The artifact is outside the database.** Bytes live at
@@ -180,7 +180,7 @@ POST /api/intake/run      Handler.Intake.Run → Module.Intake.Poll → Reposito
    never a silent `404` for a file the worker reclaimed.
 6. Rejecting keeps evidence: the row, the sealed reason and the artifact (until
    retention) all survive. Nothing is deleted.
-7. A mail that becomes a capture is traceable both ways: `mail_messages.capture_id`
+7. A mail that becomes a capture is traceable both ways: `mail_messages.capture_ref`
    points forward, the review queue shows the capture. A refresh produces a new capture
    and never mutates the old one.
 8. Capture payloads are sealed at rest; a client can never observe a plaintext column.
@@ -193,7 +193,7 @@ POST /api/intake/run      Handler.Intake.Run → Module.Intake.Poll → Reposito
 | `retry` on a never-submitted capture | confusing "why does retry fail" for the user | it is `409 invalid_state` because there is no `job_ref`; the UI should hide retry unless `status = failed` **and** `job_ref` is non-empty |
 | an approve names a payee that does not exist | the approval is refused after the user has picked everything | it is `404 not_found`, the capture stays `pending`, and the client resolves the ref from `GET /api/payees?query=` first |
 | duplicate receipts across channels | the same email and the same photo would double-count | the dedupe key includes `kind`, so identical bytes through two channels are two rows — intentionally: they are two pieces of evidence. The ledger only ever sees the one the user approves |
-| one artifact per capture | a multi-page statement cannot be one capture | `UNIQUE (capture_id)` on artifacts; a statement is imported through [F6](./06-statement-import.md) instead |
+| one artifact per capture | a multi-page statement cannot be one capture | `UNIQUE (capture_ref)` on artifacts; a statement is imported through [F6](./06-statement-import.md) instead |
 | allowlist is a substring match | `example` accepts `evil-example.net` | the setting screen must show the match rule verbatim, and the docs say "keep entries specific"; an empty allowlist means *everyone* once polling is on |
 
 ### Rollout

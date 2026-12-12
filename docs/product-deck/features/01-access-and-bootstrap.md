@@ -101,7 +101,9 @@ documented exception), so a credential that only fetched leaves nothing there.
 ## 3. Backend, end to end
 
 ```
-GET /healthz        Handler.Health      → Repository.Sqlite.SchemaVersion + Ping
+GET /healthz        Handler.Health      → Repository.Sqlite.Ping (status + version only)
+GET /api/bootstrap  Handler.Bootstrap   → Settings.Load + Setting(setup_completed_at)
+                                        + SchemaVersion + Setting(worker_last_run_at)
 POST /api/setup     Handler.Setup       → Module.Settings.Setup (one-shot guard, opening entries, re-seal)
 GET /api/meta       Handler.Meta.Get    → Settings.Load + all account/payee/recurring pages + BalancesByAccount + entity.Currencies()
 POST /api/password  Handler.Session.ChangePassword → Module.Auth.SetPassword (PBKDF2, owner row, every session revoked)
@@ -187,13 +189,15 @@ GET /api/audit      Handler.Audit.List  → Repository.Sqlite.ListAudit
 
 ### Rollout
 
-1. **Ship the wizard first.** `healthz` → `meta` → `setup` → `password` → `settings` is the
-   smallest client that is safe to expose; it needs no other route.
+1. **Ship the wizard first.** `bootstrap` → `sign-in` → `setup` → `settings` is the
+   smallest client that is safe to expose; it needs no other route. The shell reads
+   `meta` after onboarding.
 2. **Then the token screen.** It is root-only, so it can ship after the wizard without
    touching agent tokens that do not exist yet.
 3. **Do not ship a client that writes `base_currency` outside setup.** `PATCH
-   /api/settings` refuses unknown fields and `{}` with `422 empty_patch`: the route
-   exists to answer "nothing is patchable yet", not to be used.
+   /api/settings` takes one field — the owner's `name` — and refuses anything else:
+   an unknown field is `400 invalid_json` and a body that names nothing is `422
+   empty_patch`. The base currency and the timezone are not patchable.
 4. Roll back by pinning the previous image tag; the schema is forward-only, and no
    route in this page writes a destructive migration.
 
@@ -319,5 +323,6 @@ Scenario: A capture token cannot approve an entry
   ends the one speaking, `POST /api/sessions/{ref}/revoke` ends another).
 - No per-token rate limit and no un-revoke: `expires_at` is optional on `POST /api/tokens`,
   a token without it never expires, and a token past it answers `401 unauthorized`.
-- No `PATCH /api/settings`: every body it receives is refused, by design.
+- `PATCH /api/settings` changes the owner's `name` and nothing else: the base currency and
+  the timezone are fixed at the first boot, and an unknown field is `400 invalid_json`.
 - No `PATCH /api/accounts/{ref}` for `kind`; reparenting and the roll-up ship in [F4](./04-accounts-and-payees.md).

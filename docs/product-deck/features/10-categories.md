@@ -1,6 +1,6 @@
 # F10 — Categories that land in the same place every time
 
-**Status** partial (suggest/rules and approve-learning live; recurring drafts and import learning are not) · **Client** capture review, entry form, rules screen, category chart
+**Status** partial (suggest/rules, approve-learning and per-payee import learning live; recurring drafts and rule-learning from imports are not) · **Client** capture review, entry form, rules screen, category chart
 **Routes** `GET /api/categorization/suggest` · `GET|POST /api/categorization/rules` · `PATCH /api/categorization/rules/{ref}` · `PATCH /api/captures/{ref}` (learning) · `GET /api/analytics/categories` (`first_occurred_on`, `last_occurred_on`, `bucket=month`)
 
 ## 1. The job the user has
@@ -84,9 +84,11 @@ GET  /api/analytics/categories    → CategoryTotals | CategoryTotalsByRoot | Ca
 - **Rules are refs + rows.** `categorization_rules` points at an account (`expense`/
   `income` only) with a partial unique index over live rules; every write appends
   `categorization_rule/create|update`. A rule whose category was archived is skipped.
-- **Learning is not a write on the suggestion path.** Only a capture approval, with the
-  category a human actually posted, fills `payees.default_category_ref` — and only when it
-  is empty. Import commits do not learn.
+- **Learning is not a write on the suggestion path.** A capture approval, with the
+  category a human actually posted, fills `payees.default_category_ref` — and only when
+  it is empty. An import commit learns the same way, once per payee, and only for a row
+  that was given both a `payee_ref` and its own `category_ref`; a row that fell back to
+  `Unsorted` teaches nothing.
 - **The chart stays derived.** `first_occurred_on` is `MIN(occurred_on)` over the same
   reversal-excluding join; `bucket=month` groups by `substr(occurred_on,1,7)`. No counters, no
   rollup table, so a correction moves every number on the next read.
@@ -115,15 +117,16 @@ GET  /api/analytics/categories    → CategoryTotals | CategoryTotalsByRoot | Ca
 | two categories both fit | ambiguity is real, not a bug | the suggestion is always editable, `why` names the source, and `rule_ref` makes a bad rule identifiable |
 | a broad pattern swallows the ledger | `pattern: "a"` | 2–80 characters, a 200-rule live cap, tie-break prefers the longer pattern |
 | note rules misfire on free text | the note is prose | payee rules always outrank note rules, and the tier says which one fired |
-| learning on import | a bulk commit could write 200 defaults *suggested* by nobody | import learning is **not** wired in this version — only an approval learns |
+| learning on import | a bulk commit could write 200 defaults *suggested* by nobody | a commit learns only a row that carries both a payee and its own category, first-wins per payee, so an untouched statement teaches nothing |
 
 ### Rollout
 
 1. **Learning on approve** (shipped, no schema change).
 2. **Rules + suggest** (shipped, migration `0001`). Additive routes and two scopes.
 3. **Per-month bucket and first/last** (shipped). Additive fields on an existing route.
-4. **Not shipped**: import-row learning, `field: note` with `match_kind: exact`, a dry-run
-   "these 40 entries would move" report, and resolver-based recurring drafts.
+4. **Not shipped**: learning a *rule* from import rows, `field: note` with `match_kind:
+   exact`, a dry-run "these 40 entries would move" report, and resolver-based recurring
+   drafts.
 
 ## 5. Acceptance criteria
 
@@ -180,7 +183,7 @@ Scenario: A bucket and a roll-up cannot be asked for together
 - No auto-posting: a suggestion is a read; a category is applied only by `approve` or
   `commit`.
 - Recurring drafts use `rule.CategoryRef` (or `Unsorted`) directly, not this resolver.
-- No learning from import commits yet, and no bulk re-file of history.
+- No rule learning from import commits yet, and no bulk re-file of history.
 - A `field: "note"` rule with `match_kind: "exact"` is refused (`422 invalid_request`): a note is
   prose, so only `contains`/`prefix` make sense there.
 - `bucket=month` and `rollup=parent` are separate questions and cannot be asked together.

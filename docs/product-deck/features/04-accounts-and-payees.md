@@ -1,7 +1,7 @@
 # F4 — Accounts, categories and merchants
 
 **Status** partial (create response omits `base_amount_minor`; no backend refusal to archive an account with active rules) · **Client** chart of accounts, account sheet, payee picker, payee sheet
-**Routes** `GET /api/accounts` · `POST /api/accounts` · `PATCH /api/accounts/{ref}` · `GET /api/payees` · `POST /api/payees` · `PATCH /api/payees/{ref}`
+**Routes** `GET /api/accounts` · `POST /api/accounts` · `PATCH /api/accounts/{ref}` · `POST /api/accounts/merge` · `GET /api/payees` · `POST /api/payees` · `PATCH /api/payees/{ref}` · `POST /api/payees/merge`
 
 ## 1. The job the user has
 
@@ -76,6 +76,16 @@ prefix of the name), `refs`, `cursor`, `limit`. `GET /api/accounts` filters: `ki
 `currency`, `parent_ref`, `archived`, `query` (case-insensitive prefix of the name),
 `refs`, `cursor`, `limit`, ordered `kind, name`.
 
+### 2.5 Fold one row into another
+
+`POST /api/accounts/merge` and `POST /api/payees/merge` take `{"from_ref":"…","to_ref":"…"}`:
+every reference a later write would read — a payee's two defaults, a categorization rule,
+a recurring rule, a draft import row, a child account's `parent_ref` — is repointed at the
+survivor, and the source is archived. Postings keep their own ref, so the ledger and every
+balance read exactly as before. `200 {"moved":N,"from_ref":"…","to_ref":"…"}`; both rows are
+journaled with action `merge`. Two kinds that differ, the same row twice, or an archived row
+on either side is `409 invalid_state`.
+
 ## 3. Backend, end to end
 
 ```
@@ -97,8 +107,8 @@ PATCH/api/payees     Handler.Payees.Patch   → PayeeByRef → UpdatePayee → a
 - **`UNIQUE (name, kind)`** is the identity of an account. `payees.name` is unique on its
   own. Both are database constraints, and a duplicate answers `409 duplicate` on create
   and patch — the client must not rely on a name being free.
-- **Defaults are resolved before the insert.** `POST /api/payees` turns
-  `default_account_ref`/`default_category_ref` into ids first, so an unknown ref is
+- **Defaults are resolved before the insert.** `POST /api/payees` resolves
+  `default_account_ref`/`default_category_ref` first, so an unknown ref is
   `422 unknown_reference` and never a dangling foreign key.
 - **Every write appends its audit row** in the same transaction: `account/update`,
   `payee/update`, with `from_json`/`to_json` carrying what moved.
@@ -130,7 +140,7 @@ PATCH/api/payees     Handler.Payees.Patch   → PayeeByRef → UpdatePayee → a
 | per-pair balances are base-only | a USD account reports IDR, which reads wrong on an account screen | label the column "in <base currency>"; the native amount lives on the postings, not on the account |
 | reparenting changes history | moving a category re-labels past reports | same `kind`, cycle guard and three-level cap; prefer archive + create for a real taxonomy change |
 | archiving used as deleting | the payee still appears in history and in filters | the UI vocabulary is "archive", with the sentence "history keeps it" |
-| no merge of two payees | a duplicate merchant accumulates history under two refs | one of them is archived; entries are re-pointed one at a time through `PATCH /api/entries/{ref}` |
+| a duplicate merchant splits its history | the same shop accumulates under two refs and neither picker looks right | `POST /api/payees/merge` folds one into the other: entries keep their posting refs and the source is archived. Accounts merge the same way, and the kinds must match |
 
 ### Rollout
 
@@ -213,9 +223,10 @@ Scenario: A default pointing at nothing is refused
 
 ## 6. What this page does not promise
 
-- No delete: archive only, for accounts and payees.
-- No merge, no rename-everywhere, no `kind` change. Reparenting is same-kind,
-  cycle-guarded and capped at three levels.
+- No delete: archive only, for accounts and payees. Merge repoints a duplicate and archives
+  the source, so nothing is erased.
+- No rename-everywhere, no `kind` change. Reparenting is same-kind, cycle-guarded and
+  capped at three levels.
 - No icon catalogue: `icon` is an opaque string up to 32 characters the client interprets.
 - No per-pair (native currency) balance on an account.
 - A `default_category_ref` must name an `expense`/`income` account; an asset there answers `422 invalid_request`.

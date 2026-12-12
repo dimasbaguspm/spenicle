@@ -73,11 +73,13 @@ one half behind — the Reversals filter is one click away, and its chip names w
 | --- | --- | --- |
 | the merchant was wrong | `PATCH /api/entries/{ref}` `{"payee_ref":"<ref>"}` | `200`, the same entry now carrying the new payee; `""` clears it |
 | it should never have counted | `PATCH /api/entries/{ref}` `{"reverse":true,"reason":"duplicate"}` | `200` the **reversal** entry; the original carries `reversed_at` |
-| anything else (amount, date, note) | `PATCH /api/entries/{ref}` `{"occurred_on":"2026-02-15","note":"coffee and a bun"}` or `postings` | `200` the **replacement** entry (source `adjustment`); the original carries `reversed_at` |
+| the day or the note was wrong | `PATCH /api/entries/{ref}` `{"occurred_on":"2026-02-15"}` and/or `{"note":"coffee and a bun"}` | `200`, the same entry and the same ref: the day and the note are the row's own text, so nothing is reversed |
+| the money or the accounts were wrong | `PATCH /api/entries/{ref}` `{"postings":[…]}` | `200` the **replacement** entry (source `adjustment`); the original carries `reversed_at` |
 
-`{"reverse":false}` is `422 unsupported_patch`. Each action travels alone: a body with a reverse
-and anything else is `422 invalid_request`, and so is a body mixing `payee_ref` with a
-correction. A second reversal is `409 invalid_state`.
+`{"reverse":false}` is `422 unsupported_patch`. Reverse, reconcile and an edit are
+separate actions: a body that carries a reverse beside anything else is `422
+invalid_request`. The edits themselves ride together — a correction may also set the
+payee, the day and the note — because they are one decision about one row.
 
 The reversal is a real entry: negated postings, `reversal_of_ref`, `source:
 "adjustment"`. Every derived number (balance, dashboard, month spend, category pie)
@@ -134,9 +136,9 @@ GET  /api/rates        Handler.Rates.Get    → rates.Contract.Rate (memory → 
 1. Both sums — native and base — are zero for every stored entry. Enforced twice, never
    by the client.
 2. A replay of a `idempotency_key` returns the stored entry with `200` and writes nothing.
-3. Only the payee patch edits a row in place. Amount, date, note and postings are
-   corrected by `Module.Ledger.Correct` (reverse + replacement in one transaction), and the
-   reversal is visible.
+3. Only the entry's own text — the payee, the day and the note — edits a row in place.
+   The postings are corrected by `Module.Ledger.Correct` (reverse + replacement in one
+   transaction), and the reversal is visible.
 4. Reverse is idempotent in effect, not in status: the second attempt is `409 invalid_state`,
    and a reversed entry's `reversed_at` can never be cleared by an API call.
 5. Backdating is always allowed: no month gate, no period lock, no "you cannot edit a
@@ -155,7 +157,7 @@ GET  /api/rates        Handler.Rates.Get    → rates.Contract.Rate (memory → 
 | --- | --- | --- |
 | a client sends a wrong `fx_rate` | the base amount is wrong forever, and every report inherits it | an explicit rate still wins and is stored per posting with `fx_rate`/`fx_source`; `fx_rate_date` is request-only. Omit an explicit rate to let the ledger resolve from the sheet day and read `fx_source` from the response |
 | a day has no ECB sheet | `?on=today` misses on weekends and holidays | the ledger and `GET /api/rates` walk back to the nearest earlier business day, then cross through EUR; a miss is `invalid_rate`, never an identity fallback |
-| reversing does not touch the capture that produced the entry | the review queue shows `approved` for an entry that no longer counts | reverse is the ledger's verb; the capture keeps `resolved_entry_id` as evidence. The UI must read the entry, not the capture, when it says "this receipt was filed" |
+| reversing does not touch the capture that produced the entry | the review queue shows `approved` for an entry that no longer counts | reverse is the ledger's verb; the capture keeps `resolved_entry_ref` as evidence. The UI must read the entry, not the capture, when it says "this receipt was filed" |
 | reversing a recurring-posted entry | the rule already advanced, so that due date is not re-queued | correct answer for the user: the month is genuinely skipped, and reversing it is a new manual entry |
 | an entry can be reversed but never deleted | someone who wants the row gone will not get it | state the vocabulary in the UI ("reverse", never "delete"), and show the reversal in the list with `source: adjustment` |
 | `reversed` filter is optional | a client that forgets it shows reversed and reversal side by side, doubling the apparent spend | default screens to `reversed=false`; keep the "show reversed" toggle explicit |
@@ -254,8 +256,9 @@ Scenario: The payee is patched; a correction replaces
 
 - No running balance unless `with_balance=true` and exactly one `account_ref` are sent.
 - No sort order other than newest first, no filter on an entry's own currency amount.
-- No in-place edit of the amount, date or postings: a correction reverses the original and
-  posts a replacement in one write. Only the payee patch mutates the original entry.
+- No in-place edit of the postings: a correction reverses the original and posts a
+  replacement in one write. The payee, the day and the note are edited on the row itself,
+  because the money did not move.
 - No guessed FX: an explicit `fx_rate` wins; without one the ledger resolves from ECB data
   or refuses with `invalid_rate`.
 - No hidden rate: `fx_rate_date` is request-only; every foreign posting in a response carries `fx_rate` and `fx_source`.

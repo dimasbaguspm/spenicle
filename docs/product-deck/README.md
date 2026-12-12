@@ -28,7 +28,7 @@ Three surfaces, one API:
 | --- | --- | --- |
 | the shell | the person, at home | dashboard, ledger, review queue, import, export, settings |
 | the shortcut | the person, standing at a till | `POST /api/captures` with a photo or pasted text, nothing else |
-| the agent | a script, a cron job, a mail poller | scoped token, reads spend, dumps receipts, never edits the ledger |
+| the agent | a script, a cron job, a mail poller | scoped token: reads spend, dumps receipts, and with `entries:write` posts entries — never via a root credential |
 
 ## The feature map
 
@@ -92,7 +92,7 @@ structured log, joined to the request by `trace_id`. Codes a client must handle:
 | `401` | `unauthorized` (no/mismatched credential), `invalid_password`, `invalid_state` (OAuth callback) |
 | `403` | `forbidden` (token without the scope, or a root-only route) |
 | `404` | `not_found` |
-| `409` | `capture_resolved`, `invalid_state`, `base_currency_locked`, `secret_mismatch`, `password_change_required` (forced password change blocks every authenticated route but `/api/password` and `/api/meta`), `duplicate` (name already in use), `setup_conflict` (settings changed during setup), `import_conflict`, `import_closed`, `import_committing`, `export_conflict`, `export_not_ready`, `export_failed`, `intake_disabled`, `reauth_required` |
+| `409` | `capture_resolved`, `invalid_state`, `base_currency_locked`, `secret_mismatch`, `duplicate` (name already in use), `setup_conflict` (settings changed during setup), `import_conflict`, `import_closed`, `import_committing`, `export_conflict`, `export_not_ready`, `export_failed`, `intake_disabled`, `reauth_required` |
 | `410` | `gone` (an artifact or export blob the worker reclaimed) |
 | `422` | `invalid_request`, `unknown_currency`, `unknown_reference`, `postings_not_balanced`, `invalid_postings`, `invalid_rate`, `invalid_amount`, `empty_setup`, `empty_patch`, `unsupported_patch`, `weak_password`, `unknown_capture_kind` |
 | `503` | `degraded` (`GET /healthz` only) |
@@ -113,7 +113,7 @@ is re-coded to the domain code when the table knows it, so `unknown_currency` an
   body and ignores an unknown field instead of refusing it.
 - **Dates** are `YYYY-MM-DD`, timestamps RFC3339 in UTC. Every calendar decision
   ("today", "due", "this month") is made in `APP_TIMEZONE`, pinned at the first boot
-  and reported by `GET /api/settings` and `GET /healthz`.
+  and reported by `GET /api/settings` and `GET /api/bootstrap`.
 - **Nothing is deleted.** `archived_at`, `reversed_at`, `revoked_at`, `status` are the
   vocabulary. A client that offers a delete button is lying to the user.
 
@@ -143,14 +143,17 @@ exports). That is how a phone that lost the network mid-request stops double-pos
 ### Two processes, one honest delay
 
 `spenicle http` serves every route. `spenicle worker` runs on its own interval
-(`WorkerInterval`, one hour by default) and does six things in order: queue a capture
+(`WorkerInterval`, one hour by default) and does eight things in order: queue a capture
 per due recurring rule, reclaim artifacts of rejected captures, drop expired import
-drafts and abandoned uploads, claim and sweep export jobs, then poll the mailbox.
-There is no push channel: anything a job produces arrives on the next tick, so a
-client **polls its own ref** (`GET /api/exports/{ref}`, `GET /api/imports/{ref}`) and
-renders `queued`/`running` honestly instead of spinning. `GET /healthz` reports
-`worker_last_run_at`, the completion time of the last full worker run, so a client can
-tell "the worker never finished a run" from "work is still in progress".
+drafts and abandoned uploads, claim and sweep export jobs, poll the mailbox, refresh
+the reference-rate sheet, refresh the query planner's statistics, and stamp its
+heartbeat. There is no push channel: anything a job produces arrives on the next tick,
+so a client **polls its own ref** (`GET /api/exports/{ref}`, `GET /api/imports/{ref}`)
+and renders `queued`/`running` honestly instead of spinning. Between the full runs the
+worker also works the capture queue on two faster cadences (submit every 5s, poll every
+20s). `GET /api/bootstrap` reports `worker_last_run_at`, the completion time of the
+last full worker run, so a client can tell "the worker never finished a run" from "work
+is still in progress".
 
 ## RRR — the deck as one product
 

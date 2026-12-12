@@ -3,7 +3,7 @@
 // draft retention, and the export jobs.
 //
 // worker.go is the package's public surface: what a runner needs, what one run
-// reports and the heartbeat /healthz reads. recurring.go implements the run.
+// reports and the heartbeat /api/bootstrap reads. recurring.go implements the run.
 package handlers
 
 import (

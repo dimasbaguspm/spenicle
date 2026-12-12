@@ -37,7 +37,7 @@ creation.
 There is no push and no ETag: poll `GET /api/exports/{ref}` with a backoff of a few
 seconds, and stop on a terminal status. A job waits for the next worker tick
 (`WorkerInterval`, one hour by default), so the honest label for a fresh job is "queued —
-it will be prepared at the next run", not "preparing…". `GET /healthz` →
+it will be prepared at the next run", not "preparing…". `GET /api/bootstrap` →
 `worker_last_run_at` is how the client tells the user whether the worker is alive.
 
 ### 2.3 Download
