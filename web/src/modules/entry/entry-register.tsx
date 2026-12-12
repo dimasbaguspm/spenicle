@@ -101,7 +101,13 @@ export function EntryRegister({
 
               return (
                 <ListItem key={row.ref}>
-                  <div className="flex items-stretch">
+                  <div className="relative flex items-stretch">
+                    {row.outgoing ? null : (
+                      <span
+                        aria-hidden="true"
+                        className="bg-success/70 absolute inset-y-1.5 left-0 w-[2px] rounded-full"
+                      />
+                    )}
                     <span className="flex w-8 shrink-0 items-center justify-center">
                       {expandable ? (
                         <button
@@ -115,7 +121,10 @@ export function EntryRegister({
                           onClick={() => {
                             toggle(row.ref)
                           }}
-                          className="text-text-faint hover:text-text focus-visible:text-text flex size-7 items-center justify-center rounded transition-colors"
+                          className={cn(
+                            'hover:bg-surface-raised focus-visible:bg-surface-raised flex size-7 items-center justify-center rounded-md transition-colors',
+                            shown ? 'text-text' : 'text-text-faint hover:text-text',
+                          )}
                         >
                           <ChevronDown
                             className={cn('size-3.5 transition-transform', !shown && '-rotate-90')}
@@ -128,7 +137,7 @@ export function EntryRegister({
 
                     <Link
                       {...deeplink.entry(row.ref)}
-                      className="hover:bg-surface-raised/60 focus-visible:bg-surface-raised/60 group relative grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-3 pr-4 text-sm transition-colors sm:grid-cols-[5.5rem_minmax(0,1fr)_8rem_7rem] sm:pr-6"
+                      className="hover:bg-surface-raised/60 focus-visible:bg-surface-raised/60 group grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-3 pr-4 text-sm transition-colors sm:grid-cols-[5.5rem_minmax(0,1fr)_8rem_7rem] sm:pr-6"
                     >
                       {row.outgoing ? null : (
                         <span
@@ -189,29 +198,40 @@ export function EntryRegister({
                   </div>
 
                   {shown ? (
-                    <ul className="border-border/70 ml-8 border-l">
-                      {lines.map((line) => (
-                        <li key={line.ref}>
-                          <Link
-                            {...deeplink.category(line.ref)}
-                            className="hover:bg-surface-raised/60 flex items-center gap-3 py-1.5 pr-4 pl-4 text-[0.8125rem] transition-colors sm:pr-6"
-                          >
-                            <span className="text-text-muted min-w-0 flex-1 truncate">
-                              {line.name}
-                            </span>
-                            <span
-                              className={cn(
-                                'shrink-0 tabular-nums',
-                                line.outgoing ? 'text-text-muted' : 'text-success',
-                              )}
+                    <div className="border-border/70 ml-8 border-l pb-1.5">
+                      <Text
+                        as="p"
+                        className="text-text-faint px-4 pt-1 pb-0.5 text-[0.5625rem] tracking-[0.16em] uppercase"
+                      >
+                        {t('entry.register.splitInto', { count: lines.length })}
+                      </Text>
+                      <ul>
+                        {lines.map((line) => (
+                          <li key={line.ref}>
+                            <Link
+                              {...deeplink.category(line.ref)}
+                              className="hover:bg-surface-raised/60 flex items-center gap-3 py-1.5 pr-4 pl-4 text-[0.8125rem] transition-colors sm:pr-6"
                             >
-                              {line.outgoing ? '−' : '+'}
-                              {line.amount}
-                            </span>
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
+                              <span className="text-text-muted min-w-0 flex-1 truncate">
+                                {line.name}
+                              </span>
+                              <span className="text-text-faint hidden w-10 shrink-0 text-right text-[0.6875rem] tabular-nums sm:inline">
+                                {line.share}%
+                              </span>
+                              <span
+                                className={cn(
+                                  'w-28 shrink-0 text-right tabular-nums',
+                                  line.outgoing ? 'text-text-muted' : 'text-success',
+                                )}
+                              >
+                                {line.outgoing ? '−' : '+'}
+                                {line.amount}
+                              </span>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   ) : null}
                 </ListItem>
               )

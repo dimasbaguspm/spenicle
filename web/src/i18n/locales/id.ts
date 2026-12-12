@@ -197,7 +197,7 @@ export const id: IdCatalogue = {
       count_other: '{{count}} entri',
       showLines: 'Tampilkan {{count}} baris',
       hideLines: 'Sembunyikan baris',
-      lines_other: '{{count}} baris',
+      splitInto_other: 'Dipecah jadi {{count}} baris',
     },
     source: {
       typed: 'diketik',

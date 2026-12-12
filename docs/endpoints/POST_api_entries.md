@@ -84,7 +84,7 @@ needs its own `fx_rate`. After posting, only the payee
 A split keeps one currency: every line of an entry is priced in the entry's `currency`, and a
 line in another currency is a second entry. The register shows a split as one row carrying the
 payment total and the first category (with `+N` when there are more), so the ledger still reads
-one line per entry.
+one line per entry; opening that row lists the categories it covered and each one's share.
 
 
 

@@ -141,28 +141,32 @@ describe('entryRow', () => {
 
 describe('entryLines', () => {
   it('names the categories a payment covered, and nothing else', () => {
-    const cases: { name: string; postings: Posting[]; want: [string, string, boolean][] }[] = [
+    const cases: {
+      name: string
+      postings: Posting[]
+      want: [string, string, boolean, number][]
+    }[] = [
       {
         name: 'a plain entry is one line',
         postings: [posting('groceries', '60000'), posting('cash', '-60000')],
-        want: [['groceries', '60.000', true]],
+        want: [['groceries', '60.000', true, 100]],
       },
       {
-        name: 'a split is one line per category',
+        name: 'a split is one line per category, with its share',
         postings: [
           posting('groceries', '60000'),
           posting('parking', '40000'),
           posting('cash', '-100000'),
         ],
         want: [
-          ['groceries', '60.000', true],
-          ['parking', '40.000', true],
+          ['groceries', '60.000', true, 60],
+          ['parking', '40.000', true, 40],
         ],
       },
       {
         name: 'an income line reads as money in',
         postings: [posting('salary', '-500000'), posting('cash', '500000')],
-        want: [['salary', '500.000', false]],
+        want: [['salary', '500.000', false, 100]],
       },
     ]
 
@@ -171,6 +175,7 @@ describe('entryLines', () => {
         line.ref,
         line.amount,
         line.outgoing,
+        line.share,
       ])
 
       return JSON.stringify(lines) !== JSON.stringify(tc.want)

@@ -67,6 +67,8 @@ export type EntryLineRow = {
   name: string
   amount: string
   outgoing: boolean
+  /** the line's whole-percent share of the entry, so a split reads as proportions and not only figures */
+  share: number
 }
 
 /**
@@ -79,18 +81,30 @@ export function entryLines(
   accounts: AccountIndex,
   scale: MoneyScale,
 ): EntryLineRow[] {
-  return (entry.postings ?? [])
-    .filter((posting) => isCategoryKind(accounts.get(posting.account_ref)?.kind))
-    .map((posting) => {
-      const account = accounts.get(posting.account_ref)
+  const legs = (entry.postings ?? []).filter((posting) =>
+    isCategoryKind(accounts.get(posting.account_ref)?.kind),
+  )
+  const total = legs.reduce((sum, posting) => {
+    const minor = BigInt(posting.amount_minor)
 
-      return {
-        ref: posting.account_ref,
-        name: accountName(account),
-        amount: formatMoney(posting.amount_minor, scale.units).absolute().toDisplay(),
-        outgoing: account?.kind === 'expense',
-      }
-    })
+    return sum + (minor < 0n ? -minor : minor)
+  }, 0n)
+
+  return legs.map((posting) => {
+    const account = accounts.get(posting.account_ref)
+    const minor = BigInt(posting.amount_minor)
+    const size = minor < 0n ? -minor : minor
+    // half away from zero, the same rule the ledger rounds money with
+    const share = total === 0n ? 0 : Number((size * 100n + total / 2n) / total)
+
+    return {
+      ref: posting.account_ref,
+      name: accountName(account),
+      amount: formatMoney(posting.amount_minor, scale.units).absolute().toDisplay(),
+      outgoing: account?.kind === 'expense',
+      share,
+    }
+  })
 }
 
 /**

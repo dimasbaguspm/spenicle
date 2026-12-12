@@ -223,7 +223,8 @@ Transfer, split bill, and reimbursement all fit the same shape with no new table
 
 An entry carries exactly one `payee_ref`, one `currency` and one `note`, so a split shares
 them: one payment across groceries and parking is one entry, but two different merchants are
-two entries, and the register shows a split as one row with its payment total.
+two entries, and the register shows a split as one row with its payment total, opening into the
+lines that payment covered.
 
 ## Capture → review → ledger
 

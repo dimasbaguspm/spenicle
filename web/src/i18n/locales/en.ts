@@ -212,8 +212,8 @@ export const en = {
       count_other: '{{count}} entries',
       showLines: 'Show the {{count}} lines',
       hideLines: 'Hide the lines',
-      lines_one: '{{count}} line',
-      lines_other: '{{count}} lines',
+      splitInto_one: 'Split into {{count}} line',
+      splitInto_other: 'Split into {{count}} lines',
     },
     source: {
       typed: 'typed',
