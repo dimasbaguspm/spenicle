@@ -167,6 +167,12 @@ export const id: IdCatalogue = {
     create: 'Buat baris yang ditandai',
     skip: 'Lewati dulu',
   },
+  form: {
+    pickAmount: 'Isi nominalnya',
+    pickCategory: 'Pilih kategori',
+    pickAccount: 'Pilih akun',
+    pickDay: 'Pilih hari',
+  },
   entry: {
     posted: 'Entri tercatat',
     list: {
@@ -189,6 +195,9 @@ export const id: IdCatalogue = {
       tickAll: 'Centang semua baris yang dimuat',
       untickAll: 'Lepas centang semua baris yang dimuat',
       count_other: '{{count}} entri',
+      showLines: 'Tampilkan {{count}} baris',
+      hideLines: 'Sembunyikan baris',
+      splitInto_other: 'Dipecah jadi {{count}} baris',
     },
     source: {
       typed: 'diketik',
@@ -217,7 +226,7 @@ export const id: IdCatalogue = {
       into: 'Masuk ke',
       fx: 'pada {{rate}}',
       fxSource: 'pada {{rate}} ({{source}})',
-      note: 'Kedua sisi adalah uang yang sama: yang keluar dari satu akun masuk ke akun lain, dan pasangannya berjumlah nol karena API menolak entri yang tidak.',
+      note: 'Kedua sisi adalah uang yang sama: yang keluar dari satu akun masuk ke akun lain, dan semua sisinya berjumlah nol karena API menolak entri yang tidak.',
     },
     movements: {
       nothingMatched: 'tidak ada yang cocok',
@@ -296,6 +305,11 @@ export const id: IdCatalogue = {
       moneyIn: 'Uang masuk',
       locked:
         'Entri ini punya lebih dari satu sisi uang, jadi postingnya adalah pembatalan: ubah hari, kata-kata dan penerimanya di sini, atau batalkan lalu tulis ulang entrinya.',
+      line: 'Baris {{n}}',
+      addLine: 'Pecah jadi baris',
+      removeLine: 'Hapus baris',
+      total: 'Total',
+      readTotal: 'dokumennya menyebut {{total}}',
     },
     intake: {
       type: 'Ketik',

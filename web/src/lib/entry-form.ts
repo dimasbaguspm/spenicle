@@ -3,83 +3,122 @@ import { invalidFormKey } from '@/lib/form-error'
 import type { FieldErrors, Resolver } from 'react-hook-form'
 
 import { DateFormat, formatDate } from '@/lib/date'
+import { parseMoney, type MoneyAmount } from '@/lib/money'
 
 /**
- * One schema, two jobs: it is the form's value type and the parse that guards it. The rules mirror
- * the API's own validation tags: a real calendar day, a non-empty amount as a string of minor units,
- * and the refs that must name something. A payee is the one optional ref: an entry may be nobody's.
+ * One entry is a payment and the categories it paid for. A plain coffee is one line; a receipt that
+ * paid for groceries and parking is two, and the money still leaves one account. The form holds the
+ * lines and nothing else, so the total is the sum rather than a second field that could disagree.
  */
-export const EntryForm = Schema.Struct({
-  amount: Schema.NonEmptyString,
-  note: Schema.String,
-  occurredOn: Schema.String.pipe(Schema.check(Schema.isPattern(/^\d{4}-\d{2}-\d{2}$/))),
+export const EntryLine = Schema.Struct({
   categoryRef: Schema.NonEmptyString,
-  accountRef: Schema.NonEmptyString,
-  payeeRef: Schema.String,
+  amount: Schema.NonEmptyString,
 })
 
+export const EntryForm = Schema.Struct({
+  note: Schema.String,
+  occurredOn: Schema.String.pipe(Schema.check(Schema.isPattern(/^\d{4}-\d{2}-\d{2}$/))),
+  accountRef: Schema.NonEmptyString,
+  payeeRef: Schema.String,
+  lines: Schema.Array(EntryLine),
+})
+
+export type EntryLineValues = typeof EntryLine.Type
 export type EntryFormValues = typeof EntryForm.Type
 
 /**
- * The order a person fills an entry in, on the device this instance is being used from: what it
- * cost, whether it was money out or in, which category and words, who and where, and which day.
- *
- * Every form that writes an entry reads this list, so typing one, correcting one and confirming a
- * capture ask the same questions in the same order. A desk keeps the sentence order instead, because
- * the keyboard there is not the bottleneck and the amount is not the first thing a person reaches for.
+ * The order a person fills an entry in: what it was for, the lines it splits into, the words, who
+ * and where, and which day. Every form that writes an entry reads this list, so typing one,
+ * correcting one and confirming a capture ask the same questions in the same order.
  */
-export const entryFieldOrder = [
-  'amount',
-  'kind',
-  'category',
-  'note',
-  'payee',
-  'account',
-  'day',
-] as const
+export const entryFieldOrder = ['kind', 'lines', 'note', 'payee', 'account', 'day'] as const
 
 export type EntryField = (typeof entryFieldOrder)[number]
 
-export const entryFieldOrderDesk = [
-  'kind',
-  'category',
-  'note',
-  'payee',
-  'account',
-  'amount',
-  'day',
-] as const
-
 /**
- * What a form starts as: nothing typed, and nothing picked unless the screen has a reason to pick it.
- * Typing an entry offers the first account and category because those are the two a person has just
- * been looking at; confirming a capture offers nothing, because a guess there is a thing to undo.
+ * What a form starts as: one empty line, and nothing picked unless the screen has a reason to pick
+ * it. A split is that list plus a line, never a different screen.
  */
 export const emptyEntryForm = (
   day = formatDate(new Date(), DateFormat.Iso),
   first: { accountRef?: string | undefined; categoryRef?: string | undefined } = {},
 ): EntryFormValues => ({
-  amount: '',
-  note: '',
   occurredOn: day,
-  categoryRef: first.categoryRef ?? '',
-  accountRef: first.accountRef ?? '',
+  note: '',
   payeeRef: '',
+  accountRef: first.accountRef ?? '',
+  lines: [{ categoryRef: first.categoryRef ?? '', amount: '' }],
 })
 
+/** What the typed lines add up to, without ever leaving the integers. */
+export function linesTotal(lines: readonly EntryLineValues[], units: number): MoneyAmount {
+  return lines.reduce(
+    (sum, line) => sum.add(parseMoney(line.amount, units)),
+    parseMoney('0', units),
+  )
+}
+
 /**
- * The resolver says which field is missing, not that the form is wrong: a form that answers "the
- * form is not valid" leaves a person hunting six inputs for the one that is empty.
+ * The postings the form becomes: every line on its category, and one money leg that carries their
+ * sum. An expense is positive on the category side, an income is negative there, and the money leg
+ * is always the opposite — which is what keeps the two sums at zero.
+ */
+export function entryPostings(
+  values: EntryFormValues,
+  units: number,
+  income: boolean,
+): { account_ref: string; amount_minor: string }[] {
+  const amounts = values.lines.map((line) => parseMoney(line.amount, units))
+  const total = linesTotal(values.lines, units)
+  const category = (amount: MoneyAmount): MoneyAmount => (income ? amount.negate() : amount)
+
+  return [
+    ...values.lines.map((line, index) => ({
+      account_ref: line.categoryRef,
+      amount_minor: category(amounts[index] ?? parseMoney('0', units)).toMinor(),
+    })),
+    { account_ref: values.accountRef, amount_minor: category(total).negate().toMinor() },
+  ]
+}
+
+/** A figure a person typed, at the currency's scale: positive, and not nothing. */
+function amountIsPositive(raw: string): boolean {
+  const trimmed = raw.trim()
+
+  return /^\d+(\.\d+)?$/.test(trimmed) && /[1-9]/.test(trimmed)
+}
+
+/**
+ * The resolver says which line and which field is missing, not that the form is wrong: a form that
+ * answers "the form is not valid" leaves a person hunting inputs for the one that is empty.
  */
 export const entryResolver: Resolver<EntryFormValues> = (values) => {
-  const errors: Record<string, { type: string; message: string }> = {}
+  const errors: Record<string, unknown> = {}
+  const lines = Array.isArray(values.lines) ? values.lines : []
+  const lineErrors: Record<number, Record<string, { type: string; message: string }>> = {}
 
-  if (values.amount.trim() === '') {
-    errors.amount = { type: 'required', message: 'form.pickAmount' }
+  if (lines.length === 0) {
+    errors.lines = { type: 'validate', message: 'form.pickCategory' }
   }
 
-  if (values.categoryRef === '') {
-    errors.categoryRef = { type: 'required', message: 'form.pickCategory' }
+  lines.forEach((line, index) => {
+    if (line.categoryRef === '') {
+      lineErrors[index] = {
+        ...lineErrors[index],
+        categoryRef: { type: 'required', message: 'form.pickCategory' },
+      }
+    }
+
+    if (!amountIsPositive(line.amount)) {
+      lineErrors[index] = {
+        ...lineErrors[index],
+        amount: { type: 'required', message: 'form.pickAmount' },
+      }
+    }
+  })
+
+  if (Object.keys(lineErrors).length > 0) {
+    errors.lines = lineErrors
   }
 
   if (values.accountRef === '') {
@@ -91,7 +130,7 @@ export const entryResolver: Resolver<EntryFormValues> = (values) => {
   }
 
   if (Object.keys(errors).length > 0) {
-    return { values: {}, errors: errors as FieldErrors<EntryFormValues> }
+    return { values: {}, errors: errors as unknown as FieldErrors<EntryFormValues> }
   }
 
   try {

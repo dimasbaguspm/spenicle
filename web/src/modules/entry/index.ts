@@ -14,7 +14,16 @@ export {
 export { EntryRegister } from './entry-register'
 export { EntryTicker } from './entry-ticker'
 export { entryRow, isReversalPair, type EntryRow } from './row'
-export { EntryForm, emptyEntryForm, entryResolver, type EntryFormValues } from '@/lib/entry-form'
+export { SplitLines, SplitReference } from './split-lines'
+export {
+  EntryForm,
+  emptyEntryForm,
+  entryPostings,
+  entryResolver,
+  linesTotal,
+  type EntryFormValues,
+  type EntryLineValues,
+} from '@/lib/entry-form'
 export { PostingsPanel } from './postings-panel'
 export { EntryMovements, type EntryMovementView, type MovementsMode } from './entry-movements'
 export { EntrySource } from './entry-source'

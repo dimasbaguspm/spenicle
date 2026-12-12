@@ -9,13 +9,15 @@ import { PanelHead } from '@/components/primitives/panel'
 import { SegmentGroup } from '@/components/primitives/segment-group'
 import { SelectInput } from '@/components/primitives/select-input'
 import { Text } from '@/components/primitives/text'
-import { DateField, MoneyField, TextField } from '@/components/primitives/form'
+import { DateField, TextField } from '@/components/primitives/form'
 import { choosePayee } from '@/modules/entry/new-entry-fields'
+import { SplitLines, SplitReference } from '@/modules/entry/split-lines'
 
 import { NearestPayees } from '@/modules/entry/nearest-payees'
 
 import { directions } from '@/lib/account'
 import { entryFieldOrder, type EntryFormValues } from '@/lib/entry-form'
+import type { MoneyScale } from '@/lib/money'
 
 /**
  * What the rail read, in the form an entry is typed in — and in the same order, so confirming a
@@ -30,6 +32,8 @@ export function DraftFields({
   payees,
   categoryOptions,
   accountOptions,
+  referenceTotalMinor,
+  scale,
   error,
 }: {
   form: UseFormReturn<EntryFormValues>
@@ -37,11 +41,13 @@ export function DraftFields({
   payees: readonly Payee[]
   categoryOptions: readonly { label: string; value: string }[]
   accountOptions: readonly { label: string; value: string }[]
+  referenceTotalMinor: string | undefined
+  scale: MoneyScale
   error: string | undefined
 }) {
   const { t } = useTranslation()
-  const categoryRef = form.watch('categoryRef')
-  const income = accounts.find((row) => row.ref === categoryRef)?.kind === 'income'
+  const firstCategory = form.watch('lines')?.[0]?.categoryRef ?? ''
+  const income = accounts.find((row) => row.ref === firstCategory)?.kind === 'income'
   // the direction is the category's kind: money out offers expense categories, money in offers income
   const categories = categoryOptions.filter(
     (option) =>
@@ -53,13 +59,6 @@ export function DraftFields({
   }))
 
   const fields = {
-    amount: (
-      <MoneyField<EntryFormValues>
-        name="amount"
-        label={t('entry.composeForm.amountLabel')}
-        placeholder="0"
-      />
-    ),
     kind: (
       <Field label={t('entry.composeForm.kind')}>
         <SegmentGroup
@@ -67,39 +66,27 @@ export function DraftFields({
           value={income ? 'income' : 'expense'}
           options={kinds}
           onValueChange={(next) => {
-            form.setValue(
-              'categoryRef',
+            const first =
               accounts.find((row) => row.kind === (next === 'income' ? 'income' : 'expense'))
-                ?.ref ?? '',
+                ?.ref ?? ''
+
+            form.setValue(
+              'lines',
+              (form.getValues('lines') ?? []).map((line) => ({
+                categoryRef: first,
+                amount: line.amount,
+              })),
               { shouldDirty: true },
             )
           }}
         />
       </Field>
     ),
-    category: (
-      <Controller
-        control={form.control}
-        name="categoryRef"
-        render={({ field, fieldState }) => (
-          <Field
-            label={t('entry.composeForm.category')}
-            error={
-              fieldState.error === undefined ? undefined : t(fieldState.error.message as never)
-            }
-          >
-            <SelectInput
-              value={field.value}
-              options={categories}
-              placeholder={t('entry.composeForm.pickCategory')}
-              title={t('entry.composeForm.category')}
-              onChange={(next) => {
-                field.onChange(next)
-              }}
-            />
-          </Field>
-        )}
-      />
+    lines: (
+      <div className="space-y-2">
+        <SplitLines form={form} options={categories} scale={scale} />
+        <SplitReference totalMinor={referenceTotalMinor} scale={scale} />
+      </div>
     ),
     note: (
       <TextField<EntryFormValues>

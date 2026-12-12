@@ -194,12 +194,15 @@ export function draftDefaults({
   read,
   rawText,
 }: {
-  read: Partial<EntryFormValues>
+  read: DraftPrefill
   rawText: string | undefined
 }): EntryFormValues {
+  const base = emptyEntryForm()
+
   return {
-    ...emptyEntryForm(),
-    ...read,
-    ...(read.note === undefined ? { note: rawText ?? '' } : {}),
+    ...base,
+    ...(read.occurredOn === undefined ? {} : { occurredOn: read.occurredOn }),
+    note: read.note ?? rawText ?? '',
+    lines: [{ categoryRef: base.lines[0]?.categoryRef ?? '', amount: read.amount ?? '' }],
   }
 }

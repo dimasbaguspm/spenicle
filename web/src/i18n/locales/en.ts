@@ -181,6 +181,12 @@ export const en = {
     create: 'Create the ticked rows',
     skip: 'Skip for now',
   },
+  form: {
+    pickAmount: 'Type an amount',
+    pickCategory: 'Pick a category',
+    pickAccount: 'Pick an account',
+    pickDay: 'Pick a day',
+  },
   entry: {
     posted: 'Entry posted',
     list: {
@@ -204,6 +210,10 @@ export const en = {
       untickAll: 'Untick every loaded row',
       count_one: '{{count}} entry',
       count_other: '{{count}} entries',
+      showLines: 'Show the {{count}} lines',
+      hideLines: 'Hide the lines',
+      splitInto_one: 'Split into {{count}} line',
+      splitInto_other: 'Split into {{count}} lines',
     },
     source: {
       typed: 'typed',
@@ -232,7 +242,7 @@ export const en = {
       into: 'Into',
       fx: 'at {{rate}}',
       fxSource: 'at {{rate}} ({{source}})',
-      note: 'Both sides are the same money: what left one account landed in the other, and the pair sums to zero because the API refuses an entry that does not.',
+      note: 'Both sides are the same money: what left one account landed in another, and the sides sum to zero because the API refuses an entry that does not.',
     },
     movements: {
       nothingMatched: 'nothing matched',
@@ -315,6 +325,11 @@ export const en = {
       moneyIn: 'Money in',
       locked:
         'This entry carries more than one money leg, so its postings are a reversal: change the day, the words and the merchant here, or reverse it and write the entry again.',
+      line: 'Line {{n}}',
+      addLine: 'Split a line',
+      removeLine: 'Remove line',
+      total: 'Total',
+      readTotal: 'the document says {{total}}',
     },
     intake: {
       type: 'Type it',

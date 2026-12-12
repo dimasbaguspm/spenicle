@@ -4,7 +4,16 @@
 
 ## Purpose
 
-Post one balanced entry. The only way money enters the ledger.
+Post one balanced entry. The only way money enters the ledger. An entry is one payment and any
+number of category lines: a coffee is two postings, a shopping run that paid for groceries and
+parking is three, and both are the same body.
+
+## Splits
+
+A split is one entry, not several: the lines share the day, the currency, the note and the
+payee, and one payment leg carries their sum. A payment split across two accounts is also one
+entry — two money legs against the categories — but two different merchants are two entries,
+because an entry carries exactly one `payee_ref`.
 
 ## Upstream
 
@@ -39,7 +48,7 @@ None.
 | `note` | string | no | ≤ 2000 characters; longer is `422 invalid_request` |
 | `currency` | string | yes | ISO 4217 of the postings |
 | `source` | string | no | defaults to `manual` |
-| `postings` | array | yes | ≥ 2, sums to zero |
+| `postings` | array | yes | ≥ 2, sums to zero; any number of category lines against the payment leg |
 | `postings[].amount_minor` | string | yes | signed integer string |
 | `postings[].fx_rate` | string | no | an explicit rate always wins; absent, a foreign posting takes the resolved rate and a base posting is `identity` |
 | `postings[].fx_rate_date` | string | no | the day the caller used; a resolved posting is stamped with the day the sheet actually carried |
@@ -71,6 +80,11 @@ earlier day, is missing from the sheet is `422 invalid_rate`: the ledger does no
 future rate, and with no sheet at all (no vendor configured) every foreign entry still
 needs its own `fx_rate`. After posting, only the payee
 (`PATCH /api/entries/{ref}`) can change; anything else is reverse plus re-post.
+
+A split keeps one currency: every line of an entry is priced in the entry's `currency`, and a
+line in another currency is a second entry. The register shows a split as one row carrying the
+payment total and the first category (with `+N` when there are more), so the ledger still reads
+one line per entry; opening that row lists the categories it covered and each one's share.
 
 
 

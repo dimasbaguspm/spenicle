@@ -21,7 +21,9 @@ passes `payee_ref` through, and the ledger resolves it as it builds) →
 and its postings, stamps the capture `approved` with `resolved_entry_ref`, and appends
 the entry and capture audit rows in one transaction, so no failed approval leaves an
 orphan entry. `PayeeSource.PayeeByRef` runs in the handler *after* a successful approval,
-only to learn the categorisation default it remembers. A `kind='recurring'`
+only to learn the categorisation default it remembers: the default is learned only when the
+approval names **one** category, because a split has no single category to remember and a
+guess would become this payee's default. A `kind='recurring'`
 capture also resolves `recurring_rule_id` from its draft, so
 `(recurring_rule_id, occurred_on)` stays unique. `failed` and `extracting` rows are
 normalized through `pending` before approval; an `approved`, `rejected` or `duplicate`
@@ -57,6 +59,11 @@ calls `Module.Ledger.Get` for the named entry, then `UpdateCapture` with
 Posting shape is identical to `POST /api/entries`. The body speaks refs only: an
 integer `payee_id` is an unknown field, so it answers `400 invalid_json` rather than
 silently doing nothing.
+
+An approval may carry a split: one payment leg against several category lines, which is how a
+receipt read as a whole becomes groceries plus parking in one entry. The confirmation screen
+starts with the total the rail read on a single line; more lines split it, and the total is
+the sum of the lines.
 
 ## Response
 
