@@ -1436,7 +1436,6 @@ export const en = {
     internal_error: 'The instance could not finish that. Ask again in a moment.',
     degraded: 'The instance is not fully ready. Ask again in a moment.',
     invalid_password: 'That password does not open this instance.',
-    password_change_required: 'This instance still has the password its first boot printed.',
     weak_password:
       'The password has to be eight characters or more, with a letter, a digit and a symbol.',
     setup_required: 'This instance has not been opened yet.',

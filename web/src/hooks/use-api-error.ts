@@ -16,7 +16,6 @@ const knownCodes = [
   'internal_error',
   'degraded',
   'invalid_password',
-  'password_change_required',
   'weak_password',
   'setup_required',
   'setup_conflict',

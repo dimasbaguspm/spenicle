@@ -1421,8 +1421,6 @@ export const id: IdCatalogue = {
     internal_error: 'Instance tidak bisa menyelesaikan itu. Coba lagi sebentar.',
     degraded: 'Instance belum sepenuhnya siap. Coba lagi sebentar.',
     invalid_password: 'Kata sandi itu tidak membuka instance ini.',
-    password_change_required:
-      'Instance ini masih memakai kata sandi yang dicetak saat boot pertama.',
     weak_password: 'Kata sandi minimal delapan karakter, dengan huruf, angka dan simbol.',
     setup_required: 'Instance ini belum dibuka.',
     setup_conflict: 'Instance ini sudah dibuka. Masuk dengan kata sandi yang kamu pilih.',
