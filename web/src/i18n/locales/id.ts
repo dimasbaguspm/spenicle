@@ -223,7 +223,7 @@ export const id: IdCatalogue = {
       into: 'Masuk ke',
       fx: 'pada {{rate}}',
       fxSource: 'pada {{rate}} ({{source}})',
-      note: 'Kedua sisi adalah uang yang sama: yang keluar dari satu akun masuk ke akun lain, dan pasangannya berjumlah nol karena API menolak entri yang tidak.',
+      note: 'Kedua sisi adalah uang yang sama: yang keluar dari satu akun masuk ke akun lain, dan semua sisinya berjumlah nol karena API menolak entri yang tidak.',
     },
     movements: {
       nothingMatched: 'tidak ada yang cocok',

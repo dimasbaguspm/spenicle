@@ -238,7 +238,7 @@ export const en = {
       into: 'Into',
       fx: 'at {{rate}}',
       fxSource: 'at {{rate}} ({{source}})',
-      note: 'Both sides are the same money: what left one account landed in the other, and the pair sums to zero because the API refuses an entry that does not.',
+      note: 'Both sides are the same money: what left one account landed in another, and the sides sum to zero because the API refuses an entry that does not.',
     },
     movements: {
       nothingMatched: 'nothing matched',
