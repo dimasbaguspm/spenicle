@@ -143,7 +143,7 @@ func (s *Server) CreateRecurring(w http.ResponseWriter, r *http.Request) {
 // @Param       cadence query string false "the rule interval kind"
 // @Param       cursor query string false "return rules after this ref"
 // @Param       limit query int false "max 200, default 50"
-// @Success     200 {object} object{recurring=[]recurringResponse,limit=int,has_more=bool,next_cursor=string}
+// @Success     200 {object} object{recurring=[]recurringResponse,meta=list.Meta}
 // @Failure     401 {object} httpx.ErrorBody
 // @Failure     403 {object} httpx.ErrorBody
 // @Failure     422 {object} httpx.ErrorBody

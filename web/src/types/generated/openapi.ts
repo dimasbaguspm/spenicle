@@ -261,7 +261,7 @@ export interface paths {
     }
     /**
      * Public boot state: has onboarding finished?
-     * @description The one read a client needs before it holds a credential, and the only fact it carries that decides a screen: `setup_completed` reports the `POST /api/setup` marker, so false means sign in and finish the wizard, true means the ledger is open. There is no "claimable": an instance is protected from the first boot, with the password it generated and printed once, so this route never says whether someone may walk in. It also carries the boot state `/healthz` publishes — `version`, `started_at`, `schema_version` and the worker's `worker_last_run_at` — plus the upload ceiling, so a client can price what it can send. No account, no amount and no secret is read.
+     * @description The one read a client needs before it holds a credential, and the only fact it carries that decides a screen: `setup_completed` reports the `POST /api/setup` marker, so false means sign in and finish the wizard, true means the ledger is open. There is no "claimable": an instance is protected from the first boot, with the password it generated and printed once, so this route never says whether someone may walk in. It also carries the boot state — `version`, `started_at`, `schema_version` and the worker's `worker_last_run_at` — plus the upload ceiling, so a client can price what it can send. No account, no amount and no secret is read.
      */
     get: operations['getApiBootstrap']
     put?: never
@@ -1936,9 +1936,7 @@ export interface operations {
         content: {
           'application/json': {
             accounts?: components['schemas']['accountResponse'][]
-            has_more?: boolean
-            limit?: number
-            next_cursor?: string
+            meta?: components['schemas']['Meta']
           }
         }
       }
@@ -2688,9 +2686,7 @@ export interface operations {
         content: {
           'application/json': {
             audit?: components['schemas']['auditResponse'][]
-            has_more?: boolean
-            limit?: number
-            next_cursor?: string
+            meta?: components['schemas']['Meta']
           }
         }
       }
@@ -2875,9 +2871,7 @@ export interface operations {
         content: {
           'application/json': {
             captures?: components['schemas']['captureResponse'][]
-            has_more?: boolean
-            limit?: number
-            next_cursor?: string
+            meta?: components['schemas']['Meta']
           }
         }
       }
@@ -3179,9 +3173,7 @@ export interface operations {
         }
         content: {
           'application/json': {
-            has_more?: boolean
-            limit?: number
-            next_cursor?: string
+            meta?: components['schemas']['Meta']
             rules?: components['schemas']['ruleResponse'][]
           }
         }
@@ -3740,9 +3732,7 @@ export interface operations {
         content: {
           'application/json': {
             entries?: components['schemas']['entryResponse'][]
-            has_more?: boolean
-            limit?: number
-            next_cursor?: string
+            meta?: components['schemas']['Meta']
           }
         }
       }
@@ -4111,9 +4101,7 @@ export interface operations {
         content: {
           'application/json': {
             exports?: components['schemas']['exportResponse'][]
-            has_more?: boolean
-            limit?: number
-            next_cursor?: string
+            meta?: components['schemas']['Meta']
           }
         }
       }
@@ -4395,9 +4383,7 @@ export interface operations {
         content: {
           'application/json': {
             events?: components['schemas']['exportEventResponse'][]
-            has_more?: boolean
-            limit?: number
-            next_cursor?: string
+            meta?: components['schemas']['Meta']
           }
         }
       }
@@ -4471,10 +4457,8 @@ export interface operations {
         }
         content: {
           'application/json': {
-            has_more?: boolean
             imports?: components['schemas']['importBatchResponse'][]
-            limit?: number
-            next_cursor?: string
+            meta?: components['schemas']['Meta']
           }
         }
       }
@@ -4784,9 +4768,7 @@ export interface operations {
         content: {
           'application/json': {
             events?: components['schemas']['importEventResponse'][]
-            has_more?: boolean
-            limit?: number
-            next_cursor?: string
+            meta?: components['schemas']['Meta']
           }
         }
       }
@@ -5054,10 +5036,8 @@ export interface operations {
         }
         content: {
           'application/json': {
-            has_more?: boolean
-            limit?: number
             messages?: components['schemas']['mailMessageResponse'][]
-            next_cursor?: string
+            meta?: components['schemas']['Meta']
           }
         }
       }
@@ -5399,9 +5379,7 @@ export interface operations {
         }
         content: {
           'application/json': {
-            has_more?: boolean
-            limit?: number
-            next_cursor?: string
+            meta?: components['schemas']['Meta']
             payees?: components['schemas']['payeeResponse'][]
           }
         }
@@ -5817,9 +5795,7 @@ export interface operations {
         }
         content: {
           'application/json': {
-            has_more?: boolean
-            limit?: number
-            next_cursor?: string
+            meta?: components['schemas']['Meta']
             recurring?: components['schemas']['recurringResponse'][]
           }
         }
@@ -6313,9 +6289,7 @@ export interface operations {
         }
         content: {
           'application/json': {
-            has_more?: boolean
-            limit?: number
-            next_cursor?: string
+            meta?: components['schemas']['Meta']
             tokens?: components['schemas']['tokenResponse'][]
           }
         }

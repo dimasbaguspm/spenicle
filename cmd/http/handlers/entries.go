@@ -99,7 +99,7 @@ type entryPatchRequest struct {
 // @Param       cursor      query string false "return entries older than the entry with that ref"
 // @Param       with_balance query string false "true (with exactly one account_ref) adds each entry's running_balance_minor"
 // @Param       limit       query int    false "page size" default(50) minimum(1) maximum(200)
-// @Success     200 {object} object{entries=[]entryResponse,limit=int,has_more=bool,next_cursor=string}
+// @Success     200 {object} object{entries=[]entryResponse,meta=list.Meta}
 // @Failure     401 {object} httpx.ErrorBody
 // @Failure     403 {object} httpx.ErrorBody
 // @Failure     422 {object} httpx.ErrorBody

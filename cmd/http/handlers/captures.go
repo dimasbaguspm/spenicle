@@ -80,7 +80,7 @@ type captureApprovedResponse struct {
 // @Param       refs query string false "capture refs, comma-separated"
 // @Param       cursor query string false "return captures after this ref"
 // @Param       limit query int false "max 200, default 50"
-// @Success     200 {object} object{captures=[]captureResponse,limit=int,has_more=bool,next_cursor=string}
+// @Success     200 {object} object{captures=[]captureResponse,meta=list.Meta}
 // @Failure     401 {object} httpx.ErrorBody
 // @Failure     403 {object} httpx.ErrorBody
 // @Failure     422 {object} httpx.ErrorBody

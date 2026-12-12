@@ -24,7 +24,7 @@ type bootstrapResponse struct {
 }
 
 // @Summary     Public boot state: has onboarding finished?
-// @Description The one read a client needs before it holds a credential, and the only fact it carries that decides a screen: `setup_completed` reports the `POST /api/setup` marker, so false means sign in and finish the wizard, true means the ledger is open. There is no "claimable": an instance is protected from the first boot, with the password it generated and printed once, so this route never says whether someone may walk in. It also carries the boot state `/healthz` publishes — `version`, `started_at`, `schema_version` and the worker's `worker_last_run_at` — plus the upload ceiling, so a client can price what it can send. No account, no amount and no secret is read.
+// @Description The one read a client needs before it holds a credential, and the only fact it carries that decides a screen: `setup_completed` reports the `POST /api/setup` marker, so false means sign in and finish the wizard, true means the ledger is open. There is no "claimable": an instance is protected from the first boot, with the password it generated and printed once, so this route never says whether someone may walk in. It also carries the boot state — `version`, `started_at`, `schema_version` and the worker's `worker_last_run_at` — plus the upload ceiling, so a client can price what it can send. No account, no amount and no secret is read.
 // @Tags        system
 // @Produce     json
 // @Success     200 {object} bootstrapResponse

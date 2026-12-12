@@ -89,7 +89,7 @@ type suggestResponse struct {
 // @Param       account_ref query string false "rules for one account"
 // @Param       cursor query string false "return rules after this ref"
 // @Param       limit query int false "max 200, default 50"
-// @Success     200 {object} object{rules=[]ruleResponse,limit=int,has_more=bool,next_cursor=string}
+// @Success     200 {object} object{rules=[]ruleResponse,meta=list.Meta}
 // @Failure     401 {object} httpx.ErrorBody
 // @Failure     403 {object} httpx.ErrorBody
 // @Failure     422 {object} httpx.ErrorBody

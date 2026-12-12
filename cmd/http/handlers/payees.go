@@ -261,7 +261,7 @@ func placeOf(w http.ResponseWriter, latE6, lngE6 *int64, payee *entity.Payee) bo
 // @Param       archived query string false "true only archived, false only live"
 // @Param       cursor query string false "return payees after this ref"
 // @Param       limit query int false "max 200, default 50"
-// @Success     200 {object} object{payees=[]payeeResponse,limit=int,has_more=bool,next_cursor=string}
+// @Success     200 {object} object{payees=[]payeeResponse,meta=list.Meta}
 // @Failure     401 {object} httpx.ErrorBody
 // @Failure     403 {object} httpx.ErrorBody
 // @Failure     422 {object} httpx.ErrorBody

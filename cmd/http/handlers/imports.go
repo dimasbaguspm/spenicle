@@ -216,7 +216,7 @@ func (s *Server) suggestCategories(ctx context.Context, rows []importRowResponse
 // @Param       status query string false "draft, committing, committed or rejected"
 // @Param       cursor query string false "return batches after this ref"
 // @Param       limit query int false "max 200, default 50"
-// @Success     200 {object} object{imports=[]importBatchResponse,limit=int,has_more=bool,next_cursor=string}
+// @Success     200 {object} object{imports=[]importBatchResponse,meta=list.Meta}
 // @Failure     401 {object} httpx.ErrorBody
 // @Failure     403 {object} httpx.ErrorBody
 // @Failure     422 {object} httpx.ErrorBody
@@ -386,7 +386,7 @@ func (s *Server) PatchImport(w http.ResponseWriter, r *http.Request) {
 // @Param       ref path string true "batch ref"
 // @Param       cursor query string false "return events after this ref"
 // @Param       limit query int false "max 200, default 50"
-// @Success     200 {object} object{events=[]importEventResponse,limit=int,has_more=bool,next_cursor=string}
+// @Success     200 {object} object{events=[]importEventResponse,meta=list.Meta}
 // @Failure     401 {object} httpx.ErrorBody
 // @Failure     403 {object} httpx.ErrorBody
 // @Failure     404 {object} httpx.ErrorBody

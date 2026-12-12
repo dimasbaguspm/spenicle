@@ -148,7 +148,7 @@ func (s *Server) CreateExport(w http.ResponseWriter, r *http.Request) {
 // @Param       format query string false "json or csv"
 // @Param       cursor query string false "return jobs after this ref"
 // @Param       limit query int false "max 200, default 50"
-// @Success     200 {object} object{exports=[]exportResponse,limit=int,has_more=bool,next_cursor=string}
+// @Success     200 {object} object{exports=[]exportResponse,meta=list.Meta}
 // @Failure     401 {object} httpx.ErrorBody
 // @Failure     403 {object} httpx.ErrorBody
 // @Failure     422 {object} httpx.ErrorBody
@@ -208,7 +208,7 @@ func (s *Server) GetExport(w http.ResponseWriter, r *http.Request) {
 // @Param       ref path string true "export ref"
 // @Param       cursor query string false "return events after this ref"
 // @Param       limit query int false "max 200, default 50"
-// @Success     200 {object} object{events=[]exportEventResponse,limit=int,has_more=bool,next_cursor=string}
+// @Success     200 {object} object{events=[]exportEventResponse,meta=list.Meta}
 // @Failure     401 {object} httpx.ErrorBody
 // @Failure     403 {object} httpx.ErrorBody
 // @Failure     404 {object} httpx.ErrorBody

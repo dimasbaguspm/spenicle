@@ -2419,14 +2419,8 @@
                       },
                       "type": "array"
                     },
-                    "has_more": {
-                      "type": "boolean"
-                    },
-                    "limit": {
-                      "type": "integer"
-                    },
-                    "next_cursor": {
-                      "type": "string"
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
                     }
                   },
                   "type": "object"
@@ -3534,14 +3528,8 @@
                       },
                       "type": "array"
                     },
-                    "has_more": {
-                      "type": "boolean"
-                    },
-                    "limit": {
-                      "type": "integer"
-                    },
-                    "next_cursor": {
-                      "type": "string"
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
                     }
                   },
                   "type": "object"
@@ -3712,7 +3700,7 @@
     },
     "/api/bootstrap": {
       "get": {
-        "description": "The one read a client needs before it holds a credential, and the only fact it carries that decides a screen: `setup_completed` reports the `POST /api/setup` marker, so false means sign in and finish the wizard, true means the ledger is open. There is no \"claimable\": an instance is protected from the first boot, with the password it generated and printed once, so this route never says whether someone may walk in. It also carries the boot state `/healthz` publishes — `version`, `started_at`, `schema_version` and the worker's `worker_last_run_at` — plus the upload ceiling, so a client can price what it can send. No account, no amount and no secret is read.",
+        "description": "The one read a client needs before it holds a credential, and the only fact it carries that decides a screen: `setup_completed` reports the `POST /api/setup` marker, so false means sign in and finish the wizard, true means the ledger is open. There is no \"claimable\": an instance is protected from the first boot, with the password it generated and printed once, so this route never says whether someone may walk in. It also carries the boot state — `version`, `started_at`, `schema_version` and the worker's `worker_last_run_at` — plus the upload ceiling, so a client can price what it can send. No account, no amount and no secret is read.",
         "operationId": "getApiBootstrap",
         "responses": {
           "200": {
@@ -3795,14 +3783,8 @@
                       },
                       "type": "array"
                     },
-                    "has_more": {
-                      "type": "boolean"
-                    },
-                    "limit": {
-                      "type": "integer"
-                    },
-                    "next_cursor": {
-                      "type": "string"
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
                     }
                   },
                   "type": "object"
@@ -4230,14 +4212,8 @@
               "application/json": {
                 "schema": {
                   "properties": {
-                    "has_more": {
-                      "type": "boolean"
-                    },
-                    "limit": {
-                      "type": "integer"
-                    },
-                    "next_cursor": {
-                      "type": "string"
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
                     },
                     "rules": {
                       "items": {
@@ -5100,14 +5076,8 @@
                       },
                       "type": "array"
                     },
-                    "has_more": {
-                      "type": "boolean"
-                    },
-                    "limit": {
-                      "type": "integer"
-                    },
-                    "next_cursor": {
-                      "type": "string"
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
                     }
                   },
                   "type": "object"
@@ -5622,14 +5592,8 @@
                       },
                       "type": "array"
                     },
-                    "has_more": {
-                      "type": "boolean"
-                    },
-                    "limit": {
-                      "type": "integer"
-                    },
-                    "next_cursor": {
-                      "type": "string"
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
                     }
                   },
                   "type": "object"
@@ -6015,14 +5979,8 @@
                       },
                       "type": "array"
                     },
-                    "has_more": {
-                      "type": "boolean"
-                    },
-                    "limit": {
-                      "type": "integer"
-                    },
-                    "next_cursor": {
-                      "type": "string"
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
                     }
                   },
                   "type": "object"
@@ -6131,20 +6089,14 @@
               "application/json": {
                 "schema": {
                   "properties": {
-                    "has_more": {
-                      "type": "boolean"
-                    },
                     "imports": {
                       "items": {
                         "$ref": "#/components/schemas/importBatchResponse"
                       },
                       "type": "array"
                     },
-                    "limit": {
-                      "type": "integer"
-                    },
-                    "next_cursor": {
-                      "type": "string"
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
                     }
                   },
                   "type": "object"
@@ -6575,14 +6527,8 @@
                       },
                       "type": "array"
                     },
-                    "has_more": {
-                      "type": "boolean"
-                    },
-                    "limit": {
-                      "type": "integer"
-                    },
-                    "next_cursor": {
-                      "type": "string"
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
                     }
                   },
                   "type": "object"
@@ -6960,20 +6906,14 @@
               "application/json": {
                 "schema": {
                   "properties": {
-                    "has_more": {
-                      "type": "boolean"
-                    },
-                    "limit": {
-                      "type": "integer"
-                    },
                     "messages": {
                       "items": {
                         "$ref": "#/components/schemas/mailMessageResponse"
                       },
                       "type": "array"
                     },
-                    "next_cursor": {
-                      "type": "string"
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
                     }
                   },
                   "type": "object"
@@ -7448,14 +7388,8 @@
               "application/json": {
                 "schema": {
                   "properties": {
-                    "has_more": {
-                      "type": "boolean"
-                    },
-                    "limit": {
-                      "type": "integer"
-                    },
-                    "next_cursor": {
-                      "type": "string"
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
                     },
                     "payees": {
                       "items": {
@@ -8055,14 +7989,8 @@
               "application/json": {
                 "schema": {
                   "properties": {
-                    "has_more": {
-                      "type": "boolean"
-                    },
-                    "limit": {
-                      "type": "integer"
-                    },
-                    "next_cursor": {
-                      "type": "string"
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
                     },
                     "recurring": {
                       "items": {
@@ -8757,14 +8685,8 @@
               "application/json": {
                 "schema": {
                   "properties": {
-                    "has_more": {
-                      "type": "boolean"
-                    },
-                    "limit": {
-                      "type": "integer"
-                    },
-                    "next_cursor": {
-                      "type": "string"
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
                     },
                     "tokens": {
                       "items": {
