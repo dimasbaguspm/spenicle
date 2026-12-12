@@ -61,6 +61,38 @@ function categoryLabel(names: readonly string[]): string {
   return rest.length === 0 ? first : `${first} +${rest.length}`
 }
 
+/** One category leg of an entry, as the register shows it when a split is expanded. */
+export type EntryLineRow = {
+  ref: string
+  name: string
+  amount: string
+  outgoing: boolean
+}
+
+/**
+ * The lines behind one row, in the order they were posted: a plain entry has one, a split has
+ * several. Only category legs are lines — the payment leg is already the row's own amount, so
+ * repeating it would double the figure a reader is looking at.
+ */
+export function entryLines(
+  entry: Entry,
+  accounts: AccountIndex,
+  scale: MoneyScale,
+): EntryLineRow[] {
+  return (entry.postings ?? [])
+    .filter((posting) => isCategoryKind(accounts.get(posting.account_ref)?.kind))
+    .map((posting) => {
+      const account = accounts.get(posting.account_ref)
+
+      return {
+        ref: posting.account_ref,
+        name: accountName(account),
+        amount: formatMoney(posting.amount_minor, scale.units).absolute().toDisplay(),
+        outgoing: account?.kind === 'expense',
+      }
+    })
+}
+
 /**
  * One call answers every question a register line asks. Reading the sign off the money side is
  * what keeps an expense negative, so no screen compares a field to decide how a row looks.

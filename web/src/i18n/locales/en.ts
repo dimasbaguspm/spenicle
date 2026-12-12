@@ -210,6 +210,10 @@ export const en = {
       untickAll: 'Untick every loaded row',
       count_one: '{{count}} entry',
       count_other: '{{count}} entries',
+      showLines: 'Show the {{count}} lines',
+      hideLines: 'Hide the lines',
+      lines_one: '{{count}} line',
+      lines_other: '{{count}} lines',
     },
     source: {
       typed: 'typed',

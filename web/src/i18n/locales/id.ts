@@ -195,6 +195,9 @@ export const id: IdCatalogue = {
       tickAll: 'Centang semua baris yang dimuat',
       untickAll: 'Lepas centang semua baris yang dimuat',
       count_other: '{{count}} entri',
+      showLines: 'Tampilkan {{count}} baris',
+      hideLines: 'Sembunyikan baris',
+      lines_other: '{{count}} baris',
     },
     source: {
       typed: 'diketik',

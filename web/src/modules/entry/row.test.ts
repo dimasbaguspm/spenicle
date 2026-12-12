@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { Account, Entry, Posting } from '@/api/types'
 import { accountIndex } from '@/lib/account'
 
-import { entryRow } from './row'
+import { entryLines, entryRow } from './row'
 
 const scale = { currency: 'IDR', units: 0 }
 
@@ -119,6 +119,61 @@ describe('entryRow', () => {
       const row = entryRow(tc.row, accounts, scale, tc.focus)
 
       return JSON.stringify([row.amount, row.outgoing]) !== JSON.stringify(tc.want)
+    })
+
+    expect(wrong.map((tc) => tc.name)).toStrictEqual([])
+  })
+
+  it('keeps the month counting a split once, from the payment leg', () => {
+    const row = entryRow(
+      entry([
+        posting('groceries', '60000'),
+        posting('parking', '40000'),
+        posting('cash', '-100000'),
+      ]),
+      accounts,
+      scale,
+    )
+
+    expect(row.baseMinor).toBe('-100000')
+  })
+})
+
+describe('entryLines', () => {
+  it('names the categories a payment covered, and nothing else', () => {
+    const cases: { name: string; postings: Posting[]; want: [string, string, boolean][] }[] = [
+      {
+        name: 'a plain entry is one line',
+        postings: [posting('groceries', '60000'), posting('cash', '-60000')],
+        want: [['groceries', '60.000', true]],
+      },
+      {
+        name: 'a split is one line per category',
+        postings: [
+          posting('groceries', '60000'),
+          posting('parking', '40000'),
+          posting('cash', '-100000'),
+        ],
+        want: [
+          ['groceries', '60.000', true],
+          ['parking', '40.000', true],
+        ],
+      },
+      {
+        name: 'an income line reads as money in',
+        postings: [posting('salary', '-500000'), posting('cash', '500000')],
+        want: [['salary', '500.000', false]],
+      },
+    ]
+
+    const wrong = cases.filter((tc) => {
+      const lines = entryLines(entry(tc.postings), accounts, scale).map((line) => [
+        line.ref,
+        line.amount,
+        line.outgoing,
+      ])
+
+      return JSON.stringify(lines) !== JSON.stringify(tc.want)
     })
 
     expect(wrong.map((tc) => tc.name)).toStrictEqual([])
