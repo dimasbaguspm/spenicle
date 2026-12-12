@@ -1,21 +1,18 @@
 import type { Account, Entry, Payee } from '@/api/types'
 import { accountIndex, isCategoryKind, isMoneyKind } from '@/lib/account'
+import type { EntryFormValues } from '@/lib/entry-form'
 import { formatMoney, type MoneyScale } from '@/lib/money'
 
-/** The six things a client may type into the edit form, as the form itself holds them. */
-export type EntryEditValues = {
-  note: string
-  occurredOn: string
-  payeeRef: string
-  amount: string
-  accountRef: string
-  categoryRef: string
-}
+/**
+ * The fields a client may type into the edit form, as the form itself holds them. A split is the
+ * same list of lines a new entry has, so correcting one is the same form, not a second one.
+ */
+export type EntryEditValues = EntryFormValues
 
 type EditDraft = {
   /** the starting values, or undefined while the entry and the account index are not both here */
   values: EntryEditValues | undefined
-  /** true when the entry is the two-leg shape the form may move money on */
+  /** true when the entry has one money leg and at least one category leg, so the form may move money */
   editable: boolean
   /** the money leg as it stands, kept so the submit can keep the entry's own direction */
   incoming: boolean
@@ -25,8 +22,8 @@ type EditDraft = {
 }
 
 /**
- * Everything the edit screen derives before a keystroke: the two legs, whether the money is live,
- * and the three option lists. Pure, so the route is the wiring and this is testable.
+ * Everything the edit screen derives before a keystroke: the postings as lines, whether the money is
+ * live, and the three option lists. Pure, so the route is the wiring and this is testable.
  */
 export function editDraft({
   entry,
@@ -40,24 +37,22 @@ export function editDraft({
   scale: MoneyScale
 }): EditDraft {
   const index = accountIndex(accounts)
-  const legs =
-    entry === undefined
-      ? undefined
-      : {
-          money: entry.postings.find((posting) =>
-            isMoneyKind(index.get(posting.account_ref)?.kind),
-          ),
-          category: entry.postings.find((posting) =>
-            isCategoryKind(index.get(posting.account_ref)?.kind),
-          ),
-        }
+  const postings = entry?.postings ?? []
+  const moneyLegs = postings.filter((posting) => isMoneyKind(index.get(posting.account_ref)?.kind))
+  const categoryLegs = postings.filter((posting) =>
+    isCategoryKind(index.get(posting.account_ref)?.kind),
+  )
 
-  // a two-leg entry is the shape every screen writes; anything else keeps its money read-only here
+  // a transfer is two money legs and a capture approval is the same shape as any entry, so the one
+  // shape the form may move money on is one money leg against at least one category leg
   const editable =
     entry !== undefined &&
-    entry.postings.length === 2 &&
-    legs?.money !== undefined &&
-    legs.category !== undefined
+    moneyLegs.length === 1 &&
+    categoryLegs.length >= 1 &&
+    postings.length === moneyLegs.length + categoryLegs.length
+
+  const moneyLeg = moneyLegs[0]
+  const incoming = moneyLeg === undefined ? false : BigInt(moneyLeg.amount_minor) > 0n
 
   const values =
     entry === undefined
@@ -66,20 +61,17 @@ export function editDraft({
           note: entry.note ?? '',
           occurredOn: entry.occurred_on,
           payeeRef: entry.payee?.ref ?? '',
-          amount:
-            legs?.category === undefined
-              ? ''
-              : formatMoney(legs.category.amount_minor, scale.units).absolute().toDecimal(),
-          accountRef: legs?.money?.account_ref ?? '',
-          categoryRef: legs?.category?.account_ref ?? '',
+          accountRef: moneyLeg?.account_ref ?? '',
+          lines: categoryLegs.map((posting) => ({
+            categoryRef: posting.account_ref,
+            amount: formatMoney(posting.amount_minor, scale.units).absolute().toDecimal(),
+          })),
         }
 
   // a currency is the transaction's, so the money leg is offered only accounts that hold it: the
   // picker never invites a USD entry onto an IDR balance, which no rule would refuse later
   const sameCurrency = accounts.filter((account) => account.currency === entry?.currency)
   const moneyAccounts = sameCurrency.filter((account) => isMoneyKind(account.kind))
-
-  const incoming = legs?.money === undefined ? false : BigInt(legs.money.amount_minor) > 0n
 
   return {
     values,

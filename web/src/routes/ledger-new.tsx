@@ -2,16 +2,14 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
 import { X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Controller, type UseFormReturn } from 'react-hook-form'
+import type { UseFormReturn } from 'react-hook-form'
 
 import type { Account, Payee } from '@/api/types'
 import { BreakpointDesktop, useDesktop } from '@/components/primitives/breakpoint'
 import { Button } from '@/components/primitives/button'
-import { Field } from '@/components/primitives/field'
 import { PageHeader } from '@/components/primitives/page-header'
 import { Panel, PanelBody } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
-import { SelectInput } from '@/components/primitives/select-input'
 import { Form } from '@/components/primitives/form'
 import { useDebounced } from '@/components/primitives/form/use-debounced'
 import { useApiError } from '@/hooks/use-api-error'
@@ -23,7 +21,7 @@ import { useSettings } from '@/hooks/queries/use-settings'
 import { useApp } from '@/providers'
 import { useMoney } from '@/hooks/use-money'
 import { clearDraft, readDraft } from '@/lib/draft'
-import { parseMoney } from '@/lib/money'
+import { entryPostings } from '@/lib/entry-form'
 import {
   PhotoPanel,
   emptyEntryForm,
@@ -209,7 +207,6 @@ function ManualEntry({
   const navigate = useNavigate()
   const money = useMoney()
   const post = useCreateEntry()
-  const desktop = useDesktop()
   const [draft] = useState(() => readDraft<EntryFormValues>())
 
   const categoriesOf = (kind: Direction) =>
@@ -250,14 +247,8 @@ function ManualEntry({
             void navigate({ to: '/ledger' })
           }}
           onSubmit={(values) => {
-            const amount = parseMoney(values.amount, money.scale.units)
-
-            if (amount.sign() === 0) {
-              return
-            }
-
-            const income = accounts.find((row) => row.ref === values.categoryRef)?.kind === 'income'
-            const signed = income ? amount : amount.negate()
+            const income =
+              accounts.find((row) => row.ref === values.lines[0]?.categoryRef)?.kind === 'income'
 
             post.mutate(
               {
@@ -265,10 +256,7 @@ function ManualEntry({
                 currency: money.scale.currency,
                 note: values.note,
                 ...(values.payeeRef === '' ? {} : { payee_ref: values.payeeRef }),
-                postings: [
-                  { account_ref: values.accountRef, amount_minor: signed.toMinor() },
-                  { account_ref: values.categoryRef, amount_minor: signed.negate().toMinor() },
-                ],
+                postings: entryPostings(values, money.scale.units, income),
               },
               {
                 onSuccess: () => {
@@ -284,13 +272,13 @@ function ManualEntry({
               form={form}
               accounts={accounts}
               payees={payees}
-              desktop={desktop}
-              renderCategory={({ direction, options }) => (
-                <CategoryField
+              scale={money.scale}
+              renderSuggestion={({ direction, onPick }) => (
+                <CategorySuggestion
                   form={form}
                   accounts={accounts}
                   direction={direction}
-                  options={options}
+                  onPick={onPick}
                 />
               )}
             />
@@ -307,26 +295,21 @@ function ManualEntry({
   )
 }
 
-/**
- * The fields, in the order the device deserves. Both orders are the same seven elements, so this
- * is a reordering and never a second form; `kind` and `amount` are the two that move.
- */
-
-function CategoryField({
+function CategorySuggestion({
   form,
   accounts,
   direction,
-  options,
+  onPick,
 }: {
   form: UseFormReturn<EntryFormValues>
   accounts: readonly Account[]
   direction: Direction
-  options: { label: string; value: string }[]
+  onPick: (ref: string) => void
 }) {
   const { t } = useTranslation()
   const note = form.watch('note')
   const payeeRef = form.watch('payeeRef')
-  const chosen = form.watch('categoryRef')
+  const chosen = form.watch('lines')?.[0]?.categoryRef ?? ''
   const [typed, setTyped] = useState('')
   const [dismissed, setDismissed] = useState('')
 
@@ -354,58 +337,37 @@ function CategoryField({
       ? undefined
       : suggested
 
-  return (
-    <Controller
-      control={form.control}
-      name="categoryRef"
-      render={({ field, fieldState }) => (
-        <Field
-          label={t('entry.composeForm.category')}
-          error={fieldState.error === undefined ? undefined : t(fieldState.error.message as never)}
-        >
-          <div className="space-y-1.5">
-            <SelectInput
-              value={field.value}
-              options={options}
-              placeholder={t('entry.composeForm.pickCategory')}
-              title={t('entry.composeForm.category')}
-              onChange={(next) => {
-                field.onChange(next)
-              }}
-            />
+  if (shown === undefined || offered === undefined) {
+    return null
+  }
 
-            {shown === undefined || offered === undefined ? null : (
-              <div className="flex min-w-0 items-center gap-2">
-                <Text as="span" tone="caption" className="text-accent truncate">
-                  {offered.why}
-                </Text>
-                <Button
-                  tone="ghost"
-                  size="sm"
-                  className="text-text-muted shrink-0 px-1.5 text-[0.75rem]"
-                  onClick={() => {
-                    field.onChange(shown.ref)
-                    setDismissed(shown.ref)
-                  }}
-                >
-                  {t('entry.composeForm.use', { name: shown.name })}
-                </Button>
-                <button
-                  type="button"
-                  aria-label={t('entry.composeForm.dismissSuggestion')}
-                  className="text-text-faint hover:text-danger shrink-0"
-                  onClick={() => {
-                    setDismissed(shown.ref)
-                  }}
-                >
-                  <X className="size-3.5" aria-hidden="true" strokeWidth={2} />
-                </button>
-              </div>
-            )}
-          </div>
-        </Field>
-      )}
-    />
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      <Text as="span" tone="caption" className="text-accent truncate">
+        {offered.why}
+      </Text>
+      <Button
+        tone="ghost"
+        size="sm"
+        className="text-text-muted shrink-0 px-1.5 text-[0.75rem]"
+        onClick={() => {
+          onPick(shown.ref)
+          setDismissed(shown.ref)
+        }}
+      >
+        {t('entry.composeForm.use', { name: shown.name })}
+      </Button>
+      <button
+        type="button"
+        aria-label={t('entry.composeForm.dismissSuggestion')}
+        className="text-text-faint hover:text-danger shrink-0"
+        onClick={() => {
+          setDismissed(shown.ref)
+        }}
+      >
+        <X className="size-3.5" aria-hidden="true" strokeWidth={2} />
+      </button>
+    </div>
   )
 }
 

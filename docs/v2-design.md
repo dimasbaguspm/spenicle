@@ -221,6 +221,10 @@ Coffee, Rp 25.000 from BCA:
 
 Transfer, split bill, and reimbursement all fit the same shape with no new tables.
 
+An entry carries exactly one `payee_ref`, one `currency` and one `note`, so a split shares
+them: one payment across groceries and parking is one entry, but two different merchants are
+two entries, and the register shows a split as one row with its payment total.
+
 ## Capture → review → ledger
 
 Every channel lands in `captures`. Nothing touches the ledger until approved.

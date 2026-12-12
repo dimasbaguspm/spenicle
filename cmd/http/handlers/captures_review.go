@@ -164,20 +164,25 @@ func (s *Server) rememberCategory(
 		return
 	}
 
+	var categories []string
+
 	for _, posting := range postings {
 		account, ok, accountErr := s.deps.Accounts.AccountByRef(ctx, posting.AccountRef)
 		if accountErr != nil {
 			return
 		}
 
-		if !ok || !isCategoryKind(account.Kind) {
-			continue
+		if ok && isCategoryKind(account.Kind) {
+			categories = append(categories, account.Ref)
 		}
+	}
 
-		s.rememberCategoryFor(ctx, payee.Ref, account.Ref)
-
+	// a split names no single category, and a guess here would become this payee's default
+	if len(categories) != 1 {
 		return
 	}
+
+	s.rememberCategoryFor(ctx, payee.Ref, categories[0])
 }
 
 func isCategoryKind(kind string) bool {

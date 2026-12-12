@@ -7,20 +7,21 @@ import type { Account, Payee } from '@/api/types'
 import { Field } from '@/components/primitives/field'
 import { SegmentGroup } from '@/components/primitives/segment-group'
 import { SelectInput } from '@/components/primitives/select-input'
-import { DateField, MoneyField, TextField } from '@/components/primitives/form'
+import { DateField, TextField } from '@/components/primitives/form'
 import { directions, isMoneyKind } from '@/lib/account'
 import { writeDraft } from '@/lib/draft'
-import { entryFieldOrder, entryFieldOrderDesk, type EntryFormValues } from '@/lib/entry-form'
+import { entryFieldOrder, type EntryFormValues } from '@/lib/entry-form'
+import type { MoneyScale } from '@/lib/money'
 
 import { NearestPayees } from './nearest-payees'
+import { SplitLines } from './split-lines'
 
 export type Direction = 'expense' | 'income'
 
 /**
- * The manual form reads top to bottom as one sentence: money out or in, what it was for, what it
- * was, who it was with, where it came from, how much and when. A phone leads with the amount and
- * opens a digit keyboard, because that is the one thing a person already knows when they reach for
- * the screen; a desk keeps the sentence in order, since the keyboard is not the bottleneck there.
+ * The manual form reads top to bottom as one sentence: money out or in, the lines it paid for, what
+ * it was, who it was with, where it came from, and when. A split is that list plus a line, never a
+ * second form: one payment, whatever number of categories it covered.
  *
  * The draft is the tab's: a reload, a back gesture or a crash restores what was typed, and posting
  * or cancelling throws it away.
@@ -29,19 +30,15 @@ export function ManualFields({
   form,
   accounts,
   payees,
-  desktop,
-  renderCategory,
+  scale,
+  renderSuggestion,
 }: {
   form: UseFormReturn<EntryFormValues>
   accounts: readonly Account[]
   payees: readonly Payee[]
-  /** a desk keeps the sentence in order; a phone leads with the amount */
-  desktop: boolean
+  scale: MoneyScale
   /** the category field asks the suggestion rail, which is the route's query, so it is injected */
-  renderCategory: (args: {
-    direction: Direction
-    options: { label: string; value: string }[]
-  }) => ReactNode
+  renderSuggestion: (args: { direction: Direction; onPick: (ref: string) => void }) => ReactNode
 }) {
   const { t } = useTranslation()
   const kinds = directions.map((direction) => ({
@@ -59,9 +56,9 @@ export function ManualFields({
     .map((account) => ({ label: `${account.name} (${account.kind})`, value: account.ref }))
 
   // the category is the direction: an expense category means money out, automatically
-  const categoryRef = form.watch('categoryRef')
+  const firstCategory = form.watch('lines')?.[0]?.categoryRef ?? ''
   const direction: Direction =
-    accounts.find((account) => account.ref === categoryRef)?.kind === 'income'
+    accounts.find((account) => account.ref === firstCategory)?.kind === 'income'
       ? 'income'
       : 'expense'
   const income = direction === 'income'
@@ -77,13 +74,6 @@ export function ManualFields({
   }, [form])
 
   const fields = {
-    amount: (
-      <MoneyField<EntryFormValues>
-        name="amount"
-        label={t('entry.composeForm.amountLabel')}
-        placeholder="0"
-      />
-    ),
     kind: (
       <Field label={t('entry.composeForm.kind')}>
         <SegmentGroup
@@ -91,9 +81,14 @@ export function ManualFields({
           value={direction}
           options={kinds}
           onValueChange={(next) => {
+            const first = categoriesOf(next === 'income' ? 'income' : 'expense')[0]?.value ?? ''
+
             form.setValue(
-              'categoryRef',
-              categoriesOf(next === 'income' ? 'income' : 'expense')[0]?.value ?? '',
+              'lines',
+              (form.getValues('lines') ?? []).map((line) => ({
+                categoryRef: first,
+                amount: line.amount,
+              })),
               {
                 shouldDirty: true,
               },
@@ -102,7 +97,17 @@ export function ManualFields({
         />
       </Field>
     ),
-    category: renderCategory({ direction, options: categoriesOf(direction) }),
+    lines: (
+      <div className="space-y-2">
+        <SplitLines form={form} options={categoriesOf(direction)} scale={scale} />
+        {renderSuggestion({
+          direction,
+          onPick: (ref) => {
+            form.setValue('lines.0.categoryRef', ref, { shouldDirty: true })
+          },
+        })}
+      </div>
+    ),
     note: (
       <TextField<EntryFormValues>
         name="note"
@@ -144,11 +149,9 @@ export function ManualFields({
     day: <DateField<EntryFormValues> name="occurredOn" label={t('entry.composeForm.day')} />,
   }
 
-  const order: readonly (keyof typeof fields)[] = desktop ? entryFieldOrderDesk : entryFieldOrder
-
   return (
     <>
-      {order.map((name) => (
+      {entryFieldOrder.map((name) => (
         <Fragment key={name}>{fields[name]}</Fragment>
       ))}
     </>
@@ -170,7 +173,7 @@ export function choosePayee(
   }
 
   if (payee?.default_category_ref !== undefined) {
-    form.setValue('categoryRef', payee.default_category_ref, { shouldDirty: true })
+    form.setValue('lines.0.categoryRef', payee.default_category_ref, { shouldDirty: true })
   }
 }
 

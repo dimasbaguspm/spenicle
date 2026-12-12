@@ -74,6 +74,9 @@ the document wins until you change the document too.
    itself on the last one, and a rule with `split_total_minor` pays that total across them
    exactly: each occurrence costs `amount_minor` and the last carries the remainder, which
    is integer arithmetic (`entity.SplitMinor`, half away from zero), never a float.
+   An approval may split one payment across several category legs, which is still one entry;
+   the category a payee learns is taken only from an approval that names exactly one
+   category, because a split has no single category to remember.
 7. **One container, two supervised processes, one SQLite file.** `spenicle http` is
    the only listener; `spenicle worker` stages recurring captures, runs retention and
    import GC, renders exports and polls the mailbox, and opens no port. runit in the
@@ -150,7 +153,12 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        wizard (the password the boot printed, then the owner's own, the base
                        currency and one optional opening account),
                        `/dashboard`, `/ledger` (+ `/ledger/new`: one form and three intakes —
-                       type it, snap it, say it — behind `?mode=`. Snap opens the camera as a
+                       type it, snap it, say it — behind `?mode=`. The typed form is a list of
+                       lines against one payment: a coffee is one row, a receipt that covered
+                       groceries and parking is two, and the total is their sum rather than a
+                       second field that could disagree. The same list is the capture draft's
+                       confirmation and the edit screen, so a split is one extra row everywhere
+                       and never a second form. Snap opens the camera as a
                        full-screen scanner with the shutter in the middle of the bottom row, a
                        file button beside it that takes any file, and the whole plate on the page's
                        own surface rather than a black one; the lens is the person's to steer

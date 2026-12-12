@@ -181,6 +181,12 @@ export const en = {
     create: 'Create the ticked rows',
     skip: 'Skip for now',
   },
+  form: {
+    pickAmount: 'Type an amount',
+    pickCategory: 'Pick a category',
+    pickAccount: 'Pick an account',
+    pickDay: 'Pick a day',
+  },
   entry: {
     posted: 'Entry posted',
     list: {
@@ -315,6 +321,11 @@ export const en = {
       moneyIn: 'Money in',
       locked:
         'This entry carries more than one money leg, so its postings are a reversal: change the day, the words and the merchant here, or reverse it and write the entry again.',
+      line: 'Line {{n}}',
+      addLine: 'Split a line',
+      removeLine: 'Remove line',
+      total: 'Total',
+      readTotal: 'the document says {{total}}',
     },
     intake: {
       type: 'Type it',

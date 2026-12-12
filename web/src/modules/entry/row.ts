@@ -47,6 +47,21 @@ function entryTitle(entry: Entry): string {
 }
 
 /**
+ * The categories one entry paid for. A split cannot name them all in a register cell, so the first
+ * one carries the row and the count says the rest exist: a column that shows one of two is wrong,
+ * a column that says `+1` is short.
+ */
+function categoryLabel(names: readonly string[]): string {
+  const [first, ...rest] = names.filter((name) => name !== '')
+
+  if (first === undefined) {
+    return ''
+  }
+
+  return rest.length === 0 ? first : `${first} +${rest.length}`
+}
+
+/**
  * One call answers every question a register line asks. Reading the sign off the money side is
  * what keeps an expense negative, so no screen compares a field to decide how a row looks.
  */
@@ -67,7 +82,7 @@ export function entryRow(
     moneyLegs.find((posting) => formatMoney(posting.amount_minor, scale.units).isNegative()) ??
     moneyLegs[0]
   const otherSide = moneyLegs.find((posting) => posting !== moneySide)
-  const categorySide = postings.find((posting) =>
+  const categoryLegs = postings.filter((posting) =>
     isCategoryKind(accounts.get(posting.account_ref)?.kind),
   )
   const shown = moneySide ?? postings[0]
@@ -80,7 +95,9 @@ export function entryRow(
     day: formatDate(entry.occurred_on, DateFormat.Day),
     title: entryTitle(entry),
     note: entry.note ?? '',
-    category: categorySide === undefined ? '' : accountName(accounts.get(categorySide.account_ref)),
+    category: categoryLabel(
+      categoryLegs.map((posting) => accountName(accounts.get(posting.account_ref))),
+    ),
     account: moneyAccount === undefined ? absent : accountName(moneyAccount),
     counterparty: otherSide === undefined ? '' : accountName(accounts.get(otherSide.account_ref)),
     amount: figure.absolute().toDisplay(),

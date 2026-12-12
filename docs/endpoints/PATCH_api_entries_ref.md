@@ -52,6 +52,10 @@ rebuilt through the normal zero-sum and FX path), and append the `reverse` and `
 The replacement carries `reversal_of_ref` and the original carries `reversed_by_ref`, so the chain
 is readable from either end.
 
+The postings may be a split: one payment leg against several category lines. `samePostings` compares
+the two sets by `account_ref` and amount, in any order, so a form that resequences the lines without
+changing them is an amend rather than a correction.
+
 ## Path / query params
 
 `ref` (32-hex ref, required).
@@ -65,7 +69,7 @@ is readable from either end.
 | `payee_ref` | ref | part of an edit | `""` clears the payee; an unknown ref is `404 not_found` |
 | `occurred_on` | date | part of an edit | the corrected date |
 | `note` | string | part of an edit | ≤ 2000; `""` clears it |
-| `postings` | array | part of an edit | ≥ 2, sums to zero; omit to leave the money where it is |
+| `postings` | array | part of an edit | ≥ 2, sums to zero; a split is one payment leg against several category lines; omit to leave the money where it is |
 | `reason` | string | no | why it was reversed, journaled on the `reverse` row (never a visible note) |
 
 `reverse`, `reconciled` and an edit are mutually exclusive; the fields of one edit are not. An edit

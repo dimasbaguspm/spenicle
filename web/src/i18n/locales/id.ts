@@ -167,6 +167,12 @@ export const id: IdCatalogue = {
     create: 'Buat baris yang ditandai',
     skip: 'Lewati dulu',
   },
+  form: {
+    pickAmount: 'Isi nominalnya',
+    pickCategory: 'Pilih kategori',
+    pickAccount: 'Pilih akun',
+    pickDay: 'Pilih hari',
+  },
   entry: {
     posted: 'Entri tercatat',
     list: {
@@ -296,6 +302,11 @@ export const id: IdCatalogue = {
       moneyIn: 'Uang masuk',
       locked:
         'Entri ini punya lebih dari satu sisi uang, jadi postingnya adalah pembatalan: ubah hari, kata-kata dan penerimanya di sini, atau batalkan lalu tulis ulang entrinya.',
+      line: 'Baris {{n}}',
+      addLine: 'Pecah jadi baris',
+      removeLine: 'Hapus baris',
+      total: 'Total',
+      readTotal: 'dokumennya menyebut {{total}}',
     },
     intake: {
       type: 'Ketik',

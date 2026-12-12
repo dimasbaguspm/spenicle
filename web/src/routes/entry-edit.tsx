@@ -8,7 +8,7 @@ import { useEntry, usePatchEntry } from '@/hooks/queries/use-entries'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { usePayees } from '@/hooks/queries/use-payees'
 import { useMoney } from '@/hooks/use-money'
-import { parseMoney } from '@/lib/money'
+import { entryPostings } from '@/lib/entry-form'
 import { EntryEditForm, editDraft, useEditEntryCopy, type EntryEditValues } from '@/modules'
 
 /**
@@ -46,15 +46,7 @@ export function EntryEditPage() {
     }
 
     if (draft.editable) {
-      const magnitude = parseMoney(next.amount, money.scale.units).toMinor()
-      const size = BigInt(magnitude) < 0n ? -BigInt(magnitude) : BigInt(magnitude)
-      // the direction is the entry's own: an income credits the category and debits the account
-      const categoryMinor = draft.incoming ? -size : size
-
-      body.postings = [
-        { account_ref: next.accountRef, amount_minor: (-categoryMinor).toString() },
-        { account_ref: next.categoryRef, amount_minor: categoryMinor.toString() },
-      ]
+      body.postings = entryPostings(next, money.scale.units, draft.incoming)
     }
 
     patch.mutate(
@@ -82,10 +74,10 @@ export function EntryEditPage() {
         <EntryEditForm
           values={draft.values}
           editable={draft.editable}
-          currency={money.scale.currency}
           payeeOptions={draft.payeeOptions}
           moneyOptions={draft.moneyOptions}
           categoryOptions={draft.categoryOptions}
+          scale={money.scale}
           error={optionalError(patch.error)}
           onSubmit={submit}
           onCancel={() => void navigate({ to: '/ledger/$ref', params: { ref } })}

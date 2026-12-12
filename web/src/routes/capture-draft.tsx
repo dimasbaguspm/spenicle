@@ -14,7 +14,7 @@ import { useOptionalApiError } from '@/hooks/use-api-error'
 import { useMoney } from '@/hooks/use-money'
 import { deeplink } from '@/lib/deeplink'
 import { cn } from '@/lib/cn'
-import { parseMoney } from '@/lib/money'
+import { entryPostings } from '@/lib/entry-form'
 import { entryResolver, useDraftCopy, useSettledCopy, type EntryFormValues } from '@/modules'
 import { DraftFields } from '@/modules/capture/draft-fields'
 import { draftChoices, draftDefaults, draftPrefill, parseDraft } from '@/modules/capture/draft'
@@ -81,6 +81,13 @@ function DraftForm({
   const defaults = draftDefaults({ read, rawText: capture.raw_text })
   const { categoryOptions, accountOptions } = choices
 
+  // the document's own total is only a reference when it is already in the instance's currency,
+  // because a foreign figure at this scale would be a different number wearing the same digits
+  const referenceTotal =
+    draft !== undefined && (draft.currency === '' || draft.currency === money.scale.currency)
+      ? draft.totalMinor
+      : undefined
+
   const pending = capture.status === 'pending' || capture.status === 'duplicate'
 
   if (!pending) {
@@ -122,14 +129,8 @@ function DraftForm({
             </div>
           }
           onSubmit={(values) => {
-            const amount = parseMoney(values.amount, money.scale.units)
-
-            if (amount.sign() === 0) {
-              return
-            }
-
-            const income = accounts.find((row) => row.ref === values.categoryRef)?.kind === 'income'
-            const signed = income ? amount : amount.negate()
+            const income =
+              accounts.find((row) => row.ref === values.lines[0]?.categoryRef)?.kind === 'income'
 
             review.mutate(
               {
@@ -140,10 +141,7 @@ function DraftForm({
                   currency: money.scale.currency,
                   note: values.note,
                   ...(values.payeeRef === '' ? {} : { payee_ref: values.payeeRef }),
-                  postings: [
-                    { account_ref: values.accountRef, amount_minor: signed.toMinor() },
-                    { account_ref: values.categoryRef, amount_minor: signed.negate().toMinor() },
-                  ],
+                  postings: entryPostings(values, money.scale.units, income),
                 },
               },
               {
@@ -167,6 +165,8 @@ function DraftForm({
               payees={payees}
               categoryOptions={categoryOptions}
               accountOptions={accountOptions}
+              referenceTotalMinor={referenceTotal}
+              scale={money.scale}
               error={optionalError(review.error)}
             />
           )}
