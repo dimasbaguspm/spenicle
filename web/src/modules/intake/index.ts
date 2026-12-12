@@ -1,4 +1,7 @@
 export { MessageList } from './message-list'
+export { MessageDetail } from './message-detail'
+export { StatusChip } from './status-chip'
 export { messageRow, type MessageLike, type MessageRow } from './row'
 export { GoogleGrantPanel } from './google-grant-panel'
-export { PollingPanel } from './polling-panel'
+export { WatchlistPanel, type WatchRow } from './watchlist-panel'
+export { useMailboxCopy, useMessagesCopy, useWatchlistCopy } from './copy'

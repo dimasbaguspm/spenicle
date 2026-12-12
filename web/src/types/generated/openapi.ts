@@ -748,8 +748,8 @@ export interface paths {
       cookie?: never
     }
     /**
-     * The intake configuration, never its secrets
-     * @description Whether polling is on and which senders are allowed; the mailbox credentials stay sealed.
+     * The watchlist and whether the mailbox is polled
+     * @description The watchlist is what the poll searches for; polling is only on when it is not empty. Credentials stay sealed.
      */
     get: operations['getApiIntake']
     put?: never
@@ -758,8 +758,8 @@ export interface paths {
     options?: never
     head?: never
     /**
-     * Turn polling on, set the sender allowlist
-     * @description Absolute values only: the whole allowlist is replaced. The worker polls on its next run.
+     * Replace the watchlist and turn polling on or off
+     * @description Absolute values only: the whole watchlist is replaced. Enabling needs at least one watch, because an empty watchlist polls nothing.
      */
     patch: operations['patchApiIntake']
     trace?: never
@@ -772,8 +772,8 @@ export interface paths {
       cookie?: never
     }
     /**
-     * Every message seen by intake
-     * @description Newest first, one row per observed message, each carrying the capture it produced.
+     * Every mail the watchlist brought in
+     * @description Newest first. `q` searches the subject, the sender and the body; a body past its retention window is gone from search but the row stays.
      */
     get: operations['getApiIntakeMessages']
     put?: never
@@ -792,12 +792,32 @@ export interface paths {
       cookie?: never
     }
     /**
-     * One observed message and the capture it produced
-     * @description The handle and message id are kept as evidence; the body is not stored here.
+     * One mail and the capture it produced
+     * @description The body is the capped plaintext the poll stored; a mail whose retention window passed answers with `content_purged_at` and no body.
      */
     get: operations['getApiIntakeMessagesByRef']
     put?: never
     post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/intake/messages/{ref}/capture': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Turn a stored mail into a capture now
+     * @description Idempotent: a mail that already became a capture answers its own row, and the dedupe key is the one a poll uses. A mail with no words is refused, because there is nothing to read.
+     */
+    post: operations['postApiIntakeMessagesByRefCapture']
     delete?: never
     options?: never
     head?: never
@@ -835,7 +855,7 @@ export interface paths {
     put?: never
     /**
      * Poll the mailbox now
-     * @description Same path the worker runs. Every message either becomes a capture or is recorded with its skip reason; nothing is posted to the ledger.
+     * @description The same path the worker runs. Only the watchlist is searched; every unseen mail is stored, and one that matches becomes a capture.
      */
     post: operations['postApiIntakeRun']
     delete?: never
@@ -1564,22 +1584,36 @@ export interface components {
       suggested_category_ref?: string
     }
     intakeConfigRequest: {
-      allowlist?: string[]
       enabled?: boolean
+      watchlist?: components['schemas']['watchRequest'][]
     }
     intakeConfigResponse: {
-      allowlist?: string[]
       enabled?: boolean
+      watchlist?: components['schemas']['watchResponse'][]
     }
     intakeResultResponse: {
-      created?: number
+      captured?: number
       failed?: number
+      indexed?: number
       skipped?: number
       unchanged?: number
     }
-    mailMessageResponse: {
+    mailAttachmentResponse: {
+      bytes?: number
+      content_type?: string
+      filename?: string
+    }
+    mailMessageDetailResponse: {
+      attachment?: components['schemas']['mailAttachmentResponse']
+      attempts?: number
+      body?: string
       capture_ref?: string
+      /** Format: date-time */
+      content_purged_at?: string
+      from_address?: string
+      from_name?: string
       handle?: string
+      last_error?: string
       /** Format: date-time */
       last_synced_at?: string
       message_id_header?: string
@@ -1590,10 +1624,39 @@ export interface components {
       received_at?: string
       ref?: string
       skip_reason?: string
+      snippet?: string
       source?: string
       status?: string
+      subject?: string
       superseded_by?: string
       thread_ref?: string
+      watch?: components['schemas']['mailWatchResponse']
+    }
+    mailMessageResponse: {
+      capture_ref?: string
+      from_address?: string
+      from_name?: string
+      handle?: string
+      /** Format: date-time */
+      last_synced_at?: string
+      message_id_header?: string
+      /** Format: date-time */
+      observed_at?: string
+      /** Format: date-time */
+      received_at?: string
+      ref?: string
+      skip_reason?: string
+      snippet?: string
+      source?: string
+      status?: string
+      subject?: string
+      superseded_by?: string
+      thread_ref?: string
+      watch?: components['schemas']['mailWatchResponse']
+    }
+    mailWatchResponse: {
+      kind?: string
+      pattern?: string
     }
     mergeRequest: {
       /** @example 01a2236dbe097ea99121ca1189f8b0c3 */
@@ -1892,6 +1955,17 @@ export interface components {
       account_name?: string
       account_ref?: string
       amount_minor?: string
+    }
+    watchRequest: {
+      enabled?: boolean
+      /** @enum {string} */
+      kind: 'sender' | 'subject'
+      pattern: string
+    }
+    watchResponse: {
+      enabled?: boolean
+      kind?: string
+      pattern?: string
     }
   }
   responses: never
@@ -5016,8 +5090,16 @@ export interface operations {
       query?: {
         /** @description captured, skipped, failed or gone */
         status?: string
-        /** @description imap or gmail */
+        /** @description gmail */
         source?: string
+        /** @description subject, sender or body text */
+        q?: string
+        /** @description sender address or display name */
+        from?: string
+        /** @description the watch pattern that brought it in */
+        watch?: string
+        /** @description received on or after this day */
+        since?: string
         /** @description return messages after this ref */
         cursor?: string
         /** @description max 200, default 50 */
@@ -5097,7 +5179,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['mailMessageResponse']
+          'application/json': components['schemas']['mailMessageDetailResponse']
         }
       }
       /** @description Unauthorized */
@@ -5138,6 +5220,74 @@ export interface operations {
       }
     }
   }
+  postApiIntakeMessagesByRefCapture: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description message ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['mailMessageDetailResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description nothing_to_capture */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
   postApiIntakeMessagesByRefRefresh: {
     parameters: {
       query?: never
@@ -5156,7 +5306,7 @@ export interface operations {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['mailMessageResponse']
+          'application/json': components['schemas']['mailMessageDetailResponse']
         }
       }
       /** @description Unauthorized */
@@ -5226,6 +5376,15 @@ export interface operations {
       }
       /** @description Forbidden */
       403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Conflict */
+      409: {
         headers: {
           [name: string]: unknown
         }

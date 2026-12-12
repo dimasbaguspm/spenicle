@@ -8,6 +8,7 @@ import { Text } from '@/components/primitives/text'
 import { useAccounts } from '@/hooks/queries/use-accounts'
 import { useCaptures } from '@/hooks/queries/use-captures'
 import { useExports } from '@/hooks/queries/use-exports'
+import { useMessages } from '@/hooks/queries/use-intake'
 import { usePayees } from '@/hooks/queries/use-payees'
 import { useRecurring } from '@/hooks/queries/use-recurring'
 import { accountScope, useManageCopy } from '@/modules'
@@ -25,6 +26,7 @@ export function ManagePage() {
   const captures = useCaptures({ status: 'pending', limit: 50 })
   const recurring = useRecurring({ limit: 200 })
   const exports = useExports({ limit: 50 })
+  const messages = useMessages({ limit: 50 })
 
   const held = accounts.data?.accounts ?? []
   const money = held.filter((account) => accountScope(account.kind) === 'money').length
@@ -66,6 +68,12 @@ export function ManagePage() {
       label: t('capture.captures'),
       caption: t('manage.sections.capturesCaption'),
       count: captures.isSuccess ? String(captures.data.captures.length) : '',
+    },
+    {
+      to: '/manage/messages',
+      label: t('message.crumb'),
+      caption: t('manage.sections.messagesCaption'),
+      count: messages.isSuccess ? String(messages.data.messages.length) : '',
     },
     {
       to: '/manage/imports',

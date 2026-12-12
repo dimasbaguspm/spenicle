@@ -1,6 +1,10 @@
 {
-  "allowlist": [
-    "bank.example"
-  ],
-  "enabled": true
+  "enabled": true,
+  "watchlist": [
+    {
+      "enabled": true,
+      "kind": "sender",
+      "pattern": "bank.example"
+    }
+  ]
 }

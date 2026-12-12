@@ -3,11 +3,16 @@ import type { TFunction } from 'i18next'
 import { DateFormat, formatDate } from '@/lib/date'
 import { absent } from '@/lib/text'
 
-/** The fields a mail row reads: the reference, its state, and the capture it produced. */
+/** The fields a mail row reads: who sent it, what it says, and how the poll left it. */
 export type MessageLike = {
   ref: string
+  subject?: string | undefined
+  from_address?: string | undefined
+  from_name?: string | undefined
+  snippet?: string | undefined
   status?: string | undefined
   source?: string | undefined
+  watch?: { kind?: string | undefined; pattern?: string | undefined } | undefined
   received_at?: string | undefined
   observed_at?: string | undefined
   last_synced_at?: string | undefined
@@ -15,12 +20,23 @@ export type MessageLike = {
   capture_ref?: string | undefined
 }
 
+export type MessageStatus = {
+  /** the raw API value, which is also the colour key */
+  key: string
+  label: string
+  /** one sentence for the row: why it is not in the queue, or how it got there */
+  note: string
+  tone: string
+}
+
 export type MessageRow = {
   ref: string
+  subject: string
+  from: string
+  snippet: string
+  watch: string
   when: string
-  detail: string
-  status: string
-  tone: string
+  status: MessageStatus
   captureRef?: string | undefined
 }
 
@@ -34,36 +50,52 @@ const tones: Record<string, string> = {
   gone: 'text-text-faint',
 }
 
-type ReasonKey = 'intake.row.senderNotAllowed' | 'intake.row.noBody' | 'intake.row.duplicate'
+const labels: Record<string, string> = {
+  captured: 'message.status.captured',
+  skipped: 'message.status.skipped',
+  failed: 'message.status.failed',
+  gone: 'message.status.gone',
+}
 
-/** A skip says why in a word; the words the worker writes are these three. */
-const reasonKeys: Record<string, ReasonKey> = {
-  sender_not_allowed: 'intake.row.senderNotAllowed',
-  no_body: 'intake.row.noBody',
-  duplicate: 'intake.row.duplicate',
+const notes: Record<string, string> = {
+  captured: 'message.reason.captured',
+  failed: 'message.reason.failed',
+  gone: 'message.reason.gone',
+}
+
+const skipNotes: Record<string, string> = {
+  no_body: 'message.reason.noBody',
+  duplicate: 'message.reason.duplicate',
+}
+
+export function messageStatus(message: MessageLike, t: TFunction): MessageStatus {
+  const key = message.status ?? ''
+  const labelKey = labels[key]
+  const noteKey = key === 'skipped' ? skipNotes[message.skip_reason ?? ''] : notes[key]
+
+  return {
+    key,
+    label: labelKey === undefined ? absent : t(labelKey as never),
+    note: noteKey === undefined ? '' : t(noteKey as never),
+    tone: tones[key] ?? muted,
+  }
 }
 
 export function messageRow(message: MessageLike, t: TFunction): MessageRow {
-  const status = message.status ?? ''
-  const reasonKey = reasonKeys[message.skip_reason ?? '']
-  const reason = reasonKey === undefined ? (message.skip_reason ?? absent) : t(reasonKey)
+  const address = message.from_address ?? ''
+  const name = message.from_name ?? ''
 
   return {
     ref: message.ref,
+    subject:
+      message.subject === undefined || message.subject.trim() === ''
+        ? t('message.noSubject')
+        : message.subject,
+    from: name === '' ? address : `${name} <${address}>`,
+    snippet: message.snippet ?? '',
+    watch: message.watch?.pattern ?? '',
     when: formatDate(message.received_at, DateFormat.Timestamp),
-    detail: [
-      message.source ?? t('intake.defaultSource'),
-      status === 'skipped' ? reason : absent,
-      message.last_synced_at === undefined
-        ? absent
-        : t('intake.row.synced', {
-            date: formatDate(message.last_synced_at, DateFormat.Timestamp),
-          }),
-    ]
-      .filter((part) => part !== absent && part !== '')
-      .join(' - '),
-    status: status === '' ? absent : status,
-    tone: tones[status] ?? muted,
+    status: messageStatus(message, t),
     captureRef: message.capture_ref,
   }
 }

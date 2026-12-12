@@ -109,17 +109,22 @@ Approving it posts with `recurring_rule_ref` set, and the unique index
 | # | call | notes |
 | --- | --- | --- |
 | 1 | `GET /api/connections` | is a mailbox authorised at all |
-| 2 | `GET /api/intake` | `{"enabled":false,"allowlist":[]}` on a fresh instance |
-| 3 | `PATCH /api/intake {"enabled":true,"allowlist":["bank.example"]}` | entries are matched as lowercased **substrings** of `From`, up to 50 of them |
-| 4 | `POST /api/intake/run` | `{"created":1,"skipped":0,"failed":0,"unchanged":0}` |
-| 5 | `GET /api/intake/messages?status=captured` | the reference per mail: `source`, `handle`, `status`, `received_at`, `observed_at`, `last_synced_at` |
-| 6 | `POST /api/intake/messages/{ref}/refresh` | a newer revision becomes a **new** row (the old one gets `superseded_by`); a deleted mail is marked `gone` |
+| 2 | `GET /api/intake` | `{"enabled":false,"watchlist":[]}` on a fresh instance |
+| 3 | `PATCH /api/intake {"enabled":true,"watchlist":[{"kind":"sender","pattern":"bank.example"}]}` | the watchlist *is* the provider query: sender domains, exact addresses and subject phrases, up to 50 |
+| 4 | `POST /api/intake/run` | `{"indexed":1,"captured":1,"skipped":0,"failed":0,"unchanged":0}` |
+| 5 | `GET /api/intake/messages?q=kopi` | each mail's subject, sender, snippet and status, searchable across all three plus the body |
+| 6 | `GET /api/intake/messages/{ref}` | the same row plus the capped plaintext body |
+| 7 | `POST /api/intake/messages/{ref}/refresh` | a newer revision becomes a **new** row (the old one gets `superseded_by`); a deleted mail is marked `gone` |
 
-A run is bounded on purpose: the window is the last 72h and one run handles at most 50
-messages, so a backlog drains over ticks instead of hammering the mailbox. `skipped`
-means an allowlist miss, an empty body or a dedupe hit; `409 intake_disabled` means
-polling is off. Only a `text/plain` body becomes `raw_text`; mail attachments are not
-captured. Multipart receipt uploads are shipped in §2.1; IMAP attachments are a separate gap.
+The watchlist shapes the poll, so a mail nothing watches is never read — there is no
+"accept everyone" mode and an empty watchlist polls nothing (`422 no_watchlist` on save).
+One run is one listing call and one read per **unseen** handle, capped at 50; the provider
+reads `after:` as a date, so the instance asks for two days and the handle diff is what
+makes the run exact. `skipped` means an empty body or a dedupe hit; `409 intake_disabled`
+means polling is off. The first PDF or image attachment becomes the capture's sealed
+artifact, so the rail reads the receipt itself; the body is plaintext and capped, cleared
+after `APP_MAIL_RETENTION` (default 90 days) while the row and its evidence stay.
+Multipart receipt uploads are shipped in §2.1; IMAP is a separate gap.
 
 ## 3. Backend, end to end
 
@@ -137,9 +142,10 @@ PATCH/api/captures/{ref}  Handler.Captures.Patch  → Module.Captures.Approve
                         → Module.Captures.Reject / Retry
 GET  …/artifact           Handler.Captures.Artifact → ArtifactByCaptureRef → Filestore.Open
                           (AES-256-GCM, plaintext sha as AAD, gunzip when stored gzipped)
-POST /api/intake/run      Handler.Intake.Run → Module.Intake.Poll → Repository.Mailbox.Fetch
-                          → Module.Captures.Create per accepted message
-                          → Repository.Sqlite.InsertMailMessage
+POST /api/intake/run      Handler.Intake.Run → Module.Intake.Poll → Repository.Gmail.List (watchlist)
+                          → Sqlite.KnownMailRefs → Repository.Gmail.Fetch per unseen handle
+                          → Module.Captures.Create per readable message
+                          → Repository.Sqlite.InsertMailMessage (subject, sender, body)
 ```
 
 - **The state machine is enforced, not documented.** `entity.captureTransitions`:
@@ -194,7 +200,7 @@ POST /api/intake/run      Handler.Intake.Run → Module.Intake.Poll → Reposito
 | an approve names a payee that does not exist | the approval is refused after the user has picked everything | it is `404 not_found`, the capture stays `pending`, and the client resolves the ref from `GET /api/payees?query=` first |
 | duplicate receipts across channels | the same email and the same photo would double-count | the dedupe key includes `kind`, so identical bytes through two channels are two rows — intentionally: they are two pieces of evidence. The ledger only ever sees the one the user approves |
 | one artifact per capture | a multi-page statement cannot be one capture | `UNIQUE (capture_ref)` on artifacts; a statement is imported through [F6](./06-statement-import.md) instead |
-| allowlist is a substring match | `example` accepts `evil-example.net` | the setting screen must show the match rule verbatim, and the docs say "keep entries specific"; an empty allowlist means *everyone* once polling is on |
+| watchlist match is only as precise as the provider | a subject phrase matches more than intended | the settings screen shows the pattern verbatim, and the listing shows what arrived, so a wrong watch is visible and cheap to narrow |
 
 ### Rollout
 
@@ -278,10 +284,10 @@ Scenario: Intake is off until it is configured
   And the error code is "intake_disabled"
   When I send a PATCH to "/api/intake" with:
     """json
-    {"enabled":true,"allowlist":["Bank.Example"]}
+    {"enabled":true,"watchlist":[{"kind":"sender","pattern":"Bank.Example"}]}
     """
   Then the response status is 200
-  And the stored allowlist is "bank.example"
+  And the stored watchlist is "bank.example"
 ```
 
 ## 6. What this page does not promise
@@ -291,4 +297,5 @@ Scenario: Intake is off until it is configured
   `approve`, `reject` or `match`; a correction to the entry it produced is
   `PATCH /api/entries/{ref}` ([F3](./03-ledger.md)), not a capture action.
 - No PDF parsing, no vendor-side draft push (`extracted`), no completeness gate.
-- Mail attachments are not captured; only a `text/plain` body becomes `raw_text`. Multipart receipt uploads are shipped in §2.1.
+- Mail attachments beyond the first PDF or image are not captured, and only that one document
+  becomes an artifact; the rest are named in nothing. Multipart receipt uploads are shipped in §2.1.

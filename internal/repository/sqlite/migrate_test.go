@@ -16,7 +16,7 @@ import (
 // wantSchemaVersion is the version the files in migrations/ add up to. A new migration bumps
 // this line, and the fixtures below rewind a real database instead of faking its rows, so a
 // file that alters a table 0001 made fails here instead of in CI.
-const wantSchemaVersion = 4
+const wantSchemaVersion = 6
 
 func TestMigrateRefusesUnsupportedSchemaVersions(t *testing.T) {
 	tests := []struct {
@@ -32,16 +32,16 @@ func TestMigrateRefusesUnsupportedSchemaVersions(t *testing.T) {
 		{name: "a database one release behind", keep: 1},
 		{
 			name:     "a database from the future",
-			versions: []int{6},
+			versions: []int{7},
 			wantErr:  true,
-			wantMessage: fmt.Sprintf("unsupported schema version 6: this build has schema version %d "+
+			wantMessage: fmt.Sprintf("unsupported schema version 7: this build has schema version %d "+
 				"and does not upgrade an existing database", wantSchemaVersion),
 		},
 		{
 			name:        "mixed versions",
-			versions:    []int{1, 6},
+			versions:    []int{1, 7},
 			wantErr:     true,
-			wantMessage: "unsupported schema version 6",
+			wantMessage: "unsupported schema version 7",
 		},
 	}
 
@@ -139,6 +139,23 @@ func rewindTo(ctx context.Context, t *testing.T, db *sql.DB, keep int) {
 		version    int
 		statements []string
 	}{
+		// 0006 adds the watch snapshot and its index; the index goes before the columns.
+		{version: 6, statements: []string{
+			`DROP INDEX ix_mail_watch`,
+			`ALTER TABLE mail_messages DROP COLUMN watch_pattern`,
+			`ALTER TABLE mail_messages DROP COLUMN watch_kind`,
+		}},
+		// 0005 adds the index-bearing mail columns, so both indexes go before the columns do.
+		{version: 5, statements: []string{
+			`DROP INDEX ix_mail_received`,
+			`DROP INDEX ix_mail_from`,
+			`ALTER TABLE mail_messages DROP COLUMN content_purged_at`,
+			`ALTER TABLE mail_messages DROP COLUMN body_text`,
+			`ALTER TABLE mail_messages DROP COLUMN snippet`,
+			`ALTER TABLE mail_messages DROP COLUMN from_name`,
+			`ALTER TABLE mail_messages DROP COLUMN from_address`,
+			`ALTER TABLE mail_messages DROP COLUMN subject`,
+		}},
 		// 0003 adds a column to users, which 0002's undo takes away with the table.
 		{version: 4, statements: []string{
 			`ALTER TABLE payees DROP COLUMN lat_e6`,

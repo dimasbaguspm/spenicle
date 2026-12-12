@@ -10,7 +10,7 @@ import (
 
 const uatReceivedAtUnix = 1_700_000_000
 
-const uatRawMail = "From: alerts@bank.example\r\n" +
+const uatRawMail = "From: Bank Alerts <alerts@bank.example>\r\n" +
 	"To: me@example.com\r\n" +
 	"Subject: Card purchase\r\n" +
 	"Message-Id: <uat-1@bank.example>\r\n" +
@@ -24,11 +24,16 @@ type fakeMailbox struct{}
 
 func (fakeMailbox) Source() string { return constant.MailSourceGmail }
 
-func (fakeMailbox) Fetch(_ context.Context, _ time.Time, _ int) ([]intake.Mail, error) {
-	return []intake.Mail{uatMail()}, nil
+func (fakeMailbox) List(
+	_ context.Context,
+	_ time.Time,
+	_ int,
+	_ []intake.Watch,
+) ([]string, error) {
+	return []string{"gmail-uat-1"}, nil
 }
 
-func (fakeMailbox) Refresh(_ context.Context, _ string) (intake.Mail, error) {
+func (fakeMailbox) Fetch(_ context.Context, _ string) (intake.Mail, error) {
 	return uatMail(), nil
 }
 
@@ -36,7 +41,7 @@ func uatMail() intake.Mail {
 	return intake.Mail{
 		Ref:        "gmail-uat-1",
 		MessageID:  "<uat-1@bank.example>",
-		From:       "alerts@bank.example",
+		From:       "bank alerts <alerts@bank.example>",
 		Subject:    "Card purchase",
 		Revision:   "1",
 		ReceivedAt: time.Unix(uatReceivedAtUnix, 0).UTC(),

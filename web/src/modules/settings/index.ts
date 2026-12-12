@@ -4,7 +4,6 @@ export { ThemePicker } from './theme-picker'
 export {
   useActivityCopy,
   useAppearanceCopy,
-  useIntakeCopy,
   usePasswordCopy,
   useSettingsCopy,
   useSettingsTokensCopy,

@@ -113,7 +113,7 @@ fresh database, so finish the wizard.
 
 ## Environment
 
-Thirteen variables: five you might care about, and eight limits you probably will not.
+Fourteen variables: five you might care about, and nine limits you probably will not.
 
 | var | default | meaning |
 | --- | --- | --- |
@@ -123,9 +123,9 @@ Thirteen variables: five you might care about, and eight limits you probably wil
 | `SNAPTOJSON_ENDPOINT` | vendor route | A proxy or a staging account |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | OTLP/HTTP collector for spans, metrics and logs |
 
-The eight limits are `APP_MAX_BODY_BYTES`, `APP_ARTIFACT_MAX_BYTES`, `APP_IMPORT_MAX_BYTES`,
-`APP_ARTIFACT_RETENTION`, `APP_EXPORT_RETENTION`, `APP_WORKER_INTERVAL`, `APP_HEALTH_TIMEOUT` and
-`APP_IMPORT_COMMIT_CHUNK`, each with its default in
+The nine limits are `APP_MAX_BODY_BYTES`, `APP_ARTIFACT_MAX_BYTES`, `APP_IMPORT_MAX_BYTES`,
+`APP_ARTIFACT_RETENTION`, `APP_MAIL_RETENTION`, `APP_EXPORT_RETENTION`, `APP_WORKER_INTERVAL`,
+`APP_HEALTH_TIMEOUT` and `APP_IMPORT_COMMIT_CHUNK`, each with its default in
 [`internal/common/config/config.go`](./internal/common/config/config.go). Every other knob is a
 constant in that file.
 

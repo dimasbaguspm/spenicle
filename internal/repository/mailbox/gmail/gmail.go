@@ -1,5 +1,6 @@
 // Package gmail is the driven adapter for the Gmail API: it owns the endpoints, the
-// pagination and the base64 raw payload, and answers in the intake module's vocabulary.
+// watchlist query, the pagination and the base64 raw payload, and answers in the intake
+// module's vocabulary.
 package gmail
 
 import (
@@ -61,12 +62,19 @@ var _ intake.Mailbox = (*Client)(nil)
 
 func (c *Client) Source() string { return constant.MailSourceGmail }
 
-func (c *Client) Fetch(ctx context.Context, since time.Time, limit int) ([]intake.Mail, error) {
-	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Gmail.Fetch")
+// List asks the provider for the handles that match the watchlist, newest first. It reads
+// no message: the caller diffs the handles against what it stored and reads the rest.
+func (c *Client) List(
+	ctx context.Context,
+	since time.Time,
+	limit int,
+	watches []intake.Watch,
+) ([]string, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Gmail.List")
 	defer endSpan()
 
 	query := url.Values{
-		"q":          {"after:" + since.Format(dateLayout)},
+		"q":          {searchQuery(since, watches)},
 		"maxResults": {strconv.Itoa(clamp(limit))},
 	}
 
@@ -80,22 +88,17 @@ func (c *Client) Fetch(ctx context.Context, since time.Time, limit int) ([]intak
 		return nil, err
 	}
 
-	out := make([]intake.Mail, 0, len(listed.Messages))
+	refs := make([]string, 0, len(listed.Messages))
 
 	for _, message := range listed.Messages {
-		fetched, err := c.Refresh(ctx, message.ID)
-		if err != nil {
-			return nil, err
-		}
-
-		out = append(out, fetched)
+		refs = append(refs, message.ID)
 	}
 
-	return out, nil
+	return refs, nil
 }
 
-func (c *Client) Refresh(ctx context.Context, messageRef string) (intake.Mail, error) {
-	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Gmail.Refresh")
+func (c *Client) Fetch(ctx context.Context, messageRef string) (intake.Mail, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Gmail.Fetch")
 	defer endSpan()
 
 	//nolint:tagliatelle // the field names are the provider's wire contract
@@ -181,6 +184,39 @@ func (c *Client) get(ctx context.Context, path string, query url.Values, target 
 }
 
 var errNotFound = errors.New("gmail message not found")
+
+// searchQuery is the watchlist in the provider's own language, plus the floor that keeps a
+// paused instance from re-reading its whole history. The provider reads `after:` as a date,
+// so the window is a day old at least and the caller's handle diff is what makes it exact.
+func searchQuery(since time.Time, watches []intake.Watch) string {
+	parts := []string{"after:" + since.Format(dateLayout)}
+	terms := make([]string, 0, len(watches))
+
+	for _, watch := range watches {
+		switch watch.Kind {
+		case constant.MailWatchSender:
+			terms = append(terms, "from:"+senderTerm(watch.Pattern))
+		case constant.MailWatchSubject:
+			terms = append(terms, `subject:("`+quoteSubject(watch.Pattern)+`")`)
+		}
+	}
+
+	if len(terms) > 0 {
+		parts = append(parts, "("+strings.Join(terms, " OR ")+")")
+	}
+
+	return strings.Join(parts, " ")
+}
+
+// senderTerm drops the at-sign a domain watch carries: the provider matches a whole domain
+// by its bare name, and an exact address keeps its at-sign.
+func senderTerm(pattern string) string {
+	return strings.TrimPrefix(strings.TrimSpace(pattern), "@")
+}
+
+func quoteSubject(pattern string) string {
+	return strings.ReplaceAll(strings.TrimSpace(pattern), `"`, "")
+}
 
 func readHeader(raw []byte) (mail.Header, error) {
 	parsed, err := mail.ReadMessage(bytes.NewReader(raw))

@@ -46,7 +46,7 @@ func BuildDeps(ctx context.Context, process *config.Process) (handlers.Deps, err
 	)
 
 	intaker := intake.New(store, captured, store, process.Sealer,
-		gmailmail.New(nil, "", connector))
+		gmailmail.New(nil, "", connector), process.Cfg.MailRetention, process.Cfg.ArtifactMaxBytes)
 
 	return handlers.Deps{
 		Ledger:         process.Ledger,

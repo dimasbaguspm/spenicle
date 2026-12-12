@@ -44,7 +44,7 @@ Legend: **live** = shipped and covered by UAT, **partial** = some actions only,
 | 17, 18 | `GET /api/analytics/months`, dashboard | live |
 | 19, 20 | `POST/GET /api/tokens`, `POST /api/tokens/{ref}/revoke` | live: root credential only, scoped Bearer credential, digest stored, masked preview, `last_used_at`, revoke never deletes |
 | — | `GET /api/audit` | live: the journal, filtered by kind, ref, action, actor and a day range |
-| — | `GET/PATCH /api/intake`, `POST /api/intake/run`, `GET /api/intake/messages`, `GET /api/intake/messages/{ref}`, `POST /api/intake/messages/{ref}/refresh` | live: a mailbox poll queues captures, a reference records what became of each mail |
+| — | `GET/PATCH /api/intake`, `POST /api/intake/run`, `GET /api/intake/messages`, `GET /api/intake/messages/{ref}`, `POST /api/intake/messages/{ref}/refresh`, `POST /api/intake/messages/{ref}/capture` | live: a watchlist shapes the poll, each mail is stored with its subject, sender, body and the watch that brought it in, and one becomes a capture — by poll or on demand |
 | — | `GET /api/connections`, `POST /api/connections/google`, `GET /api/connections/google/callback`, `POST /api/connections/{ref}/revoke` | live: one sealed credential per provider, re-authorising replaces it |
 | — | `GET/POST /api/categorization/rules`, `PATCH /api/categorization/rules/{ref}`, `GET /api/categorization/suggest` | live: deterministic rules suggest a category, the suggestion endpoint explains the tier and never posts |
 
@@ -493,12 +493,13 @@ because the provider redirects a browser there; the signed `state` is its capabi
 | GET | `/api/connections` | root only | provider connection status |
 | POST | `/api/connections/google` | root only | start the Google authorisation flow |
 | POST | `/api/connections/{ref}/revoke` | root only | revoke a connection |
-| GET | `/api/intake` | root only | intake configuration |
-| PATCH | `/api/intake` | root only | set `enabled` and sender allowlist |
+| GET | `/api/intake` | root only | watchlist and polling state |
+| PATCH | `/api/intake` | root only | set `enabled` and replace the watchlist |
 | POST | `/api/intake/run` | root only | poll the mailbox once |
-| GET | `/api/intake/messages` | root only | mail references |
-| GET | `/api/intake/messages/{ref}` | root only | one mail reference |
+| GET | `/api/intake/messages` | root only | polled mail, searchable by subject, sender and body |
+| GET | `/api/intake/messages/{ref}` | root only | one mail with its body |
 | POST | `/api/intake/messages/{ref}/refresh` | root only | refresh one mail reference |
+| POST | `/api/intake/messages/{ref}/capture` | root only | turn a stored mail into a capture now |
 | GET | `/api/settings` | `settings:read` | the in-app settings |
 | GET | `/api/meta` | `settings:read` + collection reads | shell bootstrap |
 | GET | `/api/analytics/months` | `analytics:read` | spend and income per month |

@@ -48,6 +48,8 @@ export const paths = {
   exportsNew: '/manage/exports/new',
   exportJob: '/manage/exports/$ref',
   rates: '/manage/rates',
+  messages: '/manage/messages',
+  message: '/manage/messages/$ref',
   access: '/manage/access',
   accessSessions: '/manage/access/session',
   accessTokens: '/manage/access/token',
@@ -56,7 +58,8 @@ export const paths = {
   accessSession: '/manage/access/session/$ref',
   settings: '/settings',
   settingsActivity: '/settings/activity',
-  settingsIntake: '/settings/intake',
+  settingsMailbox: '/settings/mailbox',
+  settingsWatchlist: '/settings/watchlist',
   settingsAppearance: '/settings/appearance',
   settingsPassword: '/settings/password',
 } as const

@@ -11,6 +11,8 @@ type AppConfig struct {
 	ArtifactRetention time.Duration
 	ArtifactMaxBytes  int64
 
+	MailRetention time.Duration
+
 	ImportMaxBytes    int64
 	ImportMaxRows     int
 	ImportCommitChunk int

@@ -1,21 +1,20 @@
 # POST /api/intake/run
 
-**Auth.** **The root credential only** — a session cookie or none. This route lives in the root-only group, so `Authorization: Bearer <token>` is `403 forbidden` ("this route needs the root credential"), even with `admin` or `*`. A request with no credential is `401 unauthorized`; there is no open mode to pass it through.
+**Auth.** **The root credential only** — a session cookie or none. This route lives in the root-only group.
 
 ## Purpose
 
-Poll the mailbox once, now, and report what happened. This is the same call the worker makes
-on its interval — the route exists so a human can prove the wiring before trusting the timer.
+Poll the mailbox once, now: the same path the worker runs on its 15-minute cadence.
 
 ## Upstream
 
-The settings screen's "poll now", and the worker's recurring tick.
+The settings screen's "Poll now" button, and an operator proving a grant works.
 
 ## Downstream
 
-`Module.Intake.Poll` → `Repository.Mailbox.Fetch` (the configured provider) →
-`Module.Captures.Create` per accepted message → `Repository.Sqlite.InsertMailMessage` for the
-reference row.
+`Module.Intake.Poll` → `Repository.Gmail.List` (the watchlist as the provider's query) →
+`Repository.Sqlite.KnownMailRefs` → `Repository.Gmail.Fetch` per unseen handle →
+`Module.Captures.Create` for the ones with something to read.
 
 ## Path / query params
 
@@ -27,56 +26,55 @@ None.
 
 ## Response
 
-**200** `{"created":1,"skipped":0,"failed":0,"unchanged":0}`
+**200** `{"indexed":1,"captured":1,"skipped":0,"failed":0,"unchanged":0}`
 
-- `created` — a capture was queued. Nothing reached the ledger; approval still does that.
-- `skipped` — an allowlist miss, an empty body or a capture the dedupe key already knew.
-- `unchanged` — this message was polled before; only its `last_synced_at` moved.
-- `failed` — the capture call refused; the row carries the reason.
+- `indexed` — new mail rows stored this run, whatever became of them.
+- `captured` — rows that also produced a capture.
+- `skipped` — rows stored without a capture: no body, or a capture the dedupe key already knew.
+- `failed` — a handle the provider refused, recorded as a row with its error.
+- `unchanged` — handles already stored, which were never fetched again.
 
 ## Errors
 
-- `409 intake_disabled` — polling is off; turn it on with `PATCH /api/intake` first.
-- `500 internal_error` — the provider call failed, or the store refused a write.
+- `409 intake_disabled` — polling is off, or the watchlist is empty. Both mean the same
+  thing to a caller: there is nothing to search for.
+- `502`-class vendor failures surface as `500 internal_error` with the cause in the log; a
+  single message the provider refuses is a `failed` count, not a failed run.
 
 ## Limitations
 
-- Bounded by design: the window is the last 72h and one run handles at most 50 messages, so a
-  backlog drains over several ticks rather than in one call.
-- No paging cursor is returned; a poll that fills the burst simply reports what it did and the
-  next run picks up the rest.
-- Attachments are not captured yet: only a `text/plain` body becomes `raw_text`.
+- One listing call plus one read per unseen message. A re-poll of a known handle costs no
+  vendor call at all.
+- The provider reads `after:` as a **date**, so the request asks for the last two days and the
+  handle diff is what makes the run exact. Freshness is the cadence, not the query.
+- Nothing here posts to the ledger. Approval does.
 
 ## Sequence
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant C as Operator
+    participant C as Client
     participant H as Intake handler
     participant M as intake module
-    participant P as Mailbox adapter
-    participant Q as captures module
+    participant G as Gmail
     participant DB as SQLite
+    participant CAP as captures
     C->>H: POST /api/intake/run
     H->>M: Poll(now)
     M->>DB: Setting 'intake'
-    alt disabled
-        M-->>H: ErrNotConfigured
+    alt off, or nothing watched
         H-->>C: 409 intake_disabled
-    else enabled
-        M->>P: Fetch(now-72h, 50)
-        P-->>M: mails
-        loop each mail
-            M->>DB: MailMessageBySource
-            alt already known
-                M->>DB: UpdateMailMessage(last_synced_at)
-            else allowlisted
-                M->>Q: Create(kind=email, raw_text)
-                M->>DB: InsertMailMessage(captured)
-            end
+    else configured
+        M->>G: messages.list q=after:(watchlist)
+        G-->>M: handles
+        M->>DB: which handles are already stored
+        loop every unseen handle
+            M->>G: messages.get?format=raw
+            M->>CAP: Create(kind=email, raw text, first PDF/image)
+            M->>DB: mail_messages row with subject, sender, body
         end
         M-->>H: Result
-        H-->>C: 200 counts
+        H-->>C: 200 indexed, captured, skipped, failed, unchanged
     end
 ```

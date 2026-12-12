@@ -46,17 +46,6 @@ export function useAppearanceCopy() {
   }
 }
 
-/** The mailbox screen: what the mail turns into, and what the grant lets the worker see. */
-export function useIntakeCopy() {
-  const { t } = useTranslation()
-
-  return {
-    items: [{ label: t('settings.crumb'), to: '/settings' }, { label: t('settings.intake.crumb') }],
-    title: t('settings.intake.title'),
-    subtitle: t('settings.intake.subtitle'),
-  }
-}
-
 export function usePasswordCopy() {
   const { t } = useTranslation()
 

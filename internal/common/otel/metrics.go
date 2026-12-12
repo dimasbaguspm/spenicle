@@ -42,12 +42,15 @@ const (
 	JobExports   = "exports"
 	JobSweep     = "sweep"
 	JobCaptures  = "captures"
+	JobMail      = "mail"
 )
 
 const (
-	OutcomeOK      = "ok"
-	OutcomeFailed  = "failed"
-	OutcomeSkipped = "skipped"
+	OutcomeOK        = "ok"
+	OutcomeFailed    = "failed"
+	OutcomeSkipped   = "skipped"
+	OutcomeCaptured  = "captured"
+	OutcomeUnchanged = "unchanged"
 )
 
 const (
@@ -81,6 +84,7 @@ const (
 	unitRow        = "{row}"
 	unitClash      = "{clash}"
 	unitRetry      = "{retry}"
+	unitMessage    = "{message}"
 	unitSecond     = "s"
 	unitByte       = "By"
 )
@@ -97,6 +101,7 @@ type instrumentSet struct {
 	captures       metric.Int64Counter
 	importRows     metric.Int64Counter
 	importClashes  metric.Int64Counter
+	mailMessages   metric.Int64Counter
 	exportBytes    metric.Int64Histogram
 	sqliteLocked   metric.Int64Counter
 }
@@ -138,6 +143,8 @@ func newInstruments() *instrumentSet {
 			"Statement rows parsed into a draft"),
 		importClashes: mustCounter(meter, "spenicle.imports.clashes", unitClash,
 			"Statement rows flagged as a clash, by kind"),
+		mailMessages: mustCounter(meter, "spenicle.mail.messages", unitMessage,
+			"Mail handled by a poll, by outcome"),
 		exportBytes: mustIntHistogram(meter, "spenicle.exports.bytes", unitByte,
 			"Size of a rendered export document", byteBounds...),
 		sqliteLocked: mustCounter(meter, "spenicle.sqlite.locked", unitRetry,
@@ -288,6 +295,18 @@ func RecordImportClash(ctx context.Context, kind string) {
 	attrs := metric.WithAttributes(ImportClashAttributes(kind)...)
 
 	instruments().importClashes.Add(ctx, 1, attrs)
+}
+
+// RecordMailMessages counts what one poll did with each mail. `captured`, `skipped` and
+// `failed` are stored rows; `unchanged` is a handle the instance already had.
+func RecordMailMessages(ctx context.Context, outcome string, count int64) {
+	if count == 0 {
+		return
+	}
+
+	attrs := metric.WithAttributes(attribute.String(AttrOutcome, outcome))
+
+	instruments().mailMessages.Add(ctx, count, attrs)
 }
 
 func RecordExportBytes(ctx context.Context, size int64) {

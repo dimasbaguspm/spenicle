@@ -29,9 +29,15 @@ export function SettingsPage() {
       count: '',
     },
     {
-      to: '/settings/intake',
-      label: t('settings.intake.crumb'),
-      caption: t('settings.intake.subtitle'),
+      to: '/settings/mailbox',
+      label: t('settings.mailbox.crumb'),
+      caption: t('settings.mailbox.subtitle'),
+      count: '',
+    },
+    {
+      to: '/settings/watchlist',
+      label: t('settings.watchlist.crumb'),
+      caption: t('settings.watchlist.subtitle'),
       count: '',
     },
     {

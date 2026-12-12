@@ -10,7 +10,7 @@ type EntityTo =
   | '/manage/rules/$ref'
   | '/manage/recurring/$ref'
 
-type PlainTo = '/manage/access/token' | '/settings/intake' | '/settings'
+type PlainTo = '/manage/access/token' | '/settings'
 
 export type ActivityRow = {
   ref: string

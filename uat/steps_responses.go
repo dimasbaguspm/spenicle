@@ -116,6 +116,34 @@ func theLastRefIsRemembered(ctx context.Context, name string) (context.Context, 
 	return ctx, nil
 }
 
+// theFirstMailRefIsRemembered picks the newest row out of a mail listing, so a scenario can
+// address the detail route without a POST that answers a single ref.
+func theFirstMailRefIsRemembered(ctx context.Context, name string) (context.Context, error) {
+	w, err := worldFrom(ctx)
+	if err != nil {
+		return ctx, err
+	}
+
+	var page struct {
+		Messages []struct {
+			Ref string `json:"ref"`
+		} `json:"messages"`
+	}
+
+	if err := json.Unmarshal(w.body, &page); err != nil {
+		return ctx, fmt.Errorf("read the mail listing: %w", err)
+	}
+
+	if len(page.Messages) == 0 {
+		return ctx, errors.New("the listing has no mail to remember")
+	}
+
+	w.lastRef = page.Messages[0].Ref
+	w.refs[name] = w.lastRef
+
+	return ctx, nil
+}
+
 func theLastRefIsStill(ctx context.Context, name string) (context.Context, error) {
 	w, err := worldFrom(ctx)
 	if err != nil {

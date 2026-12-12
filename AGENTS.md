@@ -197,7 +197,10 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       and leaves category, payee and account unselected, because the resolver names
                       the field that is missing and a guess is a thing to undo), `/manage/imports` (+ `/new`, and `/{ref}` to review a statement's
                       draft), `/manage/exports` (+ `/new`, and `/{ref}` for one job and its events),
-                      `/manage/rates`, `/manage/access` — the two kinds of credential: `/manage/access/session`
+                      `/manage/rates`, `/manage/messages` (+ `/{ref}`: one mail with the body the
+                      poll stored, the watch that brought it in, the document it carried, a derived
+                      timeline of the moments it went through, and the moves — capture it now, open
+                      the capture it became, ask the provider again), `/manage/access` — the two kinds of credential: `/manage/access/session`
                       (+ `/{ref}` for one device: its row and the journal filtered to it, one row per
                       signed-in device, searchable by the device name the user agent implies and
                       filterable to those still signed in) and `/manage/access/token` (+ `/new`, the
@@ -208,7 +211,11 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       preview or scope)), plus
                       `/settings` (an index over `/settings/activity` — the instance-wide journal,
                       each line a link to the row that changed, the newest 200 with a search over
-                      what each line says and filters for kind, action and actor — `/settings/intake`,
+                      what each line says and filters for kind, action and actor — `/settings/mailbox`
+                      (the Google grant alone, with the redirect URL as a copyable line) and
+                      `/settings/watchlist` (one row per watch — sender or subject — with a switch
+                      that stops searching without losing the pattern, a remove, an add form, and
+                      the pattern as a link into the mail it brought in), then
                       `/settings/appearance` (light, dark or the client's own, picked from three drawn
                       previews, and under them the language: `en`, `id`, or the device's own tag, one
                       drawn card each — both are preferences this browser keeps and the ledger never
@@ -370,9 +377,10 @@ failure cannot hide a security failure.
 
 Un-prefixed, all optional except `APP_SECRET`. Secrets and identity come from the
 environment; every *limit* has a default in `internal/common/config/config.go` and an
-override, so the eight limit variables (`APP_MAX_BODY_BYTES`, `APP_ARTIFACT_MAX_BYTES`,
-`APP_IMPORT_MAX_BYTES`, `APP_ARTIFACT_RETENTION`, `APP_EXPORT_RETENTION`,
-`APP_WORKER_INTERVAL`, `APP_HEALTH_TIMEOUT`, `APP_IMPORT_COMMIT_CHUNK`) are the only ones a
+override, so the nine limit variables (`APP_MAX_BODY_BYTES`, `APP_ARTIFACT_MAX_BYTES`,
+`APP_IMPORT_MAX_BYTES`, `APP_ARTIFACT_RETENTION`, `APP_MAIL_RETENTION`,
+`APP_EXPORT_RETENTION`, `APP_WORKER_INTERVAL`, `APP_HEALTH_TIMEOUT`,
+`APP_IMPORT_COMMIT_CHUNK`) are the only ones a
 self-hoster may need to touch without a rebuild. The listen address (`:8080`), the data
 directory (`./data`), the DB path, the artifact and export
 stores and every timeout are constants in `internal/common/config/config.go`.
@@ -496,12 +504,12 @@ and the release images pick the tag per target (`latest` embeds, `server`/`cli` 
 Dockerfile's `APP_WEB` build arg is our switch only and refuses `off` for the full image — a
 self-hoster cannot turn a UI on in bytes that are not there.
 
-Only those eight are environment variables. **Every other knob — listen address, data
+Only those nine are environment variables. **Every other knob — listen address, data
 dir, DB path, HTTP timeouts, shutdown budgets, `/healthz` timeout, request body cap, pool
 sizes, service timeouts, artifact dir, retention and size cap, export dir, retention and
 stale window, import body/row caps and commit chunk, service name (also the tracer name) —
 has its default in `internal/common/config/config.go`**, and the resulting value object is
-`entity.AppConfig`. No viper, on purpose: eight variables and one file beat a precedence
+`entity.AppConfig`. No viper, on purpose: nine variables and one file beat a precedence
 chain nobody can predict. A new knob means a new constant and field in those two files,
 nothing else; removing one means deleting the constant, the read and the field.
 
@@ -549,19 +557,23 @@ assembles the draft on the last chunk (`409 import_conflict` when the total disa
 a replayed commit resumes from the rows whose ledger `idempotency_key` is still missing. A row
 edit while `committing` is `409 import_committing`.
 
-The worker runs on two cadences. Every `APP_WORKER_INTERVAL` (default `1h`) it does eight things,
+The worker runs on three cadences. Every `APP_WORKER_INTERVAL` (default `1h`) it does eight things,
 in this order: queue a capture for each due recurring rule (never an entry), reclaim the artifacts
 of rejected captures, drop expired import drafts and `open` uploads older than 24h, claim up to 5
-export jobs and sweep the queue, poll the configured mailbox (`Module.Intake.Poll`), which queues
-captures and never posts an entry, keep the reference-rate sheet on the newest business day
+export jobs and sweep the queue, clear the body of mail past `APP_MAIL_RETENTION` while keeping the
+row (`Module.Intake.Sweep`), keep the reference-rate sheet on the newest business day
 (`Module.Rates.Refresh` when the newest stored sheet is older than the last TARGET weekday, at most
 one attempt a day, stamped in `settings.rates_checked_on`), refresh the query planner's statistics (`PRAGMA optimize`, where
 SQLite decides which tables have moved enough to re-`ANALYZE`), and stamp the heartbeat it reports
-as `worker_last_run_at`. Between those runs it works the capture queue on two faster cadences:
-every `handlers.ExtractionEvery` (5s) it submits what nothing has claimed yet — the document when
-the capture has one, the dictated sentence as `dictation.txt` when it does not
-(`Worker.Captures.Submit`), and every `handlers.PollEvery` (20s) it asks about the ones the rail
-accepted (`Worker.Captures.Poll`). The submission in the request that stored the document is what
+as `worker_last_run_at`. Between those runs it works the capture queue and the mailbox on their own
+cadences: every `handlers.ExtractionEvery` (5s) it submits what nothing has claimed yet — the
+document when the capture has one, the dictated sentence as `dictation.txt` when it does not
+(`Worker.Captures.Submit`), every `handlers.PollEvery` (20s) it asks about the ones the rail
+accepted (`Worker.Captures.Poll`), and every `handlers.IntakeEvery` (15m) it polls the mailbox
+(`Module.Intake.Poll`), which queues captures and never posts an entry. It is separate from the
+hourly tick on purpose: the provider reads `after:` as a date, so the handle diff is what makes a
+poll exact and the cadence is what makes a mail fresh. The submission in the request that stored
+the document is what
 an interactive capture waits on (`Module.Captures.SubmitNow`); the sweep is the net under a mailbox
 poll, a recurring rule, and a claim whose holder died before the rail answered — retried once
 `ExtractionClaimStale` (10 minutes) has passed, which is what keeps a crashed request from parking a
@@ -616,7 +628,8 @@ Rules that bind every change:
 - **Metrics are prefixed `spenicle.`**, dotted lowercase, units in the instrument option and
   never in the name (`_seconds`, `By`, `1`): `spenicle.http.server.requests|duration|in_flight`,
   `spenicle.worker.runs|items|run.duration`, `spenicle.entries|postings`,
-  `spenicle.captures.transitions`, `spenicle.imports.rows|clashes`, `spenicle.exports.bytes`,
+  `spenicle.captures.transitions`, `spenicle.imports.rows|clashes`, `spenicle.mail.messages`,
+  `spenicle.exports.bytes`,
   `spenicle.sqlite.locked`, plus `otelruntime`. A histogram carries explicit bucket boundaries
   in the unit it records — the SDK default is the millisecond ladder, which collapses every
   request under five seconds into one bucket and makes `histogram_quantile` report the bucket

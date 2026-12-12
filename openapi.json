@@ -1210,41 +1210,44 @@
       },
       "intakeConfigRequest": {
         "properties": {
-          "allowlist": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "watchlist": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/watchRequest"
             },
             "maxItems": 50,
             "type": "array",
             "uniqueItems": false
-          },
-          "enabled": {
-            "type": "boolean"
           }
         },
         "type": "object"
       },
       "intakeConfigResponse": {
         "properties": {
-          "allowlist": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "watchlist": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/watchResponse"
             },
             "type": "array",
             "uniqueItems": false
-          },
-          "enabled": {
-            "type": "boolean"
           }
         },
         "type": "object"
       },
       "intakeResultResponse": {
         "properties": {
-          "created": {
+          "captured": {
             "type": "integer"
           },
           "failed": {
+            "type": "integer"
+          },
+          "indexed": {
             "type": "integer"
           },
           "skipped": {
@@ -1256,13 +1259,49 @@
         },
         "type": "object"
       },
-      "mailMessageResponse": {
+      "mailAttachmentResponse": {
         "properties": {
+          "bytes": {
+            "type": "integer"
+          },
+          "content_type": {
+            "type": "string"
+          },
+          "filename": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "mailMessageDetailResponse": {
+        "properties": {
+          "attachment": {
+            "$ref": "#/components/schemas/mailAttachmentResponse"
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "body": {
+            "type": "string"
+          },
           "capture_ref": {
             "pattern": "^[0-9a-f]{32}$",
             "type": "string"
           },
+          "content_purged_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "from_address": {
+            "type": "string"
+          },
+          "from_name": {
+            "type": "string"
+          },
           "handle": {
+            "type": "string"
+          },
+          "last_error": {
             "type": "string"
           },
           "last_synced_at": {
@@ -1290,10 +1329,16 @@
           "skip_reason": {
             "type": "string"
           },
+          "snippet": {
+            "type": "string"
+          },
           "source": {
             "type": "string"
           },
           "status": {
+            "type": "string"
+          },
+          "subject": {
             "type": "string"
           },
           "superseded_by": {
@@ -1301,6 +1346,82 @@
             "type": "string"
           },
           "thread_ref": {
+            "type": "string"
+          },
+          "watch": {
+            "$ref": "#/components/schemas/mailWatchResponse"
+          }
+        },
+        "type": "object"
+      },
+      "mailMessageResponse": {
+        "properties": {
+          "capture_ref": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "from_address": {
+            "type": "string"
+          },
+          "from_name": {
+            "type": "string"
+          },
+          "handle": {
+            "type": "string"
+          },
+          "last_synced_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "message_id_header": {
+            "type": "string"
+          },
+          "observed_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "received_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "ref": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "skip_reason": {
+            "type": "string"
+          },
+          "snippet": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "superseded_by": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "thread_ref": {
+            "type": "string"
+          },
+          "watch": {
+            "$ref": "#/components/schemas/mailWatchResponse"
+          }
+        },
+        "type": "object"
+      },
+      "mailWatchResponse": {
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "pattern": {
             "type": "string"
           }
         },
@@ -2316,6 +2437,43 @@
           },
           "amount_minor": {
             "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "watchRequest": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "sender",
+              "subject"
+            ],
+            "type": "string"
+          },
+          "pattern": {
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "pattern"
+        ],
+        "type": "object"
+      },
+      "watchResponse": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "pattern": {
             "type": "string"
           }
         },
@@ -6725,7 +6883,7 @@
     },
     "/api/intake": {
       "get": {
-        "description": "Whether polling is on and which senders are allowed; the mailbox credentials stay sealed.",
+        "description": "The watchlist is what the poll searches for; polling is only on when it is not empty. Credentials stay sealed.",
         "operationId": "getApiIntake",
         "responses": {
           "200": {
@@ -6774,7 +6932,7 @@
             "Bearer": []
           }
         ],
-        "summary": "The intake configuration, never its secrets",
+        "summary": "The watchlist and whether the mailbox is polled",
         "tags": [
           "intake"
         ],
@@ -6782,7 +6940,7 @@
         "x-spenicle-scope": ""
       },
       "patch": {
-        "description": "Absolute values only: the whole allowlist is replaced. The worker polls on its next run.",
+        "description": "Absolute values only: the whole watchlist is replaced. Enabling needs at least one watch, because an empty watchlist polls nothing.",
         "operationId": "patchApiIntake",
         "requestBody": {
           "content": {
@@ -6854,7 +7012,7 @@
             "Bearer": []
           }
         ],
-        "summary": "Turn polling on, set the sender allowlist",
+        "summary": "Replace the watchlist and turn polling on or off",
         "tags": [
           "intake"
         ],
@@ -6864,7 +7022,7 @@
     },
     "/api/intake/messages": {
       "get": {
-        "description": "Newest first, one row per observed message, each carrying the capture it produced.",
+        "description": "Newest first. `q` searches the subject, the sender and the body; a body past its retention window is gone from search but the row stays.",
         "operationId": "getApiIntakeMessages",
         "parameters": [
           {
@@ -6876,9 +7034,41 @@
             }
           },
           {
-            "description": "imap or gmail",
+            "description": "gmail",
             "in": "query",
             "name": "source",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "subject, sender or body text",
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "sender address or display name",
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "the watch pattern that brought it in",
+            "in": "query",
+            "name": "watch",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "received on or after this day",
+            "in": "query",
+            "name": "since",
             "schema": {
               "type": "string"
             }
@@ -6968,7 +7158,7 @@
             "Bearer": []
           }
         ],
-        "summary": "Every message seen by intake",
+        "summary": "Every mail the watchlist brought in",
         "tags": [
           "intake"
         ],
@@ -6978,7 +7168,7 @@
     },
     "/api/intake/messages/{ref}": {
       "get": {
-        "description": "The handle and message id are kept as evidence; the body is not stored here.",
+        "description": "The body is the capped plaintext the poll stored; a mail whose retention window passed answers with `content_purged_at` and no body.",
         "operationId": "getApiIntakeMessagesByRef",
         "parameters": [
           {
@@ -6996,7 +7186,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mailMessageResponse"
+                  "$ref": "#/components/schemas/mailMessageDetailResponse"
                 }
               }
             },
@@ -7048,7 +7238,97 @@
             "Bearer": []
           }
         ],
-        "summary": "One observed message and the capture it produced",
+        "summary": "One mail and the capture it produced",
+        "tags": [
+          "intake"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
+      }
+    },
+    "/api/intake/messages/{ref}/capture": {
+      "post": {
+        "description": "Idempotent: a mail that already became a capture answers its own row, and the dedupe key is the one a poll uses. A mail with no words is refused, because there is nothing to read.",
+        "operationId": "postApiIntakeMessagesByRefCapture",
+        "parameters": [
+          {
+            "description": "message ref",
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mailMessageDetailResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "nothing_to_capture"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Turn a stored mail into a capture now",
         "tags": [
           "intake"
         ],
@@ -7076,7 +7356,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/mailMessageResponse"
+                  "$ref": "#/components/schemas/mailMessageDetailResponse"
                 }
               }
             },
@@ -7138,7 +7418,7 @@
     },
     "/api/intake/run": {
       "post": {
-        "description": "Same path the worker runs. Every message either becomes a capture or is recorded with its skip reason; nothing is posted to the ledger.",
+        "description": "The same path the worker runs. Only the watchlist is searched; every unseen mail is stored, and one that matches becomes a capture.",
         "operationId": "postApiIntakeRun",
         "responses": {
           "200": {
@@ -7170,6 +7450,16 @@
               }
             },
             "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
           },
           "500": {
             "content": {

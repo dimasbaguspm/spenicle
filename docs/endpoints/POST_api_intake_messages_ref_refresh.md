@@ -13,7 +13,7 @@ An operator re-reading one mail, or an agent that wants the latest state of a re
 
 ## Downstream
 
-`Module.Intake.Refresh` → `Repository.Mailbox.Refresh` (one message) → `Module.Captures.Create`
+`Module.Intake.Refresh` → `Repository.Mailbox.Fetch` (one message) → `Module.Captures.Create`
 when the revision moved → `Repository.Sqlite.UpdateMailMessage` to stamp the outcome.
 
 ## Path / query params
@@ -34,7 +34,7 @@ Behaviour, by what the provider answers:
 
 | provider | outcome |
 | --- | --- |
-| same revision | the stored row, only `last_synced_at` moves |
+| same revision | the stored row, with its subject, sender and body rewritten and `last_synced_at` moved |
 | newer revision | a **new** row whose ref is returned; the old row gets `superseded_by` |
 | message gone | the stored row, `status: gone` |
 | call failed | the row is still updated (`attempts` incremented, the error recorded, `last_synced_at` moved), then the failure is returned: the route answers `500 internal_error`, not the row |

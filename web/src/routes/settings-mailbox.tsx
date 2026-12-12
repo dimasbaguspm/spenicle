@@ -1,53 +1,32 @@
 import { useState } from 'react'
-import { useApiError, useOptionalApiError } from '@/hooks/use-api-error'
-import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 
 import type { ConnectionStart } from '@/api/types'
 import { PageHeader } from '@/components/primitives/page-header'
-import { Panel } from '@/components/primitives/panel'
-import { Text } from '@/components/primitives/text'
-import {
-  useConnection,
-  useIntakeConfig,
-  useMessages,
-  usePatchIntakeConfig,
-  useRefreshMessage,
-  useRevokeConnection,
-  useRunIntake,
-  useStartConnection,
-} from '@/hooks/queries/use-intake'
+import { useOptionalApiError } from '@/hooks/use-api-error'
+import { useConnection, useRevokeConnection, useStartConnection } from '@/hooks/queries/use-intake'
 import { DateFormat, formatDate } from '@/lib/date'
-import { GoogleGrantPanel, MessageList, PollingPanel, useIntakeCopy } from '@/modules'
+import { GoogleGrantPanel, useMailboxCopy } from '@/modules'
 
 /**
- * The mailbox, in one place: the Google grant, whether intake polls it, which senders may become
- * captures, and the mails it has already seen. Every route behind this page is root-only, and the
- * session cookie already is that credential.
+ * The Google half of the mailbox: is a grant stored, who is it, and the form that replaces it.
+ * Polling is a different page because it is a different decision.
  */
-export function MailboxPage() {
+export function MailboxSettingsPage() {
   const { t } = useTranslation()
-  const apiError = useApiError()
+  const copy = useMailboxCopy()
   const optionalError = useOptionalApiError()
-  const copy = useIntakeCopy()
   const connection = useConnection()
-  const config = useIntakeConfig()
-  const messages = useMessages({ limit: 50 })
   const start = useStartConnection()
   const revoke = useRevokeConnection()
-  const patch = usePatchIntakeConfig()
-  const run = useRunIntake()
-  const refresh = useRefreshMessage()
 
   const [clientId, setClientId] = useState('')
   const [clientSecret, setClientSecret] = useState('')
   const [authorize, setAuthorize] = useState<ConnectionStart>()
-  const [enabled, setEnabled] = useState(config.data?.enabled ?? false)
-  const [allowlist, setAllowlist] = useState<string[]>(config.data?.allowlist ?? [])
 
   const status = connection.data?.status ?? ''
   const connected = status === 'active'
-  const rows = messages.data?.messages ?? []
   const redirectUrl = `${window.location.origin}/api/connections/google/callback`
 
   return (
@@ -62,7 +41,10 @@ export function MailboxPage() {
         redirectURL={redirectUrl}
         authorizeURL={authorize?.authorize_url}
         pending={{ start: start.isPending, revoke: revoke.isPending }}
-        errors={{ start: optionalError(start.error), revoke: optionalError(revoke.error) }}
+        errors={{
+          start: optionalError(start.error),
+          revoke: optionalError(revoke.error),
+        }}
         onClientID={setClientId}
         onClientSecret={setClientSecret}
         onStart={() => {
@@ -85,54 +67,6 @@ export function MailboxPage() {
           }
         }}
       />
-
-      <PollingPanel
-        enabled={enabled}
-        allowlist={allowlist}
-        connected={connected}
-        summary={
-          run.data === undefined
-            ? undefined
-            : `${String(run.data.created)} created, ${String(run.data.skipped)} skipped, ${String(run.data.unchanged)} unchanged, ${String(run.data.failed)} failed`
-        }
-        pending={{ save: patch.isPending, poll: run.isPending }}
-        errors={{ save: optionalError(patch.error), poll: optionalError(run.error) }}
-        onEnabled={setEnabled}
-        onAllowlist={setAllowlist}
-        onSave={() => {
-          patch.mutate({ enabled, allowlist })
-        }}
-        onPoll={() => {
-          run.mutate()
-        }}
-      />
-
-      <Panel>
-        <section className="space-y-3 p-5 sm:p-6">
-          <Text as="p" tone="section">
-            {t('credential.seen')}
-          </Text>
-          {rows.length === 0 ? (
-            <Text as="p" tone="muted">
-              {messages.isPending
-                ? t('intake.loading')
-                : (apiError(messages.error ?? null) ?? t('intake.empty'))}
-            </Text>
-          ) : (
-            <MessageList
-              messages={rows}
-              onRefresh={(ref) => {
-                refresh.mutate(ref)
-              }}
-            />
-          )}
-          {refresh.error === null ? null : (
-            <Text as="p" tone="caption" className="text-danger" role="alert">
-              {apiError(refresh.error)}
-            </Text>
-          )}
-        </section>
-      </Panel>
     </div>
   )
 }
