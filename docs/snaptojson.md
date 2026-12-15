@@ -95,8 +95,8 @@ can change, and a field the rail did not answer is left empty.
 | `occurred_on` | the entry's day, when it is an ISO calendar day |
 | `total` | the amount, only when the document is already in the instance's currency. A foreign total is shown in the panel and left for you to price, since converting it needs a rate the form has no field for |
 | `currency` | decides whether `total` is applied; it is also printed beside the total so a wrong code is visible |
-| `payment_method` | the account, matched by name against your asset accounts (`BCA Debit` finds `BCA`) |
-| the payee's default category | the category, when that payee has one |
+| `payment_method` | the account, matched by name against your asset accounts (`BCA Debit` finds `BCA`); when nothing matches, the matched payee's default account is used |
+| the suggested category | `GET /api/categorization/suggest` answers from the matched payee's default, then the live rules, then the seeded `Unsorted` fallback; the form shows which one answered and keeps it editable |
 | `items` | the note, up to six lines of it, so the entry says what was bought |
 | `subtotal`, `tax`, `reference` | shown in the panel for the reader; an entry holds one amount |
 | `valid: false`, `violations` | shown in the panel, above the form. The prefills that did arrive are kept, so the reader corrects a field instead of retyping the receipt |

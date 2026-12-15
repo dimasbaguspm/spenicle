@@ -76,7 +76,7 @@ type captureApprovedResponse struct {
 // @Description Pending first. A capture is unconfirmed by definition: only an approval writes an entry.
 // @Tags        captures
 // @Produce     json
-// @Param       status query string false "pending, approved or rejected"
+// @Param       status query string false "capture status or comma-separated statuses: extracting, pending, duplicate, approved, rejected, failed"
 // @Param       refs query string false "capture refs, comma-separated"
 // @Param       cursor query string false "return captures after this ref"
 // @Param       limit query int false "max 200, default 50"

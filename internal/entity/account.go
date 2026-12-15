@@ -63,10 +63,10 @@ type AccountFilter struct {
 }
 
 type CaptureFilter struct {
-	Status string
-	Refs   []string
-	Cursor string
-	Limit  int
+	Statuses []string
+	Refs     []string
+	Cursor   string
+	Limit    int
 }
 
 type EntryFilter struct {

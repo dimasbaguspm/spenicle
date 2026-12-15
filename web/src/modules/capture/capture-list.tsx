@@ -1,72 +1,89 @@
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
-import { deeplink } from '@/lib/deeplink'
-
+import { useDesktop } from '@/components/primitives/breakpoint'
 import { List, ListItem } from '@/components/primitives/list'
 import { Text } from '@/components/primitives/text'
+import { deeplink } from '@/lib/deeplink'
+import { cn } from '@/lib/cn'
 
+import type { CaptureSearch } from './filters'
+import { CaptureKindIcon } from './kind-icon'
 import type { CaptureRow } from './row'
-
-/** four columns on a wide screen, two lines on a phone: the row order never changes */
-const columns = 'sm:grid-cols-[10rem_minmax(0,1fr)_9rem_7rem]'
+import { CaptureStatusChip } from './status-chip'
 
 /**
- * The inbox as a table: what arrived, what the rail read from it, and where it stands. A row is one
- * link, so the whole line is the target and nothing inside it has to be aimed at.
+ * The queue as compact capture cards: what arrived, what it was worth, and what it is waiting for.
+ * A row is one link, so the whole card is the target; the reader stays beside it on a desk.
  */
-export function CaptureList({ rows }: { rows: readonly CaptureRow[] }) {
+export function CaptureList({
+  rows,
+  selectedRef,
+  search,
+}: {
+  rows: readonly CaptureRow[]
+  selectedRef?: string | undefined
+  search: CaptureSearch
+}) {
   const { t } = useTranslation()
+  const desktop = useDesktop()
 
   return (
-    <div className="border-border/70 border-t">
-      <div
-        className={`text-text-muted hidden gap-4 px-1 py-2 text-[0.625rem] tracking-[0.14em] uppercase sm:grid ${columns}`}
-      >
-        <span>{t('capture.list.received')}</span>
-        <span>{t('capture.list.whatArrived')}</span>
-        <span className="text-right">{t('capture.list.read')}</span>
-        <span className="text-right">{t('capture.list.status')}</span>
-      </div>
+    <List variant="divided">
+      {rows.map((row) => {
+        const selected = row.ref === selectedRef
 
-      <List className="divide-border/70 divide-y">
-        {rows.map((row) => (
+        return (
           <ListItem key={row.ref}>
             <Link
               {...deeplink.capture(row.ref)}
-              className={`hover:bg-surface-raised/40 grid gap-1 px-1 py-3 text-sm transition-colors sm:items-center sm:gap-4 ${columns}`}
+              search={search}
+              resetScroll={!desktop}
+              aria-current={selected ? 'page' : undefined}
+              className={cn(
+                'focus-visible:ring-accent/40 block border-l-2 px-4 py-3.5 transition-colors focus-visible:ring-2 focus-visible:outline-none focus-visible:ring-inset',
+                selected
+                  ? 'border-accent bg-accent/10'
+                  : 'hover:bg-surface-raised/60 border-transparent',
+              )}
             >
-              <span className="order-2 flex items-baseline gap-2 sm:order-none">
-                <Text as="span" tone="figure" className="text-text-muted text-xs">
-                  {row.time}
-                </Text>
-                <span className="text-text-muted text-[0.625rem] tracking-[0.12em] uppercase">
-                  {row.kind}
-                </span>
-              </span>
+              <div className="flex gap-3">
+                <CaptureKindIcon kind={row.kindKey} />
 
-              <span className="order-1 min-w-0 sm:order-none">
-                <span className="block truncate">{row.title}</span>
-                {row.preview === '' ? null : (
-                  <Text as="span" tone="caption" className="text-text-muted block truncate">
-                    {row.preview}
-                  </Text>
-                )}
-              </span>
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <p className="text-text truncate text-sm font-medium">{row.title}</p>
+                    {row.figure === '' ? null : (
+                      <span className="text-text shrink-0 font-mono text-xs whitespace-nowrap">
+                        {row.figure}
+                      </span>
+                    )}
+                  </div>
 
-              <Text as="span" tone="figure" className="text-text-muted text-right text-xs">
-                {row.figure === '' ? t('capture.list.notRead') : row.figure}
-              </Text>
+                  {row.preview === '' ? null : (
+                    <Text as="p" tone="caption" className="text-text-muted line-clamp-2">
+                      {row.preview}
+                    </Text>
+                  )}
 
-              <span
-                className={`justify-self-start text-[0.625rem] tracking-[0.12em] uppercase sm:justify-self-end ${row.statusTone}`}
-              >
-                {row.status}
-              </span>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <CaptureStatusChip label={row.status.label} tone={row.status.tone} />
+                    <span className="text-text-faint truncate text-[0.625rem] tracking-[0.08em] uppercase">
+                      {row.kindLabel} · {row.when}
+                    </span>
+                  </div>
+
+                  {row.readBy === '' ? null : (
+                    <Text as="p" tone="caption" className="text-text-faint">
+                      {t('capture.row.readBy', { rail: row.readBy })}
+                    </Text>
+                  )}
+                </div>
+              </div>
             </Link>
           </ListItem>
-        ))}
-      </List>
-    </div>
+        )
+      })}
+    </List>
   )
 }

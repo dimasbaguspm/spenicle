@@ -72,10 +72,10 @@ func captureFilter(params list.Params, _ *time.Location) (entity.CaptureFilter, 
 	}
 
 	return entity.CaptureFilter{
-		Status: params.Status,
-		Refs:   refs,
-		Cursor: params.Cursor,
-		Limit:  list.ClampLimit(params.Limit),
+		Statuses: list.Split(params.Status),
+		Refs:     refs,
+		Cursor:   params.Cursor,
+		Limit:    list.ClampLimit(params.Limit),
 	}, nil
 }
 

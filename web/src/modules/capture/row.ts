@@ -1,9 +1,12 @@
+import type { TFunction } from 'i18next'
+
 import type { Capture } from '@/api/types'
 import { DateFormat, formatDate } from '@/lib/date'
 import { formatMoney } from '@/lib/money'
 import { absent } from '@/lib/text'
 
 import { parseDraft } from './draft'
+import { captureStatus, type CaptureStatusInfo } from './status'
 
 /** The fields a capture row reads: a nested summary or a partial row still satisfies them. */
 export type CaptureLike = Pick<Capture, 'ref'> & {
@@ -16,37 +19,27 @@ export type CaptureLike = Pick<Capture, 'ref'> & {
   extraction_rail?: string | undefined
 }
 
-/** One capture as the list renders it: when it arrived, what it was worth, and where it stands. */
+/** One capture as the queue renders it: what arrived, what it was worth, and where it stands. */
 export type CaptureRow = {
   ref: string
-  time: string
-  kind: string
-  status: string
-  statusTone: string
-  needsAttention: boolean
-  /** the merchant the rail read, the first line of the text, or the kind of file it was */
   title: string
-  /** the amount, or why there is none */
-  figure: string
-  /** the rest of what arrived, one line of it */
   preview: string
+  figure: string
+  when: string
+  kindKey: string
+  kindLabel: string
+  status: CaptureStatusInfo
   readBy: string
 }
 
-const muted = 'text-text-muted'
-
-/** status decides the colour; one the API adds later stays muted instead of unstyled. */
-const tones: Record<string, string> = {
-  captured: 'text-success',
-  approved: 'text-success',
-  pending: 'text-warning',
-  extracting: 'text-info',
-  duplicate: 'text-info',
-  rejected: 'text-danger',
-  failed: 'text-danger',
+const kindKeys: Record<string, string> = {
+  image: 'capture.kind.image',
+  statement: 'capture.kind.statement',
+  manual: 'capture.kind.manual',
+  email: 'capture.kind.email',
+  recurring: 'capture.kind.recurring',
+  share: 'capture.kind.share',
 }
-
-const openStatuses = new Set(['pending', 'duplicate', 'extracting'])
 
 const firstLine = (text: string): string => {
   const line = text.split('\n').find((row) => row.trim() !== '')
@@ -54,35 +47,42 @@ const firstLine = (text: string): string => {
   return (line ?? '').trim()
 }
 
-/** the wire sends RFC3339; an inbox row shows the minute of it, which is all a review needs */
-export function captureRow(capture: CaptureLike, unitsOf: (code: string) => number): CaptureRow {
+export function captureKindLabel(kind: string | undefined, t: TFunction): string {
+  const key = kindKeys[kind ?? '']
+
+  return key === undefined ? absent : t(key as never)
+}
+
+export function captureRow(
+  capture: CaptureLike,
+  unitsOf: (code: string) => number,
+  t: TFunction,
+): CaptureRow {
   const kind = capture.kind ?? ''
-  const status = capture.status ?? ''
+  const status = captureStatus(capture.status, t)
   const raw = (capture.raw_text ?? '').trim()
   const draft = parseDraft(capture.draft_json)
   const merchant = draft?.merchant ?? ''
-  const figure =
-    draft === undefined || draft.totalMinor === ''
-      ? capture.extraction_error === undefined || capture.extraction_error === ''
-        ? ''
-        : 'not read'
-      : formatMoney(draft.totalMinor, unitsOf(draft.currency)).toDisplay(draft.currency)
-
+  const read = draft !== undefined && draft.totalMinor !== ''
+  const figure = read
+    ? formatMoney(draft.totalMinor, unitsOf(draft.currency)).toDisplay(draft.currency)
+    : capture.extraction_error !== undefined && capture.extraction_error !== ''
+      ? t('capture.list.notRead')
+      : ''
   return {
     ref: capture.ref,
-    time: formatDate(capture.received_at, DateFormat.Timestamp),
-    kind: kind === '' ? absent : kind,
-    status: status === '' ? absent : status,
-    statusTone: tones[status] ?? muted,
-    needsAttention: openStatuses.has(status),
     title:
       merchant !== ''
         ? merchant
         : firstLine(raw) !== ''
           ? firstLine(raw)
-          : `A ${kind === '' ? 'capture' : kind}`,
+          : t('capture.row.untitled', { kind: kind === '' ? 'capture' : kind }),
     figure,
     preview: merchant === '' ? '' : firstLine(raw),
+    when: formatDate(capture.received_at, DateFormat.Day),
+    kindKey: kind,
+    kindLabel: captureKindLabel(kind, t),
+    status,
     readBy: capture.extraction_rail ?? '',
   }
 }

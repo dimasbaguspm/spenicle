@@ -1,16 +1,16 @@
-import { Eye } from 'lucide-react'
+import { Eye, FileText } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Button } from '@/components/primitives/button'
+import { Button, buttonStyles } from '@/components/primitives/button'
 import { Dialog } from '@/components/primitives/dialog'
 import { Text } from '@/components/primitives/text'
 import { DateFormat, formatDate } from '@/lib/date'
+import { cn } from '@/lib/cn'
 
 /**
- * Where a capture came from, said first and shown when it is an image: the bytes the reviewer is
- * judging, at thumbnail size, with one Show that opens the file whole. The download stays beside
- * it, because the reviewer's copy is the evidence.
+ * Where a capture came from, shown first: the document the reviewer is judging, a readable text
+ * block when there were words, and the download beside both. Nothing technical lives here.
  */
 export function CaptureSource({
   url,
@@ -38,15 +38,16 @@ export function CaptureSource({
   const { t } = useTranslation()
   const image = kind === 'image'
   const [open, setOpen] = useState(false)
+  const hasText = text !== undefined && text.trim() !== ''
 
   return (
-    <section className="border-border bg-surface-sunken space-y-4 rounded-lg border p-5 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
+    <section className="border-border bg-surface-sunken/50 space-y-4 rounded-lg border p-4 sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 space-y-1">
           <Text as="p" tone="section">
             {t('capture.source.title')}
           </Text>
-          <Text as="p" tone="body" className="text-sm">
+          <Text as="p" tone="caption" className="text-text-muted">
             {image ? t('capture.source.imageArrived') : t('capture.source.arrived', { kind })}
             {receivedAt === undefined
               ? ''
@@ -59,7 +60,7 @@ export function CaptureSource({
         </div>
 
         <div className="flex items-center gap-2">
-          {image && url === undefined ? null : (
+          {image && url !== undefined ? (
             <Dialog
               size="full"
               open={open}
@@ -84,42 +85,38 @@ export function CaptureSource({
                 </Button>
               }
             >
-              {url === undefined ? (
-                <Text as="p" tone="muted">
-                  {t('capture.source.reading')}
-                </Text>
-              ) : (
-                <img
-                  src={url}
-                  alt={t('capture.source.alt')}
-                  className="bg-surface max-h-[78vh] w-full rounded-md object-contain"
-                />
-              )}
+              <img
+                src={url}
+                alt={t('capture.source.alt')}
+                className="bg-surface max-h-[78vh] w-full rounded-md object-contain"
+              />
             </Dialog>
-          )}
+          ) : url !== undefined ? (
+            <a
+              href={url}
+              target="_blank"
+              rel="noreferrer"
+              className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
+            >
+              <Eye className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
+              {t('capture.source.openFile')}
+            </a>
+          ) : null}
 
-          <Button
-            tone="ghost"
-            size="sm"
-            loading={saving}
-            onClick={() => {
-              onSave()
-            }}
-          >
-            {t('capture.source.download')}
-          </Button>
+          {url === undefined ? null : (
+            <Button
+              tone="ghost"
+              size="sm"
+              loading={saving}
+              onClick={() => {
+                onSave()
+              }}
+            >
+              {t('capture.source.download')}
+            </Button>
+          )}
         </div>
       </div>
-
-      {text === undefined || text.trim() === '' ? null : (
-        <Text
-          as="p"
-          tone="body"
-          className="border-border bg-surface max-h-56 overflow-auto rounded-md border p-3 text-sm whitespace-pre-wrap"
-        >
-          {text}
-        </Text>
-      )}
 
       {image && url !== undefined ? (
         <button
@@ -127,22 +124,35 @@ export function CaptureSource({
           onClick={() => {
             setOpen(true)
           }}
-          className="focus-visible:ring-accent/50 block w-full cursor-zoom-in overflow-hidden rounded-md focus-visible:ring-2 focus-visible:outline-none"
+          className="focus-visible:ring-accent/50 hidden w-full cursor-zoom-in overflow-hidden rounded-md focus-visible:ring-2 focus-visible:outline-none lg:block"
           aria-label={t('capture.source.showFile')}
         >
           <img
             src={url}
             alt={t('capture.source.alt')}
-            className="border-border bg-surface max-h-56 w-full rounded-md border object-contain"
+            className="border-border bg-surface max-h-80 w-full rounded-md border object-contain"
           />
         </button>
       ) : null}
 
-      {error === undefined ? null : (
-        <Text as="p" tone="caption" className="text-danger" role="alert">
-          {error}
-        </Text>
-      )}
+      {!image && url !== undefined && !hasText ? (
+        <div className="border-border bg-surface flex items-center gap-2.5 rounded-md border px-3 py-2.5">
+          <FileText
+            className="text-text-muted size-4 shrink-0"
+            aria-hidden="true"
+            strokeWidth={1.75}
+          />
+          <Text as="p" tone="caption" className="text-text-muted">
+            {t('capture.source.fileAttached')}
+          </Text>
+        </div>
+      ) : null}
+
+      {hasText ? (
+        <p className="border-border bg-surface text-text max-h-72 overflow-auto rounded-md border p-3 text-sm leading-relaxed break-words whitespace-pre-wrap">
+          {text}
+        </p>
+      ) : null}
 
       {error === undefined ? null : (
         <Text as="p" tone="caption" className="text-danger" role="alert">

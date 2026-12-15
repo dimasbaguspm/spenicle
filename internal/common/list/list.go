@@ -37,7 +37,7 @@ type Params struct {
 	Archived    string `query:"archived"     validate:"omitempty,oneof=true false"`
 	State       string `query:"state"        validate:"omitempty,recurringstate"`
 	Cadence     string `query:"cadence"      validate:"omitempty,cadence"`
-	Status      string `query:"status"       validate:"omitempty,capturestatus"`
+	Status      string `query:"status"       validate:"omitempty,capturestatuslist"`
 	Sources     string `query:"source"       validate:"omitempty,sourcelist"`
 	AccountRefs string `query:"account_ref"  validate:"omitempty,reflist"`
 	PayeeRefs   string `query:"payee_ref"    validate:"omitempty,reflist"`

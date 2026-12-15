@@ -32,7 +32,7 @@ export function RejectDialog({
       title={t('capture.reject.title')}
       description={t('capture.reject.description')}
       trigger={
-        <Button tone="quiet" size="sm" type="button">
+        <Button tone="quiet" size="md" type="button">
           {t('capture.reject.trigger')}
         </Button>
       }

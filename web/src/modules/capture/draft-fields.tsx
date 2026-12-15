@@ -35,6 +35,7 @@ export function DraftFields({
   referenceTotalMinor,
   scale,
   error,
+  hints,
 }: {
   form: UseFormReturn<EntryFormValues>
   accounts: readonly Account[]
@@ -44,6 +45,9 @@ export function DraftFields({
   referenceTotalMinor: string | undefined
   scale: MoneyScale
   error: string | undefined
+  hints?:
+    | { payee?: string | undefined; account?: string | undefined; category?: string | undefined }
+    | undefined
 }) {
   const { t } = useTranslation()
   const firstCategory = form.watch('lines')?.[0]?.categoryRef ?? ''
@@ -86,6 +90,11 @@ export function DraftFields({
       <div className="space-y-2">
         <SplitLines form={form} options={categories} scale={scale} />
         <SplitReference totalMinor={referenceTotalMinor} scale={scale} />
+        {hints?.category === undefined ? null : (
+          <Text as="p" tone="caption" className="text-text-faint">
+            {hints.category}
+          </Text>
+        )}
       </div>
     ),
     note: (
@@ -126,6 +135,11 @@ export function DraftFields({
                   choosePayee(form, payees, ref)
                 }}
               />
+              {hints?.payee === undefined ? null : (
+                <Text as="p" tone="caption" className="text-text-faint">
+                  {hints.payee}
+                </Text>
+              )}
             </div>
           </Field>
         )}
@@ -142,15 +156,22 @@ export function DraftFields({
               fieldState.error === undefined ? undefined : t(fieldState.error.message as never)
             }
           >
-            <SelectInput
-              value={field.value}
-              options={[...accountOptions]}
-              placeholder={t('entry.composeForm.pickAccount')}
-              title={income ? t('entry.composeForm.receivedIn') : t('entry.composeForm.paidFrom')}
-              onChange={(next) => {
-                field.onChange(next)
-              }}
-            />
+            <div className="space-y-2">
+              <SelectInput
+                value={field.value}
+                options={[...accountOptions]}
+                placeholder={t('entry.composeForm.pickAccount')}
+                title={income ? t('entry.composeForm.receivedIn') : t('entry.composeForm.paidFrom')}
+                onChange={(next) => {
+                  field.onChange(next)
+                }}
+              />
+              {hints?.account === undefined ? null : (
+                <Text as="p" tone="caption" className="text-text-faint">
+                  {hints.account}
+                </Text>
+              )}
+            </div>
           </Field>
         )}
       />
@@ -160,7 +181,7 @@ export function DraftFields({
 
   return (
     <>
-      <PanelHead eyebrow="The entry it will write" />
+      <PanelHead eyebrow={t('capture.draft.entryHeading')} />
 
       {entryFieldOrder.map((name) => (
         <Fragment key={name}>{fields[name]}</Fragment>

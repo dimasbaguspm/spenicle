@@ -112,6 +112,25 @@ func assertApproved(
 	}
 }
 
+func TestListCapturesFiltersByAStatusList(t *testing.T) {
+	store := newStore(t)
+	pending := seedCapture(t, store, constant.CaptureStatusPending)
+	seedCapture(t, store, constant.CaptureStatusApproved)
+	failed := seedCapture(t, store, constant.CaptureStatusFailed)
+
+	rows, err := store.ListCaptures(t.Context(), entity.CaptureFilter{
+		Statuses: []string{constant.CaptureStatusPending, constant.CaptureStatusFailed},
+		Limit:    10,
+	})
+	if err != nil {
+		t.Fatalf("list captures: %v", err)
+	}
+
+	if len(rows) != 2 || rows[0].Ref != failed.Ref || rows[1].Ref != pending.Ref {
+		t.Fatalf("rows = %v, want failed then pending", rows)
+	}
+}
+
 func TestApproveCaptureStatuses(t *testing.T) {
 	tests := []struct {
 		name      string

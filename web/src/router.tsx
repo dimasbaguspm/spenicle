@@ -11,7 +11,7 @@ import { queryClient } from '@/api/query'
 import type { Bootstrap } from '@/api/types'
 import { landing } from '@/lib/guard'
 import { hasSession } from '@/lib/session'
-import { entrySearch, messageSearch } from '@/modules'
+import { captureSearch, entrySearch, messageSearch } from '@/modules'
 import { AppShell } from '@/components/layouts/app-shell'
 import { AccountAnalyticsPage } from '@/routes/account-analytics'
 import { AccountDetailPage } from '@/routes/account-detail'
@@ -19,7 +19,7 @@ import { AccountEditPage, CategoryEditPage } from '@/routes/account-edit'
 import { NewAccountPage, NewCategoryPage } from '@/routes/account-new'
 import { AccountsPage, CategoriesPage } from '@/routes/accounts'
 import { CategoryAnalyticsPage } from '@/routes/category-analytics'
-import { CapturesPage } from '@/routes/captures'
+import { CapturesIndexPage, CapturesLayout } from '@/routes/captures'
 import { editCaptureRedirect } from '@/routes/captures-edit'
 import { newCaptureRedirect } from '@/routes/captures-new'
 import { CaptureDraftPage } from '@/routes/capture-draft'
@@ -278,19 +278,40 @@ const analyticsRoute = createRoute({
 const capturesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/manage/captures',
-  component: CapturesPage,
+  validateSearch: captureSearch,
+  component: CapturesLayout,
+})
+
+const capturesIndexRoute = createRoute({
+  getParentRoute: () => capturesRoute,
+  path: '/',
+  component: CapturesIndexPage,
 })
 
 const captureRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/manage/captures/$ref',
+  getParentRoute: () => capturesRoute,
+  path: '$ref',
   component: CaptureReviewPage,
 })
 
 const captureDraftRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/manage/captures/$ref/draft',
+  getParentRoute: () => capturesRoute,
+  path: '$ref/draft',
   component: CaptureDraftPage,
+})
+
+const newCaptureRoute = createRoute({
+  getParentRoute: () => capturesRoute,
+  path: 'new',
+  beforeLoad: newCaptureRedirect,
+})
+
+const editCaptureRoute = createRoute({
+  getParentRoute: () => capturesRoute,
+  path: '$ref/edit',
+  beforeLoad: ({ params }) => {
+    editCaptureRedirect(params.ref)
+  },
 })
 
 const recurringRoute = createRoute({
@@ -479,20 +500,6 @@ const editRuleRoute = createRoute({
   component: EditRulePage,
 })
 
-const newCaptureRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/manage/captures/new',
-  beforeLoad: newCaptureRedirect,
-})
-
-const editCaptureRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/manage/captures/$ref/edit',
-  beforeLoad: ({ params }) => {
-    editCaptureRedirect(params.ref)
-  },
-})
-
 const newImportRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/manage/imports/new',
@@ -537,11 +544,13 @@ export const routeTree = rootRoute.addChildren([
   payeeEditRoute,
   payeeAnalyticsRoute,
   analyticsRoute,
-  capturesRoute,
-  newCaptureRoute,
-  captureRoute,
-  captureDraftRoute,
-  editCaptureRoute,
+  capturesRoute.addChildren([
+    capturesIndexRoute,
+    captureRoute,
+    captureDraftRoute,
+    newCaptureRoute,
+    editCaptureRoute,
+  ]),
   exportsRoute,
   newExportRoute,
   exportDetailRoute,
