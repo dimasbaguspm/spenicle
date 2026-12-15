@@ -200,7 +200,7 @@ POST /api/intake/run      Handler.Intake.Run → Module.Intake.Poll → Reposito
 | an approve names a payee that does not exist | the approval is refused after the user has picked everything | it is `404 not_found`, the capture stays `pending`, and the client resolves the ref from `GET /api/payees?query=` first |
 | duplicate receipts across channels | the same email and the same photo would double-count | the dedupe key includes `kind`, so identical bytes through two channels are two rows — intentionally: they are two pieces of evidence. The ledger only ever sees the one the user approves |
 | one artifact per capture | a multi-page statement cannot be one capture | `UNIQUE (capture_ref)` on artifacts; a statement is imported through [F6](./06-statement-import.md) instead |
-| watchlist match is only as precise as the provider | a subject phrase matches more than intended | the settings screen shows the pattern verbatim, and the listing shows what arrived, so a wrong watch is visible and cheap to narrow |
+| watchlist match is only as precise as the provider | a subject phrase matches more than intended | the mailbox screen shows the pattern verbatim, and the message list shows what arrived, so a wrong watch is visible and cheap to narrow |
 
 ### Rollout
 

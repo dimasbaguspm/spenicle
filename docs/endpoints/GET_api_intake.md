@@ -9,8 +9,8 @@ credentials that back it are sealed elsewhere and are never echoed here.
 
 ## Upstream
 
-The settings screen, and `GET /api/connections` next to it — one answers "what is
-watched", the other "is the mailbox authorised".
+The mailbox screen at `/manage/mail`, and `GET /api/connections` next to it — one answers
+"what is watched", the other "is the mailbox authorised".
 
 ## Downstream
 

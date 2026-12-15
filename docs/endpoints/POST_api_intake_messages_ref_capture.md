@@ -9,7 +9,7 @@ again. It is the manual door onto the same write the poll uses, so it can never 
 
 ## Upstream
 
-The message detail screen, on a mail the poll left without a capture.
+The message reader at `/manage/mail/messages/{ref}`, on a mail the poll left without a capture.
 
 ## Downstream
 

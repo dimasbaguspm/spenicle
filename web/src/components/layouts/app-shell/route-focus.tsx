@@ -1,6 +1,13 @@
 import { useRouter } from '@tanstack/react-router'
 import { useEffect, useRef } from 'react'
 
+import { useDesktop } from '@/components/primitives/breakpoint'
+
+const mailWorkspace = '/manage/mail/messages'
+
+const insideMailWorkspace = (path: string): boolean =>
+  path === mailWorkspace || path.startsWith(`${mailWorkspace}/`)
+
 /**
  * Name the screen that just arrived. The scroll is already back at the top, but focus stayed on the
  * link that was taken, so the next Tab starts in the old screen and a screen reader keeps reading
@@ -30,20 +37,29 @@ export function focusScreenHeadline(doc: Document = document): void {
  */
 export function RouteFocus() {
   const router = useRouter()
+  const desktop = useDesktop()
   const shown = useRef(router.state.location.pathname)
 
   useEffect(() => {
     return router.subscribe('onRendered', (event) => {
       const path = event.toLocation.pathname
+      const previous = shown.current
 
-      if (shown.current === path) {
+      if (previous === path) {
         return
       }
 
       shown.current = path
+
+      // opening a message in the desk's reader pane is not leaving the inbox: the list keeps
+      // its scroll and its focus instead of jumping back to the screen headline
+      if (desktop && insideMailWorkspace(previous) && insideMailWorkspace(path)) {
+        return
+      }
+
       focusScreenHeadline()
     })
-  }, [router])
+  }, [desktop, router])
 
   return null
 }

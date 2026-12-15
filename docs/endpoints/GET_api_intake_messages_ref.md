@@ -9,7 +9,7 @@ This is the only route that returns a body, which is why the listing does not.
 
 ## Upstream
 
-The settings screen: a row in the mailbox list a person clicked.
+The reader pane at `/manage/mail/messages/{ref}`: a row in the mailbox list a person clicked.
 
 ## Downstream
 

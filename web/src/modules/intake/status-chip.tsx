@@ -13,7 +13,7 @@ export function StatusChip({
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center gap-1.5 rounded-full border border-current px-2 py-0.5 text-[0.6875rem] tracking-[0.08em] uppercase',
+        'inline-flex shrink-0 items-center gap-1.5 text-[0.6875rem] font-medium tracking-[0.02em]',
         tone,
         className,
       )}

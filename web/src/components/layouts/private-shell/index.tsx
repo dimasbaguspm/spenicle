@@ -19,10 +19,10 @@ const deskSections = [
 
 /** The thumb bar: five slots, the register in the middle, settings on the end. */
 const thumbSections = [
-  { to: '/ledger', key: 'nav.register', Icon: BookOpen, prefix: true },
-  { to: '/analytics', key: 'nav.analytics', Icon: ChartLine, prefix: false },
-  { to: '/manage', key: 'nav.manage', Icon: Layers, prefix: true },
-  { to: '/settings', key: 'nav.settings', Icon: SettingsIcon, prefix: false },
+  { to: '/ledger', labelKey: 'nav.register', Icon: BookOpen, prefix: true },
+  { to: '/analytics', labelKey: 'nav.analytics', Icon: ChartLine, prefix: false },
+  { to: '/manage', labelKey: 'nav.manage', Icon: Layers, prefix: true },
+  { to: '/settings', labelKey: 'nav.settings', Icon: SettingsIcon, prefix: false },
 ] as const
 
 type ThumbSection = (typeof thumbSections)[number]
@@ -157,14 +157,14 @@ function ThumbBar() {
   )
 }
 
-function ThumbLink({ to, key, Icon, active }: ThumbSection & { active: boolean }) {
+function ThumbLink({ to, labelKey, Icon, active }: ThumbSection & { active: boolean }) {
   const { t } = useTranslation()
 
   return (
     <Link
       to={to}
       className={cn(thumbItem, active ? 'text-accent' : 'text-text-faint hover:text-text')}
-      aria-label={t(key)}
+      aria-label={t(labelKey)}
       aria-current={active ? 'page' : undefined}
     >
       <Icon className="size-5" aria-hidden="true" strokeWidth={1.75} />

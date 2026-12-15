@@ -40,4 +40,11 @@ export function EmptyState({ glyph, title, children, action, className }: EmptyS
   )
 }
 
-export { ExportGlyph, ImportGlyph, LedgerGlyph, ReceiptGlyph, SearchGlyph } from './glyphs'
+export {
+  ExportGlyph,
+  ImportGlyph,
+  LedgerGlyph,
+  MailGlyph,
+  ReceiptGlyph,
+  SearchGlyph,
+} from './glyphs'
