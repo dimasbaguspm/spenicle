@@ -3,10 +3,10 @@ import { useEffect, useRef } from 'react'
 
 import { useDesktop } from '@/components/primitives/breakpoint'
 
-const mailWorkspace = '/manage/mail/messages'
+const workspacePrefixes = ['/manage/mail/messages', '/manage/captures']
 
-const insideMailWorkspace = (path: string): boolean =>
-  path === mailWorkspace || path.startsWith(`${mailWorkspace}/`)
+const insideWorkspace = (path: string): boolean =>
+  workspacePrefixes.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))
 
 /**
  * Name the screen that just arrived. The scroll is already back at the top, but focus stayed on the
@@ -51,9 +51,9 @@ export function RouteFocus() {
 
       shown.current = path
 
-      // opening a message in the desk's reader pane is not leaving the inbox: the list keeps
-      // its scroll and its focus instead of jumping back to the screen headline
-      if (desktop && insideMailWorkspace(previous) && insideMailWorkspace(path)) {
+      // opening a row in a desk's reader pane is not leaving the queue: the list keeps its scroll
+      // and its focus instead of jumping back to the screen headline
+      if (desktop && insideWorkspace(previous) && insideWorkspace(path)) {
         return
       }
 

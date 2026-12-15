@@ -82,6 +82,8 @@ func TestEveryTagRuleAcceptsItsVocabularyAndRefusesTheRest(t *testing.T) {
 		{name: "an invented shift", tag: "shift", value: "sideways", want: false},
 		{name: "a pending capture", tag: "capturestatus", value: "pending", want: true},
 		{name: "an invented capture status", tag: "capturestatus", value: "read", want: false},
+		{name: "a comma-separated capture status list", tag: "capturestatuslist", value: "pending, approved", want: true},
+		{name: "a capture status list with an invented member", tag: "capturestatuslist", value: "pending, read", want: false},
 		{name: "a ready export", tag: "exportstatus", value: "ready", want: true},
 		{name: "an invented export status", tag: "exportstatus", value: "sending", want: false},
 		{name: "a write scope", tag: "scope", value: "entries:write", want: true},

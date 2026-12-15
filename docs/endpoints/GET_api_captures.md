@@ -9,7 +9,8 @@ render top-down without sorting.
 
 ## Upstream
 
-Review screen, agent checking what is waiting.
+The review desk at `/manage/captures`, the dashboard's waiting-captures panel, and an agent
+checking what is waiting.
 
 ## Downstream
 
@@ -24,7 +25,7 @@ which model) and `job_ref` (the vendor's handle on that run).
 | name | type | default | notes |
 | --- | --- | --- | --- |
 
-| `status` | string | all | `extracting`, `pending`, `duplicate`, `approved`, `rejected`, `failed` |
+| `status` | string | all | one status or a comma-separated list: `extracting`, `pending`, `duplicate`, `approved`, `rejected`, `failed` |
 | `refs` | string | — | comma-separated capture refs |
 | `cursor` | ref | — | captures after the one with that ref, in the order below |
 | `limit` | int | 50 | ≤ 200, validated not clamped: over 200 is `422 invalid_request` |
@@ -50,8 +51,8 @@ integer id.
 
 ## Errors
 
-`422 invalid_request` for an unknown `status`, a `refs` entry or `cursor` that is not a
-32-hex ref, or a `limit` over 200.
+`422 invalid_request` for an unknown `status` member, a `refs` entry or `cursor` that is not
+a 32-hex ref, or a `limit` over 200.
 
 ## Limitations
 

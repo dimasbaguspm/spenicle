@@ -3,17 +3,21 @@ import { useTranslation } from 'react-i18next'
 import { Clipboard } from '@/components/primitives/clipboard'
 import { Facts, Fact } from '@/components/primitives/facts'
 import { List, ListItem } from '@/components/primitives/list'
-import { Panel, PanelHead } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { DateFormat, formatDate } from '@/lib/date'
+import { cn } from '@/lib/cn'
 
 import type { Draft } from './draft'
+import { captureStatus } from './status'
 
 /** What the instance knows about the row itself: status, refs and the rail that read it. */
 export function CaptureDetails({ capture }: { capture: Capture | undefined }) {
   const { t } = useTranslation()
   const rows = [
-    { label: t('capture.details.status'), value: capture?.status ?? '' },
+    {
+      label: t('capture.details.status'),
+      value: capture?.status === undefined ? '' : captureStatus(capture.status, t).label,
+    },
     { label: t('capture.details.kind'), value: capture?.kind ?? '' },
     { label: t('capture.details.ref'), value: capture?.ref ?? '', copy: true, mono: true },
     {
@@ -36,25 +40,21 @@ export function CaptureDetails({ capture }: { capture: Capture | undefined }) {
   ].filter((row) => row.value !== '')
 
   return (
-    <Panel gap="3" pad="md">
-      <PanelHead eyebrow={t('capture.details.eyebrow')} />
-
-      <Facts className="space-y-2">
-        {rows.map((row) => (
-          <Fact
-            key={row.label}
-            label={row.label}
-            value={row.value}
-            copy={row.copy ?? false}
-            mono={row.mono ?? false}
-          />
-        ))}
-      </Facts>
-    </Panel>
+    <Facts className="space-y-2">
+      {rows.map((row) => (
+        <Fact
+          key={row.label}
+          label={row.label}
+          value={row.value}
+          copy={row.copy ?? false}
+          mono={row.mono ?? false}
+        />
+      ))}
+    </Facts>
   )
 }
 
-/** What the rail answered, printed so every figure is checked against the document. */
+/** What the rail answered, laid out to verify against the document instead of parsed as admin data. */
 export function ReadPanel({
   draft,
   facts,
@@ -67,14 +67,18 @@ export function ReadPanel({
   const { t } = useTranslation()
 
   return (
-    <Panel gap="4" pad="md">
+    <section className="border-border bg-surface/40 space-y-4 rounded-lg border p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <PanelHead eyebrow={t('capture.read.eyebrow')} />
+        <Text as="p" tone="section">
+          {t('capture.read.eyebrow')}
+        </Text>
         <span
-          className={`text-[0.625rem] tracking-[0.12em] uppercase ${
-            draft.valid ? 'text-success' : 'text-warning'
-          }`}
+          className={cn(
+            'inline-flex items-center gap-1.5 text-[0.6875rem] font-medium',
+            draft.valid ? 'text-success' : 'text-warning',
+          )}
         >
+          <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
           {draft.valid ? t('capture.read.complete') : t('capture.read.doubts')}
         </span>
       </div>
@@ -84,11 +88,28 @@ export function ReadPanel({
           {t('capture.read.nothing')}
         </Text>
       ) : (
-        <Facts className="grid grid-cols-1 gap-x-8 gap-y-2 sm:grid-cols-2">
+        <Facts className="border-border bg-border grid gap-px overflow-hidden rounded-md border sm:grid-cols-2">
           {facts.map((fact) => (
-            <Fact key={fact.label} label={fact.label} value={fact.value} copy />
+            <Fact
+              key={fact.label}
+              label={fact.label}
+              value={fact.value}
+              copy
+              className="bg-surface px-3 py-2.5"
+            />
           ))}
         </Facts>
+      )}
+
+      {draft.items.length === 0 ? null : (
+        <div className="space-y-1">
+          <Text as="p" tone="caption" className="text-text-faint">
+            {t('capture.read.itemsLabel')}
+          </Text>
+          <Text as="p" tone="body" className="text-sm">
+            {draft.items.join(' · ')}
+          </Text>
+        </div>
       )}
 
       {draft.violations.length === 0 ? null : (
@@ -104,8 +125,8 @@ export function ReadPanel({
       )}
 
       {raw === undefined || raw === '' ? null : (
-        <details className="group" open={!draft.valid}>
-          <summary className="text-text-muted hover:text-text flex cursor-pointer items-center gap-2 text-[0.625rem] tracking-[0.12em] uppercase">
+        <details className="group">
+          <summary className="text-text-faint hover:text-text flex cursor-pointer list-none items-center gap-2 text-[0.625rem] tracking-[0.12em] uppercase [&::-webkit-details-marker]:hidden">
             {t('capture.read.raw')}
             <Clipboard compact value={pretty(raw)} />
           </summary>
@@ -114,7 +135,7 @@ export function ReadPanel({
           </pre>
         </details>
       )}
-    </Panel>
+    </section>
   )
 }
 

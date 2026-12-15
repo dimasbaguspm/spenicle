@@ -126,7 +126,7 @@ func (s *Store) ListCaptures(ctx context.Context, filter entity.CaptureFilter) (
 
 	builder := newList("captures", captureColumns)
 	builder.join(captureJoin)
-	builder.eq("captures.status", filter.Status)
+	builder.inList("captures.status", filter.Statuses)
 	builder.inList("captures.ref", filter.Refs)
 	builder.beforeRows(`captures.received_at, captures.id`, `received_at, id`, "captures", filter.Cursor)
 	builder.orderBy(`captures.received_at DESC, captures.id DESC`)

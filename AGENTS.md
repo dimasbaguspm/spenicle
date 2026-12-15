@@ -190,12 +190,16 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       name plus an optional default account and category), `/manage/recurring`
                       (the same four: a schedule, pausable on its detail page), `/manage/rules`
                       (the same four, plus a playground dialog over `suggest`), `/manage/captures`
-                      (+ `/new`, which signs posts to `/ledger/new?mode=photo`; `/{ref}` to read one,
-                      where what arrived and what the rail read are stacked and the two decisions
-                      sit in the action bar at the bottom of a phone; and `/{ref}/draft` to confirm
-                      it into an entry, where the form starts with the figures the document printed
-                      and leaves category, payee and account unselected, because the resolver names
-                      the field that is missing and a guess is a thing to undo), `/manage/imports` (+ `/new`, and `/{ref}` to review a statement's
+                      (the review desk: a queue beside the reader pane on a desk and one screen at
+                      a time on a phone, URL-backed `needs | reading | settled | all` tabs plus
+                      search and cursor Load more, and `/new` signing posts to
+                      `/ledger/new?mode=photo`; `/{ref}` shows what arrived, what SnapToJSON read,
+                      and the decisions — review the entry or reject — with technical facts and the
+                      timeline folded underneath; `/{ref}/draft` is the confirmation step whose form
+                      starts with the rail's figures, the saved payee matched from `merchant`, the
+                      account matched from `payment_method` (then the payee default) and the
+                      category from `suggest` (payee default, rules, or the visible Unsorted
+                      fallback), all editable and posted only by Post entry), `/manage/imports` (+ `/new`, and `/{ref}` to review a statement's
                       draft), `/manage/exports` (+ `/new`, and `/{ref}` for one job and its events),
                       `/manage/rates`, `/manage/mail` (the Google grant in a connect dialog, the
                       watchlist as switchable rows with an add-watch dialog, and Poll now with the run

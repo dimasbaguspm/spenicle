@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next'
 
-import type { Account } from '@/api/types'
+import type { Account, Payee } from '@/api/types'
 import { isCategoryKind, isMoneyKind } from '@/lib/account'
 import { emptyEntryForm, type EntryFormValues } from '@/lib/entry-form'
 import { formatMoney } from '@/lib/money'
@@ -103,6 +103,156 @@ export type DraftPrefill = {
   note?: string
 }
 
+/** What the rail's suggestion answered, kept structural so the pure matcher needs no API import. */
+export type DraftSuggestion = {
+  account_ref: string
+  tier?: string | undefined
+}
+
+/** Where each prefilled reference came from, so the form can say why a field is already answered. */
+export type DraftRefSources = {
+  payee: 'matched' | ''
+  account: 'payment' | 'payeeDefault' | ''
+  category: 'payeeDefault' | 'rule' | 'fallback' | ''
+}
+
+export type DraftRefs = {
+  payeeRef: string
+  accountRef: string
+  categoryRef: string
+  sources: DraftRefSources
+}
+
+export const emptyDraftRefs: DraftRefs = {
+  payeeRef: '',
+  accountRef: '',
+  categoryRef: '',
+  sources: { payee: '', account: '', category: '' },
+}
+
+const normal = (value: string): string =>
+  value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+
+/** A saved payee matches when the names agree after case and punctuation are folded. */
+export function matchPayee(merchant: string, payees: readonly Payee[]): Payee | undefined {
+  const wanted = normal(merchant)
+
+  if (wanted === '') {
+    return undefined
+  }
+
+  return payees.find((payee) => !payee.archived && normal(payee.name) === wanted)
+}
+
+/** The receipt's payment method is a hint: match account names, preferring the longest one named. */
+export function matchPaymentAccount(
+  method: string,
+  accounts: readonly Account[],
+): Account | undefined {
+  const wanted = normal(method)
+
+  if (wanted === '') {
+    return undefined
+  }
+
+  const tokens = wanted.split(' ')
+  const candidates = accounts
+    .filter((account) => !account.archived && isMoneyKind(account.kind))
+    .map((account) => ({ account, name: normal(account.name) }))
+    .filter(
+      ({ name }) =>
+        name.length >= 2 &&
+        (wanted === name ||
+          tokens.includes(name) ||
+          wanted.startsWith(`${name} `) ||
+          name.startsWith(`${wanted} `)),
+    )
+    .toSorted((left, right) => right.name.length - left.name.length)
+
+  return candidates[0]?.account
+}
+
+/**
+ * The refs the draft form can answer before a person touches it: the saved payee by merchant,
+ * the account by payment method (then the payee default), and the category from the instance's
+ * deterministic suggestion (then the payee default). Anything uncertain stays empty.
+ */
+export function draftRefs({
+  draft,
+  payees,
+  accounts,
+  suggestion,
+}: {
+  draft: Draft | undefined
+  payees: readonly Payee[]
+  accounts: readonly Account[]
+  suggestion?: DraftSuggestion | undefined
+}): DraftRefs {
+  if (draft === undefined) {
+    return emptyDraftRefs
+  }
+
+  const direction = draft.income ? 'income' : 'expense'
+  const payee = matchPayee(draft.merchant, payees)
+  const payeeAccount =
+    payee?.default_account_ref === undefined
+      ? undefined
+      : accounts.find(
+          (account) =>
+            account.ref === payee.default_account_ref &&
+            !account.archived &&
+            isMoneyKind(account.kind),
+        )
+  const paymentAccount = matchPaymentAccount(draft.paymentMethod, accounts)
+  const account = paymentAccount ?? payeeAccount
+  const suggested =
+    suggestion === undefined
+      ? undefined
+      : accounts.find(
+          (candidate) =>
+            candidate.ref === suggestion.account_ref &&
+            !candidate.archived &&
+            isCategoryKind(candidate.kind) &&
+            candidate.kind === direction,
+        )
+  const payeeCategory =
+    payee?.default_category_ref === undefined
+      ? undefined
+      : accounts.find(
+          (candidate) =>
+            candidate.ref === payee.default_category_ref &&
+            !candidate.archived &&
+            isCategoryKind(candidate.kind) &&
+            candidate.kind === direction,
+        )
+  const category = suggested ?? payeeCategory
+
+  return {
+    payeeRef: payee?.ref ?? '',
+    accountRef: account?.ref ?? '',
+    categoryRef: category?.ref ?? '',
+    sources: {
+      payee: payee === undefined ? '' : 'matched',
+      account:
+        account === undefined ? '' : paymentAccount !== undefined ? 'payment' : 'payeeDefault',
+      category:
+        category === undefined
+          ? ''
+          : suggested !== undefined
+            ? suggestion?.tier === 'payee_default'
+              ? 'payeeDefault'
+              : suggestion?.tier === 'none'
+                ? 'fallback'
+                : 'rule'
+            : 'payeeDefault',
+    },
+  }
+}
+
 /** what was bought, or who sold it: the note the entry keeps once the form is confirmed */
 const noteOf = (draft: Draft): string => {
   const lines = draft.items.slice(0, 6).join(', ')
@@ -193,9 +343,11 @@ export function draftChoices(accounts: readonly Account[]) {
 export function draftDefaults({
   read,
   rawText,
+  refs = emptyDraftRefs,
 }: {
   read: DraftPrefill
   rawText: string | undefined
+  refs?: DraftRefs | undefined
 }): EntryFormValues {
   const base = emptyEntryForm()
 
@@ -203,6 +355,8 @@ export function draftDefaults({
     ...base,
     ...(read.occurredOn === undefined ? {} : { occurredOn: read.occurredOn }),
     note: read.note ?? rawText ?? '',
-    lines: [{ categoryRef: base.lines[0]?.categoryRef ?? '', amount: read.amount ?? '' }],
+    payeeRef: refs.payeeRef,
+    accountRef: refs.accountRef,
+    lines: [{ categoryRef: refs.categoryRef, amount: read.amount ?? '' }],
   }
 }

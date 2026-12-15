@@ -28,7 +28,7 @@ Legend: **live** = shipped and covered by UAT, **partial** = some actions only,
 | 9 | `GET /api/entries/{ref}` | live: one entry with its postings, `404` for an unknown ref |
 | 10 | `POST /api/entries` | live |
 | 11 | `PATCH /api/entries/{ref}` | live: `reverse` (writes the reversal) and `payee_ref` |
-| 12 | `GET /api/captures` | live (status filter, cursor, limit) |
+| 12 | `GET /api/captures` | live (status or comma-separated statuses, refs, cursor, limit) |
 | 13 | `POST /api/captures` | live: JSON text or multipart `file`, submitted to SnapToJSON in the request when configured, swept by the worker otherwise |
 | 14 | `PATCH /api/captures/{ref}` | live: `approve`, `reject`, `retry`, `match`; an approved recurring capture resolves its rule from the sealed draft |
 | 21 | `GET /healthz` | live |

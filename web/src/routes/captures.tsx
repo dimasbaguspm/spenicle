@@ -1,145 +1,212 @@
-import { Link } from '@tanstack/react-router'
-import { ArrowRight } from 'lucide-react'
-import { useState } from 'react'
+import { useDeferredValue } from 'react'
+import { Link, Outlet, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
+import { Search, X } from 'lucide-react'
 
-import { buttonStyles } from '@/components/primitives/button'
-import { Field } from '@/components/primitives/field'
+import { Button, buttonStyles } from '@/components/primitives/button'
 import { EmptyState, ReceiptGlyph, SearchGlyph } from '@/components/primitives/empty'
 import { PageHeader } from '@/components/primitives/page-header'
-import { Panel, PanelHead } from '@/components/primitives/panel'
-import { SelectInput } from '@/components/primitives/select-input'
+import { Panel } from '@/components/primitives/panel'
+import { SegmentGroup } from '@/components/primitives/segment-group'
+import { SkeletonRows } from '@/components/primitives/skeleton'
 import { Text } from '@/components/primitives/text'
-import { DebounceForm, TextField } from '@/components/primitives/form'
-import { useCaptures } from '@/hooks/queries/use-captures'
-import { useMeta } from '@/hooks/queries/use-meta'
+import { TextInput } from '@/components/primitives/text-input'
 import { useApiError } from '@/hooks/use-api-error'
+import { useCapturePages } from '@/hooks/queries/use-captures'
+import { useMeta } from '@/hooks/queries/use-meta'
 import { useMoney } from '@/hooks/use-money'
+import { deeplink } from '@/lib/deeplink'
 import { cn } from '@/lib/cn'
-import { CaptureList, captureRow, useCapturesCopy } from '@/modules'
+import {
+  CaptureList,
+  CaptureReaderEmpty,
+  captureMatches,
+  captureQuery,
+  captureRow,
+  captureViewOf,
+  captureViews,
+  compactCaptureSearch,
+  useCapturesCopy,
+  type CaptureSearch,
+  type CaptureView,
+} from '@/modules'
 
-/** The two questions a queue answers, then the exact states behind them. The words are the catalog's. */
-const statuses = [
-  { key: 'capture.filters.open', value: 'open' },
-  { key: 'capture.filters.settled', value: 'settled' },
-  { key: 'capture.filters.all', value: 'all' },
-  { key: 'capture.filters.pending', value: 'pending' },
-  { key: 'capture.filters.extracting', value: 'extracting' },
-  { key: 'capture.filters.duplicate', value: 'duplicate' },
-  { key: 'capture.filters.failed', value: 'failed' },
-  { key: 'capture.filters.approved', value: 'approved' },
-  { key: 'capture.filters.rejected', value: 'rejected' },
-] as const
-
-type Status = (typeof statuses)[number]['value']
-
-const openStatuses = new Set(['pending', 'duplicate', 'extracting'])
+const limit = 50
 
 /**
- * The inbox: what arrived, in the order it arrived, narrowed by a search that reads the text the
- * intake sent and the ref it stamped. Nothing is hidden once it is settled — an approved or a
- * rejected capture is part of the record, so the filter starts on "To review" and never deletes.
+ * The review desk: the queue on the left and the chosen capture (or its entry form) in the reader
+ * pane on a desk, one screen at a time on a phone. The view and search live in the URL, so a
+ * capture link brings its queue back with it.
  */
-export function CapturesPage() {
+export function CapturesLayout() {
   const { t } = useTranslation()
   const apiError = useApiError()
   const copy = useCapturesCopy()
-  const [query, setQuery] = useState('')
-  const [status, setStatus] = useState<Status>('open')
-  const captures = useCaptures({ limit: 100 })
+  const search = useSearch({ from: '/manage/captures' })
+  const navigate = useNavigate()
+  const params = useParams({ strict: false }) as { ref?: string }
+  const selectedRef = params.ref ?? ''
   const meta = useMeta()
   const money = useMoney()
 
+  const q = search.q ?? ''
+  const deferredQ = useDeferredValue(q.trim())
+  const view = captureViewOf(search)
+  const captures = useCapturePages(captureQuery(search, limit))
   const unitsOf = (code: string): number =>
     meta.data?.currencies.find((row) => row.code === code)?.minor_units ?? money.scale.units
-  const needle = query.trim().toLowerCase()
-  const rows = (captures.data?.captures ?? [])
-    .filter((capture) => {
-      if (status === 'all') {
-        return true
-      }
+  const needle = deferredQ.toLowerCase()
+  const rows = (captures.data?.pages.flatMap((page) => page.captures) ?? [])
+    .filter((capture) => captureMatches(capture, needle))
+    .map((capture) => captureRow(capture, unitsOf, t))
+  const hasSearch = q.trim() !== ''
 
-      const open = openStatuses.has(capture.status)
-
-      return status === 'open' ? open : status === 'settled' ? !open : capture.status === status
+  const apply = (patch: Partial<CaptureSearch>) => {
+    void navigate({
+      to: '/manage/captures',
+      search: compactCaptureSearch({ ...search, ...patch }),
+      replace: true,
     })
-    .filter(
-      (capture) =>
-        needle === '' ||
-        capture.ref.includes(needle) ||
-        (capture.raw_text ?? '').toLowerCase().includes(needle) ||
-        (capture.draft_json ?? '').toLowerCase().includes(needle),
-    )
-    .map((capture) => captureRow(capture, unitsOf))
+  }
+
+  const clearSearch = () => {
+    apply({ q: undefined })
+  }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-5">
       <PageHeader {...copy} />
 
-      <div className="flex flex-wrap items-end gap-3">
-        <Field label={t('capture.details.status')}>
-          <SelectInput
-            value={status}
-            options={statuses.map((row) => ({ value: row.value, label: t(row.key) }))}
-            onChange={(next) => {
-              setStatus(statuses.find((row) => row.value === next)?.value ?? 'open')
-            }}
-          />
-        </Field>
-
-        <DebounceForm<{ q: string }>
-          className="max-w-sm flex-1"
-          defaultValues={{ q: '' }}
-          onDebounce={(values) => {
-            setQuery(values.q)
-          }}
-        >
-          {() => (
-            <TextField<{ q: string }>
-              name="q"
-              label={t('capture.filters.search')}
-              placeholder={t('capture.filters.searchPlaceholder')}
-            />
-          )}
-        </DebounceForm>
-      </div>
-
-      {captures.error === null ? null : (
-        <Text as="p" tone="caption" className="text-danger" role="alert">
-          {apiError(captures.error)}
-        </Text>
-      )}
-
-      <Panel pad="md">
-        {rows.length === 0 ? (
-          <EmptyState
-            glyph={needle === '' ? <ReceiptGlyph /> : <SearchGlyph />}
-            title={
-              needle === '' ? t('capture.filters.emptyQueue') : t('capture.filters.nothingMatches')
-            }
-            action={
-              <Link
-                to={needle === '' ? '/manage/captures/new' : '/ledger'}
-                className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
-              >
-                {needle === ''
-                  ? t('capture.filters.captureOne')
-                  : t('capture.filters.openRegister')}
-                <ArrowRight className="size-3.5" aria-hidden="true" strokeWidth={2} />
-              </Link>
-            }
+      <Panel className="overflow-hidden">
+        <div className="grid lg:grid-cols-[minmax(19rem,23rem)_minmax(0,1fr)]">
+          <aside
+            className={cn(
+              'border-border min-w-0 lg:border-r',
+              selectedRef === '' ? 'block' : 'hidden lg:block',
+            )}
+            aria-busy={captures.isFetching}
           >
-            {needle === '' ? t('capture.filters.emptyBody') : t('capture.filters.noMatch')}
-          </EmptyState>
-        ) : (
-          <>
-            <PanelHead eyebrow={t('capture.filters.eyebrow')} />
-            <div className="pt-4">
-              <CaptureList rows={rows} />
+            <div className="border-border space-y-3 border-b p-3 sm:p-4">
+              <div className="relative">
+                <Search
+                  className="text-text-faint pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+                  aria-hidden="true"
+                  strokeWidth={1.75}
+                />
+                <TextInput
+                  aria-label={t('capture.filters.search')}
+                  placeholder={t('capture.filters.searchPlaceholder')}
+                  value={q}
+                  className="pr-9 pl-9"
+                  onChange={(event) => {
+                    const value = event.target.value
+                    apply({ q: value === '' ? undefined : value })
+                  }}
+                />
+                {q === '' ? null : (
+                  <button
+                    type="button"
+                    aria-label={t('capture.filters.clearSearch')}
+                    className="text-text-faint hover:text-text focus-visible:ring-accent/40 absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                    onClick={clearSearch}
+                  >
+                    <X className="size-3.5" aria-hidden="true" strokeWidth={2} />
+                  </button>
+                )}
+              </div>
+
+              <div className="max-w-full overflow-x-auto pb-0.5">
+                <SegmentGroup
+                  value={view}
+                  options={captureViews.map((item) => ({
+                    value: item,
+                    label: t(`capture.view.${item}` as never),
+                  }))}
+                  onValueChange={(value) => {
+                    const next = value as CaptureView
+                    apply({
+                      view: next === 'needs' ? undefined : (next as Exclude<CaptureView, 'needs'>),
+                    })
+                  }}
+                />
+              </div>
             </div>
-          </>
-        )}
+
+            {captures.error === null ? null : (
+              <div className="border-border border-b px-4 py-3">
+                <Text as="p" tone="caption" className="text-danger" role="alert">
+                  {apiError(captures.error)}
+                </Text>
+              </div>
+            )}
+
+            {captures.isPending ? (
+              <SkeletonRows rows={6} />
+            ) : rows.length === 0 ? (
+              <EmptyState
+                className="px-4 py-8 sm:px-5"
+                glyph={hasSearch ? <SearchGlyph /> : <ReceiptGlyph />}
+                title={
+                  hasSearch
+                    ? t('capture.filters.nothingMatches')
+                    : view === 'needs'
+                      ? t('capture.filters.emptyQueue')
+                      : t('capture.filters.emptyViewTitle')
+                }
+                action={
+                  hasSearch ? (
+                    <Button tone="quiet" size="sm" onClick={clearSearch}>
+                      {t('capture.filters.clearSearch')}
+                    </Button>
+                  ) : view === 'needs' ? (
+                    <Link
+                      {...deeplink.newCapture()}
+                      className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
+                    >
+                      {t('capture.filters.captureOne')}
+                    </Link>
+                  ) : undefined
+                }
+              >
+                {hasSearch
+                  ? t('capture.filters.noMatch')
+                  : view === 'needs'
+                    ? t('capture.filters.allSettled')
+                    : t('capture.filters.emptyViewBody')}
+              </EmptyState>
+            ) : (
+              <CaptureList rows={rows} selectedRef={selectedRef} search={search} />
+            )}
+
+            {captures.hasNextPage ? (
+              <div className="border-border flex justify-center border-t p-4">
+                <Button
+                  tone="quiet"
+                  size="sm"
+                  loading={captures.isFetchingNextPage}
+                  onClick={() => {
+                    void captures.fetchNextPage()
+                  }}
+                >
+                  {t('capture.filters.loadMore')}
+                </Button>
+              </div>
+            ) : null}
+          </aside>
+
+          <section
+            className={cn('min-w-0', selectedRef === '' ? 'hidden lg:block' : 'block')}
+            aria-label={t('capture.review.paneLabel')}
+          >
+            <Outlet />
+          </section>
+        </div>
       </Panel>
     </div>
   )
+}
+
+/** The desk with no capture chosen: on a wide screen the reader side waits for a row. */
+export function CapturesIndexPage() {
+  return <CaptureReaderEmpty />
 }

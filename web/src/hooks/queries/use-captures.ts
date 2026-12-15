@@ -1,7 +1,7 @@
 // Effect stays where it already is: the form resolver, validating the one boundary a person
 // types into. The fetch path stays plain async + TanStack Query, whose retry/stale/cache contract
 // an Effect runtime would only have to be bridged back into — no concurrency or scopes gained.
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
 
 import {
   createCapture,
@@ -24,6 +24,18 @@ type ReviewCaptureVars = {
 
 export function useCaptures(filters: CaptureFilters = {}) {
   return useQuery({ queryKey: ['captures', filters], queryFn: () => listCaptures(filters) })
+}
+
+/** The queue, a cursor at a time; the previous view's rows stay until the next page lands. */
+export function useCapturePages(filters: Omit<CaptureFilters, 'cursor'>) {
+  return useInfiniteQuery({
+    queryKey: ['captures', 'pages', filters],
+    queryFn: ({ pageParam }) =>
+      listCaptures({ ...filters, ...(pageParam === undefined ? {} : { cursor: pageParam }) }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.meta.next_cursor,
+    placeholderData: keepPreviousData,
+  })
 }
 
 export function useReviewCapture() {

@@ -3897,7 +3897,7 @@
         "operationId": "getApiCaptures",
         "parameters": [
           {
-            "description": "pending, approved or rejected",
+            "description": "capture status or comma-separated statuses: extracting, pending, duplicate, approved, rejected, failed",
             "in": "query",
             "name": "status",
             "schema": {

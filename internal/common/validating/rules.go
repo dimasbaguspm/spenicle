@@ -61,27 +61,28 @@ var rules = map[string]validator.Func{
 
 		return err == nil
 	},
-	"capturekind":     validCaptureKind,
-	"source":          validEntrySource,
-	"sourcelist":      validSourceList,
-	"ref":             validRef,
-	"reflist":         validRefList,
-	"accountkind":     validAccountKind,
-	"cadence":         validCadence,
-	"importstatus":    validImportStatus,
-	"importrowstatus": validImportRowStatus,
-	"recurringstate":  validRecurringState,
-	"shift":           validShift,
-	"capturestatus":   validCaptureStatus,
-	"exportstatus":    validExportStatus,
-	"scope":           validScope,
-	"auditkind":       validAuditKind,
-	"auditaction":     validAuditAction,
-	"rulefield":       validRuleField,
-	"rulematch":       validRuleMatch,
-	"rulepattern":     validRulePattern,
-	"auditactor":      validAuditActor,
-	"timestamp":       validTimestamp,
+	"capturekind":       validCaptureKind,
+	"source":            validEntrySource,
+	"sourcelist":        validSourceList,
+	"ref":               validRef,
+	"reflist":           validRefList,
+	"accountkind":       validAccountKind,
+	"cadence":           validCadence,
+	"importstatus":      validImportStatus,
+	"importrowstatus":   validImportRowStatus,
+	"recurringstate":    validRecurringState,
+	"shift":             validShift,
+	"capturestatus":     validCaptureStatus,
+	"capturestatuslist": validCaptureStatusList,
+	"exportstatus":      validExportStatus,
+	"scope":             validScope,
+	"auditkind":         validAuditKind,
+	"auditaction":       validAuditAction,
+	"rulefield":         validRuleField,
+	"rulematch":         validRuleMatch,
+	"rulepattern":       validRulePattern,
+	"auditactor":        validAuditActor,
+	"timestamp":         validTimestamp,
 }
 
 func validRef(field validator.FieldLevel) bool {
@@ -221,7 +222,21 @@ func splitList(raw string) []string {
 }
 
 func validCaptureStatus(field validator.FieldLevel) bool {
-	switch field.Field().String() {
+	return isCaptureStatus(field.Field().String())
+}
+
+func validCaptureStatusList(field validator.FieldLevel) bool {
+	for _, part := range splitList(field.Field().String()) {
+		if !isCaptureStatus(part) {
+			return false
+		}
+	}
+
+	return true
+}
+
+func isCaptureStatus(value string) bool {
+	switch value {
 	case constant.CaptureStatusExtracting, constant.CaptureStatusPending,
 		constant.CaptureStatusDuplicate, constant.CaptureStatusApproved,
 		constant.CaptureStatusRejected, constant.CaptureStatusFailed:

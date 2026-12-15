@@ -73,13 +73,16 @@ export function useSettledCopy(status: string) {
   }
 }
 
-/** The draft screen: the merchant names the page when the rail read one. */
+/** The review-entry step: the merchant names the page when the rail read one. */
 export function useDraftCopy(merchant: string | undefined) {
   const { t } = useTranslation()
+  const named = merchant !== undefined && merchant !== ''
 
   return {
-    items: [...useCaptureCrumbs(), { label: t('capture.review.draftIt') }],
-    title: merchant === undefined || merchant === '' ? t('capture.review.draftTitle') : merchant,
-    subtitle: t('capture.review.draftSubtitle'),
+    items: [...useCaptureCrumbs(), { label: t('capture.draft.crumb') }],
+    title: t('capture.draft.title'),
+    subtitle: named
+      ? t('capture.draft.subtitleWithMerchant', { merchant })
+      : t('capture.draft.subtitle'),
   }
 }

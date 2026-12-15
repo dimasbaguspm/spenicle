@@ -1,12 +1,8 @@
-import { Link, useNavigate, useParams } from '@tanstack/react-router'
-import { Repeat } from 'lucide-react'
+import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
+import { ArrowLeft, ChevronDown, Repeat } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import type { Capture } from '@/api/types'
 import { buttonStyles } from '@/components/primitives/button'
-import { PageHeader } from '@/components/primitives/page-header'
-import { Panel, PanelHead } from '@/components/primitives/panel'
-import { ActionBar } from '@/components/primitives/action-bar'
 import { Text } from '@/components/primitives/text'
 import { useEntityAudit } from '@/hooks/queries/use-audit'
 import {
@@ -19,46 +15,50 @@ import { useEntry } from '@/hooks/queries/use-entries'
 import { useMeta } from '@/hooks/queries/use-meta'
 import { useOptionalApiError } from '@/hooks/use-api-error'
 import { useMoney } from '@/hooks/use-money'
+import { DateFormat, formatDate } from '@/lib/date'
 import { cn } from '@/lib/cn'
-import { draftFacts, parseDraft } from '@/modules/capture/draft'
 import {
   CaptureDetails,
+  CaptureKindIcon,
   CaptureSource,
-  RejectDialog,
+  CaptureStatusChip,
   EntryTimeline,
   ReadPanel,
+  RejectDialog,
+  captureKindLabel,
+  captureNeedsReview,
+  captureStatus,
   captureTimeline,
+  draftFacts,
+  parseDraft,
   recurringPrefill,
-  useReviewCopy,
 } from '@/modules'
 
 /**
- * One capture, as a page: what arrived and what the rail read about it, then the two things a person
- * can do with it. Confirming happens on the draft page, where the form is, so this screen stays a
- * reading surface and the queue has one decision instead of a form pre-filled on a guess.
+ * One capture in the review pane: what arrived first, what SnapToJSON read second, and one clear
+ * way forward — review the prefilled entry or reject. Provider refs and the journal sit folded
+ * underneath, and the queue stays beside it on a desk.
  */
 export function CaptureReviewPage() {
   const { t } = useTranslation()
   const optionalError = useOptionalApiError()
   const { ref } = useParams({ from: '/manage/captures/$ref' })
+  const search = useSearch({ from: '/manage/captures' })
   const held = useCaptures({ refs: ref, limit: 1 })
+  const audit = useEntityAudit('capture', ref)
   const meta = useMeta()
   const money = useMoney()
-
-  const navigate = useNavigate({ from: '/manage/captures/$ref' })
+  const navigate = useNavigate()
   const save = useSaveArtifact()
   const review = useReviewCapture()
 
   const capture = held.data?.captures[0]
-  // a dictation or something typed has no document, and no query would find one: the artifact is
-  // fetched once the capture says what arrived, never before
   const artifact = useCaptureArtifactURL(ref, capture !== undefined && capture.kind !== 'manual')
   const draft = parseDraft(capture?.draft_json)
   const unitsOf = (code: string): number =>
     meta.data?.currencies.find((row) => row.code === code)?.minor_units ?? money.scale.units
   const facts = draftFacts(draft, unitsOf, money.scale.currency, t)
 
-  // an approved capture points at the entry it wrote: that entry is what a schedule starts from
   const settled = useEntry(capture?.resolved_entry_ref ?? '')
   const prefill = recurringPrefill(settled.data, meta.data?.accounts ?? [], money.scale)
 
@@ -82,9 +82,28 @@ export function CaptureReviewPage() {
     })
   }
 
-  const pending = capture?.status === 'pending' || capture?.status === 'duplicate'
+  if (capture === undefined) {
+    return (
+      <div className="p-4 sm:p-6">
+        <div className="border-border bg-surface-sunken/50 rounded-lg border border-dashed p-5">
+          <Text
+            as="p"
+            tone="muted"
+            role={held.error === null ? undefined : 'alert'}
+            className={cn(held.error !== null && 'text-danger')}
+          >
+            {held.error === null ? t('capture.review.reading') : optionalError(held.error)}
+          </Text>
+        </div>
+      </div>
+    )
+  }
+
+  const status = captureStatus(capture.status, t)
+  const actionable = captureNeedsReview.has(capture.status)
+  const extracting = capture.status === 'extracting'
   const opening =
-    (capture?.raw_text ?? '')
+    (capture.raw_text ?? '')
       .split('\n')
       .find((line) => line.trim() !== '')
       ?.trim() ?? ''
@@ -92,157 +111,214 @@ export function CaptureReviewPage() {
     draft?.merchant !== undefined && draft.merchant !== ''
       ? draft.merchant
       : opening === ''
-        ? `A ${capture?.kind ?? 'capture'}`
+        ? t('capture.row.untitled', { kind: capture.kind })
         : opening
-
-  return (
-    <div className="space-y-6">
-      <PageHeader
-        {...useReviewCopy({
-          title,
-          extractionError: capture?.extraction_error,
-          pending,
-          status: capture?.status ?? '',
-        })}
-      />
-
-      {held.error === null ? null : (
-        <Text as="p" tone="caption" className="text-danger" role="alert">
-          {optionalError(held.error)}
-        </Text>
-      )}
-
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-        <div className="space-y-4">
-          {capture === undefined ? null : (
-            <CaptureSource
-              url={artifact.data}
-              saving={save.isPending}
-              error={optionalError(save.error)}
-              onSave={() => {
-                save.mutate(ref)
-              }}
-              kind={capture.kind}
-              receivedAt={capture.received_at}
-              rail={capture.extraction_rail}
-              model={capture.extraction_model}
-              text={capture.raw_text}
-            />
-          )}
-
-          {draft === undefined ? null : (
-            <ReadPanel draft={draft} facts={facts} raw={capture?.draft_json} />
-          )}
-
-          {capture?.status === undefined ? null : pending ? null : (
-            <Panel pad="md">
-              <div className="space-y-2">
-                <Text as="p" tone="section">
-                  {t('capture.review.settledSection')}
-                </Text>
-                <Text as="p" tone="muted">
-                  {t('capture.review.isStatusShort', { status: capture.status })}{' '}
-                  {capture.resolved_entry_ref === undefined
-                    ? t('capture.review.postedNothing')
-                    : t('capture.review.postedEntry')}
-                </Text>
-              </div>
-            </Panel>
-          )}
-        </div>
-
-        <aside className="space-y-6 lg:sticky lg:top-24">
-          <CaptureDetails capture={capture} />
-
-          <Panel>
-            <div className="border-border border-b px-5 py-4">
-              <Text as="p" tone="section">
-                {t('capture.review.whatHappened')}
-              </Text>
-            </div>
-            <CaptureTimeline capture={capture} />
-          </Panel>
-
-          {links.length === 0 && prefill === undefined ? null : (
-            <Panel pad="md">
-              <PanelHead eyebrow={t('capture.review.related')} />
-              <nav className="flex flex-col items-start gap-2 pt-3">
-                {links.map((link) => (
-                  <Link
-                    key={link.to}
-                    to={link.to}
-                    params={{ ref: link.ref }}
-                    className={cn(buttonStyles({ tone: 'ghost', size: 'sm' }))}
-                  >
-                    {link.label}
-                  </Link>
-                ))}
-                {prefill === undefined ? null : (
-                  <Link
-                    to="/manage/recurring/new"
-                    search={prefill}
-                    className={cn(buttonStyles({ tone: 'ghost', size: 'sm' }))}
-                  >
-                    <Repeat className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
-                    {t('capture.review.makeRecurring')}
-                  </Link>
-                )}
-              </nav>
-            </Panel>
-          )}
-        </aside>
-      </div>
-
-      {pending ? (
-        <ActionBar
-          bleed
-          hint={
-            <Text as="p" tone="caption" className="text-text-muted">
-              {t('capture.review.nothingWritten')}
-            </Text>
-          }
-        >
-          <RejectDialog
-            pending={review.isPending}
-            error={optionalError(review.error)}
-            onReject={(reason) => {
-              review.mutate(
-                {
-                  ref,
-                  body: {
-                    action: 'reject',
-                    ...(reason === '' ? {} : { reason }),
-                  },
-                },
-                {
-                  onSuccess: () => {
-                    void navigate({ to: '/manage/captures' })
-                  },
-                },
-              )
-            }}
-          />
-          <Link
-            to="/manage/captures/$ref/draft"
-            params={{ ref }}
-            className={cn(buttonStyles({ tone: 'primary', size: 'md' }))}
-          >
-            {t('capture.review.draftIt')}
-          </Link>
-        </ActionBar>
-      ) : null}
-    </div>
+  const actionLabel =
+    capture.status === 'failed'
+      ? t('capture.review.enterManually')
+      : t('capture.review.reviewEntry')
+  const approveLink = (
+    <Link
+      to="/manage/captures/$ref/draft"
+      params={{ ref }}
+      search={search}
+      className={cn(buttonStyles({ tone: 'primary', size: 'md' }))}
+    >
+      {actionLabel}
+    </Link>
   )
-}
-
-/** Rejecting is a decision, so it asks first: the reason is optional, the confirmation is not. */
-/** The row's own facts, in the rail: what it is, who read it, and how to find it again. */
-/** The journal's side of the story: when it arrived, when the rail was asked, who decided. */
-function CaptureTimeline({ capture }: { capture: Capture | undefined }) {
-  const audit = useEntityAudit('capture', capture?.ref ?? '')
+  const rejectDialog = (
+    <RejectDialog
+      pending={review.isPending}
+      error={optionalError(review.error)}
+      onReject={(reason) => {
+        review.mutate(
+          {
+            ref,
+            body: {
+              action: 'reject',
+              ...(reason === '' ? {} : { reason }),
+            },
+          },
+          {
+            onSuccess: () => {
+              void navigate({ to: '/manage/captures', search })
+            },
+          },
+        )
+      }}
+    />
+  )
 
   return (
-    <EntryTimeline rows={captureTimeline(audit.data?.audit ?? [], capture, useTranslation().t)} />
+    <div>
+      <div className="p-4 sm:p-6">
+        <article className="mx-auto max-w-3xl space-y-5">
+          <div className="lg:hidden">
+            <Link
+              to="/manage/captures"
+              search={search}
+              className="text-text-muted hover:text-text focus-visible:ring-accent/40 inline-flex items-center gap-1.5 rounded text-xs transition-colors focus-visible:ring-2 focus-visible:outline-none"
+            >
+              <ArrowLeft className="size-3.5" aria-hidden="true" strokeWidth={2} />
+              {t('capture.review.backToQueue')}
+            </Link>
+          </div>
+
+          {held.error === null ? null : (
+            <Text as="p" tone="caption" className="text-danger" role="alert">
+              {optionalError(held.error)}
+            </Text>
+          )}
+
+          <header className="border-border space-y-3 border-b pb-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+                <CaptureStatusChip label={status.label} tone={status.tone} />
+                {status.note === '' ? null : (
+                  <Text as="span" tone="caption" className="text-text-faint">
+                    {status.note}
+                  </Text>
+                )}
+              </div>
+
+              {actionable ? (
+                <div className="flex shrink-0 items-center gap-2">
+                  {rejectDialog}
+                  {approveLink}
+                </div>
+              ) : null}
+            </div>
+
+            <h2 className="font-display text-text text-xl leading-tight font-semibold tracking-[-0.02em] sm:text-2xl">
+              {title}
+            </h2>
+
+            <div className="text-text-faint flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+              <CaptureKindIcon kind={capture.kind} className="size-7 rounded-md" />
+              <span className="uppercase tracking-[0.08em]">
+                {captureKindLabel(capture.kind, t)}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>{formatDate(capture.received_at, DateFormat.Timestamp)}</span>
+            </div>
+          </header>
+
+          <CaptureSource
+            url={artifact.data}
+            saving={save.isPending}
+            error={optionalError(save.error)}
+            onSave={() => {
+              save.mutate(ref)
+            }}
+            kind={capture.kind}
+            receivedAt={capture.received_at}
+            rail={capture.extraction_rail}
+            model={capture.extraction_model}
+            text={capture.raw_text}
+          />
+
+          {draft === undefined ? (
+            extracting ? (
+              <section className="border-info/40 bg-info/10 rounded-lg border p-4">
+                <Text as="p" tone="body" className="font-medium">
+                  {t('capture.review.stillReadingTitle')}
+                </Text>
+                <Text as="p" tone="caption" className="text-text-muted mt-1">
+                  {t('capture.review.stillReading')}
+                </Text>
+              </section>
+            ) : capture.status === 'failed' ? (
+              <section className="border-danger/40 bg-danger/10 rounded-lg border p-4">
+                <Text as="p" tone="body" className="font-medium">
+                  {t('capture.review.couldNotReadTitle')}
+                </Text>
+                <Text as="p" tone="caption" className="text-text-muted mt-1">
+                  {capture.extraction_error === undefined || capture.extraction_error === ''
+                    ? t('capture.review.couldNotReadBody')
+                    : t('capture.review.railFailed', { error: capture.extraction_error })}
+                </Text>
+              </section>
+            ) : null
+          ) : (
+            <ReadPanel draft={draft} facts={facts} raw={capture.draft_json} />
+          )}
+
+          {!actionable && !extracting ? (
+            <section className="border-border bg-surface-sunken/50 space-y-1 rounded-lg border p-4">
+              <Text as="p" tone="section">
+                {t('capture.review.settledSection')}
+              </Text>
+              <Text as="p" tone="body" className="text-sm">
+                {t('capture.review.isStatusShort', { status: status.label })}{' '}
+                {capture.resolved_entry_ref === undefined
+                  ? t('capture.review.postedNothing')
+                  : t('capture.review.postedEntry')}
+              </Text>
+            </section>
+          ) : null}
+
+          <details className="group border-border rounded-lg border">
+            <summary className="text-text-muted hover:text-text flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 transition-colors [&::-webkit-details-marker]:hidden">
+              <Text as="span" tone="section">
+                {t('capture.review.detailsFold')}
+              </Text>
+              <ChevronDown
+                className="size-4 shrink-0 transition-transform group-open:rotate-180"
+                aria-hidden="true"
+                strokeWidth={1.75}
+              />
+            </summary>
+
+            <div className="border-border grid gap-6 border-t p-4 sm:grid-cols-2">
+              <div className="space-y-3">
+                <Text as="p" tone="section">
+                  {t('capture.details.eyebrow')}
+                </Text>
+                <CaptureDetails capture={capture} />
+              </div>
+
+              <div className="space-y-3">
+                <Text as="p" tone="section">
+                  {t('capture.review.whatHappened')}
+                </Text>
+                <EntryTimeline rows={captureTimeline(audit.data?.audit ?? [], capture, t)} />
+              </div>
+            </div>
+
+            {links.length === 0 && prefill === undefined ? null : (
+              <div className="border-border space-y-2 border-t p-4">
+                <Text as="p" tone="section">
+                  {t('capture.review.related')}
+                </Text>
+                <div className="flex flex-wrap items-center gap-2">
+                  {links.map((link) => (
+                    <Link
+                      key={link.to}
+                      to={link.to}
+                      params={{ ref: link.ref }}
+                      className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
+                    >
+                      {link.label}
+                    </Link>
+                  ))}
+                  {prefill === undefined ? null : (
+                    <Link
+                      to="/manage/recurring/new"
+                      search={prefill}
+                      className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
+                    >
+                      <Repeat className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
+                      {t('capture.review.makeRecurring')}
+                    </Link>
+                  )}
+                </div>
+              </div>
+            )}
+          </details>
+        </article>
+      </div>
+    </div>
   )
 }
 
