@@ -1,0 +1,13 @@
+{
+  "archived": false,
+  "created_at": "<timestamp>",
+  "metadata": {
+    "appearance": {
+      "color": "#b23a3f",
+      "icon": "coffee"
+    },
+    "other": true
+  },
+  "name": "Kopi Kenangan",
+  "ref": "<ref>"
+}

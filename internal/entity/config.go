@@ -11,6 +11,9 @@ type AppConfig struct {
 	ArtifactRetention time.Duration
 	ArtifactMaxBytes  int64
 
+	IconDir      string
+	IconMaxBytes int64
+
 	MailRetention time.Duration
 
 	ImportMaxBytes    int64

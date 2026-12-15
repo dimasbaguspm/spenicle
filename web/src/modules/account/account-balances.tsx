@@ -7,6 +7,9 @@ import { Panel } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { formatMoney, sumMinor, type MoneyScale } from '@/lib/money'
 
+import { resolveAppearance } from '@/modules/appearance/appearance'
+import { AppearanceTile } from '@/modules/appearance/appearance-tile'
+
 import { categoryGroups, moneyGroups, type AccountScope } from '@/lib/account'
 
 /** One screen per scope: a money row and a category row do not open the same page. */
@@ -77,13 +80,24 @@ export function AccountBalances({
                     params={{ ref: account.ref }}
                     className="hover:bg-surface-raised/60 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-3 text-sm transition-colors sm:grid-cols-[minmax(0,1fr)_6rem_8rem] sm:px-6"
                   >
-                    <span className="text-text truncate">
-                      {account.name}
-                      {account.parent_ref === undefined ? null : (
-                        <Text as="span" tone="caption" className="text-text-faint ml-2">
-                          {t('account.balances.subAccount')}
-                        </Text>
-                      )}
+                    <span className="flex min-w-0 items-center gap-3">
+                      <AppearanceTile
+                        value={resolveAppearance(account.metadata, {
+                          entity: 'account',
+                          kind: account.kind,
+                          seed: account.ref,
+                        })}
+                        name={account.name}
+                        size="sm"
+                      />
+                      <span className="text-text min-w-0 truncate">
+                        {account.name}
+                        {account.parent_ref === undefined ? null : (
+                          <Text as="span" tone="caption" className="text-text-faint ml-2">
+                            {t('account.balances.subAccount')}
+                          </Text>
+                        )}
+                      </span>
                     </span>
                     <span className="hidden min-w-0 sm:block">
                       <span className="text-text-muted border-border inline-block max-w-full truncate rounded-full border px-2 py-0.5 text-[0.625rem] tracking-[0.12em] uppercase">

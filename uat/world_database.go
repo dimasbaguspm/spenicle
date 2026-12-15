@@ -11,6 +11,7 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/common/config"
 	"github.com/dimasbaguspm/spenicle/internal/module/settings"
 	"github.com/dimasbaguspm/spenicle/internal/repository/filestore"
+	"github.com/dimasbaguspm/spenicle/internal/repository/iconstore"
 	"github.com/dimasbaguspm/spenicle/internal/repository/sqlite"
 )
 
@@ -166,8 +167,14 @@ func (w *world) openFiles() error {
 		return fmt.Errorf("import parts: %w", err)
 	}
 
+	icons, err := iconstore.New(filepath.Join(w.dir, config.DefaultIconDirName))
+	if err != nil {
+		return fmt.Errorf("icons: %w", err)
+	}
+
 	w.artifacts = artifacts
 	w.exportFiles = exportFiles
+	w.icons = icons
 	w.parts = parts
 
 	return nil

@@ -6,6 +6,7 @@
  */
 export * from './account'
 export * from './analytics'
+export * from './appearance'
 export * from './audit'
 export * from './capture'
 export * from './entry'

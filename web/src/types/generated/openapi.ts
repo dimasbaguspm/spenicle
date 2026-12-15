@@ -652,6 +652,46 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/icons': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Upload a small icon for an account, category or payee
+     * @description PNG, WebP, GIF or sanitized SVG, capped by the instance's icon limit; stored locally and content-addressed.
+     */
+    post: operations['postApiIcons']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/icons/{hash}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Read an uploaded icon by its content hash
+     * @description Serves the stored icon with its detected content type; SVGs are sandboxed by CSP.
+     */
+    get: operations['getApiIconsByHash']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/imports': {
     parameters: {
       query?: never
@@ -1220,6 +1260,7 @@ export interface components {
     accountCreateRequest: {
       currency?: string
       kind: string
+      metadata?: Record<string, never>
       name: string
       parent_ref?: string
     }
@@ -1228,6 +1269,7 @@ export interface components {
       currency?: string
       icon?: string
       kind?: string
+      metadata?: Record<string, never>
       name?: string
       parent_ref?: string
       ref?: string
@@ -1243,6 +1285,7 @@ export interface components {
     accountPatchRequest: {
       archived?: boolean
       icon?: string
+      metadata?: Record<string, never>
       name?: string
       parent_ref?: string
     }
@@ -1252,6 +1295,7 @@ export interface components {
       currency?: string
       icon?: string
       kind?: string
+      metadata?: Record<string, never>
       name?: string
       parent_ref?: string
       reconciled_minor?: string
@@ -1520,6 +1564,11 @@ export interface components {
       status?: string
       version?: string
     }
+    iconResponse: {
+      bytes?: number
+      content_type?: string
+      hash?: string
+    }
     importBatchResponse: {
       /** Format: date-time */
       committed_at?: string
@@ -1711,6 +1760,7 @@ export interface components {
       lat_e6?: number
       /** @example 10681234 */
       lng_e6?: number
+      metadata?: Record<string, never>
       name: string
     }
     payeePatchRequest: {
@@ -1720,6 +1770,7 @@ export interface components {
       default_category_ref?: string
       lat_e6?: number
       lng_e6?: number
+      metadata?: Record<string, never>
       name?: string
     }
     payeeResponse: {
@@ -1732,6 +1783,7 @@ export interface components {
       lat_e6?: number
       /** Format: int64 */
       lng_e6?: number
+      metadata?: Record<string, never>
       name?: string
       ref?: string
     }
@@ -2922,7 +2974,7 @@ export interface operations {
   getApiCaptures: {
     parameters: {
       query?: {
-        /** @description pending, approved or rejected */
+        /** @description capture status or comma-separated statuses: extracting, pending, duplicate, approved, rejected, failed */
         status?: string
         /** @description capture refs, comma-separated */
         refs?: string
@@ -4504,6 +4556,114 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  postApiIcons: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description icon image */
+    requestBody: {
+      content: {
+        'multipart/form-data': {
+          /**
+           * Format: binary
+           * @description icon image
+           */
+          file: string
+        }
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['iconResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  getApiIconsByHash: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description 64 lowercase hex content hash */
+        hash: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'image/gif': Record<string, never>
+          'image/png': Record<string, never>
+          'image/svg+xml': Record<string, never>
+          'image/webp': Record<string, never>
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'image/gif': components['schemas']['ErrorBody']
+          'image/png': components['schemas']['ErrorBody']
+          'image/svg+xml': components['schemas']['ErrorBody']
+          'image/webp': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'image/gif': components['schemas']['ErrorBody']
+          'image/png': components['schemas']['ErrorBody']
+          'image/svg+xml': components['schemas']['ErrorBody']
+          'image/webp': components['schemas']['ErrorBody']
         }
       }
     }

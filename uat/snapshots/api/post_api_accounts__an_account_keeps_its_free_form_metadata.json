@@ -1,0 +1,14 @@
+{
+  "archived": false,
+  "currency": "IDR",
+  "kind": "expense",
+  "metadata": {
+    "appearance": {
+      "color": "#b23a3f",
+      "icon": "cart"
+    },
+    "other": true
+  },
+  "name": "Groceries",
+  "ref": "<ref>"
+}

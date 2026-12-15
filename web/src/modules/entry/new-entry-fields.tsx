@@ -12,6 +12,8 @@ import { directions, isMoneyKind } from '@/lib/account'
 import { writeDraft } from '@/lib/draft'
 import { entryFieldOrder, type EntryFormValues } from '@/lib/entry-form'
 import type { MoneyScale } from '@/lib/money'
+import { AppearanceTile } from '@/modules/appearance/appearance-tile'
+import { resolveAppearance } from '@/modules/appearance/appearance'
 
 import { NearestPayees } from './nearest-payees'
 import { SplitLines } from './split-lines'
@@ -48,12 +50,40 @@ export function ManualFields({
 
   const categoriesOf = (kind: Direction) =>
     accounts
-      .filter((account) => account.kind === kind)
-      .map((account) => ({ label: account.name, value: account.ref }))
+      .filter((account) => account.kind === kind && !account.archived)
+      .map((account) => ({
+        label: account.name,
+        value: account.ref,
+        leading: (
+          <AppearanceTile
+            value={resolveAppearance(account.metadata, {
+              entity: 'account',
+              kind: account.kind,
+              seed: account.ref,
+            })}
+            name={account.name}
+            size="sm"
+          />
+        ),
+      }))
 
   const accountOptions = accounts
     .filter((account) => isMoneyKind(account.kind) && !account.archived)
-    .map((account) => ({ label: `${account.name} (${account.kind})`, value: account.ref }))
+    .map((account) => ({
+      label: `${account.name} (${account.kind})`,
+      value: account.ref,
+      leading: (
+        <AppearanceTile
+          value={resolveAppearance(account.metadata, {
+            entity: 'account',
+            kind: account.kind,
+            seed: account.ref,
+          })}
+          name={account.name}
+          size="sm"
+        />
+      ),
+    }))
 
   // the category is the direction: an expense category means money out, automatically
   const firstCategory = form.watch('lines')?.[0]?.categoryRef ?? ''
@@ -189,7 +219,17 @@ function PayeeField({
   const { t } = useTranslation()
   const options = [
     { label: t('entry.composeForm.noPayee'), value: '' },
-    ...payees.map((payee) => ({ label: payee.name, value: payee.ref })),
+    ...payees.map((payee) => ({
+      label: payee.name,
+      value: payee.ref,
+      leading: (
+        <AppearanceTile
+          value={resolveAppearance(payee.metadata, { entity: 'payee', seed: payee.ref })}
+          name={payee.name}
+          size="sm"
+        />
+      ),
+    })),
   ]
 
   return (

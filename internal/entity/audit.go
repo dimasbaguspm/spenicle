@@ -1,6 +1,9 @@
 package entity
 
-import "time"
+import (
+	"encoding/json"
+	"time"
+)
 
 // Audit is one row of the journal: what changed, who changed it and when. Rows
 // are append-only and never edited, so a filter over (kind, ref, action) is the
@@ -71,18 +74,20 @@ type Merged struct {
 
 // AccountChanged records a created or renamed account.
 type AccountChanged struct {
-	Name       string `json:"name,omitempty"        validate:"omitempty,min=1,max=200"`
-	Kind       string `json:"kind,omitempty"        validate:"omitempty,accountkind"`
-	Currency   string `json:"currency,omitempty"    validate:"omitempty,currency"`
-	Icon       string `json:"icon,omitempty"        validate:"omitempty,max=64"`
-	ParentRef  string `json:"parent_ref,omitempty"  validate:"omitempty,ref"`
-	ArchivedAt string `json:"archived_at,omitempty"`
+	Name       string          `json:"name,omitempty"        validate:"omitempty,min=1,max=200"`
+	Kind       string          `json:"kind,omitempty"        validate:"omitempty,accountkind"`
+	Currency   string          `json:"currency,omitempty"    validate:"omitempty,currency"`
+	Icon       string          `json:"icon,omitempty"        validate:"omitempty,max=64"`
+	Metadata   json.RawMessage `json:"metadata,omitempty"`
+	ParentRef  string          `json:"parent_ref,omitempty"  validate:"omitempty,ref"`
+	ArchivedAt string          `json:"archived_at,omitempty"`
 }
 
 // PayeeChanged records a created, renamed or archived payee.
 type PayeeChanged struct {
-	Name       string `json:"name,omitempty"        validate:"omitempty,min=1,max=200"`
-	ArchivedAt string `json:"archived_at,omitempty"`
+	Name       string          `json:"name,omitempty"        validate:"omitempty,min=1,max=200"`
+	Metadata   json.RawMessage `json:"metadata,omitempty"`
+	ArchivedAt string          `json:"archived_at,omitempty"`
 }
 
 // RecurringChanged records a rule that was created, steered or advanced.

@@ -83,6 +83,24 @@ var rules = map[string]validator.Func{
 	"rulepattern":       validRulePattern,
 	"auditactor":        validAuditActor,
 	"timestamp":         validTimestamp,
+	"sha256hex":         validSHA256Hex,
+}
+
+func validSHA256Hex(field validator.FieldLevel) bool {
+	const sha256Length = 64
+
+	raw := field.Field().String()
+	if len(raw) != sha256Length {
+		return false
+	}
+
+	for _, char := range raw {
+		if (char < '0' || char > '9') && (char < 'a' || char > 'f') {
+			return false
+		}
+	}
+
+	return true
 }
 
 func validRef(field validator.FieldLevel) bool {

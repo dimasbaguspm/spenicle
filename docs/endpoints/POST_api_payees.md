@@ -28,6 +28,7 @@ None.
 | `default_account_ref` | string | no | the account money usually leaves from |
 | `default_category_ref` | string | no | the account (`expense`/`income`) it lands in |
 | `lat_e6`, `lng_e6` | int | no | where the payee is, in microdegrees, as a pair: a place is written by a person standing in it, and half a pair is `422` |
+| `metadata` | object | no | arbitrary JSON object up to 16 KiB, preserved verbatim (the web app keeps `appearance` here) |
 
 ## Response
 

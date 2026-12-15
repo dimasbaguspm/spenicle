@@ -184,10 +184,16 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        thing it is never is a close that leaves the ledger),
                        `/ledger/{ref}`, `/analytics`,
                       and `/manage` (the index plus everything it owns: `/manage/accounts` (+
-                      `/new`, `/{ref}`, `/{ref}/edit`: asset, liability, equity),
+                      `/new`, `/{ref}`, `/{ref}/edit`: asset, liability, equity; the create/edit
+                      forms carry the shared Appearance picker — preset icon, local icon upload,
+                      curated or arbitrary hex color; a wide two-pane dialog on a desk, an
+                      icon-then-color bottom-sheet wizard on a phone — and tiles render in lists,
+                      headers and account/category pickers),
                       `/manage/categories` (the same four routes, for expense and income accounts:
-                      a category is an account, not a table), `/manage/payees` (the same four: a
-                      name plus an optional default account and category), `/manage/recurring`
+                      a category is an account, not a table, with the same Appearance picker and
+                      tiles), `/manage/payees` (the same four: a name, optional default account and
+                      category, and the same Appearance picker whose fallback is a monogram tile),
+                      `/manage/recurring`
                       (the same four: a schedule, pausable on its detail page), `/manage/rules`
                       (the same four, plus a playground dialog over `suggest`), `/manage/captures`
                       (the review desk: a queue beside the reader pane on a desk and one screen at
@@ -876,9 +882,13 @@ layer-qualified (`Repository.Sqlite.InsertEntry`) and opened directly with
   remember that deleting `spenicle.db` starts over with a new printed password and no
   receipts. `GET /api/bootstrap` reports `setup_completed: false` until the wizard lands.
 - Migrations are embedded and applied on boot (`internal/repository/sqlite/migrations`).
-  Four files: `0001_init.sql`, `0002_users_and_sessions.sql`, `0003_users_name.sql` and
-  `0004_payee_place.sql`, so `schema_version` is 4. `v1.0.0`-`v1.2.3` shipped `0001` alone, so those databases pick up
-  `0002` and `0003` on the next boot and nothing else changes. **Forwards only from here** — every schema change is a new
+  Seven files: `0001_init.sql` through `0007_entity_metadata.sql`, so `schema_version` is 7.
+  `0007` adds the free-form `metadata` JSON text to accounts/categories and payees; the web app
+  keeps its `appearance` block there (`icon` preset, uploaded `icon_ref`, or hex `color`), while the
+  API preserves any other JSON object up to 16 KiB verbatim. Uploaded icons live outside the
+  database under `./data/icons/<sha[0:2]>/<sha>`, served by `POST /api/icons` and
+  `GET /api/icons/{ref}` (root only, PNG/WebP/SVG/GIF, 256 KiB cap, sanitized SVG checks);
+  `icon` on accounts remains as a legacy opaque field. **Forwards only from here** — every schema change is a new
   numbered file, never an edit to one that has shipped. A database reporting a version this
   build does not embed is refused at boot (`ErrUnsupportedSchema`), which is what stops a
   downgrade from half-reading a newer schema. The splitter is naive: no `;` inside a

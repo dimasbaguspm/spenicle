@@ -25,6 +25,7 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/module/rates"
 	"github.com/dimasbaguspm/spenicle/internal/module/settings"
 	"github.com/dimasbaguspm/spenicle/internal/repository/filestore"
+	"github.com/dimasbaguspm/spenicle/internal/repository/iconstore"
 	"github.com/dimasbaguspm/spenicle/internal/repository/sqlite"
 )
 
@@ -76,6 +77,7 @@ const (
 type worldKey struct{}
 
 type world struct {
+	icons        *iconstore.Store
 	baseCurrency string
 	dir          string
 	dbPath       string

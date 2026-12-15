@@ -2,6 +2,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useOptionalApiError } from '@/hooks/use-api-error'
 import { invalidFormKey } from '@/lib/form-error'
 import { Schema } from 'effect'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Resolver } from 'react-hook-form'
 
@@ -10,7 +11,16 @@ import { Panel, PanelBody, PanelHead } from '@/components/primitives/panel'
 import { Text } from '@/components/primitives/text'
 import { Form, SelectField, TextField } from '@/components/primitives/form'
 import { useCreateAccount } from '@/hooks/queries/use-accounts'
-import { defaultKind, kindOptions, useNewAccountCopy, type AccountScope } from '@/modules'
+import {
+  AppearanceField,
+  appearanceMetadata,
+  defaultKind,
+  emptyAppearance,
+  kindOptions,
+  useNewAccountCopy,
+  type AccountScope,
+  type AppearanceValue,
+} from '@/modules'
 
 const AccountForm = Schema.Struct({
   name: Schema.NonEmptyString,
@@ -44,6 +54,7 @@ function ScopeCreate({ scope }: { scope: AccountScope }) {
   const navigate = useNavigate()
   const create = useCreateAccount()
   const detail = scope === 'category' ? '/manage/categories/$ref' : '/manage/accounts/$ref'
+  const [appearance, setAppearance] = useState<AppearanceValue>(emptyAppearance)
 
   return (
     <div className="space-y-6">
@@ -66,7 +77,11 @@ function ScopeCreate({ scope }: { scope: AccountScope }) {
             }
             onSubmit={(next) => {
               create.mutate(
-                { name: next.name, kind: next.kind },
+                {
+                  name: next.name,
+                  kind: next.kind,
+                  metadata: appearanceMetadata(appearance),
+                },
                 {
                   onSuccess: (created) => {
                     void navigate({ to: detail, params: { ref: created.ref } })
@@ -75,7 +90,7 @@ function ScopeCreate({ scope }: { scope: AccountScope }) {
               )
             }}
           >
-            {() => (
+            {(form) => (
               <>
                 <TextField<AccountFormValues>
                   name="name"
@@ -86,6 +101,14 @@ function ScopeCreate({ scope }: { scope: AccountScope }) {
                   name="kind"
                   label={t('account.balances.kind')}
                   options={kindOptions(scope)}
+                />
+                <AppearanceField
+                  value={appearance}
+                  onChange={setAppearance}
+                  name={form.watch('name') ?? ''}
+                  entity="account"
+                  kind={form.watch('kind')}
+                  seed=""
                 />
               </>
             )}

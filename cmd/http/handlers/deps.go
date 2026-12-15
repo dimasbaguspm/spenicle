@@ -17,6 +17,7 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/module/settings"
 	"github.com/dimasbaguspm/spenicle/internal/module/tokens"
 	"github.com/dimasbaguspm/spenicle/internal/repository"
+	"github.com/dimasbaguspm/spenicle/internal/repository/iconstore"
 )
 
 type Deps struct {
@@ -42,6 +43,7 @@ type Deps struct {
 	Intake            intake.Contract
 	ArtifactFiles     repository.ArtifactFiles
 	ExportFiles       repository.ArtifactFiles
+	Icons             *iconstore.Store
 	Exports           exports.Contract
 	Sealer            seal.Sealer
 	Timezone          string
@@ -50,6 +52,7 @@ type Deps struct {
 	HealthTimeout     time.Duration
 	MaxBodyBytes      int64
 	MaxArtifactBytes  int64
+	MaxIconBytes      int64
 	ImportMaxBytes    int64
 	ExtractionEnabled bool
 	Logger            *logging.Logger

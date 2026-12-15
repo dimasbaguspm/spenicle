@@ -63,7 +63,7 @@ func assertAccountCreatedWithParent(
 		wantParent = createAccountNamed(t, store, "Parent", parentKind).Ref
 	}
 
-	child, err := store.CreateAccountWithParent(ctx, "Child", childKind, "IDR", wantParent)
+	child, err := store.CreateAccountWithParent(ctx, "Child", childKind, "IDR", wantParent, "")
 	if wantErr != nil {
 		requireError(t, err, wantErr)
 
@@ -312,7 +312,7 @@ func insertPostedEntry(
 func createAccountNamed(t *testing.T, store *sqlite.Store, name, kind string) entity.Account {
 	t.Helper()
 
-	account, err := store.CreateAccountWithParent(t.Context(), name, kind, "IDR", "")
+	account, err := store.CreateAccountWithParent(t.Context(), name, kind, "IDR", "", "")
 	if err != nil {
 		t.Fatalf("create %s account: %v", name, err)
 	}
@@ -323,7 +323,7 @@ func createAccountNamed(t *testing.T, store *sqlite.Store, name, kind string) en
 func createExpenseChild(t *testing.T, store *sqlite.Store, name, parentRef string) entity.Account {
 	t.Helper()
 
-	account, err := store.CreateAccountWithParent(t.Context(), name, "expense", "IDR", parentRef)
+	account, err := store.CreateAccountWithParent(t.Context(), name, "expense", "IDR", parentRef, "")
 	if err != nil {
 		t.Fatalf("create %s account: %v", name, err)
 	}

@@ -60,3 +60,12 @@ Feature: POST /api/payees
       | header | Content-Type | application/json |
     Then the response status is 422
     And the response JSON matches the snapshot "post_api_payees__half_a_place_is_refused"
+
+  Scenario: A payee keeps its free-form metadata
+    Given a running API
+    When I send a POST to "/api/payees" with:
+      """json
+      {"name":"Kopi Kenangan","metadata":{"appearance":{"icon":"coffee","color":"#b23a3f"},"other":true}}
+      """
+    Then the response status is 201
+    And the response JSON matches the snapshot "post_api_payees__a_payee_keeps_its_free_form_metadata"

@@ -18,6 +18,8 @@ import { NearestPayees } from '@/modules/entry/nearest-payees'
 import { directions } from '@/lib/account'
 import { entryFieldOrder, type EntryFormValues } from '@/lib/entry-form'
 import type { MoneyScale } from '@/lib/money'
+import { resolveAppearance } from '@/modules/appearance/appearance'
+import { AppearanceTile } from '@/modules/appearance/appearance-tile'
 
 /**
  * What the rail read, in the form an entry is typed in — and in the same order, so confirming a
@@ -42,6 +44,7 @@ export function DraftFields({
   payees: readonly Payee[]
   categoryOptions: readonly { label: string; value: string }[]
   accountOptions: readonly { label: string; value: string }[]
+  // both option lists come from the same accounts array; tiles are attached where the ref resolves
   referenceTotalMinor: string | undefined
   scale: MoneyScale
   error: string | undefined
@@ -53,10 +56,61 @@ export function DraftFields({
   const firstCategory = form.watch('lines')?.[0]?.categoryRef ?? ''
   const income = accounts.find((row) => row.ref === firstCategory)?.kind === 'income'
   // the direction is the category's kind: money out offers expense categories, money in offers income
-  const categories = categoryOptions.filter(
-    (option) =>
-      accounts.find((row) => row.ref === option.value)?.kind === (income ? 'income' : 'expense'),
-  )
+  const categories = categoryOptions
+    .filter(
+      (option) =>
+        accounts.find((row) => row.ref === option.value)?.kind === (income ? 'income' : 'expense'),
+    )
+    .map((option) => {
+      const account = accounts.find((row) => row.ref === option.value)
+
+      return {
+        label: option.label,
+        value: option.value,
+        leading:
+          account === undefined ? undefined : (
+            <AppearanceTile
+              value={resolveAppearance(account.metadata, {
+                entity: 'account',
+                kind: account.kind,
+                seed: account.ref,
+              })}
+              name={account.name}
+              size="sm"
+            />
+          ),
+      }
+    })
+  const accountsWithTiles = accountOptions.map((option) => {
+    const account = accounts.find((row) => row.ref === option.value)
+
+    return {
+      ...option,
+      leading:
+        account === undefined ? undefined : (
+          <AppearanceTile
+            value={resolveAppearance(account.metadata, {
+              entity: 'account',
+              kind: account.kind,
+              seed: account.ref,
+            })}
+            name={account.name}
+            size="sm"
+          />
+        ),
+    }
+  })
+  const payeesWithTiles = payees.map((payee) => ({
+    label: payee.name,
+    value: payee.ref,
+    leading: (
+      <AppearanceTile
+        value={resolveAppearance(payee.metadata, { entity: 'payee', seed: payee.ref })}
+        name={payee.name}
+        size="sm"
+      />
+    ),
+  }))
   const kinds = directions.map((direction) => ({
     value: direction.value,
     label: t(direction.key),
@@ -118,10 +172,7 @@ export function DraftFields({
             <div className="space-y-2">
               <SelectInput
                 value={field.value}
-                options={[
-                  { label: t('entry.composeForm.noPayee'), value: '' },
-                  ...payees.map((payee) => ({ label: payee.name, value: payee.ref })),
-                ]}
+                options={[{ label: t('entry.composeForm.noPayee'), value: '' }, ...payeesWithTiles]}
                 placeholder={t('entry.composeForm.nobodyInParticular')}
                 title={income ? t('entry.composeForm.receivedFrom') : t('entry.composeForm.paidTo')}
                 onChange={(next) => {
@@ -159,7 +210,7 @@ export function DraftFields({
             <div className="space-y-2">
               <SelectInput
                 value={field.value}
-                options={[...accountOptions]}
+                options={accountsWithTiles}
                 placeholder={t('entry.composeForm.pickAccount')}
                 title={income ? t('entry.composeForm.receivedIn') : t('entry.composeForm.paidFrom')}
                 onChange={(next) => {

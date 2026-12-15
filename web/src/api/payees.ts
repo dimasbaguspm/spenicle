@@ -18,7 +18,7 @@ export async function listPayees(filters: PayeeFilters = {}): Promise<PayeeList>
 }
 
 export async function createPayee(body: PayeeCreate): Promise<Payee> {
-  const { data, error, response } = await api.POST('/api/payees', { body })
+  const { data, error, response } = await api.POST('/api/payees', { body: body as never })
   if (error !== undefined) {
     throw apiError(response.status, error)
   }
@@ -29,7 +29,7 @@ export async function createPayee(body: PayeeCreate): Promise<Payee> {
 export async function patchPayee(ref: string, body: PayeePatch): Promise<Payee> {
   const { data, error, response } = await api.PATCH('/api/payees/{ref}', {
     params: { path: { ref } },
-    body,
+    body: body as never,
   })
   if (error !== undefined) {
     throw apiError(response.status, error)

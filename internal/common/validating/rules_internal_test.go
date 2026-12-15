@@ -65,6 +65,8 @@ func TestEveryTagRuleAcceptsItsVocabularyAndRefusesTheRest(t *testing.T) {
 		{name: "a dashed uuid is not a ref", tag: "ref", value: "01234567-89ab-cdef-0123-456789abcdef", want: false},
 		{name: "an upper-case ref is not a ref", tag: "ref", value: "0123456789ABCDEF0123456789ABCDEF", want: false},
 		{name: "a ref one character short", tag: "ref", value: "0123456789abcdef0123456789abcde", want: false},
+		{name: "a sha256 icon hash", tag: "sha256hex", value: "a27a951e8428f333a866060ce700358c4d8e8d31c2931ec0c4a89756c0ef5ac0", want: true},
+		{name: "an upper-case sha256 hash is not accepted", tag: "sha256hex", value: "A27A951E8428F333A866060CE700358C4D8E8D31C2931EC0C4A89756C0EF5AC0", want: false},
 		{name: "a ref list", tag: "reflist", value: "0123456789abcdef0123456789abcdef, fedcba9876543210fedcba9876543210", want: true},
 		{name: "a ref list with a stray member", tag: "reflist", value: "0123456789abcdef0123456789abcdef, nope", want: false},
 		{name: "an asset account", tag: "accountkind", value: "asset", want: true},

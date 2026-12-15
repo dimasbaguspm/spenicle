@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"time"
 
@@ -11,32 +12,35 @@ import (
 )
 
 type payeeCreateRequest struct {
-	Name               string `json:"name"                 validate:"required,max=80"`
-	DefaultAccountRef  string `json:"default_account_ref"  pattern:"^[0-9a-f]{32}$"   validate:"omitempty,ref"`
-	DefaultCategoryRef string `json:"default_category_ref" pattern:"^[0-9a-f]{32}$"   validate:"omitempty,ref"`
-	LatE6              *int64 `example:"-6281234"          json:"lat_e6,omitempty"    validate:"omitempty,min=-90000000,max=90000000"`
-	LngE6              *int64 `example:"10681234"          json:"lng_e6,omitempty"    validate:"omitempty,min=-180000000,max=180000000"`
+	Name               string           `json:"name"                 validate:"required,max=80"`
+	DefaultAccountRef  string           `json:"default_account_ref"  pattern:"^[0-9a-f]{32}$"   validate:"omitempty,ref"`
+	DefaultCategoryRef string           `json:"default_category_ref" pattern:"^[0-9a-f]{32}$"   validate:"omitempty,ref"`
+	LatE6              *int64           `example:"-6281234"          json:"lat_e6,omitempty"    validate:"omitempty,min=-90000000,max=90000000"`
+	LngE6              *int64           `example:"10681234"          json:"lng_e6,omitempty"    validate:"omitempty,min=-180000000,max=180000000"`
+	Metadata           *json.RawMessage `json:"metadata,omitempty"   swaggertype:"object"`
 }
 
 type payeePatchRequest struct {
-	Name               *string `json:"name,omitempty"                 validate:"omitempty,max=80"`
-	LatE6              *int64  `json:"lat_e6,omitempty"               validate:"omitempty,min=-90000000,max=90000000"`
-	LngE6              *int64  `json:"lng_e6,omitempty"               validate:"omitempty,min=-180000000,max=180000000"`
-	ClearPlace         *bool   `json:"clear_place,omitempty"`
-	DefaultAccountRef  *string `json:"default_account_ref,omitempty"  pattern:"^[0-9a-f]{32}$"                          validate:"omitempty,ref"`
-	DefaultCategoryRef *string `json:"default_category_ref,omitempty" pattern:"^[0-9a-f]{32}$"                          validate:"omitempty,ref"`
-	Archived           *bool   `json:"archived,omitempty"`
+	Name               *string          `json:"name,omitempty"                 validate:"omitempty,max=80"`
+	LatE6              *int64           `json:"lat_e6,omitempty"               validate:"omitempty,min=-90000000,max=90000000"`
+	LngE6              *int64           `json:"lng_e6,omitempty"               validate:"omitempty,min=-180000000,max=180000000"`
+	ClearPlace         *bool            `json:"clear_place,omitempty"`
+	DefaultAccountRef  *string          `json:"default_account_ref,omitempty"  pattern:"^[0-9a-f]{32}$"                          validate:"omitempty,ref"`
+	DefaultCategoryRef *string          `json:"default_category_ref,omitempty" pattern:"^[0-9a-f]{32}$"                          validate:"omitempty,ref"`
+	Metadata           *json.RawMessage `json:"metadata,omitempty"             swaggertype:"object"`
+	Archived           *bool            `json:"archived,omitempty"`
 }
 
 type payeeResponse struct {
-	Ref                string `json:"ref"                            pattern:"^[0-9a-f]{32}$"`
-	Name               string `json:"name"`
-	DefaultAccountRef  string `json:"default_account_ref,omitempty"  pattern:"^[0-9a-f]{32}$"`
-	DefaultCategoryRef string `json:"default_category_ref,omitempty" pattern:"^[0-9a-f]{32}$"`
-	LatE6              *int64 `format:"int64"                        json:"lat_e6,omitempty"`
-	LngE6              *int64 `format:"int64"                        json:"lng_e6,omitempty"`
-	Archived           bool   `json:"archived"`
-	CreatedAt          string `format:"date-time"                    json:"created_at"`
+	Ref                string          `json:"ref"                            pattern:"^[0-9a-f]{32}$"`
+	Name               string          `json:"name"`
+	DefaultAccountRef  string          `json:"default_account_ref,omitempty"  pattern:"^[0-9a-f]{32}$"`
+	DefaultCategoryRef string          `json:"default_category_ref,omitempty" pattern:"^[0-9a-f]{32}$"`
+	LatE6              *int64          `format:"int64"                        json:"lat_e6,omitempty"`
+	LngE6              *int64          `format:"int64"                        json:"lng_e6,omitempty"`
+	Metadata           json.RawMessage `json:"metadata,omitempty"             swaggertype:"object"`
+	Archived           bool            `json:"archived"`
+	CreatedAt          string          `format:"date-time"                    json:"created_at"`
 }
 
 // @Summary     Create a payee with optional defaults
@@ -60,7 +64,14 @@ func (s *Server) CreatePayee(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	payee := entity.Payee{Name: request.Name}
+	metadata, metaErr := metadataOf(request.Metadata)
+	if metaErr != nil {
+		httpx.WriteError(w, http.StatusUnprocessableEntity, codeInvalidInput, metaErr.Error())
+
+		return
+	}
+
+	payee := entity.Payee{Name: request.Name, Metadata: metadata}
 
 	if !placeOf(w, request.LatE6, request.LngE6, &payee) {
 		return
@@ -125,6 +136,17 @@ func (s *Server) PatchPayee(w http.ResponseWriter, r *http.Request) {
 
 	if request.Name != nil {
 		payee.Name = *request.Name
+	}
+
+	if request.Metadata != nil {
+		metadata, metaErr := metadataOf(request.Metadata)
+		if metaErr != nil {
+			httpx.WriteError(w, http.StatusUnprocessableEntity, codeInvalidInput, metaErr.Error())
+
+			return
+		}
+
+		payee.Metadata = metadata
 	}
 
 	if !applyPlace(w, request, &payee) {
@@ -206,6 +228,7 @@ func toPayeeResponse(payee entity.Payee) payeeResponse {
 		DefaultCategoryRef: payee.DefaultCategoryRef,
 		LatE6:              payee.LatE6,
 		LngE6:              payee.LngE6,
+		Metadata:           metadataValue(payee.Metadata),
 		Archived:           payee.ArchivedAt != nil,
 		CreatedAt:          payee.CreatedAt.Format(time.RFC3339),
 	}

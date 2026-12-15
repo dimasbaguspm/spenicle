@@ -14,7 +14,7 @@ import (
 )
 
 const accountColumns = `id, ref, name, kind, COALESCE(parent_ref, ''), currency, icon,
-	archived_at, created_at`
+	COALESCE(metadata, ''), archived_at, created_at`
 
 func (s *Store) CountAccounts(ctx context.Context) (int, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.CountAccounts")
@@ -30,13 +30,14 @@ func (s *Store) CountAccounts(ctx context.Context) (int, error) {
 
 func (s *Store) CreateAccountWithParent(
 	ctx context.Context,
-	name, kind, currency, parentRef string,
+	name, kind, currency, parentRef, metadata string,
 ) (entity.Account, error) {
 	account := entity.Account{
 		Ref:       uuid.New(),
 		Name:      name,
 		Kind:      kind,
 		Currency:  currency,
+		Metadata:  metadata,
 		CreatedAt: time.Now().UTC(),
 	}
 
@@ -54,13 +55,15 @@ func (s *Store) CreateAccountWithParent(
 
 			res, execErr := tx.ExecContext(
 				ctx,
-				`INSERT INTO accounts (ref, name, kind, parent_ref, currency, icon, archived_at, created_at)
-				 VALUES (?, ?, ?, ?, ?, NULL, NULL, ?)`,
+				`INSERT INTO accounts
+				 (ref, name, kind, parent_ref, currency, icon, metadata, archived_at, created_at)
+				 VALUES (?, ?, ?, ?, ?, NULL, ?, NULL, ?)`,
 				account.Ref,
 				name,
 				kind,
 				nullString(parent),
 				currency,
+				account.Metadata,
 				account.CreatedAt.Format(constant.TimestampLayout),
 			)
 			if execErr != nil {
@@ -81,7 +84,8 @@ func (s *Store) CreateAccountWithParent(
 				Ref:    account.Ref,
 				Action: constant.AuditActionCreate,
 				To: entity.AccountChanged{
-					Name: name, Kind: kind, Currency: currency, ParentRef: parentRef,
+					Name: name, Kind: kind, Currency: currency, Metadata: metadataAudit(account.Metadata),
+					ParentRef: parentRef,
 				},
 			}, nil
 		})
@@ -125,10 +129,11 @@ func (s *Store) UpdateAccount(ctx context.Context, account entity.Account) (enti
 			account.ParentRef = parent
 
 			res, execErr := tx.ExecContext(ctx, `
-			UPDATE accounts SET name = ?, icon = ?, archived_at = ?, parent_ref = ?
+			UPDATE accounts SET name = ?, icon = ?, metadata = ?, archived_at = ?, parent_ref = ?
 			WHERE ref = ?`,
 				account.Name,
 				nullString(account.Icon),
+				account.Metadata,
 				nullTime(account.ArchivedAt),
 				nullString(parent),
 				account.Ref,
@@ -156,6 +161,7 @@ func (s *Store) UpdateAccount(ctx context.Context, account entity.Account) (enti
 				To: entity.AccountChanged{
 					Name:       account.Name,
 					Icon:       account.Icon,
+					Metadata:   metadataAudit(account.Metadata),
 					ParentRef:  parent,
 					ArchivedAt: auditTime(account.ArchivedAt),
 				},
@@ -402,6 +408,7 @@ func scanAccountRow(scanner interface{ Scan(dest ...any) error }) (entity.Accoun
 		&account.ParentRef,
 		&account.Currency,
 		&icon,
+		&account.Metadata,
 		&archivedRaw,
 		&createdRaw,
 	); err != nil {

@@ -11,7 +11,13 @@ import { useMoney } from '@/hooks/use-money'
 import { formatMoney } from '@/lib/money'
 import { absent } from '@/lib/text'
 import { DetailHeading } from '@/components/primitives'
-import { EntryMovements, accountIndex, useAccountDetailCopy } from '@/modules'
+import {
+  AppearanceTile,
+  EntryMovements,
+  accountIndex,
+  resolveAppearance,
+  useAccountDetailCopy,
+} from '@/modules'
 
 /** One category and what it filed, with the register's filters: the month question lives here. */
 export function CategoryDetailPage() {
@@ -37,11 +43,24 @@ export function CategoryDetailPage() {
   const patchAccount = usePatchAccount()
   const payeeRows = payees.data?.payees ?? []
   const copy = useAccountDetailCopy('category', account?.name ?? absent)
+  const appearance =
+    account === undefined
+      ? undefined
+      : resolveAppearance(account.metadata, {
+          entity: 'account',
+          kind: account.kind,
+          seed: account.ref,
+        })
 
   return (
     <div className="space-y-6">
       <PageHeader
         {...copy}
+        leading={
+          appearance === undefined || account === undefined ? undefined : (
+            <AppearanceTile value={appearance} name={account.name} size="lg" />
+          )
+        }
         action={
           <DetailHeading
             figure={

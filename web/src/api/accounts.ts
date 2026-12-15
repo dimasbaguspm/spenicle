@@ -18,7 +18,7 @@ export async function listAccounts(filters: AccountFilters = {}): Promise<Accoun
 }
 
 export async function createAccount(body: AccountCreate): Promise<AccountDetail> {
-  const { data, error, response } = await api.POST('/api/accounts', { body })
+  const { data, error, response } = await api.POST('/api/accounts', { body: body as never })
   if (error !== undefined) {
     throw apiError(response.status, error)
   }
@@ -29,7 +29,7 @@ export async function createAccount(body: AccountCreate): Promise<AccountDetail>
 export async function patchAccount(ref: string, body: AccountPatch): Promise<AccountDetail> {
   const { data, error, response } = await api.PATCH('/api/accounts/{ref}', {
     params: { path: { ref } },
-    body,
+    body: body as never,
   })
   if (error !== undefined) {
     throw apiError(response.status, error)

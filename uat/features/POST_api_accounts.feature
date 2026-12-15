@@ -97,3 +97,12 @@ Feature: POST /api/accounts
       """
     Then the response status is 422
     And the response JSON matches the snapshot "post_api_accounts__a_fourth_level_is_refused"
+
+  Scenario: An account keeps its free-form metadata
+    Given a running API
+    When I send a POST to "/api/accounts" with:
+      """json
+      {"name":"Groceries","kind":"expense","metadata":{"appearance":{"icon":"cart","color":"#b23a3f"},"other":true}}
+      """
+    Then the response status is 201
+    And the response JSON matches the snapshot "post_api_accounts__an_account_keeps_its_free_form_metadata"

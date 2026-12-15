@@ -6,6 +6,7 @@ import type { ReactNode } from 'react'
 
 import { Button } from '@/components/primitives/button'
 import { Text } from '@/components/primitives/text'
+import { cn } from '@/lib/cn'
 
 type DialogProps = {
   /** the element that opens the dialog; it must be a single interactive node */
@@ -16,8 +17,8 @@ type DialogProps = {
   footer?: ReactNode | undefined
   open?: boolean | undefined
   onOpenChange?: ((open: boolean) => void) | undefined
-  /** `full` is a viewer, not a form: the panel takes the width and the media takes the height */
-  size?: 'md' | 'full' | undefined
+  /** `lg` is a two-column editor; `full` is a viewer: the panel takes the width and the media the height */
+  size?: 'md' | 'lg' | 'full' | undefined
 }
 
 /**
@@ -55,7 +56,9 @@ export function Dialog({
             className={
               size === 'full'
                 ? 'border-border-strong bg-surface-raised flex max-h-[92vh] w-full max-w-6xl flex-col gap-3 overflow-auto rounded-lg border p-3 shadow-xl'
-                : 'border-border-strong bg-surface-raised flex w-full max-w-md flex-col gap-4 rounded-lg border p-5 shadow-xl'
+                : size === 'lg'
+                  ? 'border-border-strong bg-surface-raised flex max-h-[92vh] w-full max-w-4xl flex-col gap-3 overflow-hidden rounded-lg border p-4 shadow-xl'
+                  : 'border-border-strong bg-surface-raised flex max-h-[92vh] w-full max-w-md flex-col gap-4 rounded-lg border p-5 shadow-xl'
             }
           >
             <ArkDialog.Title asChild>
@@ -70,7 +73,14 @@ export function Dialog({
                 </Text>
               </ArkDialog.Description>
             )}
-            <div className="text-text text-sm">{children}</div>
+            <div
+              className={cn(
+                'text-text text-sm',
+                size !== 'full' && 'min-h-0 flex-1 overflow-y-auto pr-1',
+              )}
+            >
+              {children}
+            </div>
             <div className="flex items-center justify-end gap-2">
               {footer}
               <ArkDialog.CloseTrigger asChild>

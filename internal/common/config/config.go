@@ -50,6 +50,9 @@ const (
 	DefaultArtifactRetention = 720 * time.Hour
 	DefaultArtifactMaxBytes  = 10 << 20
 
+	DefaultIconDirName  = "icons"
+	DefaultIconMaxBytes = 256 << 10
+
 	DefaultMailRetention = 90 * 24 * time.Hour
 
 	DefaultImportDirName     = "imports"
@@ -93,6 +96,8 @@ func Defaults() entity.AppConfig {
 		ArtifactDir:              filepath.Join(DataDir, DefaultArtifactDirName),
 		ArtifactRetention:        DefaultArtifactRetention,
 		ArtifactMaxBytes:         DefaultArtifactMaxBytes,
+		IconDir:                  filepath.Join(DataDir, DefaultIconDirName),
+		IconMaxBytes:             DefaultIconMaxBytes,
 		MailRetention:            DefaultMailRetention,
 		ExportDir:                filepath.Join(DataDir, DefaultExportDirName),
 		ImportMaxBytes:           DefaultImportMaxBytes,
