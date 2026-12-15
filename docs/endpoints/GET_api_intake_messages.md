@@ -9,7 +9,8 @@ it became. `q` searches the subject, the sender and the body in one pass.
 
 ## Upstream
 
-The settings screen's mailbox panel, and an agent auditing why a mail did not become a capture.
+The message inbox at `/manage/mail/messages`, split into a filterable list and a reader, and an
+agent auditing why a mail did not become a capture.
 
 ## Downstream
 

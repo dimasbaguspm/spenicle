@@ -8,7 +8,7 @@ Disconnect the stored mailbox grant. The row stays with a `revoked_at` stamp; th
 
 ## Upstream
 
-The settings screen's "revoke" action, next to the connection shown by `GET /api/connections`.
+The mailbox screen's "revoke" action at `/manage/mail`, next to the connection shown by `GET /api/connections`.
 
 ## Downstream
 

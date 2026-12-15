@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
 
 import {
   getConnection,
@@ -75,6 +75,18 @@ export function useMessages(filters: MessageFilters = {}) {
   return useQuery({
     queryKey: ['intake', 'messages', filters],
     queryFn: () => listMessages(filters),
+  })
+}
+
+/** The mailbox, a cursor at a time; the previous filter's rows stay until the next page lands. */
+export function useMessagePages(filters: Omit<MessageFilters, 'cursor'> = {}) {
+  return useInfiniteQuery({
+    queryKey: ['intake', 'messages', 'pages', filters],
+    queryFn: ({ pageParam }) =>
+      listMessages({ ...filters, ...(pageParam === undefined ? {} : { cursor: pageParam }) }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.meta.next_cursor,
+    placeholderData: keepPreviousData,
   })
 }
 

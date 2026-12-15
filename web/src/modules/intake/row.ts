@@ -24,7 +24,7 @@ export type MessageStatus = {
   /** the raw API value, which is also the colour key */
   key: string
   label: string
-  /** one sentence for the row: why it is not in the queue, or how it got there */
+  /** one sentence for the reader: why it is not in the queue, or how it got there */
   note: string
   tone: string
 }
@@ -32,7 +32,8 @@ export type MessageStatus = {
 export type MessageRow = {
   ref: string
   subject: string
-  from: string
+  fromName: string
+  fromAddress: string
   snippet: string
   watch: string
   when: string
@@ -45,7 +46,7 @@ const muted = 'text-text-muted'
 /** status decides the colour; one the API adds later stays muted instead of unstyled. */
 const tones: Record<string, string> = {
   captured: 'text-success',
-  skipped: 'text-text-faint',
+  skipped: 'text-text-muted',
   failed: 'text-danger',
   gone: 'text-text-faint',
 }
@@ -84,6 +85,7 @@ export function messageStatus(message: MessageLike, t: TFunction): MessageStatus
 export function messageRow(message: MessageLike, t: TFunction): MessageRow {
   const address = message.from_address ?? ''
   const name = message.from_name ?? ''
+  const sender = name.trim() === '' ? address : name
 
   return {
     ref: message.ref,
@@ -91,10 +93,11 @@ export function messageRow(message: MessageLike, t: TFunction): MessageRow {
       message.subject === undefined || message.subject.trim() === ''
         ? t('message.noSubject')
         : message.subject,
-    from: name === '' ? address : `${name} <${address}>`,
+    fromName: sender === '' ? absent : sender,
+    fromAddress: address,
     snippet: message.snippet ?? '',
     watch: message.watch?.pattern ?? '',
-    when: formatDate(message.received_at, DateFormat.Timestamp),
+    when: formatDate(message.received_at, DateFormat.Day),
     status: messageStatus(message, t),
     captureRef: message.capture_ref,
   }

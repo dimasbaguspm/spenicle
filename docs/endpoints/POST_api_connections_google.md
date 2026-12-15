@@ -8,7 +8,7 @@ Store Google OAuth client credentials and return the URL the user follows to gra
 
 ## Upstream
 
-The settings screen's "connect Google" form.
+The mailbox screen's Google grant form at `/manage/mail`.
 
 ## Downstream
 

@@ -197,10 +197,15 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       and leaves category, payee and account unselected, because the resolver names
                       the field that is missing and a guess is a thing to undo), `/manage/imports` (+ `/new`, and `/{ref}` to review a statement's
                       draft), `/manage/exports` (+ `/new`, and `/{ref}` for one job and its events),
-                      `/manage/rates`, `/manage/messages` (+ `/{ref}`: one mail with the body the
-                      poll stored, the watch that brought it in, the document it carried, a derived
-                      timeline of the moments it went through, and the moves — capture it now, open
-                      the capture it became, ask the provider again), `/manage/access` — the two kinds of credential: `/manage/access/session`
+                      `/manage/rates`, `/manage/mail` (the Google grant in a connect dialog, the
+                      watchlist as switchable rows with an add-watch dialog, and Poll now with the run
+                      summary), `/manage/mail/messages` (the inbox: a search and status tabs plus
+                      from/since filters in the URL, a compact list with a reader beside it on a desk
+                      that keeps its scroll while a message is selected, and cursor Load more) and
+                      `/manage/mail/messages/{ref}` (one mail
+                      in the reader: the body the poll stored, status and actions — capture it now,
+                      open the capture it became, ask the provider again — then attachment and one
+                      folded details/timeline section), `/manage/access` — the two kinds of credential: `/manage/access/session`
                       (+ `/{ref}` for one device: its row and the journal filtered to it, one row per
                       signed-in device, searchable by the device name the user agent implies and
                       filterable to those still signed in) and `/manage/access/token` (+ `/new`, the
@@ -211,11 +216,7 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       preview or scope)), plus
                       `/settings` (an index over `/settings/activity` — the instance-wide journal,
                       each line a link to the row that changed, the newest 200 with a search over
-                      what each line says and filters for kind, action and actor — `/settings/mailbox`
-                      (the Google grant alone, with the redirect URL as a copyable line) and
-                      `/settings/watchlist` (one row per watch — sender or subject — with a switch
-                      that stops searching without losing the pattern, a remove, an add form, and
-                      the pattern as a link into the mail it brought in), then
+                      what each line says and filters for kind, action and actor — then
                       `/settings/appearance` (light, dark or the client's own, picked from three drawn
                       previews, and under them the language: `en`, `id`, or the device's own tag, one
                       drawn card each — both are preferences this browser keeps and the ledger never

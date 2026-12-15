@@ -8,7 +8,7 @@ Poll the mailbox once, now: the same path the worker runs on its 15-minute caden
 
 ## Upstream
 
-The settings screen's "Poll now" button, and an operator proving a grant works.
+The mailbox screen's "Poll now" button at `/manage/mail`, and an operator proving a grant works.
 
 ## Downstream
 

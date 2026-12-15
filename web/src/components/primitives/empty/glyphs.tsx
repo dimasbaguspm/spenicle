@@ -1,7 +1,7 @@
 import type { SVGProps } from 'react'
 
 /**
- * The five marks an empty screen wears. Brass line work at a fixed 1.25 stroke: they are drawn
+ * The marks an empty screen wears. Brass line work at a fixed 1.25 stroke: they are drawn
  * like the rest of the product — one weight, no fills, no gradients — so an empty plate reads as
  * composed rather than as a missing image. Decorative, so they say nothing to a screen reader.
  */
@@ -51,6 +51,15 @@ export const ExportGlyph: Glyph = (props) => (
   <svg {...frame} {...props}>
     <path d="M14 42v14a6 6 0 0 0 6 6h32a6 6 0 0 0 6-6V42" />
     <path d="M36 38V12M28 20l8-8 8 8" />
+  </svg>
+)
+
+/** An envelope: the mailbox before any watch has brought a mail in. */
+export const MailGlyph: Glyph = (props) => (
+  <svg {...frame} {...props}>
+    <rect x="12" y="20" width="48" height="34" rx="4" />
+    <path d="M15 24l21 17 21-17" />
+    <path d="M15 50l15-13M57 50L42 37" />
   </svg>
 )
 

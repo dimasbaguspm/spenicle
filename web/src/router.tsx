@@ -11,7 +11,7 @@ import { queryClient } from '@/api/query'
 import type { Bootstrap } from '@/api/types'
 import { landing } from '@/lib/guard'
 import { hasSession } from '@/lib/session'
-import { entrySearch } from '@/modules'
+import { entrySearch, messageSearch } from '@/modules'
 import { AppShell } from '@/components/layouts/app-shell'
 import { AccountAnalyticsPage } from '@/routes/account-analytics'
 import { AccountDetailPage } from '@/routes/account-detail'
@@ -62,9 +62,8 @@ import { SettingsPage } from '@/routes/settings'
 import { ActivityPage } from '@/routes/settings-activity'
 import { WelcomePage } from '@/routes/welcome'
 import { AppearancePage } from '@/routes/settings-appearance'
-import { MailboxSettingsPage } from '@/routes/settings-mailbox'
-import { WatchlistSettingsPage } from '@/routes/settings-watchlist'
-import { MessagesPage } from '@/routes/manage-messages'
+import { MailboxPage } from '@/routes/manage-mail'
+import { MailMessagesIndexPage, MailMessagesLayout } from '@/routes/manage-mail-messages'
 import { MessageDetailPage } from '@/routes/manage-message-detail'
 import { PasswordPage } from '@/routes/settings-password'
 import { SetupPage } from '@/routes/setup'
@@ -378,43 +377,35 @@ const settingsPasswordRoute = createRoute({
   component: PasswordPage,
 })
 
-const settingsMailboxRoute = createRoute({
+const mailRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/settings/mailbox',
-  component: MailboxSettingsPage,
+  path: '/manage/mail',
+  component: MailboxPage,
 })
 
-const settingsWatchlistRoute = createRoute({
+const mailMessagesRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/settings/watchlist',
-  component: WatchlistSettingsPage,
+  path: '/manage/mail/messages',
+  validateSearch: messageSearch,
+  component: MailMessagesLayout,
 })
 
-/** The two things a mailbox link carries: a search and the watch that brought a mail in. */
-type MessageSearch = { q?: string; watch?: string }
+const mailMessagesIndexRoute = createRoute({
+  getParentRoute: () => mailMessagesRoute,
+  path: '/',
+  component: MailMessagesIndexPage,
+})
 
-const messageSearch = (raw: Record<string, unknown>): MessageSearch => ({
-  ...(typeof raw.q === 'string' && raw.q !== '' ? { q: raw.q } : {}),
-  ...(typeof raw.watch === 'string' && raw.watch !== '' ? { watch: raw.watch } : {}),
+const mailMessageRoute = createRoute({
+  getParentRoute: () => mailMessagesRoute,
+  path: '$ref',
+  component: MessageDetailPage,
 })
 
 const exportsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/manage/exports',
   component: ExportsPage,
-})
-
-const messagesRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/manage/messages',
-  validateSearch: messageSearch,
-  component: MessagesPage,
-})
-
-const messageRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/manage/messages/$ref',
-  component: MessageDetailPage,
 })
 
 const importsRoute = createRoute({
@@ -554,8 +545,8 @@ export const routeTree = rootRoute.addChildren([
   exportsRoute,
   newExportRoute,
   exportDetailRoute,
-  messagesRoute,
-  messageRoute,
+  mailRoute,
+  mailMessagesRoute.addChildren([mailMessagesIndexRoute, mailMessageRoute]),
   importsRoute,
   newImportRoute,
   importRoute,
@@ -578,8 +569,6 @@ export const routeTree = rootRoute.addChildren([
   settingsActivityRoute,
   settingsAppearanceRoute,
   settingsPasswordRoute,
-  settingsMailboxRoute,
-  settingsWatchlistRoute,
 ])
 
 export const router = createRouter({

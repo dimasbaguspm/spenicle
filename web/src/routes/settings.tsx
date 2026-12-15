@@ -29,18 +29,6 @@ export function SettingsPage() {
       count: '',
     },
     {
-      to: '/settings/mailbox',
-      label: t('settings.mailbox.crumb'),
-      caption: t('settings.mailbox.subtitle'),
-      count: '',
-    },
-    {
-      to: '/settings/watchlist',
-      label: t('settings.watchlist.crumb'),
-      caption: t('settings.watchlist.subtitle'),
-      count: '',
-    },
-    {
       to: '/settings/appearance',
       label: t('settings.appearance.crumb'),
       caption: t('settings.appearance.caption'),

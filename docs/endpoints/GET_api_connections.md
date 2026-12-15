@@ -8,7 +8,7 @@ Report whether the Google mailbox connection is authorised, usable or revoked. N
 
 ## Upstream
 
-The settings screen's connection panel, before showing "connect" or "revoke".
+The mailbox screen at `/manage/mail`, before showing "connect" or "revoke".
 
 ## Downstream
 

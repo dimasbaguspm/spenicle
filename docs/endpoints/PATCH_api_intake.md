@@ -8,7 +8,7 @@ Turn polling on or off and replace the watchlist. One action, both fields, seale
 
 ## Upstream
 
-The settings screen's watchlist editor.
+The mailbox screen's watchlist editor at `/manage/mail`.
 
 ## Downstream
 

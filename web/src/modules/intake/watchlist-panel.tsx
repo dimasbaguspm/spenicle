@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Trash2 } from 'lucide-react'
-
+import { Inbox, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 
 import { Button } from '@/components/primitives/button'
+import { Dialog } from '@/components/primitives/dialog'
+import { Field } from '@/components/primitives/field'
 import { Panel } from '@/components/primitives/panel'
 import { SegmentGroup } from '@/components/primitives/segment-group'
+import { Skeleton } from '@/components/primitives/skeleton'
 import { SwitchInput } from '@/components/primitives/switch-input'
 import { Text } from '@/components/primitives/text'
 import { TextInput } from '@/components/primitives/text-input'
@@ -16,14 +18,17 @@ export type WatchRow = { kind: 'sender' | 'subject'; pattern: string; enabled: b
 
 type WatchKind = WatchRow['kind']
 
+const maxWatches = 50
+
 /**
- * What the poll searches for, one row per watch: switch it off to stop searching for it without
- * losing the pattern, or remove it altogether. Each change is the whole list, saved at once.
+ * What the poll searches for: one row per watch, each switchable without losing its pattern, and
+ * one focused add dialog under the header. Every change saves the whole list at once.
  */
 export function WatchlistPanel({
   enabled,
   watchlist,
   connected,
+  loading,
   summary,
   pending,
   errors,
@@ -34,10 +39,11 @@ export function WatchlistPanel({
   enabled: boolean
   watchlist: readonly WatchRow[]
   connected: boolean
+  loading: boolean
   /** the last run's counts, as one line, or nothing when it has never run */
   summary: string | undefined
   pending: { save: boolean; poll: boolean }
-  errors: { save: string | undefined; poll: string | undefined }
+  errors: { load: string | undefined; save: string | undefined; poll: string | undefined }
   onEnabled: (next: boolean) => void
   onWatchlist: (next: WatchRow[]) => void
   onPoll: () => void
@@ -45,52 +51,161 @@ export function WatchlistPanel({
   const { t } = useTranslation()
   const [kind, setKind] = useState<WatchKind>('sender')
   const [pattern, setPattern] = useState('')
+  const [addOpen, setAddOpen] = useState(false)
+  const formID = 'mail-watch-add-form'
 
   const active = watchlist.filter((watch) => watch.enabled).length
+  const full = watchlist.length >= maxWatches
 
   const add = () => {
     const trimmed = pattern.trim().toLowerCase()
-    if (trimmed === '') {
+    if (trimmed === '' || full) {
       return
     }
 
-    if (watchlist.some((watch) => watch.kind === kind && watch.pattern === trimmed)) {
-      setPattern('')
-
-      return
+    if (!watchlist.some((watch) => watch.kind === kind && watch.pattern === trimmed)) {
+      onWatchlist([...watchlist, { kind, pattern: trimmed, enabled: true }])
     }
 
-    onWatchlist([...watchlist, { kind, pattern: trimmed, enabled: true }])
     setPattern('')
+    setAddOpen(false)
   }
 
   return (
     <Panel>
-      <section className="space-y-4 p-5 sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1">
-            <Text as="p" tone="section">
-              {t('intake.watchlist')}
-            </Text>
-            <Text as="p" tone="caption" className="text-text-muted max-w-prose">
+      <section className="space-y-5 p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0 flex-1 basis-64 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Text as="h2" tone="title" className="text-xl">
+                {t('intake.watchlist')}
+              </Text>
+              <span className="border-border bg-surface-sunken text-text-muted rounded-full border px-2 py-0.5 font-mono text-[0.625rem]">
+                {t('intake.watchCount', { active, total: watchlist.length, max: maxWatches })}
+              </span>
+            </div>
+            <Text as="p" tone="muted" className="max-w-prose leading-relaxed">
               {t('intake.watchlistBody')}
             </Text>
           </div>
-          <SwitchInput checked={enabled} label={t('intake.poll')} onCheckedChange={onEnabled} />
+
+          <Dialog
+            open={addOpen}
+            onOpenChange={setAddOpen}
+            title={t('intake.addWatchTitle')}
+            description={t('intake.addWatchBody')}
+            trigger={
+              <Button tone="quiet" size="sm" leadingIcon={Plus} disabled={full}>
+                {t('intake.addWatch')}
+              </Button>
+            }
+            footer={
+              <Button
+                type="submit"
+                form={formID}
+                size="sm"
+                loading={pending.save}
+                disabled={pattern.trim() === '' || full}
+              >
+                {t('intake.add')}
+              </Button>
+            }
+          >
+            <form
+              id={formID}
+              className="space-y-4"
+              onSubmit={(event) => {
+                event.preventDefault()
+                add()
+              }}
+            >
+              <div className="space-y-1.5">
+                <Text
+                  as="p"
+                  tone="caption"
+                  className="text-text-muted text-[0.6875rem] font-medium tracking-[0.14em] uppercase"
+                >
+                  {t('intake.kindLabel')}
+                </Text>
+                <SegmentGroup
+                  block
+                  value={kind}
+                  onValueChange={(next) => {
+                    setKind(next === 'subject' ? 'subject' : 'sender')
+                  }}
+                  options={[
+                    { value: 'sender', label: t('intake.kind.sender') },
+                    { value: 'subject', label: t('intake.kind.subject') },
+                  ]}
+                />
+              </div>
+
+              <Field label={t('intake.pattern')}>
+                <TextInput
+                  aria-label={t('intake.pattern')}
+                  placeholder={kind === 'sender' ? 'bank.example' : 'invoice'}
+                  value={pattern}
+                  disabled={full}
+                  onChange={(event) => {
+                    setPattern(event.target.value)
+                  }}
+                />
+              </Field>
+
+              <Text as="p" tone="caption" className="text-text-faint">
+                {full
+                  ? t('intake.maxWatches', { max: maxWatches })
+                  : kind === 'sender'
+                    ? t('intake.senderHint')
+                    : t('intake.subjectHint')}
+              </Text>
+            </form>
+          </Dialog>
         </div>
 
-        {watchlist.length === 0 ? (
-          <Text as="p" tone="caption" className="text-text-faint">
-            {t('intake.noWatch')}
-          </Text>
+        {[errors.load, errors.save].map((message) =>
+          message === undefined ? null : (
+            <Text key={message} as="p" tone="caption" className="text-danger" role="alert">
+              {message}
+            </Text>
+          ),
+        )}
+
+        {loading ? (
+          <div
+            className="border-border divide-border divide-y rounded-lg border"
+            aria-hidden="true"
+          >
+            {[0, 1, 2].map((row) => (
+              <div key={row} className="flex items-center gap-3 px-3 py-3">
+                <Skeleton className="h-5 w-14" />
+                <Skeleton className="h-3 flex-1" />
+                <Skeleton className="h-5 w-9" />
+              </div>
+            ))}
+          </div>
+        ) : watchlist.length === 0 ? (
+          <div className="border-border bg-surface-sunken/40 flex items-start gap-3 rounded-lg border border-dashed px-4 py-4">
+            <span className="border-border bg-surface text-text-muted flex size-8 shrink-0 items-center justify-center rounded-full border">
+              <Inbox className="size-4" aria-hidden="true" strokeWidth={1.75} />
+            </span>
+            <div className="min-w-0">
+              <Text as="p" tone="body" className="font-medium">
+                {t('intake.noWatchTitle')}
+              </Text>
+              <Text as="p" tone="caption" className="text-text-muted mt-1">
+                {t('intake.noWatch')}
+              </Text>
+            </div>
+          </div>
         ) : (
-          <ul className="divide-border divide-y">
+          <ul className="border-border divide-border divide-y overflow-hidden rounded-lg border">
             {watchlist.map((watch) => (
               <li
                 key={`${watch.kind}:${watch.pattern}`}
-                className="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
+                className="hover:bg-surface-raised/40 flex items-center gap-3 px-3 py-2.5 transition-colors"
               >
-                <span className="border-border text-text-muted shrink-0 rounded border px-1.5 py-0.5 text-[0.625rem] tracking-[0.1em] uppercase">
+                <span className="border-border text-text-muted w-16 shrink-0 rounded border px-1.5 py-0.5 text-center text-[0.625rem] tracking-[0.1em] uppercase">
                   {watch.kind === 'sender' ? t('intake.kind.sender') : t('intake.kind.subject')}
                 </span>
                 <span className="text-text min-w-0 flex-1 truncate font-mono text-sm">
@@ -105,6 +220,7 @@ export function WatchlistPanel({
                 <SwitchInput
                   checked={watch.enabled}
                   label={t('intake.enable')}
+                  hideLabel
                   onCheckedChange={(next) => {
                     onWatchlist(
                       watchlist.map((item) =>
@@ -134,66 +250,42 @@ export function WatchlistPanel({
           </ul>
         )}
 
-        <div className="border-border space-y-3 border-t pt-4">
-          <SegmentGroup
-            value={kind}
-            onValueChange={(next) => {
-              setKind(next === 'subject' ? 'subject' : 'sender')
-            }}
-            options={[
-              { value: 'sender', label: t('intake.kind.sender') },
-              { value: 'subject', label: t('intake.kind.subject') },
-            ]}
-          />
-
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <TextInput
-              aria-label={t('intake.pattern')}
-              placeholder={kind === 'sender' ? 'bank.example' : 'invoice'}
-              value={pattern}
-              className="w-full"
-              onChange={(event) => {
-                setPattern(event.target.value)
-              }}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  event.preventDefault()
-                  add()
-                }
-              }}
+        <div className="border-border bg-surface-sunken/40 flex flex-wrap items-center justify-between gap-4 rounded-lg border p-3.5">
+          <div className="min-w-0 space-y-1.5">
+            <SwitchInput
+              checked={enabled}
+              label={t('intake.poll')}
+              disabled={watchlist.length === 0}
+              onCheckedChange={onEnabled}
             />
-            <Button
-              tone="quiet"
-              loading={pending.save}
-              disabled={pattern.trim() === ''}
-              onClick={add}
+            <Text
+              as="p"
+              tone="caption"
+              className={summary === undefined ? 'text-text-muted' : 'text-text'}
             >
-              {t('intake.add')}
-            </Button>
+              {summary ??
+                (!connected
+                  ? t('intake.needConnection')
+                  : active === 0
+                    ? t('intake.needWatch')
+                    : t('intake.pollReady'))}
+            </Text>
           </div>
 
-          <Text as="p" tone="caption" className="text-text-faint">
-            {kind === 'sender' ? t('intake.senderHint') : t('intake.subjectHint')}
-          </Text>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Button loading={pending.poll} disabled={!connected || active === 0} onClick={onPoll}>
-            {t('credential.pollNow')}
+          <Button
+            leadingIcon={RefreshCw}
+            loading={pending.poll}
+            disabled={!connected || active === 0}
+            onClick={onPoll}
+          >
+            {t('intake.pollNow')}
           </Button>
-          {summary === undefined ? null : (
-            <Text as="span" tone="caption" className="text-text-muted">
-              {summary}
-            </Text>
-          )}
         </div>
 
-        {[errors.save, errors.poll].map((message) =>
-          message === undefined ? null : (
-            <Text key={message} as="p" tone="caption" className="text-danger" role="alert">
-              {message}
-            </Text>
-          ),
+        {errors.poll === undefined ? null : (
+          <Text as="p" tone="caption" className="text-danger" role="alert">
+            {errors.poll}
+          </Text>
         )}
       </section>
     </Panel>
