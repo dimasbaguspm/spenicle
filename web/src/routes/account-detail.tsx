@@ -14,6 +14,7 @@ import { formatMoney } from '@/lib/money'
 import { absent } from '@/lib/text'
 import {
   AccountHeadingActions,
+  AppearanceTile,
   EntryMovements,
   ReconcileDialog,
   ReconcileToolbar,
@@ -23,6 +24,7 @@ import {
   auditCaption,
   isReversalPair,
   reconcileShift,
+  resolveAppearance,
   toggleTicked,
 } from '@/modules'
 
@@ -58,6 +60,14 @@ export function AccountDetailPage() {
   const account = held.data?.accounts[0]
   const payeeRows = payees.data?.payees ?? []
   const copy = useAccountDetailCopy('account', account?.name ?? absent)
+  const appearance =
+    account === undefined
+      ? undefined
+      : resolveAppearance(account.metadata, {
+          entity: 'account',
+          kind: account.kind,
+          seed: account.ref,
+        })
 
   const batch = useReconcileEntries()
   const patchAccount = usePatchAccount()
@@ -82,6 +92,11 @@ export function AccountDetailPage() {
     <div className="space-y-6">
       <PageHeader
         {...copy}
+        leading={
+          appearance === undefined || account === undefined ? undefined : (
+            <AppearanceTile value={appearance} name={account.name} size="lg" />
+          )
+        }
         action={
           <AccountHeadingActions
             accountRef={ref}

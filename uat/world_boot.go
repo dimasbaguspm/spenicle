@@ -178,6 +178,7 @@ func (w *world) boot(ctx context.Context) error {
 	clockSystem := clock.System{}
 	limits := config.Defaults()
 	limits.ExportDir = filepath.Join(w.dir, config.DefaultExportDirName)
+	limits.IconDir = filepath.Join(w.dir, config.DefaultIconDirName)
 
 	if storeErr := w.openFiles(); storeErr != nil {
 		_ = store.Close(ctx)
@@ -295,6 +296,7 @@ func (w *world) boot(ctx context.Context) error {
 		Artifacts:      store,
 		ArtifactFiles:  artifacts,
 		ExportFiles:    w.exportFiles,
+		Icons:          w.icons,
 		Health:         store,
 		Audit:          store,
 		Tokens:         tokens.New(store, sealer, settingsClock{at: w.apiAsOf}),
@@ -312,6 +314,7 @@ func (w *world) boot(ctx context.Context) error {
 		HealthTimeout:     limits.HealthTimeout,
 		MaxBodyBytes:      limits.MaxBodyBytes,
 		MaxArtifactBytes:  limits.ArtifactMaxBytes,
+		MaxIconBytes:      limits.IconMaxBytes,
 		ImportMaxBytes:    limits.ImportMaxBytes,
 		ExtractionEnabled: w.rail != "",
 		Logger:            logging.From(slog.New(w.logs), telemetry.ComponentHTTP),

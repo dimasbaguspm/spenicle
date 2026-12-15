@@ -4,6 +4,8 @@ import { deeplink } from '@/lib/deeplink'
 
 import { List, ListItem } from '@/components/primitives/list'
 import { Text } from '@/components/primitives/text'
+import { resolveAppearance } from '@/modules/appearance/appearance'
+import { AppearanceTile } from '@/modules/appearance/appearance-tile'
 
 import { payeeCaption, type PayeeRow } from './row'
 
@@ -28,11 +30,21 @@ export function PayeeList({ rows }: { rows: readonly PayeeRow[] }) {
               {...deeplink.payee(row.ref)}
               className="hover:bg-surface-raised/60 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-3 text-sm transition-colors sm:grid-cols-[minmax(0,1fr)_8rem] sm:px-6"
             >
-              <span className="min-w-0 space-y-0.5">
-                <span className="text-text block truncate">{row.name}</span>
-                <Text as="span" tone="caption" className="text-text-faint block">
-                  {payeeCaption(row, t)}
-                </Text>
+              <span className="flex min-w-0 items-center gap-3">
+                <AppearanceTile
+                  value={resolveAppearance(row.metadata, {
+                    entity: 'payee',
+                    seed: row.ref,
+                  })}
+                  name={row.name}
+                  size="sm"
+                />
+                <span className="min-w-0 space-y-0.5">
+                  <span className="text-text block truncate">{row.name}</span>
+                  <Text as="span" tone="caption" className="text-text-faint block">
+                    {payeeCaption(row, t)}
+                  </Text>
+                </span>
               </span>
               <span className="justify-self-end">
                 {row.archived ? (

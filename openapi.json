@@ -47,6 +47,9 @@
           "kind": {
             "type": "string"
           },
+          "metadata": {
+            "type": "object"
+          },
           "name": {
             "maxLength": 80,
             "type": "string"
@@ -77,6 +80,9 @@
           },
           "kind": {
             "type": "string"
+          },
+          "metadata": {
+            "type": "object"
           },
           "name": {
             "type": "string"
@@ -128,6 +134,9 @@
             "maxLength": 32,
             "type": "string"
           },
+          "metadata": {
+            "type": "object"
+          },
           "name": {
             "maxLength": 80,
             "type": "string"
@@ -158,6 +167,9 @@
           },
           "kind": {
             "type": "string"
+          },
+          "metadata": {
+            "type": "object"
           },
           "name": {
             "type": "string"
@@ -1014,6 +1026,20 @@
         },
         "type": "object"
       },
+      "iconResponse": {
+        "properties": {
+          "bytes": {
+            "type": "integer"
+          },
+          "content_type": {
+            "type": "string"
+          },
+          "hash": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "importBatchResponse": {
         "properties": {
           "committed_at": {
@@ -1615,6 +1641,9 @@
             "minimum": -180000000,
             "type": "integer"
           },
+          "metadata": {
+            "type": "object"
+          },
           "name": {
             "maxLength": 80,
             "type": "string"
@@ -1651,6 +1680,9 @@
             "minimum": -180000000,
             "type": "integer"
           },
+          "metadata": {
+            "type": "object"
+          },
           "name": {
             "maxLength": 80,
             "type": "string"
@@ -1682,6 +1714,9 @@
           "lng_e6": {
             "format": "int64",
             "type": "integer"
+          },
+          "metadata": {
+            "type": "object"
           },
           "name": {
             "type": "string"
@@ -6209,6 +6244,191 @@
         ],
         "x-spenicle-group": "scoped",
         "x-spenicle-scope": "exports:read"
+      }
+    },
+    "/api/icons": {
+      "post": {
+        "description": "PNG, WebP, GIF or sanitized SVG, capped by the instance's icon limit; stored locally and content-addressed.",
+        "operationId": "postApiIcons",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "description": "icon image",
+                    "format": "binary",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "description": "icon image",
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/iconResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Upload a small icon for an account, category or payee",
+        "tags": [
+          "icons"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
+      }
+    },
+    "/api/icons/{hash}": {
+      "get": {
+        "description": "Serves the stored icon with its detected content type; SVGs are sandboxed by CSP.",
+        "operationId": "getApiIconsByHash",
+        "parameters": [
+          {
+            "description": "64 lowercase hex content hash",
+            "in": "path",
+            "name": "hash",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/gif": {
+                "schema": {
+                  "type": "file"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "file"
+                }
+              },
+              "image/svg+xml": {
+                "schema": {
+                  "type": "file"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "file"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "image/gif": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              },
+              "image/svg+xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "image/gif": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              },
+              "image/svg+xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Read an uploaded icon by its content hash",
+        "tags": [
+          "icons"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
       }
     },
     "/api/imports": {

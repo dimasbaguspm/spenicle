@@ -32,6 +32,7 @@ None.
 | `kind` | string | yes | `asset`, `liability`, `equity`, `expense`, `income` |
 | `currency` | string | no | ISO 4217; defaults to the base currency |
 | `parent_ref` | ref | no | an existing account of the same `kind`; the new account becomes its child |
+| `metadata` | object | no | arbitrary JSON object up to 16 KiB, preserved verbatim (the web app keeps `appearance` here) |
 
 ## Response
 
@@ -49,8 +50,8 @@ would close a cycle; `422 unknown_currency` for a code this build does not know;
 
 ## Limitations
 
-No icon or opening balance in this route — use `POST /api/setup` for opening balances,
-and `PATCH /api/accounts/{ref}` to rename, add an icon or archive. Three levels is the
+No opening balance in this route - use `POST /api/setup` for opening balances, and
+`PATCH /api/accounts/{ref}` to rename, set metadata or archive. Three levels is the
 ceiling (`child → parent → grandparent`). A duplicate `name`+`kind` pair answers `409
 duplicate`, not a `500`.
 

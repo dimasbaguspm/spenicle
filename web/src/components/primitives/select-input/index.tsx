@@ -1,7 +1,7 @@
 import { Portal } from '@ark-ui/react/portal'
 import { Select as ArkSelect, createListCollection } from '@ark-ui/react/select'
 import { Check, ChevronDown, Search, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/primitives/button'
@@ -9,9 +9,11 @@ import { useSheetDepth } from '@/components/primitives/sheet-layer'
 import { useDesktop } from '@/components/primitives/breakpoint'
 import { cn } from '@/lib/cn'
 
-type SelectInputOption = {
+export type SelectInputOption = {
   label: string
   value: string
+  /** a small visual before the label, such as an account or payee tile */
+  leading?: ReactNode
 }
 
 type SelectInputProps = {
@@ -73,7 +75,10 @@ export function SelectInput({
       ? options
       : options.filter((option) => option.label.toLowerCase().includes(wanted))
   }, [options, needle])
-  const collection = useMemo(() => createListCollection({ items: matched }), [matched])
+  const collection = useMemo(
+    () => createListCollection<SelectInputOption>({ items: matched }),
+    [matched],
+  )
   const selected = useMemo(() => (value === '' ? [] : [value]), [value])
   const searchable = options.length >= searchableFrom
 
@@ -134,7 +139,14 @@ export function SelectInput({
             invalid === true && 'border-danger focus:border-danger focus:ring-danger/30',
           )}
         >
-          <ArkSelect.ValueText placeholder={placeholder} className="truncate" />
+          <ArkSelect.Context>
+            {(api) => (
+              <span className="flex min-w-0 flex-1 items-center gap-2">
+                {(api.selectedItems[0] as SelectInputOption | undefined)?.leading}
+                <ArkSelect.ValueText placeholder={placeholder} className="truncate" />
+              </span>
+            )}
+          </ArkSelect.Context>
           <ArkSelect.Indicator className="text-text-muted shrink-0">
             <ChevronDown className="size-4" aria-hidden="true" strokeWidth={1.75} />
           </ArkSelect.Indicator>
@@ -217,7 +229,10 @@ export function SelectInput({
                     item={item}
                     className="text-text data-highlighted:bg-surface-raised flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded px-3 text-base"
                   >
-                    <ArkSelect.ItemText className="truncate">{item.label}</ArkSelect.ItemText>
+                    <span className="flex min-w-0 flex-1 items-center gap-2.5">
+                      {item.leading}
+                      <ArkSelect.ItemText className="truncate">{item.label}</ArkSelect.ItemText>
+                    </span>
                     <ArkSelect.ItemIndicator className="text-accent shrink-0">
                       <Check className="size-4" aria-hidden="true" strokeWidth={2.25} />
                     </ArkSelect.ItemIndicator>
@@ -236,7 +251,10 @@ export function SelectInput({
                 item={item}
                 className="text-text data-highlighted:bg-surface-raised data-highlighted:text-text group flex cursor-pointer items-center justify-between gap-2 rounded px-2.5 py-2"
               >
-                <ArkSelect.ItemText>{item.label}</ArkSelect.ItemText>
+                <span className="flex min-w-0 flex-1 items-center gap-2">
+                  {item.leading}
+                  <ArkSelect.ItemText className="truncate">{item.label}</ArkSelect.ItemText>
+                </span>
                 <ArkSelect.ItemIndicator className="text-accent">
                   <Check className="size-3.5" aria-hidden="true" strokeWidth={2.25} />
                 </ArkSelect.ItemIndicator>

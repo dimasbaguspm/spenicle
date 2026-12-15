@@ -10,6 +10,7 @@ export type PayeeRow = {
   archived: boolean
   account: string
   category: string
+  metadata?: unknown
 }
 
 function nameOf(names: Map<string, string>, ref: string | undefined): string {
@@ -30,6 +31,7 @@ export function payeeRows(payees: readonly Payee[], accounts: readonly Account[]
     archived: payee.archived,
     account: nameOf(names, payee.default_account_ref),
     category: nameOf(names, payee.default_category_ref),
+    metadata: payee.metadata,
   }))
 }
 

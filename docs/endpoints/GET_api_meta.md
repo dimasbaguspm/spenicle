@@ -78,6 +78,9 @@ None.
 }
 ```
 
+Each account and payee also carries its optional free-form `metadata` object when set; the web
+app keeps the appearance block (`icon` preset, uploaded `icon_hash`, hex `color`) there.
+
 The settings block is the same shape as `GET /api/settings`, including
 `timezone`. `settings.extraction_enabled` is true when the SnapToJSON rail
 is configured (`SNAPTOJSON_API_KEY` set). `settings.ai_assistance` is reserved and always

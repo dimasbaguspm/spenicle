@@ -26,15 +26,17 @@ type Omitted<T, Key extends keyof T> = Omit<T, Key> & { [Field in Key]?: T[Field
  * Request bodies keep the schema's own optionality: on the way in, an absent field is an
  * instruction ("leave it alone"), never a missing value.
  */
-export type AccountCreate = Schemas['accountCreateRequest']
-export type AccountPatch = Schemas['accountPatchRequest']
+/** Request metadata is free-form JSON; openapi-typescript models a bare object as empty. */
+type MetadataCarrier<T> = Omit<T, 'metadata'> & { metadata?: Record<string, unknown> }
+export type AccountCreate = MetadataCarrier<Schemas['accountCreateRequest']>
+export type AccountPatch = MetadataCarrier<Schemas['accountPatchRequest']>
 export type EntryCreate = Schemas['postEntryRequest']
 export type EntryPatch = Schemas['entryPatchRequest']
 export type CaptureReview = Schemas['capturePatchRequest']
 export type ImportReview = Schemas['importReviewRequest']
 export type ImportRowPatch = Schemas['importRowPatchRequest']
-export type PayeeCreate = Schemas['payeeCreateRequest']
-export type PayeePatch = Schemas['payeePatchRequest']
+export type PayeeCreate = MetadataCarrier<Schemas['payeeCreateRequest']>
+export type PayeePatch = MetadataCarrier<Schemas['payeePatchRequest']>
 export type TokenCreate = Schemas['tokenCreateRequest']
 
 /** The journal's read side: `actor_ref` is absent for the worker's own runs. */
@@ -61,8 +63,11 @@ export type Paged<Envelope, Key extends keyof Envelope, Row> = Omit<
   Key | 'meta'
 > & { [Field in Key]: Row[] } & { meta: PagedMeta<Envelope> }
 
-export type Account = Omitted<Fixed<Schemas['accountResponse']>, 'icon' | 'parent_ref'>
-export type AccountDetail = Omitted<Fixed<Schemas['accountDetailResponse']>, 'icon' | 'parent_ref'>
+export type Account = Omitted<Fixed<Schemas['accountResponse']>, 'icon' | 'metadata' | 'parent_ref'>
+export type AccountDetail = Omitted<
+  Fixed<Schemas['accountDetailResponse']>,
+  'icon' | 'metadata' | 'parent_ref'
+>
 export type AccountSummary = Fixed<Schemas['accountSummary']>
 export type Currency = Fixed<Schemas['currencyResponse']>
 
@@ -102,7 +107,7 @@ export type CaptureApproval = {
 
 export type Payee = Omitted<
   Fixed<Schemas['payeeResponse']>,
-  'default_account_ref' | 'default_category_ref' | 'lat_e6' | 'lng_e6'
+  'default_account_ref' | 'default_category_ref' | 'lat_e6' | 'lng_e6' | 'metadata'
 >
 export type RecurringRule = Omitted<
   Fixed<Schemas['recurringResponse']>,

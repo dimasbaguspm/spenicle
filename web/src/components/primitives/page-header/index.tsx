@@ -33,6 +33,7 @@ export function PageHeader({
   items,
   title,
   subtitle,
+  leading,
   action,
   tour,
 }: {
@@ -40,6 +41,8 @@ export function PageHeader({
   title: string
   /** one sentence: what this screen is for, not what the crumb already said */
   subtitle?: string | undefined
+  /** a small visual identity beside the title, such as an account or payee tile */
+  leading?: ReactNode
   action?: ReactNode
   tour?: Tour | undefined
 }) {
@@ -53,7 +56,8 @@ export function PageHeader({
     <header className="flex flex-wrap items-end justify-between gap-3 lg:gap-4">
       <div className="min-w-0 space-y-1 lg:space-y-2">
         <Breadcrumb items={trail} />
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
+          {leading}
           <Text
             as="h1"
             tone="display"

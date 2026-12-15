@@ -8,6 +8,7 @@ type Payee struct {
 	Name               string
 	DefaultAccountRef  string
 	DefaultCategoryRef string
+	Metadata           string
 	ArchivedAt         *time.Time
 	CreatedAt          time.Time
 	// where the payee is, written by the person standing in it: microdegrees, both or neither

@@ -31,6 +31,7 @@ one `UPDATE` of `name`, both default ids and `archived_at`.
 | `archived` | bool | no | `true` stamps `archived_at`, `false` clears it |
 | `lat_e6`, `lng_e6` | int | no | moves the place; both or neither, `422` on half a pair |
 | `clear_place` | bool | no | drops the place; sending it beside a point is `422`, because a request that says both is a client that disagrees with itself |
+| `metadata` | object | no | arbitrary JSON object up to 16 KiB, preserved verbatim; `{}` or `null` clears it |
 
 ## Response
 

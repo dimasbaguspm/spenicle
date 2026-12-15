@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"strconv"
 	"time"
@@ -12,27 +13,30 @@ import (
 )
 
 type accountCreateRequest struct {
-	Name      string `json:"name"       validate:"required,max=80"`
-	Kind      string `json:"kind"       validate:"required,accountkind"`
-	Currency  string `json:"currency"   maxLength:"3"                   minLength:"3"            validate:"omitempty,currency"`
-	ParentRef string `json:"parent_ref" pattern:"^[0-9a-f]{32}$"        validate:"omitempty,ref"`
+	Name      string           `json:"name"               validate:"required,max=80"`
+	Kind      string           `json:"kind"               validate:"required,accountkind"`
+	Currency  string           `json:"currency"           maxLength:"3"                   minLength:"3"            validate:"omitempty,currency"`
+	ParentRef string           `json:"parent_ref"         pattern:"^[0-9a-f]{32}$"        validate:"omitempty,ref"`
+	Metadata  *json.RawMessage `json:"metadata,omitempty" swaggertype:"object"`
 }
 
 type accountPatchRequest struct {
-	Name      *string `json:"name,omitempty"       validate:"omitempty,max=80"`
-	Icon      *string `json:"icon,omitempty"       validate:"omitempty,max=32"`
-	ParentRef *string `json:"parent_ref,omitempty" pattern:"^[0-9a-f]{32}$"    validate:"omitempty,ref"`
-	Archived  *bool   `json:"archived,omitempty"`
+	Name      *string          `json:"name,omitempty"       validate:"omitempty,max=80"`
+	Icon      *string          `json:"icon,omitempty"       validate:"omitempty,max=32"`
+	Metadata  *json.RawMessage `json:"metadata,omitempty"   swaggertype:"object"`
+	ParentRef *string          `json:"parent_ref,omitempty" pattern:"^[0-9a-f]{32}$"    validate:"omitempty,ref"`
+	Archived  *bool            `json:"archived,omitempty"`
 }
 
 type accountDetailResponse struct {
-	Ref       string `json:"ref"                  pattern:"^[0-9a-f]{32}$"`
-	Name      string `json:"name"`
-	Kind      string `json:"kind"`
-	Currency  string `json:"currency"             maxLength:"3"            minLength:"3"`
-	ParentRef string `json:"parent_ref,omitempty" pattern:"^[0-9a-f]{32}$"`
-	Icon      string `json:"icon,omitempty"`
-	Archived  bool   `json:"archived"`
+	Ref       string          `json:"ref"                  pattern:"^[0-9a-f]{32}$"`
+	Name      string          `json:"name"`
+	Kind      string          `json:"kind"`
+	Currency  string          `json:"currency"             maxLength:"3"            minLength:"3"`
+	ParentRef string          `json:"parent_ref,omitempty" pattern:"^[0-9a-f]{32}$"`
+	Icon      string          `json:"icon,omitempty"`
+	Metadata  json.RawMessage `json:"metadata,omitempty"   swaggertype:"object"`
+	Archived  bool            `json:"archived"`
 }
 
 // @Summary     Create an account or a category
@@ -78,8 +82,15 @@ func (s *Server) CreateAccount(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	metadata, err := metadataOf(request.Metadata)
+	if err != nil {
+		httpx.WriteError(w, http.StatusUnprocessableEntity, codeInvalidInput, err.Error())
+
+		return
+	}
+
 	account, err := s.deps.Accounts.CreateAccountWithParent(
-		ctx, request.Name, request.Kind, currency, request.ParentRef,
+		ctx, request.Name, request.Kind, currency, request.ParentRef, metadata,
 	)
 	if err != nil {
 		s.writeClassified(ctx, w, err)
@@ -155,6 +166,10 @@ func (s *Server) PatchAccount(w http.ResponseWriter, r *http.Request) {
 		account.Icon = *request.Icon
 	}
 
+	if !applyAccountMetadata(w, &account, request.Metadata) {
+		return
+	}
+
 	if request.ParentRef != nil {
 		if !s.parentExists(ctx, w, *request.ParentRef) {
 			return
@@ -177,6 +192,23 @@ func (s *Server) PatchAccount(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, toAccountResponse(updated))
 }
 
+func applyAccountMetadata(w http.ResponseWriter, account *entity.Account, raw *json.RawMessage) bool {
+	if raw == nil {
+		return true
+	}
+
+	metadata, err := metadataOf(raw)
+	if err != nil {
+		httpx.WriteError(w, http.StatusUnprocessableEntity, codeInvalidInput, err.Error())
+
+		return false
+	}
+
+	account.Metadata = metadata
+
+	return true
+}
+
 func toAccountResponse(account entity.Account) accountDetailResponse {
 	return accountDetailResponse{
 		Ref:       account.Ref,
@@ -185,6 +217,7 @@ func toAccountResponse(account entity.Account) accountDetailResponse {
 		Currency:  account.Currency,
 		ParentRef: account.ParentRef,
 		Icon:      account.Icon,
+		Metadata:  metadataValue(account.Metadata),
 		Archived:  account.ArchivedAt != nil,
 	}
 }
@@ -284,6 +317,7 @@ func accountRow(
 		ReconciledMinor: strconv.FormatInt(reconciled[account.Ref], 10),
 		ParentRef:       account.ParentRef,
 		Icon:            account.Icon,
+		Metadata:        metadataValue(account.Metadata),
 		Archived:        account.ArchivedAt != nil,
 	}
 }

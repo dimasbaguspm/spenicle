@@ -16,6 +16,7 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/module/intake"
 	"github.com/dimasbaguspm/spenicle/internal/module/tokens"
 	"github.com/dimasbaguspm/spenicle/internal/repository/filestore"
+	"github.com/dimasbaguspm/spenicle/internal/repository/iconstore"
 	gmailmail "github.com/dimasbaguspm/spenicle/internal/repository/mailbox/gmail"
 	"github.com/dimasbaguspm/spenicle/internal/repository/oauth/google"
 )
@@ -24,15 +25,29 @@ import (
 // — the extraction rail, the two filestores the routes read from, and the three
 // modules the HTTP side owns — is built here, so a handler never constructs a
 // dependency of its own.
+func openReadStores(dataDir, iconDir string) (*filestore.Parts, *iconstore.Store, error) {
+	parts, err := filestore.NewParts(filepath.Join(dataDir, config.DefaultImportDirName))
+	if err != nil {
+		return nil, nil, fmt.Errorf("import parts: %w", err)
+	}
+
+	icons, err := iconstore.New(iconDir)
+	if err != nil {
+		return nil, nil, fmt.Errorf("icons: %w", err)
+	}
+
+	return parts, icons, nil
+}
+
 func BuildDeps(ctx context.Context, process *config.Process) (handlers.Deps, error) {
 	extractor, err := config.SelectRail(ctx, process.Cfg, process.Logger)
 	if err != nil {
 		return handlers.Deps{}, err
 	}
 
-	parts, err := filestore.NewParts(filepath.Join(process.Cfg.DataDir, config.DefaultImportDirName))
+	parts, icons, err := openReadStores(process.Cfg.DataDir, process.Cfg.IconDir)
 	if err != nil {
-		return handlers.Deps{}, fmt.Errorf("import parts: %w", err)
+		return handlers.Deps{}, err
 	}
 
 	store := process.Store
@@ -62,6 +77,7 @@ func BuildDeps(ctx context.Context, process *config.Process) (handlers.Deps, err
 		Artifacts:      store,
 		ArtifactFiles:  process.Artifacts,
 		ExportFiles:    process.Exports,
+		Icons:          icons,
 		Exports: exports.New(
 			store, store, store, process.Exports, process.Cfg.ExportRetention, clock.System{},
 		),
@@ -88,6 +104,7 @@ func BuildDeps(ctx context.Context, process *config.Process) (handlers.Deps, err
 		HealthTimeout:     process.Cfg.HealthTimeout,
 		MaxBodyBytes:      process.Cfg.MaxBodyBytes,
 		MaxArtifactBytes:  process.Cfg.ArtifactMaxBytes,
+		MaxIconBytes:      process.Cfg.IconMaxBytes,
 		ImportMaxBytes:    process.Cfg.ImportMaxBytes,
 		ExtractionEnabled: process.Cfg.SnapToJSONAPIKey != "",
 		Logger:            process.Logger,

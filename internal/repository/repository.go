@@ -58,7 +58,7 @@ type Captures interface {
 type Accounts interface {
 	CountAccounts(ctx context.Context) (int, error)
 	CreateAccountWithParent(
-		ctx context.Context, name, kind, currency, parentRef string,
+		ctx context.Context, name, kind, currency, parentRef, metadata string,
 	) (entity.Account, error)
 	FindAccount(ctx context.Context, name, kind string) (entity.Account, bool, error)
 	AccountByRef(ctx context.Context, ref string) (entity.Account, bool, error)

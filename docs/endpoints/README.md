@@ -30,10 +30,12 @@ by hand, and change the page here when you change the block.
 | `GET` | `/api/meta` | bootstrap payload: settings, accounts, payees, recurring rules, currencies | [`GET_api_meta.md`](./GET_api_meta.md) |
 | `GET` | `/api/accounts` | every account with the balance the ledger implies | [`GET_api_accounts.md`](./GET_api_accounts.md) |
 | `POST` | `/api/accounts` | create an account or a category | [`POST_api_accounts.md`](./POST_api_accounts.md) |
-| `PATCH` | `/api/accounts/{ref}` | rename, re-icon, reparent, archive an account | [`PATCH_api_accounts_ref.md`](./PATCH_api_accounts_ref.md) |
+| `PATCH` | `/api/accounts/{ref}` | rename, re-icon, set metadata, reparent, archive an account | [`PATCH_api_accounts_ref.md`](./PATCH_api_accounts_ref.md) |
 | `POST` | `/api/accounts/merge` | fold one account into another and archive it | [`POST_api_accounts_merge.md`](./POST_api_accounts_merge.md) |
-| `POST` | `/api/payees` | create a payee with optional defaults | [`POST_api_payees.md`](./POST_api_payees.md) |
-| `PATCH` | `/api/payees/{ref}` | rename, re-default, archive a payee | [`PATCH_api_payees_ref.md`](./PATCH_api_payees_ref.md) |
+| `POST` | `/api/payees` | create a payee with optional defaults and metadata | [`POST_api_payees.md`](./POST_api_payees.md) |
+| `PATCH` | `/api/payees/{ref}` | rename, re-default, set metadata, archive a payee | [`PATCH_api_payees_ref.md`](./PATCH_api_payees_ref.md) |
+| `POST` | `/api/icons` | upload a local PNG, WebP, SVG or GIF entity icon (root only) | [`POST_api_icons.md`](./POST_api_icons.md) |
+| `GET` | `/api/icons/{hash}` | read an uploaded icon by its content hash (root only) | [`GET_api_icons_hash.md`](./GET_api_icons_hash.md) |
 | `GET` | `/api/payees` | every payee with its default accounts | [`GET_api_payees.md`](./GET_api_payees.md) |
 | `POST` | `/api/payees/merge` | fold one payee into another and archive it | [`POST_api_payees_merge.md`](./POST_api_payees_merge.md) |
 | `GET` | `/api/recurring` | every recurring rule, soonest due first | [`GET_api_recurring.md`](./GET_api_recurring.md) |

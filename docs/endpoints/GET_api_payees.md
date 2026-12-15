@@ -34,7 +34,7 @@ None.
 
 `{"payees":[{"ref":"<32 hex>","name":"KOPI KENANGAN","default_account_ref":"<32 hex>","default_category_ref":"<32 hex>","archived":false,"created_at":"<iso 8601>"}],"meta":{"limit":50,"has_more":false,"next_cursor":"<32 hex>"}}`
 
-`default_account_ref` and `default_category_ref` are omitted when unset. `meta` is the block every list route answers: `limit` is the clamped page size, `has_more` is exact (the store fetches `limit + 1`, the handler trims) and `next_cursor` is the `ref` of the last returned payee, omitted whenever there is no next page (`has_more` false), including a short non-empty page.
+`default_account_ref`, `default_category_ref` and `metadata` are omitted when unset. `meta` is the block every list route answers: `limit` is the clamped page size, `has_more` is exact (the store fetches `limit + 1`, the handler trims) and `next_cursor` is the `ref` of the last returned payee, omitted whenever there is no next page (`has_more` false), including a short non-empty page.
 
 ## Errors
 

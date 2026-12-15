@@ -2,6 +2,7 @@ import { Drawer as ArkDrawer } from '@ark-ui/react/drawer'
 import { Portal } from '@ark-ui/react/portal'
 import { X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import { cn } from '@/lib/cn'
 
 import { Button } from '@/components/primitives/button'
 import { SheetLayer } from '@/components/primitives/sheet-layer'
@@ -19,6 +20,8 @@ type DrawerProps = {
   closeOnContentClick?: boolean
   /** fired as it opens, for a sheet that starts from a fresh copy of the current value */
   onOpen?: (() => void) | undefined
+  open?: boolean | undefined
+  onOpenChange?: ((open: boolean) => void) | undefined
   /** a function child receives `close`, for a form whose Apply button ends in a dismissal */
   children: ReactNode | ((close: () => void) => ReactNode)
 }
@@ -40,23 +43,33 @@ export function Drawer({
   trigger,
   closeOnContentClick = true,
   onOpen,
+  open,
+  onOpenChange,
   children,
 }: DrawerProps) {
-  const [open, setOpen] = useState(false)
+  const [internalOpen, setInternalOpen] = useState(false)
+  const shown = open ?? internalOpen
+  const update = (next: boolean) => {
+    if (open === undefined) {
+      setInternalOpen(next)
+    }
+
+    onOpenChange?.(next)
+  }
   const close = () => {
-    setOpen(false)
+    update(false)
   }
   const content = typeof children === 'function' ? children(close) : children
 
   return (
     <ArkDrawer.Root
-      open={open}
+      open={shown}
       onOpenChange={(details) => {
         if (details.open) {
           onOpen?.()
         }
 
-        setOpen(details.open)
+        update(details.open)
       }}
     >
       <ArkDrawer.Trigger asChild>{trigger}</ArkDrawer.Trigger>
@@ -68,7 +81,7 @@ export function Drawer({
           <ArkDrawer.Content
             className={
               side === 'bottom'
-                ? 'bg-surface border-border sheet-in flex max-h-[85dvh] w-full flex-col gap-4 overflow-y-auto rounded-t-xl border-t px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-18px_rgba(0,0,0,0.6)]'
+                ? 'bg-surface border-border sheet-in flex max-h-[92dvh] w-full flex-col gap-3 overflow-hidden rounded-t-xl border-t px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-18px_rgba(0,0,0,0.6)]'
                 : 'bg-surface border-border overscroll-contain flex h-full w-[min(20rem,85vw)] flex-col gap-6 border-r p-5 shadow-[18px_0_40px_-24px_rgba(0,0,0,0.95)]'
             }
           >
@@ -83,11 +96,14 @@ export function Drawer({
               </ArkDrawer.CloseTrigger>
             </div>
             <div
-              className="flex flex-col gap-3 text-sm"
+              className={cn(
+                'flex flex-col gap-3 text-sm',
+                side === 'bottom' && 'min-h-0 flex-1 overflow-y-auto',
+              )}
               onClick={
                 closeOnContentClick
                   ? () => {
-                      setOpen(false)
+                      close()
                     }
                   : undefined
               }

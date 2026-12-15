@@ -31,6 +31,7 @@ transaction, which refuses a parent of another `kind`, a chain deeper than three
 | field | type | required | notes |
 | --- | --- | --- | --- |
 | `name` | string | no | ≤ 80 characters |
+| `metadata` | object | no | arbitrary JSON object up to 16 KiB, preserved verbatim; `{}` or `null` clears it |
 | `icon` | string | no | ≤ 32 characters, opaque to the API |
 | `parent_ref` | ref | no | an account of the same `kind`; `""` clears the parent, an omitted field keeps it |
 | `archived` | bool | no | `true` stamps `archived_at`, `false` clears it |
@@ -42,8 +43,8 @@ parse.
 
 ## Response
 
-**200** the account detail: the row `POST /api/accounts` answers, plus `icon` (omitted
-when unset).
+**200** the account detail: the row `POST /api/accounts` answers, plus `icon` and
+`metadata` (both omitted when unset).
 
 ## Errors
 

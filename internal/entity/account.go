@@ -18,6 +18,7 @@ type Account struct {
 	ParentRef  string
 	Currency   string
 	Icon       string
+	Metadata   string
 	ArchivedAt *time.Time
 	CreatedAt  time.Time
 	// ReconciledMinor is the part of the balance whose entries are ticked off against a statement.

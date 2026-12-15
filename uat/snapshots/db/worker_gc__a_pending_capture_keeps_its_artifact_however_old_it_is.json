@@ -9,6 +9,7 @@
       "currency": "IDR",
       "icon": null,
       "kind": "asset",
+      "metadata": "",
       "name": "Cash",
       "parent_ref": null,
       "ref": "<ref>"
@@ -22,6 +23,7 @@
       "currency": "IDR",
       "icon": null,
       "kind": "expense",
+      "metadata": "",
       "name": "Unsorted",
       "parent_ref": null,
       "ref": "<ref>"
@@ -83,7 +85,7 @@
       "entity_ref": null,
       "from_json": null,
       "ref": "<ref>",
-      "to_json": "{\"service\":\"spenicle-http\",\"version\":\"uat\",\"schema_version\":6,\"started_at\":\"<timestamp>\"}"
+      "to_json": "{\"service\":\"spenicle-http\",\"version\":\"uat\",\"schema_version\":7,\"started_at\":\"<timestamp>\"}"
     },
     {
       "action": "sign_in",
