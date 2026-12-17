@@ -64,5 +64,6 @@ export const deeplink = {
   settings: () => ({ to: paths.settings }) as const,
   settingsActivity: () => ({ to: paths.settingsActivity }) as const,
   settingsAppearance: () => ({ to: paths.settingsAppearance }) as const,
+  settingsNotifications: () => ({ to: paths.settingsNotifications }) as const,
   settingsPassword: () => ({ to: paths.settingsPassword }) as const,
 }

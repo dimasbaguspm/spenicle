@@ -60,5 +60,6 @@ export const paths = {
   settings: '/settings',
   settingsActivity: '/settings/activity',
   settingsAppearance: '/settings/appearance',
+  settingsNotifications: '/settings/notifications',
   settingsPassword: '/settings/password',
 } as const

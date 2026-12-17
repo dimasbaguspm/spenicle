@@ -18,10 +18,12 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/entity"
 	"github.com/dimasbaguspm/spenicle/internal/module/auth"
 	"github.com/dimasbaguspm/spenicle/internal/module/ledger"
+	"github.com/dimasbaguspm/spenicle/internal/module/notifications"
 	"github.com/dimasbaguspm/spenicle/internal/module/rates"
 	"github.com/dimasbaguspm/spenicle/internal/module/settings"
 	"github.com/dimasbaguspm/spenicle/internal/repository/ecb"
 	"github.com/dimasbaguspm/spenicle/internal/repository/filestore"
+	"github.com/dimasbaguspm/spenicle/internal/repository/push"
 	"github.com/dimasbaguspm/spenicle/internal/repository/sqlite"
 )
 
@@ -36,6 +38,7 @@ type Process struct {
 	Auth         *auth.Service
 	Ledger       *ledger.Service
 	Rates        *rates.Service
+	PushKey      *push.KeyPair
 	BaseCurrency string
 	Location     *time.Location
 	StartedAt    time.Time
@@ -218,16 +221,11 @@ func boot(ctx context.Context, cfg entity.AppConfig, logger *logging.Logger) (*P
 
 	cfg.Timezone = appSettings.Timezone
 
-	artifacts, err := filestore.New(cfg.ArtifactDir, []byte(cfg.AppSecret))
-	if err != nil {
+	artifacts, exportFiles, storeErr := openStores(cfg)
+	if storeErr != nil {
 		_ = store.Close(ctx)
-		return nil, fmt.Errorf("filestore: %w", err)
-	}
 
-	exportFiles, err := filestore.New(cfg.ExportDir, []byte(cfg.AppSecret))
-	if err != nil {
-		_ = store.Close(ctx)
-		return nil, fmt.Errorf("export filestore: %w", err)
+		return nil, storeErr
 	}
 
 	ratesService, err := ratesFor(ctx, cfg, store, logger)
@@ -240,6 +238,13 @@ func boot(ctx context.Context, cfg entity.AppConfig, logger *logging.Logger) (*P
 		clock.System{})
 	authService := auth.New(store, sealer, clock.System{})
 
+	vapid, err := vapidKey(ctx, store, sealer)
+	if err != nil {
+		_ = store.Close(ctx)
+
+		return nil, err
+	}
+
 	return &Process{
 		Cfg:          cfg,
 		Logger:       logger,
@@ -251,9 +256,24 @@ func boot(ctx context.Context, cfg entity.AppConfig, logger *logging.Logger) (*P
 		Auth:         authService,
 		Ledger:       ledgerService,
 		Rates:        ratesService,
+		PushKey:      vapid,
 		BaseCurrency: baseCurrency,
 		Location:     location,
 	}, nil
+}
+
+func openStores(cfg entity.AppConfig) (*filestore.Store, *filestore.Store, error) {
+	artifacts, err := filestore.New(cfg.ArtifactDir, []byte(cfg.AppSecret))
+	if err != nil {
+		return nil, nil, fmt.Errorf("filestore: %w", err)
+	}
+
+	exportFiles, err := filestore.New(cfg.ExportDir, []byte(cfg.AppSecret))
+	if err != nil {
+		return nil, nil, fmt.Errorf("export filestore: %w", err)
+	}
+
+	return artifacts, exportFiles, nil
 }
 
 func openStore(ctx context.Context, cfg entity.AppConfig) (*sqlite.Store, error) {
@@ -361,4 +381,17 @@ func flushTelemetry(
 	if err := shutdown(shutdownCtx); err != nil {
 		logger.Error(shutdownCtx, "telemetry shutdown", slog.Any("error", err))
 	}
+}
+
+func vapidKey(
+	ctx context.Context,
+	store *sqlite.Store,
+	sealer seal.Sealer,
+) (*push.KeyPair, error) {
+	vapid, err := notifications.EnsureVAPID(ctx, store, sealer)
+	if err != nil {
+		return nil, fmt.Errorf("vapid key: %w", err)
+	}
+
+	return vapid, nil
 }

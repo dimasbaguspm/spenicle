@@ -117,9 +117,9 @@ internal/constant/     every fixed value shared by more than one package: enums,
                        audit kinds/actions/actors, the token scopes
 internal/entity/       shared structs + invariants; imports stdlib + constant only
 internal/module/       business logic: ledger, captures, imports, exports, export, rates,
-                       settings, tokens, connections, intake, categorization
+                       settings, tokens, connections, intake, categorization, notifications
 internal/repository/   contracts, plus the adapters: sqlite, ecb, filestore, mailbox/gmail,
-                       oauth/google, extraction/snaptojson, and `cache` — the one
+                       oauth/google, extraction/snaptojson, push (Web Push VAPID + aes128gcm), and `cache` — the one
                        in-process TTL primitive (`Get`/`Set`/`Load`/`Delete`/`Clear`, a
                        single flight per key). A module that reads a table on every request
                        holds its own `cache.Cache`, and the path that writes that table calls
@@ -230,7 +230,9 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       `/settings/appearance` (light, dark or the client's own, picked from three drawn
                       previews, and under them the language: `en`, `id`, or the device's own tag, one
                       drawn card each — both are preferences this browser keeps and the ledger never
-                      hears about) and `/settings/password` (rotating it signs every device out, so the
+                      hears about), `/settings/notifications` (the Web Push foundation: enable or disable
+                      this browser, **Action notifications — Soon** with no seeded switches, and a test
+                      notification button), and `/settings/password` (rotating it signs every device out, so the
                       screen hands back a way in)). Two languages exist, `en` and `id`, held in
                       `web/src/i18n` as two catalogs the client swaps with no request: the third card
                       under the theme previews is how a reader picks one, and a screen is translated
@@ -568,11 +570,12 @@ assembles the draft on the last chunk (`409 import_conflict` when the total disa
 a replayed commit resumes from the rows whose ledger `idempotency_key` is still missing. A row
 edit while `committing` is `409 import_committing`.
 
-The worker runs on three cadences. Every `APP_WORKER_INTERVAL` (default `1h`) it does eight things,
+The worker runs on three cadences. Every `APP_WORKER_INTERVAL` (default `1h`) it does nine things,
 in this order: queue a capture for each due recurring rule (never an entry), reclaim the artifacts
 of rejected captures, drop expired import drafts and `open` uploads older than 24h, claim up to 5
 export jobs and sweep the queue, clear the body of mail past `APP_MAIL_RETENTION` while keeping the
-row (`Module.Intake.Sweep`), keep the reference-rate sheet on the newest business day
+row (`Module.Intake.Sweep`), prune terminal Web Push outbox rows older than 7 days
+(`Module.Notifications.Prune`), keep the reference-rate sheet on the newest business day
 (`Module.Rates.Refresh` when the newest stored sheet is older than the last TARGET weekday, at most
 one attempt a day, stamped in `settings.rates_checked_on`), refresh the query planner's statistics (`PRAGMA optimize`, where
 SQLite decides which tables have moved enough to re-`ANALYZE`), and stamp the heartbeat it reports
@@ -580,8 +583,11 @@ as `worker_last_run_at`. Between those runs it works the capture queue and the m
 cadences: every `handlers.ExtractionEvery` (5s) it submits what nothing has claimed yet — the
 document when the capture has one, the dictated sentence as `dictation.txt` when it does not
 (`Worker.Captures.Submit`), every `handlers.PollEvery` (20s) it asks about the ones the rail
-accepted (`Worker.Captures.Poll`), and every `handlers.IntakeEvery` (15m) it polls the mailbox
-(`Module.Intake.Poll`), which queues captures and never posts an entry. It is separate from the
+accepted (`Worker.Captures.Poll`), every `handlers.IntakeEvery` (15m) it polls the mailbox
+(`Module.Intake.Poll`), which queues captures and never posts an entry, and every
+`handlers.NotificationEvery` (5s) it delivers due Web Push outbox rows through
+`Module.Notifications.DeliverDue` (one row per subscription, five attempts with capped backoff,
+404/410 revokes the subscription, past-expiry rows never send). It is separate from the
 hourly tick on purpose: the provider reads `after:` as a date, so the handle diff is what makes a
 poll exact and the cadence is what makes a mail fresh. The submission in the request that stored
 the document is what
@@ -640,7 +646,7 @@ Rules that bind every change:
   never in the name (`_seconds`, `By`, `1`): `spenicle.http.server.requests|duration|in_flight`,
   `spenicle.worker.runs|items|run.duration`, `spenicle.entries|postings`,
   `spenicle.captures.transitions`, `spenicle.imports.rows|clashes`, `spenicle.mail.messages`,
-  `spenicle.exports.bytes`,
+  `spenicle.notifications.delivery`, `spenicle.exports.bytes`,
   `spenicle.sqlite.locked`, plus `otelruntime`. A histogram carries explicit bucket boundaries
   in the unit it records — the SDK default is the millisecond ladder, which collapses every
   request under five seconds into one bucket and makes `histogram_quantile` report the bucket
@@ -882,13 +888,19 @@ layer-qualified (`Repository.Sqlite.InsertEntry`) and opened directly with
   remember that deleting `spenicle.db` starts over with a new printed password and no
   receipts. `GET /api/bootstrap` reports `setup_completed: false` until the wizard lands.
 - Migrations are embedded and applied on boot (`internal/repository/sqlite/migrations`).
-  Seven files: `0001_init.sql` through `0007_entity_metadata.sql`, so `schema_version` is 7.
+  Eight files: `0001_init.sql` through `0008_notifications.sql`, so `schema_version` is 8.
   `0007` adds the free-form `metadata` JSON text to accounts/categories and payees; the web app
   keeps its `appearance` block there (`icon` preset, uploaded `icon_ref`, or hex `color`), while the
   API preserves any other JSON object up to 16 KiB verbatim. Uploaded icons live outside the
   database under `./data/icons/<sha[0:2]>/<sha>`, served by `POST /api/icons` and
   `GET /api/icons/{ref}` (root only, PNG/WebP/SVG/GIF, 256 KiB cap, sanitized SVG checks);
-  `icon` on accounts remains as a legacy opaque field. **Forwards only from here** — every schema change is a new
+  `icon` on accounts remains as a legacy opaque field. `0008` adds `push_subscriptions` (sealed
+  endpoint/keys, tied to `sessions.ref`, revoked with the session or password change),
+  `notification_preferences` (generic `kind`/`enabled`, empty by default — no seeded actions) and
+  `notification_outbox` (one row per subscription target, deduped by `(dedupe_key, subscription_ref)`,
+  terminal rows pruned after 7 days). The VAPID P-256 keypair is generated once at boot and sealed
+  in `settings.vapid_private_key`; Web Push sends outbound HTTPS only, and delivery is the 5s
+  worker cadence. **Forwards only from here** — every schema change is a new
   numbered file, never an edit to one that has shipped. A database reporting a version this
   build does not embed is refused at boot (`ErrUnsupportedSchema`), which is what stops a
   downgrade from half-reading a newer schema. The splitter is naive: no `;` inside a

@@ -4,6 +4,6 @@
   "format": "json",
   "idempotency_key": "export-1",
   "ref": "<ref>",
-  "schema_version": 7,
+  "schema_version": 8,
   "status": "queued"
 }

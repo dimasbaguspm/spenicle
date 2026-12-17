@@ -51,6 +51,17 @@
       "entity_ref": null,
       "from_json": null,
       "ref": "<ref>",
+      "to_json": "{\"key\":\"vapid_private_key\"}"
+    },
+    {
+      "action": "create",
+      "actor_kind": "system",
+      "actor_ref": null,
+      "at": "<timestamp>",
+      "entity_kind": "setting",
+      "entity_ref": null,
+      "from_json": null,
+      "ref": "<ref>",
       "to_json": "{\"key\":\"app_settings\"}"
     },
     {
@@ -73,7 +84,7 @@
       "entity_ref": null,
       "from_json": null,
       "ref": "<ref>",
-      "to_json": "{\"service\":\"spenicle-http\",\"version\":\"uat\",\"schema_version\":7,\"started_at\":\"<timestamp>\"}"
+      "to_json": "{\"service\":\"spenicle-http\",\"version\":\"uat\",\"schema_version\":8,\"started_at\":\"<timestamp>\"}"
     },
     {
       "action": "sign_in",
@@ -221,6 +232,11 @@
       "k": "secret_fingerprint",
       "ref": "<ref>",
       "v": "47ed2e331b50a9ee"
+    },
+    {
+      "k": "vapid_private_key",
+      "ref": "<ref>",
+      "v": "<sealed>"
     },
     {
       "k": "app_settings",

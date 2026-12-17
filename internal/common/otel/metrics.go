@@ -36,13 +36,14 @@ const (
 )
 
 const (
-	JobRecurring = "recurring"
-	JobArtifacts = "artifacts"
-	JobImports   = "imports"
-	JobExports   = "exports"
-	JobSweep     = "sweep"
-	JobCaptures  = "captures"
-	JobMail      = "mail"
+	JobRecurring     = "recurring"
+	JobArtifacts     = "artifacts"
+	JobImports       = "imports"
+	JobExports       = "exports"
+	JobSweep         = "sweep"
+	JobCaptures      = "captures"
+	JobMail          = "mail"
+	JobNotifications = "notifications"
 )
 
 const (
@@ -51,6 +52,9 @@ const (
 	OutcomeSkipped   = "skipped"
 	OutcomeCaptured  = "captured"
 	OutcomeUnchanged = "unchanged"
+	OutcomeSent      = "sent"
+	OutcomeRetried   = "retried"
+	OutcomeExpired   = "expired"
 )
 
 const (
@@ -85,25 +89,27 @@ const (
 	unitClash      = "{clash}"
 	unitRetry      = "{retry}"
 	unitMessage    = "{message}"
+	unitDelivery   = "{delivery}"
 	unitSecond     = "s"
 	unitByte       = "By"
 )
 
 type instrumentSet struct {
-	httpRequests   metric.Int64Counter
-	httpDuration   metric.Float64Histogram
-	httpInFlight   metric.Int64UpDownCounter
-	workerRuns     metric.Int64Counter
-	workerItems    metric.Int64Counter
-	workerDuration metric.Float64Histogram
-	entries        metric.Int64Counter
-	postings       metric.Int64Counter
-	captures       metric.Int64Counter
-	importRows     metric.Int64Counter
-	importClashes  metric.Int64Counter
-	mailMessages   metric.Int64Counter
-	exportBytes    metric.Int64Histogram
-	sqliteLocked   metric.Int64Counter
+	httpRequests           metric.Int64Counter
+	httpDuration           metric.Float64Histogram
+	httpInFlight           metric.Int64UpDownCounter
+	workerRuns             metric.Int64Counter
+	workerItems            metric.Int64Counter
+	workerDuration         metric.Float64Histogram
+	entries                metric.Int64Counter
+	postings               metric.Int64Counter
+	captures               metric.Int64Counter
+	importRows             metric.Int64Counter
+	importClashes          metric.Int64Counter
+	mailMessages           metric.Int64Counter
+	notificationDeliveries metric.Int64Counter
+	exportBytes            metric.Int64Histogram
+	sqliteLocked           metric.Int64Counter
 }
 
 var (
@@ -145,6 +151,8 @@ func newInstruments() *instrumentSet {
 			"Statement rows flagged as a clash, by kind"),
 		mailMessages: mustCounter(meter, "spenicle.mail.messages", unitMessage,
 			"Mail handled by a poll, by outcome"),
+		notificationDeliveries: mustCounter(meter, "spenicle.notifications.delivery", unitDelivery,
+			"Web Push deliveries handled by the worker, by outcome"),
 		exportBytes: mustIntHistogram(meter, "spenicle.exports.bytes", unitByte,
 			"Size of a rendered export document", byteBounds...),
 		sqliteLocked: mustCounter(meter, "spenicle.sqlite.locked", unitRetry,
@@ -307,6 +315,16 @@ func RecordMailMessages(ctx context.Context, outcome string, count int64) {
 	attrs := metric.WithAttributes(attribute.String(AttrOutcome, outcome))
 
 	instruments().mailMessages.Add(ctx, count, attrs)
+}
+
+func RecordNotificationDelivery(ctx context.Context, outcome string, count int64) {
+	if count == 0 {
+		return
+	}
+
+	attrs := metric.WithAttributes(attribute.String(AttrOutcome, outcome))
+
+	instruments().notificationDeliveries.Add(ctx, count, attrs)
 }
 
 func RecordExportBytes(ctx context.Context, size int64) {

@@ -120,6 +120,8 @@ func normalise(value any) any {
 				out[key] = "<version>"
 			case "app_secret":
 				out[key] = "<fingerprint>"
+			case "vapid_public_key":
+				out[key] = "<vapid_public_key>"
 			default:
 				out[key] = normalise(inner)
 			}

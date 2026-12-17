@@ -35,6 +35,12 @@ export function SettingsPage() {
       count: '',
     },
     {
+      to: '/settings/notifications',
+      label: t('settings.notifications.crumb'),
+      caption: t('settings.notifications.caption'),
+      count: '',
+    },
+    {
       to: '/settings/password',
       label: t('settings.password.crumb'),
       caption: t('settings.password.caption'),

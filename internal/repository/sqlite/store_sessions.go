@@ -154,6 +154,13 @@ func (s *Store) RevokeSession(
 			return auditRecord{}, nil
 		}
 
+		if _, revokeSubErr := tx.ExecContext(ctx, `
+			UPDATE push_subscriptions SET revoked_at = ?
+			WHERE session_ref = ? AND revoked_at IS NULL`,
+			at.Format(constant.TimestampLayout), ref); revokeSubErr != nil {
+			return auditRecord{}, fmt.Errorf("revoke push subscriptions: %w", revokeSubErr)
+		}
+
 		revoked = true
 
 		return auditRecord{
@@ -199,6 +206,13 @@ func (s *Store) RevokeSessions(ctx context.Context, userRef string, at time.Time
 				at.Format(constant.TimestampLayout), ref,
 			); execErr != nil {
 				return fmt.Errorf("revoke session %q: %w", ref, execErr)
+			}
+
+			if _, subErr := tx.ExecContext(ctx, `
+				UPDATE push_subscriptions SET revoked_at = ?
+				WHERE session_ref = ? AND revoked_at IS NULL`,
+				at.Format(constant.TimestampLayout), ref); subErr != nil {
+				return fmt.Errorf("revoke push subscriptions for %q: %w", ref, subErr)
 			}
 
 			if auditErr := appendAudit(ctx, tx, auditRecord{

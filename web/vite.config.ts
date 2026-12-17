@@ -12,6 +12,9 @@ export default defineConfig({
     VitePWA({
       // 'prompt': the worker downloads the new build and waits, and the shell asks before reloading
       registerType: 'prompt',
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.ts',
       manifest: {
         name: 'Spenicle',
         short_name: 'Spenicle',
@@ -20,14 +23,21 @@ export default defineConfig({
         display: 'standalone',
         background_color: '#0a0908',
         theme_color: '#121110',
+        icons: [
+          { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+          {
+            src: '/icon-maskable-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+        ],
       },
-      workbox: {
+      injectManifest: {
         // the shell is cached; /api is never cached, so no stale money
-        navigateFallbackDenylist: [/^\/api\//],
-        // fonts are precached for the two subsets the product can render — latin and
-        // latin-ext — not every cyrillic or greek file the package ships
         globPatterns: [
-          '**/*.{js,css,html,svg,webmanifest}',
+          '**/*.{js,css,html,svg,png,webmanifest}',
           '**/*-latin-*-normal-*.woff2',
           '**/*-latin-ext-*-normal-*.woff2',
         ],

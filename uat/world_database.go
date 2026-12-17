@@ -78,6 +78,9 @@ func (w *world) clearDatabase(ctx context.Context) error {
 	}
 
 	clearOrder := []string{
+		"notification_outbox",
+		"notification_preferences",
+		"push_subscriptions",
 		"sessions",
 		"users",
 		"export_events",

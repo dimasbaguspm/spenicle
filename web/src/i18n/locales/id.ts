@@ -1710,6 +1710,40 @@ export const id: IdCatalogue = {
       nowSystem: '{{language}} sekarang, karena perangkat ini memintanya.',
       nowPinned: '{{language}} sekarang, karena kamu yang memilih.',
     },
+    notifications: {
+      crumb: 'Notifikasi',
+      caption: 'Notifikasi push untuk peramban ini.',
+      title: 'Notifikasi',
+      subtitle: 'Terima push di perangkat ini saat ada yang perlu kamu tahu.',
+      device: { enable: 'Aktifkan', disable: 'Matikan' },
+      status: {
+        active: 'Aktif',
+        activeBody: 'Kamu akan menerima notifikasi di perangkat ini.',
+        off: 'Mati',
+        offBody: 'Aktifkan untuk menerima notifikasi di perangkat ini.',
+        grantedBody: 'Tekan aktifkan untuk mendaftarkan peramban ini.',
+        denied: 'Diblokir',
+        deniedBody:
+          'Notifikasi diblokir di peramban ini. Izinkan di pengaturan situs, lalu kembali ke sini.',
+        insecure: 'Butuh HTTPS',
+        insecureBody:
+          'Notifikasi membutuhkan HTTPS. Pakai localhost di komputer ini, atau buka aplikasi lewat HTTPS.',
+        iosInstall: 'Pasang dulu',
+        iosInstallBody: 'Tambahkan Spenicle ke Layar Utama, lalu buka dari sana.',
+        unsupported: 'Tidak tersedia',
+        unsupportedBody: 'Peramban ini tidak mendukung notifikasi.',
+      },
+      test: { send: 'Kirim uji', hint: 'Pastikan berfungsi.' },
+      actions: {
+        title: 'Apa yang diberi tahu',
+        soonLine: 'Pilihan notifikasi lainnya segera hadir.',
+        soonBadge: 'Segera',
+        kinds: {},
+      },
+      enabledToast: 'Notifikasi diaktifkan',
+      disabledToast: 'Notifikasi dimatikan',
+      testQueued: 'Notifikasi uji sedang dikirim',
+    },
   },
   error: {
     unknown: 'Ada yang gagal. Coba lagi.',
@@ -1734,5 +1768,7 @@ export const id: IdCatalogue = {
     invalid_split: 'Pembagian itu tidak berjumlah pas.',
     duplicate: 'Itu sudah ada.',
     archived: 'Baris itu diarsipkan.',
+    no_subscription: 'Perangkat ini belum punya langganan push untuk dikirimi.',
+    rate_limited: 'Tunggu sebentar sebelum mengirim uji lagi.',
   },
 }

@@ -33,9 +33,11 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/module/imports"
 	"github.com/dimasbaguspm/spenicle/internal/module/intake"
 	"github.com/dimasbaguspm/spenicle/internal/module/ledger"
+	"github.com/dimasbaguspm/spenicle/internal/module/notifications"
 	"github.com/dimasbaguspm/spenicle/internal/module/settings"
 	"github.com/dimasbaguspm/spenicle/internal/module/tokens"
 	"github.com/dimasbaguspm/spenicle/internal/repository/oauth/google"
+	"github.com/dimasbaguspm/spenicle/internal/repository/push"
 	"github.com/dimasbaguspm/spenicle/internal/repository/sqlite"
 )
 
@@ -44,6 +46,7 @@ type faultType string
 type bootFoundation struct {
 	store  *sqlite.Store
 	sealer *seal.AES
+	vapid  *push.KeyPair
 }
 
 const (
@@ -280,6 +283,8 @@ func (w *world) boot(ctx context.Context) error {
 		Captures: queue,
 		Intake: intake.New(store, queue, store, sealer, fakeMailbox{},
 			config.DefaultMailRetention, config.DefaultArtifactMaxBytes),
+		Notifications: notifications.New(store, sealer, foundation.vapid, nil,
+			settingsClock{at: w.apiAsOf}),
 		Imports: imports.New(
 			store, store, store, store, ledgerService, artifacts, w.parts, settingsService,
 			clockSystem,
@@ -358,13 +363,20 @@ func (w *world) foundation(ctx context.Context) (bootFoundation, error) {
 		return bootFoundation{}, fmt.Errorf("sealer: %w", err)
 	}
 
-	if _, err := store.EnsureBaseline(ctx, w.baseCurrency, sealer.Fingerprint()); err != nil {
+	if _, baselineErr := store.EnsureBaseline(ctx, w.baseCurrency, sealer.Fingerprint()); baselineErr != nil {
 		_ = store.Close(ctx)
 
-		return bootFoundation{}, fmt.Errorf("bootstrap: %w", err)
+		return bootFoundation{}, fmt.Errorf("bootstrap: %w", baselineErr)
 	}
 
-	return bootFoundation{store: store, sealer: sealer}, nil
+	vapid, err := notifications.EnsureVAPID(ctx, store, sealer)
+	if err != nil {
+		_ = store.Close(ctx)
+
+		return bootFoundation{}, fmt.Errorf("vapid: %w", err)
+	}
+
+	return bootFoundation{store: store, sealer: sealer, vapid: vapid}, nil
 }
 
 type settingsClock struct{ at time.Time }

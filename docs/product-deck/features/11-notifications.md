@@ -1,0 +1,113 @@
+# F11 — Web Push foundation
+
+**Status** partial (foundation only: subscriptions, preferences storage, outbox, worker delivery, test push and `/settings/notifications`; no capture, spend or report trigger is wired and the action registry is empty)
+**Client** settings screen, service worker, installed PWA
+**Routes** `GET /api/notifications` · `PATCH /api/notifications/preferences` · `POST /api/notifications/subscriptions` · `POST /api/notifications/subscriptions/{ref}/revoke` · `POST /api/notifications/test`
+
+## 1. The job the user has
+
+Have a trustworthy notification channel ready before features need it: enable push on this
+device, see that it works, and later flip each action on or off without changing the channel.
+
+## 2. Client journeys (multi-hit by design)
+
+### 2.1 Turn this device on
+
+| # | call | notes |
+| --- | --- | --- |
+| 1 | `GET /api/notifications` | public key and `actions: []` today |
+| 2 | Browser permission + `pushManager.subscribe` | only from the explicit Enable tap |
+| 3 | `POST /api/notifications/subscriptions` | sealed endpoint/keys tied to the current session |
+
+The screen shows `Active` once subscribed. Signing out or rotating the password revokes the
+browser session and its subscription rows in the same transaction. Turning it off revokes the
+subscription and unsubscribes the browser.
+
+### 2.2 Prove the path
+
+| # | call | notes |
+| --- | --- | --- |
+| 1 | `POST /api/notifications/test` | meters at one request per 30s per session |
+| 2 | Worker notification tick | delivers the outbox row, retries up to five attempts |
+| 3 | Service worker `push` | renders the notification; click opens `/settings/notifications` |
+
+### 2.3 The dormant action registry
+
+`GET /api/notifications` returns `actions: []` and the screen renders **Action notifications —
+Soon**. Future iterations register kinds in the backend registry and add the switch copy; the
+same screen renders a `SwitchInput` per action and PATCHes `{kind, enabled}`. Nothing is seeded
+now and `PATCH /api/notifications/preferences` refuses every kind until then.
+
+## 3. Backend, end to end
+
+`Handler.Notifications.*` → `Module.Notifications.Service` / `Deliverer` →
+`Repository.Sqlite.*Notifications` + `Repository.Push.Send`.
+
+- Sensitive subscription fields are sealed under `APP_SECRET`; the endpoint is hashed with
+  `sealer.Digest` for idempotent upsert and validated against known HTTPS push hosts.
+- VAPID P-256 keypair is generated once at boot and sealed in `settings.vapid_private_key`.
+  Push encryption is RFC 8291 aes128gcm and RFC 8292 VAPID using the standard library.
+- Outbox rows are queued per subscription with a unique `(dedupe_key, subscription_ref)` key.
+  Worker tick: claim due rows, send, retry 429/5xx/network with capped backoff, revoke on 404/410,
+  mark sent, expire rows past `expires_at`, prune terminal rows after 7 days.
+- Every explicit preference or subscription change appends an `audit_log` row; session cascade
+  revocation rides the session audit row.
+
+## 4. RRR
+
+**Requirements**
+
+1. No seeded action kinds, no capture/spend/report trigger, no new environment variable.
+2. Root credential only for all five routes; scoped tokens are `403 forbidden`.
+3. Subscriptions are tied to a session and revoked by sign-out or password rotation.
+4. Test delivery works app-closed through the worker; click URLs are same-origin paths only.
+5. The PWA keeps its precache and update prompt while adding `push`, `notificationclick` and
+   `pushsubscriptionchange`.
+
+**Risks**
+
+| risk | why it hurts | mitigation |
+| --- | --- | --- |
+| push provider relay sees metadata | the browser's provider carries timing/size even though payload is encrypted | payload stays generic and small; no ledger detail in this foundation |
+| iOS requires installed PWA | permission unavailable in a tab | status copy asks for Home Screen install before showing Enable |
+| dead subscription | a revoked/expired endpoint would keep failing | 404/410 revokes the subscription row; session sign-out cascades |
+| stale VAPID key | an old browser subscription fails to verify with a new key | the screen compares the server key with the existing subscription and resubscribes |
+
+**Rollout**
+
+1. Migration `0008` and the five root routes. Existing clients ignore them.
+2. Worker notification tick and the custom service worker ship together with the screen.
+3. Future action iterations add registry entries and trigger code; no migration or screen rework.
+
+## 5. Acceptance criteria
+
+```gherkin
+Scenario: A fresh instance has a public key and no seeded actions
+  Given a running API
+  When I send a GET to "/api/notifications"
+  Then the response status is 200
+  And the response JSON matches the snapshot "get_api_notifications__a_fresh_instance_has_no_seeded_actions"
+
+Scenario: A browser subscription is registered
+  Given a running API
+  When I send a POST to "/api/notifications/subscriptions" with:
+    """json
+    {"endpoint":"https://fcm.googleapis.com/fcm/send/uat-subscription","keys":{"p256dh":"…","auth":"…"}}
+    """
+  Then the response status is 201
+
+Scenario: A second test within the window is rate limited
+  Given a running API
+  And the browser holds a registered subscription
+  When I send a POST to "/api/notifications/test"
+  Then the response status is 202
+  When I send a POST to "/api/notifications/test"
+  Then the response status is 429
+```
+
+## 6. What this page does not promise
+
+- No action is seeded and no capture-ready, spend-limit or report notification fires yet.
+- No email/ntfy fallback and no device-management list; a browser manages its own subscription.
+- A pushed notification is best-effort: if the worker is down or the browser provider refuses,
+  the outbox retries, expires and prunes; there is no inbox or read receipt.

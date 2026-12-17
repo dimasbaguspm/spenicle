@@ -1,17 +1,19 @@
 package constant
 
 const (
-	AuditEntitySetting            = "setting"
-	AuditEntityAccount            = "account"
-	AuditEntityPayee              = "payee"
-	AuditEntityRecurring          = "recurring_rule"
-	AuditEntityEntry              = "ledger_entry"
-	AuditEntityCapture            = "capture"
-	AuditEntityToken              = "api_token"
-	AuditEntityUser               = "user"
-	AuditEntitySession            = "session"
-	AuditEntityCategorizationRule = "categorization_rule"
-	AuditEntitySystem             = "system"
+	AuditEntitySetting                = "setting"
+	AuditEntityAccount                = "account"
+	AuditEntityPayee                  = "payee"
+	AuditEntityRecurring              = "recurring_rule"
+	AuditEntityEntry                  = "ledger_entry"
+	AuditEntityCapture                = "capture"
+	AuditEntityToken                  = "api_token"
+	AuditEntityUser                   = "user"
+	AuditEntitySession                = "session"
+	AuditEntityCategorizationRule     = "categorization_rule"
+	AuditEntitySystem                 = "system"
+	AuditEntityNotificationPreference = "notification_preference"
+	AuditEntityPushSubscription       = "push_subscription"
 )
 
 const (

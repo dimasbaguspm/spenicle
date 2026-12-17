@@ -100,6 +100,46 @@ type Audit interface {
 	ListAudit(ctx context.Context, filter entity.AuditFilter) ([]entity.Audit, error)
 }
 
+//nolint:interfacebloat // one aggregate: subscriptions, preferences and the outbox share one lifecycle
+type Notifications interface {
+	UpsertPushSubscription(
+		ctx context.Context,
+		subscription entity.PushSubscription,
+		now time.Time,
+	) (entity.PushSubscription, bool, error)
+	PushSubscriptionByRef(ctx context.Context, ref string) (entity.PushSubscription, bool, error)
+	TouchPushSubscription(ctx context.Context, ref string, at time.Time) error
+	RevokePushSubscription(
+		ctx context.Context,
+		ref string,
+		at time.Time,
+	) (entity.PushSubscription, bool, error)
+	ListActivePushSubscriptions(
+		ctx context.Context,
+		sessionRef string,
+	) ([]entity.PushSubscription, error)
+	ListNotificationPreferences(ctx context.Context) ([]entity.NotificationPreference, error)
+	SaveNotificationPreference(
+		ctx context.Context,
+		preference entity.NotificationPreference,
+	) (entity.NotificationPreference, error)
+	LatestTestCreatedAt(ctx context.Context, sessionRef string) (time.Time, bool, error)
+	EnqueueNotificationDeliveries(
+		ctx context.Context,
+		deliveries []entity.NotificationDelivery,
+	) (int, error)
+	ClaimDueNotifications(
+		ctx context.Context,
+		now, staleBefore time.Time,
+		limit int,
+	) ([]entity.NotificationDelivery, error)
+	MarkNotificationSent(ctx context.Context, ref string, at time.Time) error
+	MarkNotificationRetry(ctx context.Context, ref string, next time.Time, message string) error
+	MarkNotificationFailed(ctx context.Context, ref, message string, at time.Time) error
+	MarkNotificationExpired(ctx context.Context, ref string, at time.Time) error
+	PruneNotifications(ctx context.Context, before time.Time) (int, error)
+}
+
 type Tokens interface {
 	InsertToken(ctx context.Context, token entity.Token) (entity.Token, error)
 	TokenByDigest(ctx context.Context, digest string) (entity.Token, bool, error)

@@ -19,6 +19,7 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/module/export"
 	"github.com/dimasbaguspm/spenicle/internal/module/exports"
 	"github.com/dimasbaguspm/spenicle/internal/module/intake"
+	"github.com/dimasbaguspm/spenicle/internal/module/notifications"
 	"github.com/dimasbaguspm/spenicle/internal/repository"
 	"github.com/dimasbaguspm/spenicle/internal/repository/extraction"
 	"github.com/dimasbaguspm/spenicle/internal/repository/filestore"
@@ -40,6 +41,11 @@ type Store interface {
 type Sifter interface {
 	SubmitPending(ctx context.Context, limit int) (captures.ExtractionRun, error)
 	PollExtracting(ctx context.Context, limit int) (captures.ExtractionRun, error)
+}
+
+type NotificationDeliverer interface {
+	Run(ctx context.Context, now time.Time, limit int) (notifications.DeliverySummary, error)
+	Prune(ctx context.Context, now time.Time) (int, error)
 }
 
 type ArtifactFiles interface {
@@ -65,6 +71,7 @@ type Runner struct {
 	queue       captures.Queue
 	Intake      intake.Contract
 	Sifter      Sifter
+	Notifier    NotificationDeliverer
 	RateSheet   RateSheet
 	artifacts   repository.Artifacts
 	imports     repository.Imports

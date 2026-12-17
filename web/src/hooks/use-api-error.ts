@@ -34,6 +34,8 @@ const knownCodes = [
   'invalid_split',
   'duplicate',
   'archived',
+  'no_subscription',
+  'rate_limited',
 ] as const
 
 type KnownCode = (typeof knownCodes)[number]

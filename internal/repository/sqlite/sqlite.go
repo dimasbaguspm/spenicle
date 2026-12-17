@@ -47,6 +47,7 @@ func (s *Store) Close(ctx context.Context) error {
 }
 
 var (
+	_ repository.Notifications = (*Store)(nil)
 	_ repository.Ledger        = (*Store)(nil)
 	_ repository.Captures      = (*Store)(nil)
 	_ repository.Accounts      = (*Store)(nil)

@@ -1719,6 +1719,40 @@ export const en = {
       nowSystem: '{{language}} right now, because this device asks for it.',
       nowPinned: '{{language}} right now, because you chose it.',
     },
+    notifications: {
+      crumb: 'Notifications',
+      caption: 'Push notifications for this browser.',
+      title: 'Notifications',
+      subtitle: 'Get a push on this device when something needs you.',
+      device: { enable: 'Turn on', disable: 'Turn off' },
+      status: {
+        active: 'On',
+        activeBody: "You'll get notifications on this device.",
+        off: 'Off',
+        offBody: 'Turn on to receive notifications on this device.',
+        grantedBody: 'Tap turn on to subscribe this browser.',
+        denied: 'Blocked',
+        deniedBody:
+          'Notifications are blocked in this browser. Allow them in site settings, then come back.',
+        insecure: 'Needs HTTPS',
+        insecureBody:
+          'Notifications need HTTPS. Use localhost on this computer, or open the app over HTTPS.',
+        iosInstall: 'Install first',
+        iosInstallBody: 'Add Spenicle to the Home Screen, then open it from there.',
+        unsupported: 'Unavailable',
+        unsupportedBody: 'This browser does not support notifications.',
+      },
+      test: { send: 'Send test', hint: 'Check it works.' },
+      actions: {
+        title: 'What to notify',
+        soonLine: 'More notification options are coming soon.',
+        soonBadge: 'Soon',
+        kinds: {},
+      },
+      enabledToast: 'Notifications turned on',
+      disabledToast: 'Notifications turned off',
+      testQueued: 'Test notification on its way',
+    },
   },
   error: {
     unknown: 'Something went wrong. Try it again.',
@@ -1744,6 +1778,8 @@ export const en = {
     invalid_split: 'That split does not add up.',
     duplicate: 'That already exists.',
     archived: 'That row is archived.',
+    no_subscription: 'This device has no push subscription to send to.',
+    rate_limited: 'Wait a moment before sending another test.',
   },
 } as const
 

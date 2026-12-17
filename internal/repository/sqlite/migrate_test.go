@@ -16,7 +16,7 @@ import (
 // wantSchemaVersion is the version the files in migrations/ add up to. A new migration bumps
 // this line, and the fixtures below rewind a real database instead of faking its rows, so a
 // file that alters a table 0001 made fails here instead of in CI.
-const wantSchemaVersion = 7
+const wantSchemaVersion = 8
 
 func TestMigrateRefusesUnsupportedSchemaVersions(t *testing.T) {
 	tests := []struct {
@@ -32,16 +32,16 @@ func TestMigrateRefusesUnsupportedSchemaVersions(t *testing.T) {
 		{name: "a database one release behind", keep: 1},
 		{
 			name:     "a database from the future",
-			versions: []int{8},
+			versions: []int{9},
 			wantErr:  true,
-			wantMessage: fmt.Sprintf("unsupported schema version 8: this build has schema version %d "+
+			wantMessage: fmt.Sprintf("unsupported schema version 9: this build has schema version %d "+
 				"and does not upgrade an existing database", wantSchemaVersion),
 		},
 		{
 			name:        "mixed versions",
-			versions:    []int{1, 8},
+			versions:    []int{1, 9},
 			wantErr:     true,
-			wantMessage: "unsupported schema version 8",
+			wantMessage: "unsupported schema version 9",
 		},
 	}
 
@@ -139,6 +139,12 @@ func rewindTo(ctx context.Context, t *testing.T, db *sql.DB, keep int) {
 		version    int
 		statements []string
 	}{
+		// 0008 adds the notification tables and their indexes.
+		{version: 8, statements: []string{
+			`DROP TABLE notification_outbox`,
+			`DROP TABLE notification_preferences`,
+			`DROP TABLE push_subscriptions`,
+		}},
 		// 0007 adds the free-form metadata columns.
 		{version: 7, statements: []string{
 			`ALTER TABLE payees DROP COLUMN metadata`,

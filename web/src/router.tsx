@@ -62,6 +62,7 @@ import { SettingsPage } from '@/routes/settings'
 import { ActivityPage } from '@/routes/settings-activity'
 import { WelcomePage } from '@/routes/welcome'
 import { AppearancePage } from '@/routes/settings-appearance'
+import { NotificationsPage } from '@/routes/settings-notifications'
 import { MailboxPage } from '@/routes/manage-mail'
 import { MailMessagesIndexPage, MailMessagesLayout } from '@/routes/manage-mail-messages'
 import { MessageDetailPage } from '@/routes/manage-message-detail'
@@ -392,6 +393,12 @@ const settingsAppearanceRoute = createRoute({
   component: AppearancePage,
 })
 
+const settingsNotificationsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/settings/notifications',
+  component: NotificationsPage,
+})
+
 const settingsPasswordRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/settings/password',
@@ -577,6 +584,7 @@ export const routeTree = rootRoute.addChildren([
   settingsRoute,
   settingsActivityRoute,
   settingsAppearanceRoute,
+  settingsNotificationsRoute,
   settingsPasswordRoute,
 ])
 

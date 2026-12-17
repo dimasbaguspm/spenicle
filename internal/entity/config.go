@@ -30,6 +30,7 @@ type AppConfig struct {
 	SnapToJSONTimeout  time.Duration
 	ECBEndpoint        string
 	ECBTimeout         time.Duration
+	PushTimeout        time.Duration
 	OTLPEndpoint       string
 
 	ServiceName string

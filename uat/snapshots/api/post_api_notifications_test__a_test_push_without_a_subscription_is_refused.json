@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "no_subscription",
+    "message": "no push subscription for this session"
+  }
+}

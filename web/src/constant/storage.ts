@@ -11,4 +11,6 @@ export const storageKeys = {
   locale: 'spenicle.locale',
   /** the half-typed entry of this tab, dropped when the tab closes */
   entryDraft: 'spenicle.entry-draft',
+  /** this browser's server-side push subscription ref, for a clean unregister */
+  pushSubscription: 'spenicle.push-subscription',
 } as const
