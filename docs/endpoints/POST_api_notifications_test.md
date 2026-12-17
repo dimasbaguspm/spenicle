@@ -36,7 +36,7 @@ None.
 
 ## Limitations
 
-Test notifications bypass the action preference registry. The two action triggers enqueue one row per active subscription when their preference is enabled and a durable event occurs: a capture reaching `pending` (`capture_ready`, dedupe `capture_ready:<capture_ref>`) and an entry posted directly or by capture approval (`entry_posted`, dedupe `entry_posted:<entry_ref>`; statement imports do not enqueue per row). Delivery is asynchronous and depends on the worker process running; the response only proves the row was queued. The worker retries transient failures with capped exponential backoff up to five attempts and expires rows after 24 hours.
+Test notifications bypass the action preference registry. The two action triggers enqueue one row per active subscription when their preference is enabled and a durable event occurs: a capture reaching `pending` (`capture_ready`, dedupe `capture_ready:<capture_ref>`) and an entry posted directly or by capture approval (`entry_posted`, dedupe `entry_posted:<entry_ref>`; statement imports do not enqueue per row). Each payload carries short lines: capture-ready shows the read amount/merchant or raw text snippet; entry-posted shows amount, payee/note, category and account. Both carry up to two deep-link actions (`Review` + `Draft`, or `View` + `Edit`) that open the app without mutating the ledger; Safari/iOS ignores the action buttons and tap opens the default URL. Delivery is asynchronous and depends on the worker process running; the response only proves the row was queued. The worker retries transient failures with capped exponential backoff up to five attempts and expires rows after 24 hours.
 
 ## Sequence
 

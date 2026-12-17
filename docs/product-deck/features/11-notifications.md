@@ -15,11 +15,11 @@ device, see that it works, and later flip each action on or off without changing
 
 | # | call | notes |
 | --- | --- | --- |
-| 1 | `GET /api/notifications` | public key and `actions: []` today |
+| 1 | `GET /api/notifications` | public key and the two action switches |
 | 2 | Browser permission + `pushManager.subscribe` | only from the explicit Enable tap |
 | 3 | `POST /api/notifications/subscriptions` | sealed endpoint/keys tied to the current session |
 
-The screen shows `Active` once subscribed. Signing out or rotating the password revokes the
+The master switch shows on once subscribed. Signing out or rotating the password revokes the
 browser session and its subscription rows in the same transaction. Turning it off revokes the
 subscription and unsubscribes the browser.
 
@@ -29,7 +29,7 @@ subscription and unsubscribes the browser.
 | --- | --- | --- |
 | 1 | `POST /api/notifications/test` | meters at one request per 30s per session |
 | 2 | Worker notification tick | delivers the outbox row, retries up to five attempts |
-| 3 | Service worker `push` | renders the notification; click opens `/settings/notifications` |
+| 3 | Service worker `push` | renders title, short summary and up to two action buttons; tap or action opens its deep link |
 
 ### 2.3 The dormant action registry
 
@@ -49,6 +49,10 @@ Future actions register another kind in the same registry and screen without a m
 - Triggers enqueue in the same write path once the action preference is on: a capture reaching
   `pending` enqueues `capture_ready:<capture_ref>`, and a direct or approved entry enqueues
   `entry_posted:<entry_ref>` (statement import rows are skipped to avoid a push per row).
+- Payloads are small JSON `{title, body, url, tag, actions}`: capture-ready shows the
+  amount/merchant from the draft or raw snippet and offers `Review` / `Draft`; entry-posted
+  shows amount, payee/note, category and account and offers `View` / `Edit`. Deep links never
+  mutate the ledger; Safari/iOS ignores action buttons and tap opens the default URL.
 - Outbox rows are queued per subscription with a unique `(dedupe_key, subscription_ref)` key.
   Worker tick: claim due rows, send, retry 429/5xx/network with capped backoff, revoke on 404/410,
   mark sent, expire rows past `expires_at`, prune terminal rows after 7 days.
@@ -70,7 +74,8 @@ Future actions register another kind in the same registry and screen without a m
 
 | risk | why it hurts | mitigation |
 | --- | --- | --- |
-| push provider relay sees metadata | the browser's provider carries timing/size even though payload is encrypted | payload stays generic and small; no ledger detail in this foundation |
+| lock-screen detail | amount, payee and account are visible on a lock screen | payload is encrypted to the device keys; a hide-details preference can follow if needed |
+| push provider relay sees metadata | the browser's provider carries timing/size even though payload is encrypted | payload stays short and small; body detail is encrypted end to end to the browser keys |
 | iOS requires installed PWA | permission unavailable in a tab | status copy asks for Home Screen install before showing Enable |
 | dead subscription | a revoked/expired endpoint would keep failing | 404/410 revokes the subscription row; session sign-out cascades |
 | stale VAPID key | an old browser subscription fails to verify with a new key | the screen compares the server key with the existing subscription and resubscribes |
@@ -110,6 +115,7 @@ Scenario: A second test within the window is rate limited
 ## 6. What this page does not promise
 
 - Only capture-ready and entry-posted fire; spend-limit and report notifications are not wired.
+- Action buttons depend on platform support (up to two on Chrome/Edge/Android; ignored on Safari/iOS). Copy and button labels are English until server-side locale preferences exist.
 - Statement import rows do not enqueue one entry-posted push per row; corrections/reversals do not.
 - No email/ntfy fallback and no device-management list; a browser manages its own subscription.
 - A pushed notification is best-effort: if the worker is down or the browser provider refuses,

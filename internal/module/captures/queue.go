@@ -94,7 +94,8 @@ func enqueue(
 
 	opened, err := openCapture(ctx, sealer, stored)
 	if err == nil {
-		notifications.Publish(ctx, notifier, notifications.CaptureReady(opened.Ref))
+		notifications.Publish(ctx, notifier,
+			notifications.CaptureReady(opened.Ref, captureSummary(opened)))
 	}
 
 	return opened, true, err

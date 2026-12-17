@@ -2,6 +2,7 @@ package notifications
 
 import (
 	"context"
+	"strings"
 
 	"github.com/dimasbaguspm/spenicle/internal/constant"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
@@ -17,28 +18,44 @@ type Notifier interface {
 	Notify(ctx context.Context, kind, dedupeKey string, message entity.NotificationMessage) (int, error)
 }
 
-func CaptureReady(ref string) Event {
+func CaptureReady(ref, body string) Event {
+	if strings.TrimSpace(body) == "" {
+		body = "A new capture is ready to review."
+	}
+
 	return Event{
 		Kind:      constant.NotificationKindCaptureReady,
 		DedupeKey: constant.NotificationKindCaptureReady + ":" + ref,
 		Message: entity.NotificationMessage{
 			Title: "Capture ready",
-			Body:  "A new capture is ready to review.",
+			Body:  body,
 			URL:   "/manage/captures/" + ref,
 			Tag:   "capture-" + ref,
+			Actions: []entity.NotificationAction{
+				{Action: "review", Title: "Review", URL: "/manage/captures/" + ref},
+				{Action: "draft", Title: "Draft", URL: "/manage/captures/" + ref + "/draft"},
+			},
 		},
 	}
 }
 
-func EntryPosted(ref string) Event {
+func EntryPosted(ref, body string) Event {
+	if strings.TrimSpace(body) == "" {
+		body = "A new entry was added to your ledger."
+	}
+
 	return Event{
 		Kind:      constant.NotificationKindEntryPosted,
 		DedupeKey: constant.NotificationKindEntryPosted + ":" + ref,
 		Message: entity.NotificationMessage{
 			Title: "Entry posted",
-			Body:  "A new entry was added to your ledger.",
+			Body:  body,
 			URL:   "/ledger/" + ref,
 			Tag:   "entry-" + ref,
+			Actions: []entity.NotificationAction{
+				{Action: "view", Title: "View", URL: "/ledger/" + ref},
+				{Action: "edit", Title: "Edit", URL: "/ledger/" + ref + "/edit"},
+			},
 		},
 	}
 }

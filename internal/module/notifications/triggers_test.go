@@ -2,6 +2,7 @@ package notifications_test
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 	"testing"
 	"time"
@@ -99,6 +100,14 @@ func TestCaptureReadyNotificationEnqueuedWhenCaptureIsPending(t *testing.T) {
 	requireEqual(t, "dedupe", rows[0].DedupeKey, constant.NotificationKindCaptureReady+":"+capture.Ref)
 	requireTrue(t, "payload url", strings.Contains(rows[0].Payload, `/manage/captures/`+capture.Ref))
 
+	var message entity.NotificationMessage
+	requireNoError(t, json.Unmarshal([]byte(rows[0].Payload), &message), "decode capture payload")
+	requireEqual(t, "capture body", message.Body, "coffee")
+	requireEqual(t, "capture actions", len(message.Actions), 2)
+	requireEqual(t, "capture review url", message.Actions[0].URL, "/manage/captures/"+capture.Ref)
+	requireEqual(t, "capture draft url", message.Actions[1].URL,
+		"/manage/captures/"+capture.Ref+"/draft")
+
 	_, created, err = fx.captures.Create(ctx, captures.CreateInput{
 		IdempotencyKey: "manual-1",
 		Kind:           constant.CaptureKindManual,
@@ -114,10 +123,15 @@ func TestEntryPostedNotificationEnqueuedOnDirectPostAndApproval(t *testing.T) {
 	ctx := t.Context()
 	day := time.Date(2026, 12, 17, 0, 0, 0, 0, time.UTC)
 
+	payee, err := fx.store.CreatePayee(ctx, entity.Payee{Name: "Indomaret"})
+	requireNoError(t, err, "create payee")
+
 	entry, created, err := fx.ledger.Post(ctx, ledger.PostInput{
 		IdempotencyKey: "entry-1",
 		OccurredOn:     day,
 		Currency:       "IDR",
+		PayeeRef:       payee.Ref,
+		Note:           "weekly shop",
 		Postings: []ledger.PostingInput{
 			{AccountRef: fx.expense.Ref, AmountMinor: 1200},
 			{AccountRef: fx.asset.Ref, AmountMinor: -1200},
@@ -131,6 +145,13 @@ func TestEntryPostedNotificationEnqueuedOnDirectPostAndApproval(t *testing.T) {
 	requireEqual(t, "kind", rows[0].Kind, constant.NotificationKindEntryPosted)
 	requireEqual(t, "dedupe", rows[0].DedupeKey, constant.NotificationKindEntryPosted+":"+entry.Ref)
 	requireTrue(t, "payload url", strings.Contains(rows[0].Payload, `/ledger/`+entry.Ref))
+
+	var entryMessage entity.NotificationMessage
+	requireNoError(t, json.Unmarshal([]byte(rows[0].Payload), &entryMessage), "decode entry payload")
+	requireEqual(t, "entry body", entryMessage.Body, "Rp1.200 · Indomaret\nFood · Cash")
+	requireEqual(t, "entry actions", len(entryMessage.Actions), 2)
+	requireEqual(t, "entry view url", entryMessage.Actions[0].URL, "/ledger/"+entry.Ref)
+	requireEqual(t, "entry edit url", entryMessage.Actions[1].URL, "/ledger/"+entry.Ref+"/edit")
 
 	_, created, err = fx.ledger.Post(ctx, ledger.PostInput{
 		IdempotencyKey: "entry-1",

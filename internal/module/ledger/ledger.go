@@ -16,6 +16,7 @@ type Contract interface {
 	Post(ctx context.Context, in PostInput) (entity.Entry, bool, error)
 	List(ctx context.Context, filter entity.EntryFilter) ([]entity.Entry, error)
 	Get(ctx context.Context, ref string) (entity.Entry, error)
+	EntrySummary(ctx context.Context, entry entity.Entry) string
 	Reverse(ctx context.Context, ref, reason string) (entity.Entry, error)
 	Correct(ctx context.Context, ref string, in CorrectInput) (entity.Entry, error)
 	Amend(ctx context.Context, ref string, in AmendInput) (entity.Entry, error)

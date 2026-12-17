@@ -57,7 +57,8 @@ func (s *Service) Post(ctx context.Context, in PostInput) (entity.Entry, bool, e
 	telemetry.RecordLedgerPost(ctx, saved.Source, int64(len(saved.Postings)))
 
 	if saved.Source != constant.EntrySourceStatement {
-		notifications.Publish(ctx, s.notifier, notifications.EntryPosted(saved.Ref))
+		notifications.Publish(ctx, s.notifier,
+			notifications.EntryPosted(saved.Ref, s.EntrySummary(ctx, saved)))
 	}
 
 	return saved, true, nil

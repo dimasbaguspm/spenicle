@@ -186,7 +186,12 @@ func (s *Service) Approve(
 
 	resolved, err := s.open(ctx, reloaded)
 	if err == nil {
-		notifications.Publish(ctx, s.notifier, notifications.EntryPosted(saved.Ref))
+		body := ""
+		if s.entries != nil {
+			body = s.entries.EntrySummary(ctx, saved)
+		}
+
+		notifications.Publish(ctx, s.notifier, notifications.EntryPosted(saved.Ref, body))
 	}
 
 	return saved, resolved, err
@@ -512,7 +517,8 @@ func (s *Service) notifyReady(ctx context.Context, capture entity.Capture) {
 		return
 	}
 
-	notifications.Publish(ctx, s.notifier, notifications.CaptureReady(capture.Ref))
+	notifications.Publish(ctx, s.notifier,
+		notifications.CaptureReady(capture.Ref, captureSummary(capture)))
 }
 
 func (s *Service) open(ctx context.Context, capture entity.Capture) (entity.Capture, error) {
