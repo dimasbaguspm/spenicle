@@ -234,7 +234,7 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       notification button, and the two action switches — capture ready to review and new
                       entry posted — both off by default), and `/settings/password` (rotating it signs every device out, so the
                       screen hands back a way in)). Two languages exist, `en` and `id`, held in
-                      `web/src/i18n` as two catalogs the client swaps with no request: the third card
+                      `web/src/shared/i18n` as two catalogs the client swaps with no request: the third card
                       under the theme previews is how a reader picks one, and a screen is translated
                       when the slice that owns it lands — the shell, the claim wizard, the sign-in
                       screen, `/welcome`, this appearance screen, the register, one entry, the
@@ -267,16 +267,17 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        palette ramps, two self-hosted fonts (Inter for everything, JetBrains
                        Mono for every figure) behind a semantic token layer, light and dark
                        theme blocks whose default follows the client, and the base layer. A screen composes `Panel`, `Field`,
-                       `Button` and `Text`, and `src/modules/<entity>` for everything it
-                       says about a row: a module owns its entity's component, fallbacks,
-                       flags and tone, so a `routes/*` page composes modules and never reads
-                       a field to decide how a row looks. Each module keeps one component per
-                       file (`entry-register.tsx`, `account-balances.tsx`) with an `index.ts`
-                       barrel, and `src/providers/` holds the contexts the shell needs:
-                       `AppProvider` gates on `/api/bootstrap` before any screen renders and
-                       never reads `/api/meta`; `AuthProvider` owns the scoped token; and
-                       `LocaleProvider` owns the language, mounted above both so the claim
-                       wizard is translated before any credential exists
+                       `Button` and `Text`, inside a feature slice: `web/src/features/<name>/`
+                       owns `api.ts`, `queries.ts`, `model/`, `components/`, `pages/`, `copy.ts`
+                       and an `index.ts` public surface. Features import one another only through
+                       that index, and `web/src/app/router/` lazy-loads each page. Shared code
+                       lives in `web/src/shared/` (`ui/primitives`, `lib`, `api` with the client,
+                       contract types, `unwrap`, query client and optimistic writes, `hooks`,
+                       `i18n`, `constant` and `test`); the shell lives in `web/src/app/`
+                       (`router`, `layouts`, `providers`). `AppProvider` gates on `/api/bootstrap`
+                       before any screen renders and never reads `/api/meta`; `AuthProvider` owns
+                       the credential state; and `LocaleProvider` owns the language, mounted above
+                       both so the claim wizard is translated before any credential exists.
 ```
 
 The binary is a cobra CLI. `spenicle http` serves the API, `spenicle worker` stages
@@ -357,7 +358,7 @@ make cover      # coverage over the whole module; -coverpkg makes the UAT count
 make fmt        # gofmt the tree
 make openapi    # regenerate openapi.json from the handler annotations
 make web        # build the SPA into web/dist
-make web-check  # the SPA's gate: tsgo, oxlint, oxfmt --check, vitest
+make web-check  # the SPA's gate: tsgo, oxlint, oxfmt --check, file-size cap, vitest
 make web-types  # regenerate the SPA's typed client from openapi.json
 make lint       # all four groups; every one must stay at 0 issues
 make lint-fix   # safe automatic fixes (style, then correctness)

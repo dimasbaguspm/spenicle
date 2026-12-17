@@ -1,0 +1,184 @@
+import { createRoute, lazyRouteComponent } from '@tanstack/react-router'
+
+import { rootRoute } from './root'
+import { captureSearch, recurringPrefillSearch } from './search'
+
+const loadCaptures = () => import('@/features/captures/pages/captures')
+const loadCaptureDetail = () => import('@/features/captures/pages/capture-detail')
+const loadCaptureDraft = () => import('@/features/captures/pages/capture-draft')
+const loadCapturesNew = () => import('@/features/captures/pages/captures-new')
+const loadCapturesEdit = () => import('@/features/captures/pages/captures-edit')
+const loadRecurring = () => import('@/features/recurring/pages/recurring')
+const loadRecurringNew = () => import('@/features/recurring/pages/recurring-new')
+const loadRecurringDetail = () => import('@/features/recurring/pages/recurring-detail')
+const loadRecurringEdit = () => import('@/features/recurring/pages/recurring-edit')
+const loadRules = () => import('@/features/rules/pages/rules')
+const loadRuleNew = () => import('@/features/rules/pages/rules-new')
+const loadRuleDetail = () => import('@/features/rules/pages/rules-detail')
+const loadRuleEdit = () => import('@/features/rules/pages/rules-edit')
+const loadRates = () => import('@/features/rates/pages/rates')
+const loadImports = () => import('@/features/imports/pages/imports')
+const loadImportNew = () => import('@/features/imports/pages/imports-new')
+const loadImportDetail = () => import('@/features/imports/pages/import-detail')
+const loadExports = () => import('@/features/exports/pages/exports')
+const loadExportNew = () => import('@/features/exports/pages/exports-new')
+const loadExportDetail = () => import('@/features/exports/pages/exports-detail')
+
+const capturesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/captures',
+  validateSearch: captureSearch,
+  component: lazyRouteComponent(loadCaptures, 'CapturesLayout'),
+})
+
+const capturesIndexRoute = createRoute({
+  getParentRoute: () => capturesRoute,
+  path: '/',
+  component: lazyRouteComponent(loadCaptures, 'CapturesIndexPage'),
+})
+
+const captureRoute = createRoute({
+  getParentRoute: () => capturesRoute,
+  path: '$ref',
+  component: lazyRouteComponent(loadCaptureDetail, 'CaptureReviewPage'),
+})
+
+const captureDraftRoute = createRoute({
+  getParentRoute: () => capturesRoute,
+  path: '$ref/draft',
+  component: lazyRouteComponent(loadCaptureDraft, 'CaptureDraftPage'),
+})
+
+const newCaptureRoute = createRoute({
+  getParentRoute: () => capturesRoute,
+  path: 'new',
+  beforeLoad: async () => {
+    const { newCaptureRedirect } = await loadCapturesNew()
+    newCaptureRedirect()
+  },
+})
+
+const editCaptureRoute = createRoute({
+  getParentRoute: () => capturesRoute,
+  path: '$ref/edit',
+  beforeLoad: async ({ params }) => {
+    const { editCaptureRedirect } = await loadCapturesEdit()
+    editCaptureRedirect(params.ref)
+  },
+})
+
+const recurringRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/recurring',
+  component: lazyRouteComponent(loadRecurring, 'RecurringPage'),
+})
+
+const newRecurringRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/recurring/new',
+  validateSearch: recurringPrefillSearch,
+  component: lazyRouteComponent(loadRecurringNew, 'NewRecurringPage'),
+})
+
+const recurringDetailRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/recurring/$ref',
+  component: lazyRouteComponent(loadRecurringDetail, 'RecurringDetailPage'),
+})
+
+const editRecurringRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/recurring/$ref/edit',
+  component: lazyRouteComponent(loadRecurringEdit, 'EditRecurringPage'),
+})
+
+const rulesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/rules',
+  component: lazyRouteComponent(loadRules, 'RulesPage'),
+})
+
+const newRuleRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/rules/new',
+  component: lazyRouteComponent(loadRuleNew, 'NewRulePage'),
+})
+
+const ruleDetailRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/rules/$ref',
+  component: lazyRouteComponent(loadRuleDetail, 'RuleDetailPage'),
+})
+
+const editRuleRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/rules/$ref/edit',
+  component: lazyRouteComponent(loadRuleEdit, 'EditRulePage'),
+})
+
+const ratesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/rates',
+  component: lazyRouteComponent(loadRates, 'RatesPage'),
+})
+
+const importsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/imports',
+  component: lazyRouteComponent(loadImports, 'ImportsPage'),
+})
+
+const newImportRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/imports/new',
+  component: lazyRouteComponent(loadImportNew, 'NewImportPage'),
+})
+
+const importRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/imports/$ref',
+  component: lazyRouteComponent(loadImportDetail, 'ImportReviewPage'),
+})
+
+const exportsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/exports',
+  component: lazyRouteComponent(loadExports, 'ExportsPage'),
+})
+
+const newExportRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/exports/new',
+  component: lazyRouteComponent(loadExportNew, 'NewExportPage'),
+})
+
+const exportDetailRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/exports/$ref',
+  component: lazyRouteComponent(loadExportDetail, 'ExportDetailPage'),
+})
+
+export const manageRoutes = [
+  capturesRoute.addChildren([
+    capturesIndexRoute,
+    captureRoute,
+    captureDraftRoute,
+    newCaptureRoute,
+    editCaptureRoute,
+  ]),
+  recurringRoute,
+  newRecurringRoute,
+  recurringDetailRoute,
+  editRecurringRoute,
+  rulesRoute,
+  newRuleRoute,
+  ruleDetailRoute,
+  editRuleRoute,
+  ratesRoute,
+  importsRoute,
+  newImportRoute,
+  importRoute,
+  exportsRoute,
+  newExportRoute,
+  exportDetailRoute,
+] as const

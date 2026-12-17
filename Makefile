@@ -70,7 +70,7 @@ dev-secret:
 	@test -s $(SECRET) || (openssl rand -base64 32 > $(SECRET) && chmod 600 $(SECRET))
 
 web-check:
-	cd $(WEB) && pnpm run typecheck && pnpm run lint && pnpm run fmt:check && pnpm test
+	cd $(WEB) && pnpm run typecheck && pnpm run lint && pnpm run fmt:check && pnpm run size && pnpm test
 
 site:
 	cd site && pnpm install --frozen-lockfile && pnpm run build
