@@ -42,7 +42,7 @@ export function YearFlow({
   }
 
   return (
-    <div className={`${height} w-full`}>
+    <div className={`ui-chart-reveal ${height} w-full`}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={[...months]} margin={{ top: 8, right: 4, bottom: 0, left: 4 }} barGap={2}>
           <CartesianGrid

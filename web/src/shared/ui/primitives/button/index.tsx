@@ -12,9 +12,8 @@ import { cn } from '@/shared/lib/cn'
  */
 export const buttonStyles = cva(
   [
-    'relative inline-flex items-center justify-center gap-2 rounded-md font-medium',
+    'ui-button relative inline-flex items-center justify-center gap-2 rounded-md font-medium',
     'select-none whitespace-nowrap',
-    'transition-colors duration-150',
     'focus-visible:ring-2 focus-visible:ring-ui-focus-ring/70 focus-visible:ring-offset-2',
     'focus-visible:ring-offset-ui-focus-ring-offset focus-visible:outline-none',
     // a disabled button is not a faded button: it loses its lacquer entirely
@@ -24,7 +23,7 @@ export const buttonStyles = cva(
     variants: {
       tone: {
         primary:
-          'text-ui-button-fg border border-ui-button-border bg-ui-button-bg hover:bg-ui-button-bg-hover',
+          'ui-button-primary text-ui-button-fg border border-ui-button-border bg-ui-button-bg hover:bg-ui-button-bg-hover',
         quiet:
           'text-ui-button-quiet-fg border border-ui-button-quiet-border bg-ui-button-quiet-bg hover:border-ui-button-quiet-border-hover hover:bg-ui-button-quiet-bg-hover',
         ghost:

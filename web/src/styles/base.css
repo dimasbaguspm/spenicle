@@ -19,6 +19,7 @@
     text-rendering: optimizeLegibility;
     /* the register is a column of numbers: make tabular the default */
     font-variant-numeric: tabular-nums;
+    caret-color: var(--color-accent);
   }
 
   /* a paragraph never ends on a stranded word */
@@ -57,7 +58,7 @@
 
   /* a sheet arrives from the edge it belongs to, once */
   .sheet-in {
-    animation: sheet-in 180ms cubic-bezier(0.22, 0.61, 0.36, 1);
+    animation: sheet-in var(--app-motion-base) var(--app-ease-spring);
   }
 
   @keyframes sheet-in {

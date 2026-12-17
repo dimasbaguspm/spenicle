@@ -1,0 +1,100 @@
+/* Rosé Pine — dusty petals, pine and gold. */
+[data-palette='rose-pine'] {
+  --ref-surface: #1f1d2e;
+  --ref-surface-raised: #26233a;
+  --ref-surface-sunken: #14121f;
+  --ref-border: #403d52;
+  --ref-border-strong: #524f67;
+  --ref-text: #e0def4;
+  --ref-text-muted: #b3b0cf;
+  --ref-text-faint: #908caa;
+  --ref-primary: #c4a7e7;
+  --ref-primary-hover: #d8c2f2;
+  --ref-primary-soft: #3a2f4a;
+  --ref-on-primary: #1f1d2e;
+  --ref-accent: #ebbcba;
+  --ref-accent-soft: #4a303a;
+  --ref-on-accent: #1f1d2e;
+  --ref-success: #9ccfd8;
+  --ref-warning: #f6c177;
+  --ref-info: #9ccfd8;
+  --ref-danger: #eb6f92;
+  --ref-selection: #403d52;
+  --ref-overlay: rgb(20 18 29 / 0.72);
+  --ref-shadow-sm: 0 4px 12px -6px rgb(0 0 0 / 0.8);
+  --ref-shadow-md:
+    0 22px 52px -26px rgb(9 8 15 / 0.9), 0 0 0 1px rgb(196 167 231 / 0.12),
+    0 0 34px -18px rgb(235 111 146 / 0.24);
+  --ref-shadow-sheet: 0 -8px 24px -18px rgb(0 0 0 / 0.6);
+  --ref-shadow-rail: 18px 0 40px -24px rgb(0 0 0 / 0.95);
+  --ref-shadow-panel: 0 0 0 1px rgb(196 167 231 / 0.1), 0 18px 46px -30px rgb(9 8 15 / 0.9);
+  --ref-shadow-hover:
+    0 0 0 1px rgb(235 188 186 / 0.18), 0 24px 52px -28px rgb(9 8 15 / 0.95),
+    0 0 28px -14px rgb(235 111 146 / 0.28);
+  --ref-shadow-press: inset 0 1px 2px rgb(9 8 15 / 0.75);
+  --ref-shadow-button: 0 8px 22px -13px rgb(235 111 146 / 0.4);
+  --ref-picker-filter: invert(80%) sepia(28%) saturate(520%) hue-rotate(300deg);
+  --ref-ornament-pattern:
+    radial-gradient(ellipse at 18% 16%, rgb(196 167 231 / 0.16), transparent 38%),
+    radial-gradient(ellipse at 84% 22%, rgb(235 188 186 / 0.14), transparent 36%),
+    radial-gradient(ellipse at 68% 84%, rgb(49 116 143 / 0.14), transparent 40%),
+    radial-gradient(circle, rgb(224 222 244 / 0.18) 0.8px, transparent 1.4px);
+  --ref-ornament-pattern-size: auto, auto, auto, 96px 96px;
+  --ref-ornament-panel: linear-gradient(
+      90deg,
+      transparent 6%,
+      rgb(196 167 231 / 0.45) 40%,
+      rgb(235 188 186 / 0.45) 62%,
+      transparent 94%
+    )
+    top / 100% 1px no-repeat;
+  --ref-ornament-glow: rgb(196 167 231 / 0.22);
+  --ref-motion-fast: 150ms;
+  --ref-motion-base: 240ms;
+  --ref-motion-slow: 380ms;
+  --ref-motion-ambient: 14s;
+  --ref-ease-standard: cubic-bezier(0.3, 0.7, 0.4, 1);
+  --ref-ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+
+  color-scheme: dark;
+  --app-surface: var(--ref-surface);
+  --app-surface-raised: var(--ref-surface-raised);
+  --app-surface-sunken: var(--ref-surface-sunken);
+  --app-border: var(--ref-border);
+  --app-border-strong: var(--ref-border-strong);
+  --app-text: var(--ref-text);
+  --app-text-muted: var(--ref-text-muted);
+  --app-text-faint: var(--ref-text-faint);
+  --app-primary: var(--ref-primary);
+  --app-primary-hover: var(--ref-primary-hover);
+  --app-primary-soft: var(--ref-primary-soft);
+  --app-on-primary: var(--ref-on-primary);
+  --app-accent: var(--ref-accent);
+  --app-accent-soft: var(--ref-accent-soft);
+  --app-on-accent: var(--ref-on-accent);
+  --app-success: var(--ref-success);
+  --app-warning: var(--ref-warning);
+  --app-info: var(--ref-info);
+  --app-danger: var(--ref-danger);
+  --app-selection: var(--ref-selection);
+  --app-overlay: var(--ref-overlay);
+  --app-shadow-sm: var(--ref-shadow-sm);
+  --app-shadow-md: var(--ref-shadow-md);
+  --app-shadow-sheet: var(--ref-shadow-sheet);
+  --app-shadow-rail: var(--ref-shadow-rail);
+  --app-shadow-panel: var(--ref-shadow-panel);
+  --app-shadow-hover: var(--ref-shadow-hover);
+  --app-shadow-press: var(--ref-shadow-press);
+  --app-shadow-button: var(--ref-shadow-button);
+  --app-picker-filter: var(--ref-picker-filter);
+  --app-ornament-pattern: var(--ref-ornament-pattern);
+  --app-ornament-pattern-size: var(--ref-ornament-pattern-size);
+  --app-ornament-panel: var(--ref-ornament-panel);
+  --app-ornament-glow: var(--ref-ornament-glow);
+  --app-motion-fast: var(--ref-motion-fast);
+  --app-motion-base: var(--ref-motion-base);
+  --app-motion-slow: var(--ref-motion-slow);
+  --app-motion-ambient: var(--ref-motion-ambient);
+  --app-ease-standard: var(--ref-ease-standard);
+  --app-ease-spring: var(--ref-ease-spring);
+}

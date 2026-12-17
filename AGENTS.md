@@ -228,7 +228,7 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       `/settings` (an index over `/settings/activity` — the instance-wide journal,
                       each line a link to the row that changed, the newest 200 with a search over
                       what each line says and filters for kind, action and actor — then
-                      `/settings/appearance` (palette: Spenicle, Dracula, Catppuccin or Gruvbox,
+                      `/settings/appearance` (palette: Spenicle, Dracula, Catppuccin, Gruvbox, Nord, Solarized, Rosé Pine or Tokyo Night,
                       each a complete look picked from cards drawn with the real tokens),
                       `/settings/language` (the language: `en`, `id` or the device's own tag, one
                       drawn card each — both are preferences this browser keeps and the ledger
@@ -270,11 +270,14 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        values (`--app-*`, bridged to Tailwind utilities as `--color-*`) carry
                        global meaning, shared primitives use `--ui-*` component tokens and
                        feature slices use `--feature-*` tokens; palette
-                       (`spenicle|dracula|catppuccin|gruvbox`, `spenicle.palette`) is the one
+                       (`spenicle|dracula|catppuccin|gruvbox|nord|solarized|rose-pine|tokyo-night`, `spenicle.palette`) is the one
                        device-local choice on `data-palette`, each preset a complete fixed look
-                       (Spenicle default; Catppuccin Mocha and Gruvbox Dark as their canonical
-                       dark palettes), behind two self-hosted fonts (Inter for everything,
-                       JetBrains Mono for every figure) and the base layer. A screen composes `Panel`, `Field`,
+                       with its own motion, ornament, glow and elevation tokens
+                       (`--app-motion-*`, `--app-ornament-*`) driving `ShellAtmosphere`, panels,
+                       popups, buttons, navigation, toasts, charts and empty states, all guarded
+                       by `prefers-reduced-motion`; Spenicle is the default, Catppuccin Mocha and
+                       Gruvbox Dark are canonical dark palettes, behind two self-hosted fonts
+                       (Inter for everything, JetBrains Mono for every figure) and the base layer. A screen composes `Panel`, `Field`,
                        `Button` and `Text`, inside a feature slice: `web/src/features/<name>/`
                        owns `api.ts`, `queries.ts`, `model/`, `components/`, `pages/`, `copy.ts`
                        and an `index.ts` public surface. Features import one another only through

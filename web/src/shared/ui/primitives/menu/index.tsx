@@ -22,13 +22,13 @@ export function Menu({ trigger, items, align = 'end' }: MenuProps) {
     <ArkMenu.Root positioning={{ placement: align === 'end' ? 'bottom-end' : 'bottom-start' }}>
       <ArkMenu.Trigger asChild>{trigger}</ArkMenu.Trigger>
       <ArkMenu.Positioner>
-        <ArkMenu.Content className="border-ui-menu-border bg-ui-menu-surface z-50 mt-1.5 min-w-48 rounded-md border p-1 text-sm shadow-ui-menu">
+        <ArkMenu.Content className="ui-popup-panel border-ui-menu-border bg-ui-menu-surface z-50 mt-1.5 min-w-48 rounded-md border p-1 text-sm shadow-ui-menu">
           {items.map((item) => (
             <ArkMenu.Item
               key={item.label}
               value={item.label}
               onSelect={item.onSelect}
-              className="text-text data-highlighted:bg-ui-menu-item-highlight-bg data-highlighted:text-text flex min-h-9 cursor-pointer items-center rounded px-2.5 py-2 outline-none transition-colors"
+              className="ui-menu-item text-text data-highlighted:bg-ui-menu-item-highlight-bg data-highlighted:text-text flex min-h-9 cursor-pointer items-center rounded px-2.5 py-2 outline-none transition-colors"
             >
               <ArkMenu.ItemText>{item.label}</ArkMenu.ItemText>
             </ArkMenu.Item>

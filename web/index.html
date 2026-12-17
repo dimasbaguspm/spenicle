@@ -13,7 +13,16 @@
       // otherwise Spenicle, so no screen flashes the wrong look
       try {
         var stored = localStorage.getItem('spenicle.palette')
-        var palette = ['spenicle', 'dracula', 'catppuccin', 'gruvbox'].includes(stored)
+        var palette = [
+          'spenicle',
+          'dracula',
+          'catppuccin',
+          'gruvbox',
+          'nord',
+          'solarized',
+          'rose-pine',
+          'tokyo-night',
+        ].includes(stored)
           ? stored
           : 'spenicle'
         document.documentElement.dataset.palette = palette

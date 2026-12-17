@@ -1,0 +1,197 @@
+/*
+ * Ornaments and interactive motion. Every palette supplies the raw values through
+ * `--app-ornament-*`, `--app-shadow-*` and `--app-motion-*`; components only refer to
+ * semantic/component tokens. All of it stays behind content or on interaction, and
+ * `base.css` reduces every animation/transition for `prefers-reduced-motion`.
+ */
+
+.ui-panel {
+  position: relative;
+  background-image: var(--ui-panel-ornament);
+  background-repeat: no-repeat;
+  box-shadow: var(--ui-panel-shadow);
+  transition: box-shadow var(--app-motion-base) var(--app-ease-standard);
+}
+
+.palette-card {
+  box-shadow: var(--ui-panel-shadow);
+  transition:
+    transform var(--app-motion-base) var(--app-ease-spring),
+    box-shadow var(--app-motion-base) var(--app-ease-standard),
+    border-color var(--app-motion-fast) var(--app-ease-standard),
+    background-color var(--app-motion-fast) var(--app-ease-standard);
+}
+
+.palette-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--ui-panel-hover-shadow);
+}
+
+.palette-card:has(input:checked) {
+  box-shadow: var(--ui-panel-hover-shadow);
+}
+
+.palette-card:active {
+  transform: translateY(0);
+}
+
+.palette-preview {
+  position: relative;
+  background-color: var(--app-surface);
+  background-image: var(--app-ornament-pattern);
+  background-size: var(--app-ornament-pattern-size);
+  background-repeat: no-repeat;
+}
+
+.palette-preview::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--app-ornament-panel);
+}
+
+.palette-preview-dot {
+  box-shadow: 0 0 10px var(--app-ornament-glow);
+  animation: ui-pulse var(--app-motion-ambient) var(--app-ease-standard) infinite;
+}
+
+.shell-atmosphere {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background-image: var(--app-ornament-pattern);
+  background-size: var(--app-ornament-pattern-size);
+  background-repeat: no-repeat;
+  animation: ui-atmosphere-pan calc(var(--app-motion-ambient) + 6s) ease-in-out infinite alternate;
+}
+
+.shell-atmosphere-orb {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle, var(--app-ornament-glow), transparent 68%);
+  filter: blur(22px);
+}
+
+.shell-atmosphere-orb-a {
+  top: -20%;
+  right: -8%;
+  width: min(68vw, 56rem);
+  aspect-ratio: 1;
+  animation: ui-aura-drift-a var(--app-motion-ambient) ease-in-out infinite alternate;
+}
+
+.shell-atmosphere-orb-b {
+  bottom: -24%;
+  left: -12%;
+  width: min(56vw, 44rem);
+  aspect-ratio: 1;
+  opacity: 0.55;
+  animation: ui-aura-drift-b var(--app-motion-ambient) ease-in-out infinite alternate-reverse;
+}
+
+.shell-atmosphere::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.55;
+  background: radial-gradient(ellipse at 12% 92%, var(--app-ornament-glow), transparent 46%);
+}
+
+.ui-title {
+  text-shadow: 0 0 28px var(--app-ornament-glow);
+}
+
+.ui-empty-glyph {
+  animation: ui-breathe var(--app-motion-ambient) var(--app-ease-standard) infinite alternate;
+}
+
+.ui-button {
+  transition-property: color, background-color, border-color, box-shadow, transform;
+  transition-duration: var(--app-motion-fast);
+  transition-timing-function: var(--app-ease-standard);
+}
+
+.ui-button:active {
+  transform: translateY(1px);
+}
+
+.ui-button-primary {
+  box-shadow: var(--ui-button-shadow);
+}
+
+.ui-button-primary:active {
+  box-shadow: var(--ui-button-press-shadow);
+}
+
+.ui-tab-active::after {
+  transform-origin: left center;
+  box-shadow: 0 0 10px var(--app-ornament-glow);
+  animation: ui-tab-grow var(--app-motion-base) var(--app-ease-spring) both;
+}
+
+.ui-thumb-active svg {
+  filter: drop-shadow(0 0 6px var(--app-ornament-glow));
+  animation: ui-tab-grow var(--app-motion-fast) var(--app-ease-spring) both;
+}
+
+.ui-backdrop {
+  animation: ui-backdrop-in var(--app-motion-fast) var(--app-ease-standard) both;
+}
+
+.ui-dialog-panel {
+  animation: ui-dialog-in var(--app-motion-base) var(--app-ease-spring) both;
+}
+
+.ui-popup-panel {
+  transform-origin: top center;
+  animation: ui-popup-in var(--app-motion-fast) var(--app-ease-spring) both;
+}
+
+.ui-drawer-rail-panel {
+  animation: ui-rail-in var(--app-motion-base) var(--app-ease-spring) both;
+}
+
+.ui-menu-item {
+  animation: ui-item-in var(--app-motion-fast) var(--app-ease-standard) both;
+}
+
+.ui-menu-item:nth-child(2) {
+  animation-delay: 24ms;
+}
+
+.ui-menu-item:nth-child(3) {
+  animation-delay: 48ms;
+}
+
+.ui-menu-item:nth-child(4) {
+  animation-delay: 72ms;
+}
+
+.ui-menu-item:nth-child(5) {
+  animation-delay: 96ms;
+}
+
+.ui-menu-item:nth-child(6) {
+  animation-delay: 120ms;
+}
+
+.ui-status-card {
+  animation: ui-toast-in var(--app-motion-base) var(--app-ease-spring) both;
+  box-shadow: var(--ui-panel-shadow);
+}
+
+.ui-status-icon {
+  animation: ui-pulse 2.6s var(--app-ease-standard) infinite;
+}
+
+.ui-chart-reveal {
+  animation: ui-reveal var(--app-motion-slow) var(--app-ease-standard) both;
+}
+
+.ui-bar-grow {
+  transform-origin: left center;
+  animation: ui-bar-grow var(--app-motion-slow) var(--app-ease-standard) both;
+}

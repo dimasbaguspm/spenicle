@@ -617,13 +617,25 @@ A palette is one file under `src/styles/palettes/` plus one entry in
 - **Dracula** (its original dark palette)
 - **Catppuccin** (Mocha)
 - **Gruvbox** (Dark)
+- **Nord** (cool slate and frost aurora)
+- **Solarized** (warm tide and sunlit teal)
+- **Rosé Pine** (dusty petals, pine and gold)
+- **Tokyo Night** (neon indigo and city rain)
 
-Each palette passes the contrast contract in `src/styles/tokens.test.ts`. `PaletteProvider`
-(`src/app/providers/palette-provider.tsx`) stores the choice in
-`localStorage['spenicle.palette']`, paints `data-palette` on the root element, and `index.html`
-runs the same rule before the first frame so nothing flashes. The Appearance screen picks the
-palette with cards drawn from the real tokens via `PalettePreview`; language is its own settings
-screen at `/settings/language`.
+Each palette also carries its own motion and ornament character (`--app-motion-*`,
+`--app-ease-*`, `--app-ornament-*`, `--app-shadow-panel|hover|press|button`), so the same
+components feel grounded in Spenicle, luminous in Dracula, soft in Catppuccin and crisp in
+Gruvbox. `ShellAtmosphere` paints the low-opacity palette pattern and glow behind the shell;
+`Panel`, `PalettePreview`, dialogs, drawers, menus, toasts, buttons, navigation and charts consume
+the component tokens and shared animation recipes in `styles/ornaments.css` + `styles/motion.css`.
+Everything non-essential honours `prefers-reduced-motion`.
+
+Each palette passes the contrast and token-completeness contract in `src/styles/tokens.test.ts`.
+`PaletteProvider` (`src/app/providers/palette-provider.tsx`) stores the choice in
+`localStorage['spenicle.palette']`, paints `data-palette` on the root element, uses the View
+Transitions API for a palette switch when available, and `index.html` runs the same pre-paint rule
+so nothing flashes. The Appearance screen picks the palette with cards drawn from the real tokens
+via `PalettePreview`; language is its own settings screen at `/settings/language`.
 
 ### Two faces, two jobs
 

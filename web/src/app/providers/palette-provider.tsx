@@ -1,3 +1,5 @@
+import { flushSync } from 'react-dom'
+
 import { storageKeys } from '@/shared/constant/storage'
 import { defaultPalette, isPaletteId, type PaletteId } from '@/shared/theme/palettes'
 
@@ -45,8 +47,25 @@ export function PaletteProvider({ children }: { children: ReactNode }) {
   }, [palette])
 
   const setPalette = useCallback((next: PaletteId) => {
-    setPaletteState(next)
-    window.localStorage.setItem(paletteKey, next)
+    const apply = () => {
+      window.localStorage.setItem(paletteKey, next)
+      setPaletteState(next)
+      document.documentElement.dataset.palette = next
+    }
+    const doc = document as Document & { startViewTransition?: (update: () => void) => unknown }
+    const moving =
+      typeof doc.startViewTransition === 'function' &&
+      typeof window.matchMedia === 'function' &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    if (moving) {
+      doc.startViewTransition?.(() => {
+        flushSync(apply)
+      })
+      return
+    }
+
+    apply()
   }, [])
 
   const value = useMemo(() => ({ palette, setPalette }), [palette, setPalette])

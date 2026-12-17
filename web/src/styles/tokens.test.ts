@@ -3,7 +3,16 @@ import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-const paletteIDs = ['spenicle', 'dracula', 'catppuccin', 'gruvbox'] as const
+const paletteIDs = [
+  'spenicle',
+  'dracula',
+  'catppuccin',
+  'gruvbox',
+  'nord',
+  'solarized',
+  'rose-pine',
+  'tokyo-night',
+] as const
 const requiredSemanticTokens = [
   'surface',
   'surface-raised',
@@ -30,7 +39,21 @@ const requiredSemanticTokens = [
   'shadow-md',
   'shadow-sheet',
   'shadow-rail',
+  'shadow-panel',
+  'shadow-hover',
+  'shadow-press',
+  'shadow-button',
   'picker-filter',
+  'ornament-pattern',
+  'ornament-pattern-size',
+  'ornament-panel',
+  'ornament-glow',
+  'motion-fast',
+  'motion-base',
+  'motion-slow',
+  'motion-ambient',
+  'ease-standard',
+  'ease-spring',
 ] as const
 
 const requiredComponentTokens = [
@@ -41,6 +64,11 @@ const requiredComponentTokens = [
   'ui-button-border',
   'ui-panel-bg',
   'ui-panel-border',
+  'ui-panel-shadow',
+  'ui-panel-hover-shadow',
+  'ui-panel-ornament',
+  'ui-button-shadow',
+  'ui-button-press-shadow',
   'ui-control-bg',
   'ui-control-border',
   'ui-control-border-focus',

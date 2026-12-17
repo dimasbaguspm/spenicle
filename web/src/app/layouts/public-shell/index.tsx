@@ -1,5 +1,6 @@
 import { Outlet } from '@tanstack/react-router'
 
+import { ShellAtmosphere } from '@/app/layouts/atmosphere'
 import { ShellFooter } from '@/app/layouts/footer'
 
 /**
@@ -9,15 +10,16 @@ import { ShellFooter } from '@/app/layouts/footer'
  */
 export function PublicShell() {
   return (
-    <div className="flex min-h-dvh flex-col [--gutter:1rem]">
+    <div className="relative flex min-h-dvh flex-col [--gutter:1rem]">
+      <ShellAtmosphere />
       <main
         id="content"
-        className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-4 py-10"
+        className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-4 py-10"
       >
         <Outlet />
       </main>
 
-      <ShellFooter width="max-w-5xl" source />
+      <ShellFooter className="relative z-10" width="max-w-5xl" source />
     </div>
   )
 }

@@ -74,7 +74,7 @@ export function Drawer({
     >
       <ArkDrawer.Trigger asChild>{trigger}</ArkDrawer.Trigger>
       <Portal>
-        <ArkDrawer.Backdrop className="bg-ui-drawer-backdrop fixed inset-0 z-40" />
+        <ArkDrawer.Backdrop className="ui-backdrop bg-ui-drawer-backdrop fixed inset-0 z-40" />
         <ArkDrawer.Positioner
           className={`fixed inset-0 z-50 flex ${side === 'bottom' ? 'items-end' : 'items-stretch'}`}
         >
@@ -82,7 +82,7 @@ export function Drawer({
             className={
               side === 'bottom'
                 ? 'bg-ui-drawer-surface border-ui-drawer-border sheet-in flex max-h-[92dvh] w-full flex-col gap-3 overflow-hidden rounded-t-xl border-t px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-ui-drawer-sheet'
-                : 'bg-ui-drawer-surface border-ui-drawer-border overscroll-contain flex h-full w-[min(20rem,85vw)] flex-col gap-6 border-r p-5 shadow-ui-drawer-rail'
+                : 'ui-drawer-rail-panel bg-ui-drawer-surface border-ui-drawer-border overscroll-contain flex h-full w-[min(20rem,85vw)] flex-col gap-6 border-r p-5 shadow-ui-drawer-rail'
             }
           >
             <div className="flex items-center justify-between">

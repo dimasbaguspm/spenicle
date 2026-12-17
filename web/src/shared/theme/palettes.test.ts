@@ -3,12 +3,16 @@ import { describe, expect, it } from 'vitest'
 import { defaultPalette, isPaletteId, palettes } from './palettes'
 
 describe('palettes', () => {
-  it('publishes the four presets in a stable order', () => {
+  it('publishes the eight presets in a stable order', () => {
     expect(palettes.map((palette) => palette.id)).toStrictEqual([
       'spenicle',
       'dracula',
       'catppuccin',
       'gruvbox',
+      'nord',
+      'solarized',
+      'rose-pine',
+      'tokyo-night',
     ])
     expect(defaultPalette).toBe('spenicle')
   })
