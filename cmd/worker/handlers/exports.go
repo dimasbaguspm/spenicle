@@ -125,9 +125,15 @@ func (r *Runner) renderExport(ctx context.Context, job entity.Export) error {
 
 	telemetry.RecordExportBytes(ctx, int64(len(body)))
 
-	_, err = r.jobs.Complete(ctx, job.Ref, record.SHA256, int64(len(body)), document.Counts)
+	if _, err = r.jobs.Complete(ctx, job.Ref, record.SHA256, int64(len(body)), document.Counts); err != nil {
+		if releaseErr := r.releaser.ReleaseBlob(ctx, record.SHA256); releaseErr != nil {
+			return fmt.Errorf("%w; release blob: %w", err, releaseErr)
+		}
 
-	return err
+		return err
+	}
+
+	return nil
 }
 
 func exportWindow(job entity.Export) *export.Window {

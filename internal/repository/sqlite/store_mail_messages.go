@@ -106,10 +106,12 @@ func (s *Store) UpdateMailMessage(
 
 	_, err := s.db.ExecContext(ctx, `
 		UPDATE mail_messages SET
-			provider_revision = ?, subject = ?, from_address = ?, from_name = ?, snippet = ?,
-			body_text = ?, watch_kind = ?, watch_pattern = ?, capture_ref = ?, status = ?,
+			provider_revision = ?, subject = ?, from_address = ?, from_name = ?,
+			snippet = CASE WHEN content_purged_at IS NOT NULL THEN '' ELSE ? END,
+			body_text = CASE WHEN content_purged_at IS NOT NULL THEN '' ELSE ? END,
+			watch_kind = ?, watch_pattern = ?, capture_ref = ?, status = ?,
 			skip_reason = ?, attempts = ?, last_error = ?, last_synced_at = ?, superseded_by = ?,
-			content_purged_at = ?
+			content_purged_at = COALESCE(content_purged_at, ?)
 		WHERE ref = ?`,
 		nullString(message.ProviderRevision),
 		message.Subject,

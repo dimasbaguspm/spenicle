@@ -69,6 +69,10 @@ func (s *Service) storeChunk(
 	sum := sha256.Sum256(in.Bytes)
 	chunkHash := hex.EncodeToString(sum[:])
 
+	if err := s.parts.Truncate(ctx, in.IdempotencyKey, upload.ReceivedBytes); err != nil {
+		return false, fmt.Errorf("align import part: %w", err)
+	}
+
 	size, err := s.parts.Append(ctx, in.IdempotencyKey, in.Bytes)
 	if err != nil {
 		return false, err

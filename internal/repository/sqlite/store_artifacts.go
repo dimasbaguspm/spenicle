@@ -21,11 +21,19 @@ func (s *Store) InsertArtifact(ctx context.Context, artifact entity.Artifact) (e
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.InsertArtifact")
 	defer endSpan()
 
+	return insertArtifactRow(ctx, s.db, artifact)
+}
+
+func insertArtifactRow(
+	ctx context.Context,
+	exec sqlExecer,
+	artifact entity.Artifact,
+) (entity.Artifact, error) {
 	if artifact.Ref == "" {
 		artifact.Ref = uuid.New()
 	}
 
-	res, err := s.db.ExecContext(ctx, `
+	res, err := exec.ExecContext(ctx, `
 		INSERT INTO artifacts
 			(ref, capture_ref, sha256, content_type, filename, plain_bytes,
 			 stored_bytes, created_at, deleted_at)
@@ -171,4 +179,22 @@ func scanArtifactRow(scanner interface{ Scan(dest ...any) error }) (entity.Artif
 	}
 
 	return artifact, nil
+}
+
+func (s *Store) AnotherLiveArtifactBySHA(ctx context.Context, sha, excludeRef string) (bool, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.AnotherLiveArtifactBySHA")
+	defer endSpan()
+
+	var shared bool
+
+	err := s.db.QueryRowContext(ctx, `
+		SELECT EXISTS(
+			SELECT 1 FROM artifacts
+			WHERE sha256 = ? AND deleted_at IS NULL AND ref <> ?
+		)`, sha, excludeRef).Scan(&shared)
+	if err != nil {
+		return false, fmt.Errorf("check shared artifact: %w", err)
+	}
+
+	return shared, nil
 }

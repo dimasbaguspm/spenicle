@@ -30,7 +30,7 @@ The review screen's "commit" and "discard" buttons; a script that retries after 
   `ctx.Err()` is checked between chunks, so a cancelled request stops between two
   chunks with the batch still `committing`;
 - for each row with `status = accepted`, `ledger.Post` with
-  - `idempotency_key = import:<file_hash>:<row_index>`,
+  - `idempotency_key = import:<file_hash>:<batch_ref>:<row_index>`,
   - `source = statement`, `occurred_on` from the row, note = the description, payee when one was patched,
   - currency = the batch currency (the locked base currency),
   - postings `[{account_ref, -amount_minor}, {category_ref or Unsorted, +amount_minor}]`;
@@ -39,7 +39,7 @@ The review screen's "commit" and "discard" buttons; a script that retries after 
 
 A replay of `commit` on a batch left `committing` by a cancelled request or a
 restart **resumes**: the rows whose
-`idempotency_key = import:<file_hash>:<row_index>` is already in the ledger are skipped
+`idempotency_key = import:<file_hash>:<batch_ref>:<row_index>` is already in the ledger are skipped
 (that probe is the resume filter) and only the rest are posted. The ledger
 `idempotency_key` is the final guard, so no row can be posted twice.
 
@@ -103,7 +103,7 @@ sequenceDiagram
     else draft + commit
         M->>DB: SELECT import_rows WHERE batch_id = ?
         loop every accepted row
-            M->>L: Post(idempotency_key = import:hash:index, source = statement)
+            M->>L: Post(idempotency_key = import:hash:batch:index, source = statement)
             L->>DB: SELECT entry WHERE idempotency_key = ? (replay guard)
             L->>DB: INSERT entries + postings
         end

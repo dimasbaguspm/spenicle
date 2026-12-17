@@ -165,7 +165,7 @@ func (s *Service) pendingRows(
 
 	for _, row := range rows {
 		if row.Status == constant.ImportRowStatusAccepted {
-			keys = append(keys, rowIdempotencyKey(batch.FileHash, row.RowIndex))
+			keys = append(keys, rowIdempotencyKey(batch.FileHash, batch.Ref, row.RowIndex))
 		}
 	}
 
@@ -181,7 +181,7 @@ func (s *Service) pendingRows(
 			continue
 		}
 
-		if _, done := posted[rowIdempotencyKey(batch.FileHash, row.RowIndex)]; done {
+		if _, done := posted[rowIdempotencyKey(batch.FileHash, batch.Ref, row.RowIndex)]; done {
 			continue
 		}
 
@@ -204,7 +204,7 @@ func (s *Service) postRow(
 	categoryRef = categoryOf(row, categoryRef)
 
 	_, _, err := s.postings.Post(ctx, ledger.PostInput{
-		IdempotencyKey: rowIdempotencyKey(batch.FileHash, row.RowIndex),
+		IdempotencyKey: rowIdempotencyKey(batch.FileHash, batch.Ref, row.RowIndex),
 		OccurredOn:     row.OccurredOn,
 		PayeeRef:       row.PayeeRef,
 		Note:           row.Description,

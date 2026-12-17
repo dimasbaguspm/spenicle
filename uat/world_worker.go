@@ -34,7 +34,7 @@ func (w *world) runRecurring(ctx context.Context) error {
 		w.store, w.store, captures.NewQueue(w.store, w.sealer, clockSource, w.notifications),
 		w.store, w.store, w.artifacts, w.exportFiles, w.parts,
 		w.limits.ArtifactRetention,
-		w.exports, w.exportDeps, w.limits.ExportStaleAfter,
+		w.exports, w.exports, w.exportDeps, w.limits.ExportStaleAfter,
 		w.limits.ExportDir,
 		clockSource, w.zone(), logging.From(slog.New(w.logs), telemetry.ComponentWorker),
 	)
@@ -198,32 +198,32 @@ func (w *world) artifactIsGone(ctx context.Context) error {
 	return nil
 }
 
-func (w *world) exportBlobIsGone(ctx context.Context) error {
+func (w *world) exportBlobIsGone(_ context.Context) error {
 	if w.store == nil {
 		return errors.New(`no running API: add the step "a running API" first`)
 	}
 
-	var sha string
+	var files []string
 
-	err := w.store.DB().QueryRowContext(ctx,
-		`SELECT file_hash FROM exports ORDER BY id DESC LIMIT 1`).Scan(&sha)
-	if err != nil {
-		return fmt.Errorf("read export hash: %w", err)
+	dir := filepath.Join(w.dir, config.DefaultExportDirName)
+
+	err := filepath.Walk(dir, func(path string, info os.FileInfo, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+
+		if !info.IsDir() {
+			files = append(files, path)
+		}
+
+		return nil
+	})
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("walk exports directory: %w", err)
 	}
 
-	if len(sha) != shaHexLen {
-		return fmt.Errorf("export file hash %q is not a sha256", sha)
-	}
-
-	path := filepath.Join(w.dir, config.DefaultExportDirName, sha[0:2], sha[2:4], sha)
-
-	_, statErr := os.Stat(path)
-	if statErr == nil {
-		return fmt.Errorf("export blob %s is still on disk at %s", sha, path)
-	}
-
-	if !errors.Is(statErr, os.ErrNotExist) {
-		return fmt.Errorf("stat export blob %s: %w", path, statErr)
+	if len(files) > 0 {
+		return fmt.Errorf("export blob %s is still on disk", files[0])
 	}
 
 	return nil

@@ -25,6 +25,7 @@ type Ledger interface {
 		ctx context.Context, ref string, occurredOn time.Time, note string, payeeRef *string,
 	) (entity.Entry, bool, error)
 	EntryRefsByIdempotencyKeys(ctx context.Context, keys []string) (map[string]string, error)
+	EntryRefsByImportFileHash(ctx context.Context, fileHash string) (map[int]string, error)
 	ClashCandidates(
 		ctx context.Context,
 		accountRef string,
@@ -43,6 +44,11 @@ type Ledger interface {
 //nolint:interfacebloat // one aggregate: the queue, its two claims, and the approval that resolves it
 type Captures interface {
 	InsertCapture(ctx context.Context, capture entity.Capture) (entity.Capture, error)
+	InsertCaptureWithArtifact(
+		ctx context.Context,
+		capture entity.Capture,
+		artifact entity.Artifact,
+	) (entity.Capture, entity.Artifact, error)
 	CaptureByDedupeKey(ctx context.Context, key string) (entity.Capture, bool, error)
 	CaptureByIdempotencyKey(ctx context.Context, clientID string) (entity.Capture, bool, error)
 	CaptureByRef(ctx context.Context, ref string) (entity.Capture, bool, error)
@@ -74,6 +80,7 @@ type Artifacts interface {
 	ArtifactByCaptureRef(ctx context.Context, captureRef string) (entity.Artifact, bool, error)
 	ExpiredArtifacts(ctx context.Context, rejectedBefore time.Time, limit int) ([]entity.Artifact, error)
 	MarkArtifactDeleted(ctx context.Context, ref string, at time.Time) (bool, error)
+	AnotherLiveArtifactBySHA(ctx context.Context, sha, excludeRef string) (bool, error)
 }
 
 type ArtifactFiles interface {
@@ -256,6 +263,7 @@ type Imports interface {
 	CompleteImportUpload(ctx context.Context, ref, fileHash string, at time.Time) (bool, error)
 	ExpiredImportUploads(ctx context.Context, before time.Time, limit int) ([]entity.ImportUpload, error)
 	DropImportUpload(ctx context.Context, ref string) (int, error)
+	AnotherImportBatchByHash(ctx context.Context, fileHash, excludeRef string) (bool, error)
 }
 
 type ImportEvents interface {
@@ -300,6 +308,8 @@ type Exports interface {
 	FinishExport(ctx context.Context, job entity.Export) (entity.Export, error)
 	FailExport(ctx context.Context, ref, message string, at time.Time) (entity.Export, error)
 	ExpireExport(ctx context.Context, ref string, at time.Time) (bool, error)
+	ClearExportBlob(ctx context.Context, ref string) error
+	AnotherExportByHash(ctx context.Context, fileHash, excludeRef string) (bool, error)
 }
 
 type ExportQueue interface {

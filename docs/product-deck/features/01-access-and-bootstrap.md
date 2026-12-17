@@ -137,10 +137,11 @@ GET /api/audit      Handler.Audit.List  → Repository.Sqlite.ListAudit
   does not need to reconcile: the journal cannot be missing a change that happened, or
   hold one that rolled back.
 - **Boot order is a contract.** `config.Start` loads config (fails without
-  `APP_SECRET`), opens SQLite (WAL retry, `busy_timeout`), migrates, seals, loads
-  settings, then `EnsureBaseline` (fingerprint check, seed `Cash` + `Unsorted`) and
-  `ensureOwner`, which writes the owner row and prints a generated password only when
-  none exists, and records the `system`/`start` evidence.
+  `APP_SECRET`), opens SQLite (WAL retry, `busy_timeout`, `synchronous=FULL`), migrates,
+  runs the advisory integrity check (a warning, never a refusal), seals, loads settings,
+  then `EnsureBaseline` (fingerprint check, seed `Cash` + `Unsorted`) and `ensureOwner`,
+  which writes the owner row and prints a generated password only when none exists, and
+  records the `system`/`start` evidence.
   If any step fails the process exits instead of serving a half-ready API, so
   `/healthz` answering `ok` means all of it happened.
 

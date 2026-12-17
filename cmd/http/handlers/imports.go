@@ -330,7 +330,7 @@ func (s *Server) PatchImportRow(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary     Commit the draft or reject it, one body action
-// @Description `commit` posts the accepted rows, each under `import:<file_hash>:<row_index>`, which makes a replay a no-op. `reject` closes the draft and keeps the evidence.
+// @Description `commit` posts the accepted rows, each under `import:<file_hash>:<batch_ref>:<row_index>`, which makes a replay a no-op. `reject` closes the draft and keeps the evidence.
 // @Tags        imports
 // @Accept      json
 // @Param       body body importReviewRequest true "the request body"

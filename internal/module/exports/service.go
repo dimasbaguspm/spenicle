@@ -288,21 +288,53 @@ func (s *Service) Sweep(ctx context.Context, staleBefore time.Time) (Summary, er
 	return summary, nil
 }
 
+func (s *Service) ReleaseBlob(ctx context.Context, fileHash string) error {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Exports.ReleaseBlob")
+	defer endSpan()
+
+	if fileHash == "" || s.blobs == nil {
+		return nil
+	}
+
+	shared, err := s.jobs.AnotherExportByHash(ctx, fileHash, "")
+	if err != nil {
+		return fmt.Errorf("check shared export blob: %w", err)
+	}
+
+	if shared {
+		return nil
+	}
+
+	if err := s.blobs.Remove(ctx, fileHash); err != nil {
+		return fmt.Errorf("remove unclaimed export blob: %w", err)
+	}
+
+	return nil
+}
+
 func (s *Service) expire(ctx context.Context, job entity.Export) error {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Exports.Expire")
 	defer endSpan()
 
-	gone, err := s.jobs.ExpireExport(ctx, job.Ref, s.clock.Now())
-	if err != nil {
-		return err
-	}
+	newlyExpired := job.Status == constant.ExportStatusReady
 
-	if !gone {
-		return nil
+	if newlyExpired {
+		gone, err := s.jobs.ExpireExport(ctx, job.Ref, s.clock.Now())
+		if err != nil || !gone {
+			return err
+		}
 	}
 
 	if err := s.discard(ctx, job); err != nil {
 		return err
+	}
+
+	if err := s.jobs.ClearExportBlob(ctx, job.Ref); err != nil {
+		return err
+	}
+
+	if !newlyExpired {
+		return nil
 	}
 
 	return s.record(ctx, job, constant.ExportEventExpired, constant.ExportActorWorker)
@@ -330,6 +362,15 @@ func (s *Service) fail(
 
 func (s *Service) discard(ctx context.Context, job entity.Export) error {
 	if job.FileHash == "" || s.blobs == nil {
+		return nil
+	}
+
+	shared, err := s.jobs.AnotherExportByHash(ctx, job.FileHash, job.Ref)
+	if err != nil {
+		return fmt.Errorf("check shared export blob: %w", err)
+	}
+
+	if shared {
 		return nil
 	}
 

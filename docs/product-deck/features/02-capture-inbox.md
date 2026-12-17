@@ -130,8 +130,9 @@ Multipart receipt uploads are shipped in §2.1; IMAP is a separate gap.
 
 ```
 POST /api/captures        Handler.Captures.Create → Module.Captures.Create
-                          → sealer.Seal(raw_text) → Repository.Sqlite.InsertCapture
-                          → Filestore.Put(bytes) → artifacts row
+                          → sealer.Seal(raw_text)
+                          → Filestore.Put(bytes)
+                          → one TX: Sqlite.InsertCaptureWithArtifact (capture, payload, artifact row)
                           → Sqlite.ClaimExtraction (pending → extracting, compare-and-swap)
                           → Captures.Extract (vendor, in the request) → Sqlite.UpdateCaptureIfUnresolved
 GET  /api/captures        Handler.Captures.List   → Module.Captures.List (unseals payloads)
@@ -161,8 +162,12 @@ POST /api/intake/run      Handler.Intake.Run → Module.Intake.Poll → Reposito
 - **The artifact is outside the database.** Bytes live at
   `./data/artifacts/<sha[0:2]>/<sha[2:4]>/<sha256>`, gzipped when compressible, encrypted
   with a key derived from `APP_SECRET`; the `artifacts` row keeps metadata only. A
-  deleted file is a missing document, never a broken capture — the route answers `404`
-  (gone from disk) or `410` (`deleted_at` stamped by the worker).
+  rejected capture's blob is reclaimed only when no other live artifact or import batch
+  references the hash. A deleted file is a missing document, never a broken capture —
+  the route answers `404` (gone from disk) or `410` (`deleted_at` stamped by the worker).
+  The bytes are written first and the capture, payload and artifact row commit in one
+  transaction, so a failed write leaves no capture claiming a missing document and a
+  retry reuses the bytes.
 - **The mail reference is content-free.** `mail_messages` stores the provider handle,
   thread, revision and outcome; the body stays sealed in `capture_payloads.raw_text`. That is why
   a listing never leaks an email and `refresh` can be honest about what changed.

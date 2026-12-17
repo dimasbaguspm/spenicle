@@ -54,6 +54,7 @@ func (r *Runner) Run(ctx context.Context) (Summary, error) {
 	r.pruneNotifications(ctx, now)
 	r.ensureRates(ctx, now)
 	r.optimizeStats(ctx)
+	r.checkIntegrity(ctx)
 	r.record(ctx, r.clock.Now())
 
 	return summary, firstErr
@@ -354,4 +355,13 @@ func shiftToBusinessDay(day time.Time, shift string) time.Time {
 
 func weekend(day time.Time) bool {
 	return day.Weekday() == time.Saturday || day.Weekday() == time.Sunday
+}
+
+func (r *Runner) checkIntegrity(ctx context.Context) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Worker.Handler.Integrity")
+	defer endSpan()
+
+	if err := r.store.IntegrityCheck(ctx); err != nil {
+		r.logger.Warn(ctx, "database integrity check failed", slog.Any("error", err))
+	}
 }

@@ -233,17 +233,20 @@ func (s *Store) ExpiredExports(
 	defer endSpan()
 
 	return scanRows(ctx, s.db, "expired exports",
-		`SELECT id, ref, file_hash FROM exports WHERE status = ? AND expires_at < ?
+		`SELECT id, ref, status, file_hash FROM exports
+		 WHERE status IN (?, ?) AND expires_at < ?
+		   AND file_hash IS NOT NULL AND file_hash <> ''
 		 ORDER BY expires_at ASC, id ASC LIMIT ?`,
 		[]any{
 			constant.ExportStatusReady,
+			constant.ExportStatusExpired,
 			now.UTC().Format(constant.TimestampLayout),
 			clampLimit(limit),
 		},
 		func(scanner interface{ Scan(dest ...any) error }) (entity.Export, error) {
-			job := entity.Export{Status: constant.ExportStatusReady}
+			var job entity.Export
 
-			err := scanner.Scan(&job.ID, &job.Ref, &job.FileHash)
+			err := scanner.Scan(&job.ID, &job.Ref, &job.Status, &job.FileHash)
 
 			return job, err
 		},
@@ -466,4 +469,42 @@ func scanExportEventRow(scanner interface{ Scan(dest ...any) error }) (entity.Ex
 	}
 
 	return event, nil
+}
+
+func (s *Store) ClearExportBlob(ctx context.Context, ref string) error {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.ClearExportBlob")
+	defer endSpan()
+
+	if _, err := s.db.ExecContext(ctx,
+		`UPDATE exports SET file_hash = NULL WHERE ref = ? AND status = ?`,
+		ref, constant.ExportStatusExpired); err != nil {
+		return fmt.Errorf("clear export blob %s: %w", ref, err)
+	}
+
+	return nil
+}
+
+func (s *Store) AnotherExportByHash(
+	ctx context.Context,
+	fileHash, excludeRef string,
+) (bool, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.AnotherExportByHash")
+	defer endSpan()
+
+	if fileHash == "" {
+		return false, nil
+	}
+
+	var shared bool
+
+	err := s.db.QueryRowContext(ctx, `
+		SELECT EXISTS(
+			SELECT 1 FROM exports
+			WHERE file_hash = ? AND ref <> ? AND status = ?
+		)`, fileHash, excludeRef, constant.ExportStatusReady).Scan(&shared)
+	if err != nil {
+		return false, fmt.Errorf("check shared export blob: %w", err)
+	}
+
+	return shared, nil
 }

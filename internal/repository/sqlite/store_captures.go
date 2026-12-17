@@ -25,65 +25,116 @@ func (s *Store) InsertCapture(ctx context.Context, capture entity.Capture) (enti
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.InsertCapture")
 	defer endSpan()
 
+	var saved entity.Capture
+
+	err := s.WithTx(ctx, func(ctx context.Context, tx *sql.Tx) error {
+		var insertErr error
+
+		saved, insertErr = insertCaptureTx(ctx, tx, capture, nil)
+
+		return insertErr
+	})
+	if err != nil {
+		return entity.Capture{}, err
+	}
+
+	return saved, nil
+}
+
+func (s *Store) InsertCaptureWithArtifact(
+	ctx context.Context,
+	capture entity.Capture,
+	artifact entity.Artifact,
+) (entity.Capture, entity.Artifact, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.InsertCaptureWithArtifact")
+	defer endSpan()
+
+	var (
+		savedCapture  entity.Capture
+		savedArtifact entity.Artifact
+	)
+
+	err := s.WithTx(ctx, func(ctx context.Context, tx *sql.Tx) error {
+		var insertErr error
+
+		savedCapture, insertErr = insertCaptureTx(ctx, tx, capture, &artifact)
+		if insertErr != nil {
+			return insertErr
+		}
+
+		savedArtifact = artifact
+
+		return nil
+	})
+	if err != nil {
+		return entity.Capture{}, entity.Artifact{}, err
+	}
+
+	return savedCapture, savedArtifact, nil
+}
+
+func insertCaptureTx(
+	ctx context.Context,
+	tx *sql.Tx,
+	capture entity.Capture,
+	artifact *entity.Artifact,
+) (entity.Capture, error) {
 	if capture.Ref == "" {
 		capture.Ref = uuid.New()
 	}
 
-	err := s.WithTx(ctx, func(ctx context.Context, tx *sql.Tx) error {
-		res, execErr := tx.ExecContext(ctx, `
-			INSERT INTO captures
-				(ref, kind, status, idempotency_key, dedupe_key, group_label, artifact_hash,
-				 extraction_job_ref, extraction_rail, extraction_model,
-				 resolved_entry_ref, resolution_note, received_at, resolved_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			capture.Ref,
-			capture.Kind,
-			capture.Status,
-			nullString(capture.IdempotencyKey),
-			capture.DedupeKey,
-			nullString(capture.GroupLabel),
-			nullString(capture.ArtifactHash),
-			nullString(capture.JobRef),
-			nullString(capture.ExtractionRail),
-			nullString(capture.ExtractionModel),
-			nullString(capture.ResolvedEntryRef),
-			nullString(capture.ResolutionNote),
-			capture.ReceivedAt.Format(constant.TimestampLayout),
-			nullTime(capture.ResolvedAt),
-		)
-		if execErr != nil {
-			return fmt.Errorf("insert capture: %w", uniqueViolation(execErr))
+	res, execErr := tx.ExecContext(ctx, `
+		INSERT INTO captures
+			(ref, kind, status, idempotency_key, dedupe_key, group_label, artifact_hash,
+			 extraction_job_ref, extraction_rail, extraction_model,
+			 resolved_entry_ref, resolution_note, received_at, resolved_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		capture.Ref,
+		capture.Kind,
+		capture.Status,
+		nullString(capture.IdempotencyKey),
+		capture.DedupeKey,
+		nullString(capture.GroupLabel),
+		nullString(capture.ArtifactHash),
+		nullString(capture.JobRef),
+		nullString(capture.ExtractionRail),
+		nullString(capture.ExtractionModel),
+		nullString(capture.ResolvedEntryRef),
+		nullString(capture.ResolutionNote),
+		capture.ReceivedAt.Format(constant.TimestampLayout),
+		nullTime(capture.ResolvedAt),
+	)
+	if execErr != nil {
+		return entity.Capture{}, fmt.Errorf("insert capture: %w", uniqueViolation(execErr))
+	}
+
+	id, idErr := res.LastInsertId()
+	if idErr != nil {
+		return entity.Capture{}, fmt.Errorf("capture id: %w", idErr)
+	}
+
+	capture.ID = id
+
+	if payloadErr := insertCapturePayload(ctx, tx, capture); payloadErr != nil {
+		return entity.Capture{}, payloadErr
+	}
+
+	if artifact != nil {
+		artifact.CaptureRef = capture.Ref
+
+		if _, insertErr := insertArtifactRow(ctx, tx, *artifact); insertErr != nil {
+			return entity.Capture{}, insertErr
 		}
+	}
 
-		id, idErr := res.LastInsertId()
-		if idErr != nil {
-			return fmt.Errorf("capture id: %w", idErr)
-		}
-
-		capture.ID = id
-
-		if _, payloadErr := tx.ExecContext(ctx, `
-			INSERT INTO capture_payloads
-				(ref, capture_ref, raw_text, draft_json, extraction_error)
-			VALUES (?, ?, ?, ?, ?)`,
-			uuid.New(), capture.Ref,
-			nullString(capture.RawText),
-			nullString(capture.DraftJSON),
-			nullString(capture.ExtractionError),
-		); payloadErr != nil {
-			return fmt.Errorf("insert capture payload: %w", payloadErr)
-		}
-
-		return appendAudit(ctx, tx, auditRecord{
-			Kind:   constant.AuditEntityCapture,
-			ID:     capture.ID,
-			Ref:    capture.Ref,
-			Action: constant.AuditActionCreate,
-			To:     entity.CaptureChanged{Kind: capture.Kind, Status: capture.Status},
-		})
-	})
-	if err != nil {
-		return entity.Capture{}, err
+	if auditErr := appendAudit(ctx, tx, auditRecord{
+		Kind:   constant.AuditEntityCapture,
+		ID:     capture.ID,
+		Ref:    capture.Ref,
+		Action: constant.AuditActionCreate,
+		To:     entity.CaptureChanged{Kind: capture.Kind, Status: capture.Status},
+	}); auditErr != nil {
+		return entity.Capture{}, auditErr
 	}
 
 	return capture, nil
@@ -528,4 +579,20 @@ func scanCaptures(rows *sql.Rows) ([]entity.Capture, error) {
 	}
 
 	return claimed, nil
+}
+
+func insertCapturePayload(ctx context.Context, tx *sql.Tx, capture entity.Capture) error {
+	if _, err := tx.ExecContext(ctx, `
+		INSERT INTO capture_payloads
+			(ref, capture_ref, raw_text, draft_json, extraction_error)
+		VALUES (?, ?, ?, ?, ?)`,
+		uuid.New(), capture.Ref,
+		nullString(capture.RawText),
+		nullString(capture.DraftJSON),
+		nullString(capture.ExtractionError),
+	); err != nil {
+		return fmt.Errorf("insert capture payload: %w", err)
+	}
+
+	return nil
 }

@@ -209,9 +209,17 @@ func (s *Service) Refresh(
 
 	if message.Revision == known.ProviderRevision {
 		known.Subject = message.Subject
+
 		known.FromAddress, known.FromName = splitSender(message.From)
-		known.Snippet = snippetOf(parsed.Body)
-		known.BodyText = parsed.Body
+
+		if known.ContentPurgedAt == nil {
+			known.Snippet = snippetOf(parsed.Body)
+			known.BodyText = parsed.Body
+		} else {
+			known.Snippet = ""
+			known.BodyText = ""
+		}
+
 		known.LastSyncedAt = now
 
 		return s.store.UpdateMailMessage(ctx, known)

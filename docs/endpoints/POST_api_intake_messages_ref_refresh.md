@@ -34,7 +34,7 @@ Behaviour, by what the provider answers:
 
 | provider | outcome |
 | --- | --- |
-| same revision | the stored row, with its subject, sender and body rewritten and `last_synced_at` moved |
+| same revision | the stored row, with its subject, sender and body rewritten (a purged body stays empty), and `last_synced_at` moved |
 | newer revision | a **new** row whose ref is returned; the old row gets `superseded_by` |
 | message gone | the stored row, `status: gone` |
 | call failed | the row is still updated (`attempts` incremented, the error recorded, `last_synced_at` moved), then the failure is returned: the route answers `500 internal_error`, not the row |
@@ -49,6 +49,8 @@ Behaviour, by what the provider answers:
 
 - A refresh never mutates a capture and never touches the ledger: the new revision is a new
   capture that still needs approval.
+- A same-revision refresh never restores a body or snippet that `APP_MAIL_RETENTION` already
+  purged (`content_purged_at` stays set and the words stay gone).
 - An amendment is detected by the provider's revision handle, not by comparing content, so a
   provider that does not move its revision will report `unchanged`.
 

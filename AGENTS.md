@@ -490,8 +490,9 @@ CSV whose header is exactly `occurred_on,amount_minor,description`, and writes a
 the bytes put through `internal/repository/filestore` and only `file_hash` kept on the
 Nothing reaches the ledger until `PATCH /api/imports/{ref}` takes one body action — the
 review endpoint is a single route with two actions, not two routes. `commit` posts the
-rows the user marked `accepted`, each with `idempotency_key = import:<file_hash>:<row_index>`
-and `source = statement`, which is what makes a replayed commit a no-op; `reject` closes
+rows the user marked `accepted`, each with
+`idempotency_key = import:<file_hash>:<batch_ref>:<row_index>` and `source = statement`,
+which is what makes a replayed commit a no-op; `reject` closes
 the draft and keeps the evidence, and its optional `reason` (≤ 1000) is stored on the
 event, never on the batch row. `import_events` is the append-only log of every
 transition — `uploaded`, `resumed`, `conflict_refused`, `row_edited`, `row_accepted`,
@@ -506,8 +507,10 @@ batch account), `possible_duplicate` (same amount and currency within 3 days),
 nothing, it bumps `expires_at`, and it stamps `edited_at` once with the accumulated
 `edited_fields`. Retention: a `draft` lives `24h` past its last edit and the worker
 drops exactly those — rows, blob and one `expired` event, 50 per run — while a
-`committed` or `rejected` batch keeps its rows, blob and events forever. `idempotency_key` is
-the idempotency key: the same key with the same bytes resumes the draft (`200`), the
+`committed` or `rejected` batch keeps its rows, blob and events forever. Content-addressed blob
+GC removes a file only when no other live artifact, import batch or ready export references the
+same hash (`AnotherLiveArtifactBySHA`, `AnotherImportBatchByHash`, `AnotherExportByHash`).
+`idempotency_key` is the idempotency key: the same key with the same bytes resumes the draft (`200`), the
 same key with different bytes is `409 import_conflict`, replaying the same review action
 is `200` with the current batch, and the other action or a row edit on a terminal batch
 is `409 import_closed`.
@@ -562,7 +565,7 @@ loses its blob **from the export store** and answers `410 gone` — 20 of each p
 a blob that is already gone is not an error.
 
 `POST /api/imports` also takes a **chunked** upload: send `chunk_index` + `chunk_total` and the
-handler appends to `./data/imports/<idempotency_key>.part`, records the chunk in
+handler appends to `./data/imports/<sha256(idempotency_key)>.part`, records the chunk in
 `import_uploads`/`import_upload_chunks` idempotently, answers `202` with the progress and
 assembles the draft on the last chunk (`409 import_conflict` when the total disagrees,
 `409 import_closed` for a finished upload). A commit is chunked too: the batch is flipped
@@ -571,7 +574,7 @@ assembles the draft on the last chunk (`409 import_conflict` when the total disa
 a replayed commit resumes from the rows whose ledger `idempotency_key` is still missing. A row
 edit while `committing` is `409 import_committing`.
 
-The worker runs on three cadences. Every `APP_WORKER_INTERVAL` (default `1h`) it does nine things,
+The worker runs on three cadences. Every `APP_WORKER_INTERVAL` (default `1h`) it does ten things,
 in this order: queue a capture for each due recurring rule (never an entry), reclaim the artifacts
 of rejected captures, drop expired import drafts and `open` uploads older than 24h, claim up to 5
 export jobs and sweep the queue, clear the body of mail past `APP_MAIL_RETENTION` while keeping the
@@ -579,8 +582,9 @@ row (`Module.Intake.Sweep`), prune terminal Web Push outbox rows older than 7 da
 (`Module.Notifications.Prune`), keep the reference-rate sheet on the newest business day
 (`Module.Rates.Refresh` when the newest stored sheet is older than the last TARGET weekday, at most
 one attempt a day, stamped in `settings.rates_checked_on`), refresh the query planner's statistics (`PRAGMA optimize`, where
-SQLite decides which tables have moved enough to re-`ANALYZE`), and stamp the heartbeat it reports
-as `worker_last_run_at`. Between those runs it works the capture queue and the mailbox on their own
+SQLite decides which tables have moved enough to re-`ANALYZE`), check SQLite integrity, balanced
+entries and clean account balances (`Repository.Sqlite.IntegrityCheck`), and stamp the heartbeat
+it reports as `worker_last_run_at`. Between those runs it works the capture queue and the mailbox on their own
 cadences: every `handlers.ExtractionEvery` (5s) it submits what nothing has claimed yet — the
 document when the capture has one, the dictated sentence as `dictation.txt` when it does not
 (`Worker.Captures.Submit`), every `handlers.PollEvery` (20s) it asks about the ones the rail

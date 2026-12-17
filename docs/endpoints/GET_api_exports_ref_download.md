@@ -93,6 +93,7 @@ The `csv` job is a zip, in this fixed order: `accounts.csv`, `payees.csv`, `entr
 
 - The download is recorded before the first byte leaves: a client that disconnects mid-stream still leaves a `downloaded` event.
 - One blob per job, never re-rendered. A ledger change after the job finished is not in the document; queue another export.
+- Content-addressed blobs are shared: expiring a job removes the file only when no other `ready` export references the same hash.
 - The bytes are encrypted under `APP_SECRET` exactly like capture artifacts: a changed secret makes every stored export unreadable, and the next boot does not notice.
 
 ## Sequence

@@ -113,7 +113,7 @@ type world struct {
 	auth           *auth.Service
 	notifications  *notifications.Service
 	commitChunk    int
-	exports        exports.Contract
+	exports        *exports.Service
 	exportDeps     export.Deps
 	limits         entity.AppConfig
 	apiAsOf        time.Time

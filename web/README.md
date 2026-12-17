@@ -496,7 +496,7 @@ the same draft instead of writing a second one.
 the one button per row flips it between `accepted` and `skipped` through
 `PATCH /api/imports/{ref}/rows/{index}` — absolute values only, so a retry changes nothing. The
 panel's two actions close the batch: `commit` posts the accepted rows (each with
-`idempotency_key = import:<file_hash>:<row_index>`, so a replay resumes instead of duplicating),
+`idempotency_key = import:<file_hash>:<batch_ref>:<row_index>`, so a replay resumes instead of duplicating),
 `reject` keeps the rows and the file and posts nothing. A closed batch shows no buttons at all, and
 the event log under it is `GET /api/imports/{ref}/events`: `uploaded`, the row verdicts, one
 `committing` per chunk, then `committed` or `rejected`.

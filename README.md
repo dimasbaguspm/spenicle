@@ -136,15 +136,15 @@ chosen once by the wizard.
 
 ## Backups
 
-Four things, together:
+Everything, together:
 
 ```bash
 docker stop spenicle
-tar czf spenicle-$(date +%F).tar.gz -C ./data spenicle.db artifacts/ exports/ imports/
+tar czf spenicle-$(date +%F).tar.gz -C ./data spenicle.db artifacts/ exports/ imports/ icons/
 docker start spenicle
 ```
 
-The database, the `artifacts/`, `exports/` and `imports/` directories, and **the `APP_SECRET`
+The database, the `artifacts/`, `exports/`, `imports/` and `icons/` directories, and **the `APP_SECRET`
 value**. Without that secret the sealed settings and the receipt images are unrecoverable. The
 ledger itself stays readable in `sqlite3`, so a lost secret costs the documents, not the books.
 

@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
-	"sync"
 	"time"
 
 	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
@@ -15,22 +14,11 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/repository"
 )
 
-const settingsCacheTTL = time.Hour
-
-type cachedSettings struct {
-	value     entity.Settings
-	expiresAt time.Time
-}
-
 type Service struct {
 	store  repository.System
 	sealer seal.Sealer
 	clock  TimeSource
-
-	cacheMu sync.RWMutex
-	cache   cachedSettings
 }
-
 type TimeSource interface{ Now() time.Time }
 
 func New(store repository.System, sealer seal.Sealer, clock TimeSource) *Service {
@@ -43,7 +31,7 @@ func (s *Service) Load(ctx context.Context) (entity.Settings, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Settings.Load")
 	defer endSpan()
 
-	settings, _, err := s.cachedLoad(ctx)
+	settings, _, err := s.load(ctx)
 
 	return settings, err
 }
@@ -64,7 +52,7 @@ func (s *Service) EnsureInitial(ctx context.Context, timezone string) (entity.Se
 	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Settings.EnsureInitial")
 	defer endSpan()
 
-	settings, exists, err := s.cachedLoad(ctx)
+	settings, exists, err := s.load(ctx)
 	if err != nil {
 		return entity.Settings{}, false, err
 	}
@@ -85,7 +73,7 @@ func (s *Service) EnsureInitial(ctx context.Context, timezone string) (entity.Se
 	}
 
 	if !created {
-		stored, _, loadErr := s.cachedLoad(ctx)
+		stored, _, loadErr := s.load(ctx)
 		if loadErr != nil {
 			return entity.Settings{}, false, loadErr
 		}
@@ -138,8 +126,6 @@ func (s *Service) MigratePassword(ctx context.Context) (entity.PasswordHash, boo
 	if err := s.store.SetSetting(ctx, constant.SettingAppSettings, sealed); err != nil {
 		return "", false, fmt.Errorf("store settings: %w", err)
 	}
-
-	s.InvalidateCache()
 
 	return entity.PasswordHash(legacy.PasswordHash), true, nil
 }
@@ -196,15 +182,7 @@ func (s *Service) Setup(
 		return entity.Settings{}, err
 	}
 
-	s.InvalidateCache()
-
 	return settings, nil
-}
-
-func (s *Service) InvalidateCache() {
-	s.cacheMu.Lock()
-	s.cache = cachedSettings{}
-	s.cacheMu.Unlock()
 }
 
 func (s *Service) EnsureTimezone(ctx context.Context, name string) (entity.Settings, error) {
@@ -224,29 +202,6 @@ func (s *Service) EnsureTimezone(ctx context.Context, name string) (entity.Setti
 
 	return entity.Settings{}, fmt.Errorf("%w: stored %q, env %q",
 		entity.ErrTimezoneSetOnce, stored, name)
-}
-
-func (s *Service) cachedLoad(ctx context.Context) (entity.Settings, bool, error) {
-	now := s.clock.Now()
-
-	s.cacheMu.RLock()
-	cached, fresh := s.cache.value, now.Before(s.cache.expiresAt)
-	s.cacheMu.RUnlock()
-
-	if fresh {
-		return cached, true, nil
-	}
-
-	settings, found, err := s.load(ctx)
-	if err != nil || !found {
-		return settings, found, err
-	}
-
-	s.cacheMu.Lock()
-	s.cache = cachedSettings{value: settings, expiresAt: now.Add(settingsCacheTTL)}
-	s.cacheMu.Unlock()
-
-	return settings, true, nil
 }
 
 func (s *Service) load(ctx context.Context) (entity.Settings, bool, error) {
@@ -281,10 +236,6 @@ func (s *Service) create(ctx context.Context, settings entity.Settings) (bool, e
 	created, err := s.store.CreateSetting(ctx, constant.SettingAppSettings, sealed)
 	if err != nil {
 		return false, fmt.Errorf("store settings: %w", err)
-	}
-
-	if created {
-		s.InvalidateCache()
 	}
 
 	return created, nil

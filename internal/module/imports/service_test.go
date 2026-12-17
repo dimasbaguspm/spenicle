@@ -441,7 +441,7 @@ func postRow(ctx context.Context, h harness, batch entity.ImportBatch, index int
 	}
 
 	_, _, err = h.post.Post(ctx, ledger.PostInput{
-		IdempotencyKey: fmt.Sprintf("import:%s:%d", batch.FileHash, index),
+		IdempotencyKey: fmt.Sprintf("import:%s:%s:%d", batch.FileHash, batch.Ref, index),
 		OccurredOn:     time.Date(2025, 2, 1, 0, 0, 0, 0, time.UTC),
 		Note:           "resumed row",
 		Currency:       "IDR",

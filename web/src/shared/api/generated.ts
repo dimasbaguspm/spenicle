@@ -735,7 +735,7 @@ export interface paths {
     head?: never
     /**
      * Commit the draft or reject it, one body action
-     * @description `commit` posts the accepted rows, each under `import:<file_hash>:<row_index>`, which makes a replay a no-op. `reject` closes the draft and keeps the evidence.
+     * @description `commit` posts the accepted rows, each under `import:<file_hash>:<batch_ref>:<row_index>`, which makes a replay a no-op. `reject` closes the draft and keeps the evidence.
      */
     patch: operations['patchApiImportsByRef']
     trace?: never

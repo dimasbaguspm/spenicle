@@ -197,6 +197,8 @@ func boot(ctx context.Context, cfg entity.AppConfig, logger *logging.Logger) (*P
 		return nil, err
 	}
 
+	warnOnIntegrity(ctx, store, logger)
+
 	sealer, err := seal.New(cfg.AppSecret)
 	if err != nil {
 		_ = store.Close(ctx)
@@ -225,7 +227,6 @@ func boot(ctx context.Context, cfg entity.AppConfig, logger *logging.Logger) (*P
 	artifacts, exportFiles, storeErr := openStores(cfg)
 	if storeErr != nil {
 		_ = store.Close(ctx)
-
 		return nil, storeErr
 	}
 
@@ -240,7 +241,6 @@ func boot(ctx context.Context, cfg entity.AppConfig, logger *logging.Logger) (*P
 	)
 	if err != nil {
 		_ = store.Close(ctx)
-
 		return nil, err
 	}
 
@@ -416,4 +416,10 @@ func vapidKey(
 	}
 
 	return vapid, nil
+}
+
+func warnOnIntegrity(ctx context.Context, store *sqlite.Store, logger *logging.Logger) {
+	if err := store.IntegrityCheck(ctx); err != nil {
+		logger.Warn(ctx, "database integrity check failed", slog.Any("error", err))
+	}
 }

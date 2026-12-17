@@ -144,15 +144,17 @@ exports). That is how a phone that lost the network mid-request stops double-pos
 ### Two processes, one honest delay
 
 `spenicle http` serves every route. `spenicle worker` runs on its own interval
-(`WorkerInterval`, one hour by default) and does eight things in order: queue a capture
+(`WorkerInterval`, one hour by default) and does ten things in order: queue a capture
 per due recurring rule, reclaim artifacts of rejected captures, drop expired import
-drafts and abandoned uploads, claim and sweep export jobs, poll the mailbox, refresh
-the reference-rate sheet, refresh the query planner's statistics, and stamp its
-heartbeat. There is no push channel: anything a job produces arrives on the next tick,
-so a client **polls its own ref** (`GET /api/exports/{ref}`, `GET /api/imports/{ref}`)
-and renders `queued`/`running` honestly instead of spinning. Between the full runs the
-worker also works the capture queue on two faster cadences (submit every 5s, poll every
-20s). `GET /api/bootstrap` reports `worker_last_run_at`, the completion time of the
+drafts and abandoned uploads, claim and sweep export jobs, clear mail bodies past
+retention, prune push-notification outbox rows, refresh the reference-rate sheet,
+refresh the query planner's statistics, check SQLite integrity and ledger balances,
+and stamp its heartbeat. There is no push channel for ledger jobs: anything an export or
+import produces arrives on the next tick, so a client **polls its own ref**
+(`GET /api/exports/{ref}`, `GET /api/imports/{ref}`) and renders `queued`/`running`
+honestly instead of spinning. Between the full runs the worker also works the capture
+queue on two faster cadences (submit every 5s, poll every 20s), polls the mailbox every
+15m and delivers due notifications every 5s. `GET /api/bootstrap` reports `worker_last_run_at`, the completion time of the
 last full worker run, so a client can tell "the worker never finished a run" from "work
 is still in progress".
 
