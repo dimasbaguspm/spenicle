@@ -3,31 +3,21 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="color-scheme" content="dark" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <title>Spenicle</title>
     <script>
-      // mode and palette are painted before the first frame: the stored choices when valid,
-      // otherwise the client's preference and the default palette, so no screen flashes
+      // the palette is painted before the first frame: the stored choice when valid,
+      // otherwise Spenicle, so no screen flashes the wrong look
       try {
-        var storedMode = localStorage.getItem('spenicle.theme')
-        var mode =
-          storedMode === 'light' || storedMode === 'dark'
-            ? storedMode
-            : window.matchMedia('(prefers-color-scheme: light)').matches
-              ? 'light'
-              : 'dark'
-        var storedPalette = localStorage.getItem('spenicle.palette')
-        var palette = ['spenicle', 'dracula', 'catppuccin', 'gruvbox'].includes(storedPalette)
-          ? storedPalette
+        var stored = localStorage.getItem('spenicle.palette')
+        var palette = ['spenicle', 'dracula', 'catppuccin', 'gruvbox'].includes(stored)
+          ? stored
           : 'spenicle'
-        document.documentElement.dataset.theme = mode
         document.documentElement.dataset.palette = palette
-        document.documentElement.style.colorScheme = mode
       } catch {
-        document.documentElement.dataset.theme = 'dark'
         document.documentElement.dataset.palette = 'spenicle'
       }
     </script>

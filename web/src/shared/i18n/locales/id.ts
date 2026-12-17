@@ -46,15 +46,7 @@ export const id: IdCatalogue = {
     resumed: 'Dilanjutkan',
   },
   theme: {
-    group: 'Tema',
-    modeGroup: 'Mode',
     paletteGroup: 'Palet',
-    light: 'Terang',
-    dark: 'Gelap',
-    system: 'Ikuti peramban',
-    lightCaption: 'Kertas dan tinta.',
-    darkCaption: 'Arang dan cahaya lampu.',
-    systemCaption: 'Mana pun yang diminta perangkat ini, dan ikut berganti saat itu berubah.',
     palettes: {
       spenicle: 'Spenicle',
       spenicleCaption: 'Kertas hangat dan ceri, bawaan.',
@@ -1698,27 +1690,27 @@ export const id: IdCatalogue = {
     },
     appearance: {
       crumb: 'Tampilan',
-      title: 'Tema dan palet',
-      subtitle: 'Mode dan palet yang dipakai peramban ini.',
-      caption:
-        'Terang, gelap, atau perangkat; Spenicle, Dracula, Catppuccin dan Gruvbox di sampingnya.',
-      nowSystem: 'Mode {{mode}} saat ini, mengikuti peramban ini. Palet: {{palette}}.',
-      nowPinned: 'Mode {{mode}} dipatok. Palet: {{palette}}.',
+      title: 'Palet',
+      subtitle: 'Palet yang dipakai peramban ini.',
+      caption: 'Empat tampilan lengkap: Spenicle, Dracula, Catppuccin dan Gruvbox.',
       whereTitle: 'Di mana pilihan ini disimpan',
       whereBody:
-        'Hanya di peramban ini, tidak pernah di buku besar: ponsel dan komputer bisa berbeda, dan kedua pilihan bertahan setelah muat ulang tanpa satu pun permintaan.',
+        'Hanya di peramban ini, tidak pernah di buku besar: ponsel dan komputer bisa berbeda, dan pilihan ini bertahan setelah muat ulang tanpa satu pun permintaan.',
       costTitle: 'Apa harganya',
       costBody:
-        'Tidak ada yang dikirim ke instance. Mode dan palet hanyalah kumpulan token, jadi setiap layar, angka dan grafik berganti tanpa memuat ulang.',
+        'Tidak ada yang dikirim ke instance. Palet hanyalah kumpulan token, jadi setiap layar, angka dan grafik berganti tanpa memuat ulang.',
     },
     language: {
+      crumb: 'Bahasa',
+      title: 'Bahasa',
+      subtitle: 'Kata-kata yang dipakai peramban ini.',
+      caption: 'English, Bahasa Indonesia, atau bahasa perangkat ini.',
       group: 'Bahasa',
       english: 'English',
       indonesian: 'Bahasa Indonesia',
       system: 'Ikuti perangkat',
       systemCaption: 'Mana pun yang diminta perangkat ini, dan ikut berganti saat itu berubah.',
-      caption:
-        'Kata-kata di setiap layar, disimpan di peramban ini bersama tema. Catatannya tetap sama.',
+      note: 'Kata-kata di setiap layar, disimpan di peramban ini bersama palet. Catatannya tetap sama.',
       nowSystem: '{{language}} sekarang, karena perangkat ini memintanya.',
       nowPinned: '{{language}} sekarang, karena kamu yang memilih.',
     },

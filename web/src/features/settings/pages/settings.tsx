@@ -36,6 +36,12 @@ export function SettingsPage() {
       count: '',
     },
     {
+      to: '/settings/language',
+      label: t('settings.language.crumb'),
+      caption: t('settings.language.caption'),
+      count: '',
+    },
+    {
       to: '/settings/notifications',
       label: t('settings.notifications.crumb'),
       caption: t('settings.notifications.caption'),

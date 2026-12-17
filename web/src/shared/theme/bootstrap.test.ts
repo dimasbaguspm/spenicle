@@ -6,55 +6,40 @@ import { afterEach, describe, expect, it } from 'vitest'
 const html = readFileSync(join(process.cwd(), 'index.html'), 'utf8')
 const script = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1]
 
-function runBootstrap(input: { mode?: string; palette?: string; prefersLight?: boolean }): void {
+function runBootstrap(palette?: string): void {
   if (script === undefined) {
     throw new Error('index.html has no inline bootstrap script')
   }
 
-  const values = new Map<string, string>()
-  if (input.mode !== undefined) {
-    values.set('spenicle.theme', input.mode)
-  }
-  if (input.palette !== undefined) {
-    values.set('spenicle.palette', input.palette)
-  }
   const storage = {
     getItem(key: string) {
-      return values.get(key) ?? null
+      return key === 'spenicle.palette' ? (palette ?? null) : null
     },
   }
 
-  window.matchMedia = (() =>
-    ({
-      matches: input.prefersLight === true,
-    }) as MediaQueryList) as typeof window.matchMedia
-
-  delete document.documentElement.dataset.theme
   delete document.documentElement.dataset.palette
+  delete document.documentElement.dataset.theme
 
-  const run = new Function('window', 'document', 'localStorage', script)
-  run(window, document, storage)
+  const run = new Function('document', 'localStorage', script)
+  run(document, storage)
 }
 
 afterEach(() => {
-  delete document.documentElement.dataset.theme
   delete document.documentElement.dataset.palette
-  document.documentElement.style.colorScheme = ''
+  delete document.documentElement.dataset.theme
 })
 
-describe('theme bootstrap', () => {
-  it('paints stored mode and palette before the first frame', () => {
-    runBootstrap({ mode: 'dark', palette: 'dracula', prefersLight: true })
+describe('palette bootstrap', () => {
+  it('paints the stored palette before the first frame', () => {
+    runBootstrap('dracula')
 
-    expect(document.documentElement.dataset.theme).toBe('dark')
     expect(document.documentElement.dataset.palette).toBe('dracula')
-    expect(document.documentElement.style.colorScheme).toBe('dark')
+    expect(document.documentElement.dataset.theme).toBeUndefined()
   })
 
-  it('follows the client mode and falls back to Spenicle for an unknown palette', () => {
-    runBootstrap({ palette: 'missing', prefersLight: true })
+  it('falls back to Spenicle for a missing or unknown palette', () => {
+    runBootstrap('missing')
 
-    expect(document.documentElement.dataset.theme).toBe('light')
     expect(document.documentElement.dataset.palette).toBe('spenicle')
   })
 })

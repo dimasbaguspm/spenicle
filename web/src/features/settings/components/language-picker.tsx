@@ -18,8 +18,8 @@ type Option = {
  * who cannot read the current one can still find their own; the third card is the device's own tag,
  * which is the choice that survives moving between a phone and a desk.
  *
- * The same card as `ThemePicker`, because they are one preference with two instances and a person
- * should not have to learn a second control to pick the second one.
+ * The same card as `PalettePicker`, because they are both browser-local appearance choices and a
+ * person should not have to learn a second control to pick the second one.
  */
 export function LanguagePicker() {
   const { t } = useTranslation()
@@ -43,10 +43,6 @@ export function LanguagePicker() {
 
   return (
     <div className="space-y-4">
-      <Text as="p" tone="section">
-        {t('settings.language.group')}
-      </Text>
-
       <div role="radiogroup" aria-label={t('settings.language.group')} className="grid gap-3">
         {options.map(({ choice: option, label, caption, Icon }) => {
           const active = choice === option
@@ -107,7 +103,7 @@ export function LanguagePicker() {
       </Text>
 
       <Text as="p" tone="caption" className="text-text-faint">
-        {t('settings.language.caption')}
+        {t('settings.language.note')}
       </Text>
     </div>
   )

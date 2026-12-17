@@ -1,6 +1,5 @@
 export { SettingsFacts } from './components/settings-facts'
 export { LanguagePicker } from './components/language-picker'
-export { ThemePicker } from './components/theme-picker'
-export { useAppearanceCopy, useSettingsCopy } from './copy'
+export { useAppearanceCopy, useLanguageCopy, useSettingsCopy } from './copy'
 export * from './queries'
 export { PalettePicker } from './components/palette-picker'

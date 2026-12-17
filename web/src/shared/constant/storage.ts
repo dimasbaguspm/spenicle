@@ -5,8 +5,6 @@
 export const storageKeys = {
   /** this browser's memory of the last sign-in answer; a `401` clears it */
   signedIn: 'spenicle.signed-in',
-  /** a pinned mode, or nothing at all when the client's own preference decides */
-  theme: 'spenicle.theme',
   /** the colour palette this browser uses */
   palette: 'spenicle.palette',
   /** a pinned language, or nothing at all when the device's own tag decides */

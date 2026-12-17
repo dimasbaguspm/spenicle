@@ -1,20 +1,19 @@
 import { Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { ThemePreview } from '@/shared/ui/primitives/theme-preview'
+import { PalettePreview } from '@/shared/ui/primitives/palette-preview'
 import { Text } from '@/shared/ui/primitives/text'
 import { cn } from '@/shared/lib/cn'
 import { palettes } from '@/shared/theme/palettes'
-import { useTheme } from '@/app/providers'
+import { usePalette } from '@/app/providers'
 
 /**
  * The palette, chosen by looking at it. Palette and mode are independent: this
- * grid previews each preset in the current resolved mode, under its own scoped
- * tokens, and persists only the palette id.
+ * grid previews each preset under its own scoped tokens and persists only the palette id.
  */
 export function PalettePicker() {
   const { t } = useTranslation()
-  const { palette, resolvedMode, setPalette } = useTheme()
+  const { palette, setPalette } = usePalette()
 
   return (
     <div
@@ -51,7 +50,7 @@ export function PalettePicker() {
               aria-hidden="true"
               className="border-border block overflow-hidden rounded-md border"
             >
-              <ThemePreview theme={resolvedMode} palette={option.id} />
+              <PalettePreview palette={option.id} />
             </span>
 
             <span className="flex items-center gap-2">

@@ -1,18 +1,17 @@
 import type { PaletteId } from '@/shared/theme/palettes'
 
-type ThemePreviewProps = {
-  theme: 'light' | 'dark'
+type PalettePreviewProps = {
   palette: PaletteId
 }
 
 /**
  * One miniature sheet painted by the real semantic tokens under a scoped
- * `data-theme` + `data-palette` pair, so a picker card can never show a colour
- * that differs from the screen it promises.
+ * `data-palette` attribute, so a picker card can never show a colour that differs
+ * from the screen it promises.
  */
-export function ThemePreview({ theme, palette }: ThemePreviewProps) {
+export function PalettePreview({ palette }: PalettePreviewProps) {
   return (
-    <span data-theme={theme} data-palette={palette} className="bg-surface block space-y-2 p-2.5">
+    <span data-palette={palette} className="bg-surface block space-y-2 p-2.5">
       <span className="flex items-center justify-between">
         <span className="bg-text block h-1.5 w-9 rounded-full opacity-70" />
         <span className="bg-primary block size-2 rounded-full" />

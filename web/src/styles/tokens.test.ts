@@ -79,15 +79,12 @@ function readStylesFile(path: string): string {
   return readFileSync(join(process.cwd(), 'src/styles', path), 'utf8')
 }
 
-function paletteBlock(id: string, mode: 'dark' | 'light'): Record<string, string> {
+function paletteBlock(id: string): Record<string, string> {
   const css = readStylesFile(`./palettes/${id}.css`)
-  const pattern = new RegExp(
-    `\\[data-palette='${id}'\\]\\[data-theme='${mode}'\\][^{]*\\{([^}]*)\\}`,
-    'g',
-  )
+  const pattern = new RegExp(`\\[data-palette='${id}'\\][^{]*\\{([^}]*)\\}`, 'g')
   const match = pattern.exec(css)
   if (match === null) {
-    throw new Error(`missing ${id} ${mode} block`)
+    throw new Error(`missing ${id} block`)
   }
 
   return Object.fromEntries(
@@ -140,32 +137,32 @@ function contrast(a: string, b: string): number {
 }
 
 describe('theme tokens', () => {
-  it.each(paletteIDs)('%s defines every semantic token in both modes', (id) => {
-    for (const mode of ['dark', 'light'] as const) {
-      const block = paletteBlock(id, mode)
-      const missing = requiredSemanticTokens
-        .map((token) => `--app-${token}`)
-        .filter((token) => block[token] === undefined)
+  it.each(paletteIDs)('%s defines every semantic token', (id) => {
+    const block = paletteBlock(id)
+    const missing = requiredSemanticTokens
+      .map((token) => `--app-${token}`)
+      .filter((token) => block[token] === undefined)
 
-      expect(missing).toStrictEqual([])
+    expect(missing).toStrictEqual([])
+  })
+
+  it.each(paletteIDs)('%s passes the contrast contract', (id) => {
+    const block = paletteBlock(id)
+
+    for (const [foreground, background] of contrastPairs) {
+      const foregroundValue = resolveValue(block, `--app-${foreground}`)
+      const backgroundValue = resolveValue(block, `--app-${background}`)
+      const ratio = contrast(foregroundValue, backgroundValue)
+
+      expect(
+        ratio,
+        `${id} ${foreground}/${background} = ${ratio.toFixed(2)}`,
+      ).toBeGreaterThanOrEqual(4.5)
     }
   })
 
-  it.each(paletteIDs)('%s passes the contrast contract in both modes', (id) => {
-    for (const mode of ['dark', 'light'] as const) {
-      const block = paletteBlock(id, mode)
-
-      for (const [foreground, background] of contrastPairs) {
-        const foregroundValue = resolveValue(block, `--app-${foreground}`)
-        const backgroundValue = resolveValue(block, `--app-${background}`)
-        const ratio = contrast(foregroundValue, backgroundValue)
-
-        expect(
-          ratio,
-          `${id} ${mode} ${foreground}/${background} = ${ratio.toFixed(2)}`,
-        ).toBeGreaterThanOrEqual(4.5)
-      }
-    }
+  it.each(paletteIDs)('%s has no light/dark mode selectors', (id) => {
+    expect(readStylesFile(`./palettes/${id}.css`)).not.toContain('data-theme')
   })
 
   it('defines the shared component and feature token defaults', () => {

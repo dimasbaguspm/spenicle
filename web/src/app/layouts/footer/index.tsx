@@ -1,5 +1,4 @@
 import { Brand } from '@/app/layouts/brand'
-import { ThemeToggle } from '@/app/layouts/theme-toggle'
 import { Version } from '@/app/layouts/version'
 import { buttonStyles } from '@/shared/ui/primitives/button'
 import { Text } from '@/shared/ui/primitives/text'
@@ -20,8 +19,8 @@ function GithubMark() {
 }
 
 /**
- * One footer for both shells: the wordmark, the one sentence about what this is, the build, and the
- * theme control. The signed-in shell hides it below `lg`, where the thumb bar already owns the
+ * One footer for both shells: the wordmark, the one sentence about what this is and the build.
+ * The signed-in shell hides it below `lg`, where the thumb bar already owns the
  * bottom of the screen; the signed-out shell always shows it, because there is nothing else there.
  *
  * `source` adds the repository link, which the signed-out shell shows and the signed-in one does
@@ -66,7 +65,6 @@ export function ShellFooter({
             </a>
           ) : null}
           <Version />
-          <ThemeToggle />
         </div>
       </div>
     </footer>
