@@ -1,5 +1,4 @@
 import type { Account, Entry, Payee } from '@/shared/api/types'
-import { BreakpointTablet } from '@/shared/ui/primitives/breakpoint'
 import { Button } from '@/shared/ui/primitives/button'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -12,8 +11,7 @@ import type { MoneyScale } from '@/shared/lib/money'
 import type { AccountIndex } from '@/shared/lib/account'
 
 import { AccountRegister } from './account-register'
-import { EntryFilterChips } from './entry-filter-chips'
-import { EntryFilterRail, EntryFilterSheet } from './entry-filters'
+import { EntryFilterBar } from './ledger-filter-bar'
 import { EntryRegister } from './entry-register'
 import type { EntrySearch } from '../model/filters'
 
@@ -74,98 +72,66 @@ export function EntryMovements({
   const { t } = useTranslation()
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[20%_minmax(0,1fr)]">
-      <aside className="hidden lg:block">
-        <EntryFilterRail
-          value={view.value}
-          onApply={view.onApply}
-          accounts={accounts}
-          payees={payees}
-          hidden={asksOwn[mode]}
-          total={view.rows.length}
-        />
-      </aside>
+    <div className="relative min-w-0 space-y-4">
+      <EntryFilterBar
+        value={view.value}
+        onApply={view.onApply}
+        onClear={view.onClear}
+        accounts={accounts}
+        payees={payees}
+        hidden={asksOwn[mode]}
+        total={view.rows.length}
+      />
 
-      <div className="relative min-w-0 space-y-4">
-        <BreakpointTablet>
-          <div className="flex items-center justify-between gap-3">
-            <EntryFilterSheet
-              value={view.value}
-              onApply={view.onApply}
-              onClear={view.onClear}
-              accounts={accounts}
-              payees={payees}
-              hidden={asksOwn[mode]}
-            />
-            <Text as="p" tone="caption" className="text-text-faint">
-              {view.rows.length === 0
-                ? t('entry.movements.nothingMatched')
-                : t('entry.movements.count', { count: view.rows.length })}
-            </Text>
-          </div>
-        </BreakpointTablet>
+      {view.error === undefined ? null : (
+        <Text as="p" tone="caption" className="text-danger" role="alert">
+          {view.error}
+        </Text>
+      )}
 
-        <EntryFilterChips
-          value={view.value}
-          accounts={accounts}
-          payees={payees}
-          hidden={asksOwn[mode]}
-          onDismiss={(key) => {
-            view.onApply({ ...view.value, [key]: undefined })
-          }}
-          onClearAll={view.onClear}
-        />
+      <Panel>
+        {view.pending ? (
+          <PanelBody gap="3">
+            <SkeletonFacts rows={2} />
+          </PanelBody>
+        ) : null}
 
-        {view.error === undefined ? null : (
-          <Text as="p" tone="caption" className="text-danger" role="alert">
-            {view.error}
-          </Text>
+        {view.rows.length === 0 && view.settled ? (
+          <EmptyState glyph={<SearchGlyph />} title={t('entry.movements.emptyTitle')}>
+            {t('entry.movements.emptyBody')}
+          </EmptyState>
+        ) : null}
+
+        {view.rows.length === 0 ? null : mode === 'payee' ? (
+          <EntryRegister entries={view.rows} accounts={index} scale={scale} />
+        ) : (
+          <AccountRegister
+            entries={view.rows}
+            accounts={index}
+            scale={scale}
+            hideCategory={mode === 'category'}
+            focus={view.value.account}
+            maskBalances={mode === 'account'}
+            selected={mode === 'account' ? selection?.selected : undefined}
+            onSelect={mode === 'account' ? selection?.onSelect : undefined}
+            onSelectAll={mode === 'account' ? selection?.onSelectAll : undefined}
+          />
         )}
 
-        <Panel>
-          {view.pending ? (
-            <PanelBody gap="3">
-              <SkeletonFacts rows={2} />
-            </PanelBody>
-          ) : null}
-
-          {view.rows.length === 0 && view.settled ? (
-            <EmptyState glyph={<SearchGlyph />} title={t('entry.movements.emptyTitle')}>
-              {t('entry.movements.emptyBody')}
-            </EmptyState>
-          ) : null}
-
-          {view.rows.length === 0 ? null : mode === 'payee' ? (
-            <EntryRegister entries={view.rows} accounts={index} scale={scale} />
-          ) : (
-            <AccountRegister
-              entries={view.rows}
-              accounts={index}
-              scale={scale}
-              hideCategory={mode === 'category'}
-              focus={view.value.account}
-              maskBalances={mode === 'account'}
-              selected={mode === 'account' ? selection?.selected : undefined}
-              onSelect={mode === 'account' ? selection?.onSelect : undefined}
-              onSelectAll={mode === 'account' ? selection?.onSelectAll : undefined}
-            />
-          )}
-
-          {view.hasNext ? (
-            <div className="border-border flex justify-center border-t p-4">
-              <Button tone="quiet" size="sm" loading={view.fetchingNext} onClick={view.onMore}>
-                {t('entry.movements.loadMore')}
-              </Button>
-            </div>
-          ) : null}
-        </Panel>
-
-        {selection === undefined ? null : (
-          <div className="pointer-events-none fixed inset-x-0 bottom-20 z-30 flex justify-center px-4 lg:bottom-6">
-            <div className="pointer-events-auto">{selection.toolbar}</div>
+        {view.hasNext ? (
+          <div className="border-border flex justify-center border-t p-4">
+            <Button tone="quiet" size="sm" loading={view.fetchingNext} onClick={view.onMore}>
+              {t('entry.movements.loadMore')}
+            </Button>
           </div>
-        )}
-      </div>
+        ) : null}
+      </Panel>
+
+      {selection === undefined ? null : (
+        <div className="pointer-events-none fixed inset-x-0 bottom-20 z-30 flex justify-center px-4 lg:bottom-6">
+          <div className="pointer-events-auto">{selection.toolbar}</div>
+        </div>
+      )}
     </div>
   )
 }

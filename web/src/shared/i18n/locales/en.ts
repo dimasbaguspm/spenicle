@@ -35,6 +35,7 @@ export const en = {
     reload: 'Reload',
     gotIt: 'Got it',
     clear: 'Clear',
+    apply: 'Apply',
     download: 'Download',
     revoke: 'Revoke',
     loading: 'Loading',
@@ -208,7 +209,7 @@ export const en = {
     posted: 'Entry posted',
     list: {
       title: 'Everything you logged',
-      subtitle: 'Every entry, the newest day first. Narrow it with the rail.',
+      subtitle: 'Every entry, newest first. Search or filter to narrow it down.',
       newEntry: 'New entry',
     },
     compose: {
@@ -218,8 +219,11 @@ export const en = {
     register: {
       day: 'Day',
       entry: 'Entry',
+      when: 'When',
+      what: 'What',
       category: 'Category',
       amount: 'Amount ({{currency}})',
+      net: 'Net',
       balance: 'Balance',
       reconciled: 'Reconciled',
       all: 'All',
@@ -251,14 +255,28 @@ export const en = {
       fromRule: 'From a recurring rule',
       ref: 'Ref',
       reversed: 'reversed',
+      recorded: 'Recorded',
+      viewEarlier: 'View the earlier entry',
+      viewLater: 'View the replacing entry',
+      technical: 'Technical details',
+      technicalHint: 'References, posting legs and exchange-rate source.',
+      entryRef: 'Entry ref',
+      rawPostings: 'Posting legs',
     },
     postings: {
-      eyebrow: 'Postings',
+      eyebrow: 'Money movement',
       sides: '{{count}} sides, {{currency}}',
+      lines_one: '{{count}} line · {{currency}}',
+      lines_other: '{{count}} lines · {{currency}}',
+      accounts: 'Accounts',
+      categories: 'Categories',
       outOf: 'Out of',
       into: 'Into',
       fx: 'at {{rate}}',
       fxSource: 'at {{rate}} ({{source}})',
+      fxManual: 'Converted at {{rate}} · rate entered here',
+      fxEcb: 'Converted at {{rate}} · ECB rate for {{date}}',
+      fxCached: 'Converted at {{rate}} · nearest earlier ECB rate',
       note: 'Both sides are the same money: what left one account landed in another, and the sides sum to zero because the API refuses an entry that does not.',
     },
     movements: {
@@ -270,7 +288,15 @@ export const en = {
       loadMore: 'Load more',
     },
     filters: {
-      title: 'Filter',
+      title: 'Filters',
+      search: 'Search entries',
+      searchPlaceholder: 'Payee, note or category',
+      presets: {
+        thisMonth: 'This month',
+        lastMonth: 'Last month',
+        threeMonths: '3 months',
+        thisYear: 'This year',
+      },
       none: 'none',
       rows_one: '{{count}} row',
       rows_other: '{{count}} rows',
@@ -414,7 +440,7 @@ export const en = {
     action: {
       edit: 'Edit',
       reverse: 'Reverse',
-      timeline: 'Timeline',
+      timeline: 'History',
       reverseTitle: 'Reverse this entry?',
       reverseDescription:
         'It is not erased. A mirror entry cancels it, both stay in the ledger, and the reports stop counting it.',
@@ -1512,16 +1538,18 @@ export const en = {
       point3: 'The ticker underneath is the last few entries you wrote.',
     },
     ledger: {
-      point1: 'Every entry, newest day first. An entry is two or more postings that sum to zero.',
+      point1: 'Every entry, newest first, grouped by month with the month net.',
       point2:
-        'The rail narrows by day, category, payee, words or a reference; the URL keeps the filter.',
+        'Search or filter from the toolbar; the URL keeps the filter, so a narrowed view can be shared.',
       point3:
         'Rows with a tick have been matched against a statement; a reversal pair counts on neither side.',
     },
     entry: {
-      point1: 'One entry, whole: the postings on both sides, the merchant, the day and the words.',
+      point1:
+        'One entry, told plainly: what it was, how much moved, and which accounts or categories it touched.',
       point2: 'Reverse writes the mirror and keeps both rows; Edit changes the entry itself.',
-      point3: 'The timeline underneath is the journal for this row, newest first.',
+      point3:
+        'History shows this row’s journal; Technical details keep raw postings and references one click away.',
     },
     accounts: {
       point1:

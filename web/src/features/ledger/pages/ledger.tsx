@@ -13,8 +13,7 @@ import { useMoney } from '@/shared/hooks/use-money'
 import { useApiError } from '@/shared/hooks/use-api-error'
 import { usePayees } from '@/features/payees'
 import { useFilterQuery } from '@/shared/hooks/use-filter-query'
-import { EntryFilterChips } from '../components/entry-filter-chips'
-import { EntryFilterRail, EntryFilterSheet } from '../components/entry-filters'
+import { EntryFilterBar } from '../components/ledger-filter-bar'
 import { EntryRegister } from '../components/entry-register'
 import { accountIndex } from '@/shared/lib/account'
 import { entryFilterSpec } from '../model/filters'
@@ -57,78 +56,50 @@ export function LedgerPage() {
     <div className="space-y-6">
       <PageHeader {...copy} />
 
-      <div className="grid gap-6 lg:grid-cols-[20%_minmax(0,1fr)]">
-        <aside className="hidden lg:block">
-          <EntryFilterRail
-            value={filters.value}
-            onApply={filters.apply}
-            accounts={accounts}
-            payees={payeeRows}
-            total={rows.length}
-          />
-        </aside>
+      <div className="min-w-0 space-y-4">
+        <EntryFilterBar
+          value={filters.value}
+          onApply={filters.apply}
+          onClear={filters.clear}
+          accounts={accounts}
+          payees={payeeRows}
+          total={rows.length}
+        />
 
-        <div className="min-w-0 space-y-4">
-          <div className="flex items-center justify-between gap-3 lg:hidden">
-            <EntryFilterSheet
-              value={filters.value}
-              onApply={filters.apply}
-              onClear={filters.clear}
-              accounts={accounts}
-              payees={payeeRows}
-            />
-            <Text as="p" tone="caption" className="text-text-faint">
-              {rows.length === 0
-                ? t('entry.ledger.nothingMatched')
-                : t('entry.ledger.count', { count: rows.length })}
-            </Text>
-          </div>
+        {entries.error === null ? null : (
+          <Text as="p" tone="caption" className="text-danger" role="alert">
+            {apiError(entries.error)}
+          </Text>
+        )}
 
-          <EntryFilterChips
-            value={filters.value}
-            accounts={accounts}
-            payees={payeeRows}
-            onDismiss={(key) => {
-              filters.apply({ ...filters.value, [key]: undefined })
-            }}
-            onClearAll={filters.clear}
-          />
+        <Panel>
+          {entries.isPending ? <SkeletonRows rows={6} /> : null}
 
-          {entries.error === null ? null : (
-            <Text as="p" tone="caption" className="text-danger" role="alert">
-              {apiError(entries.error)}
-            </Text>
+          {rows.length === 0 && entries.isSuccess ? (
+            <EmptyState glyph={<SearchGlyph />} title={t('entry.ledger.emptyTitle')}>
+              {t('entry.ledger.emptyBody')}
+            </EmptyState>
+          ) : null}
+
+          {rows.length === 0 ? null : (
+            <EntryRegister entries={rows} accounts={index} scale={money.scale} />
           )}
 
-          <Panel>
-            {entries.isPending ? <SkeletonRows rows={6} /> : null}
-
-            {rows.length === 0 && entries.isSuccess ? (
-              <EmptyState glyph={<SearchGlyph />} title={t('entry.ledger.emptyTitle')}>
-                {t('entry.ledger.emptyBody')}
-              </EmptyState>
-            ) : null}
-
-            {rows.length === 0 ? null : (
-              <EntryRegister entries={rows} accounts={index} scale={money.scale} />
-            )}
-
-            {entries.hasNextPage ? (
-              <div className="border-border flex justify-center border-t p-4">
-                <Button
-                  tone="quiet"
-                  size="sm"
-                  loading={entries.isFetchingNextPage}
-                  onClick={() => {
-                    void entries.fetchNextPage()
-                  }}
-                >
-                  {t('entry.movements.loadMore')}
-                </Button>
-              </div>
-            ) : null}
-          </Panel>
-        </div>
+          {entries.hasNextPage ? (
+            <div className="border-border flex justify-center border-t p-4">
+              <Button
+                tone="quiet"
+                size="sm"
+                loading={entries.isFetchingNextPage}
+                onClick={() => {
+                  void entries.fetchNextPage()
+                }}
+              >
+                {t('entry.movements.loadMore')}
+              </Button>
+            </div>
+          ) : null}
+        </Panel>
       </div>
     </div>
   )

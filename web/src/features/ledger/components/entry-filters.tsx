@@ -4,8 +4,6 @@ import { useTranslation } from 'react-i18next'
 import type { Account, Payee } from '@/shared/api/types'
 import { Button } from '@/shared/ui/primitives/button'
 import { Drawer } from '@/shared/ui/primitives/drawer'
-import { Panel } from '@/shared/ui/primitives/panel'
-import { Text } from '@/shared/ui/primitives/text'
 import {
   DateRangePickerField,
   MultiSelectField,
@@ -14,6 +12,7 @@ import {
   TextField,
 } from '@/shared/ui/primitives/form'
 import { accountName, isCategoryKind, isMoneyKind } from '@/shared/lib/account'
+import { cn } from '@/shared/lib/cn'
 
 import { entryDraft, filterCount, reversedChoices, type EntrySearch } from '../model/filters'
 
@@ -31,11 +30,12 @@ type FilterProps = {
 }
 
 /** The controls, as a form: the same provider a record form uses, over a query. */
-function FilterFields({
+export function FilterFields({
   accounts,
   payees,
   hidden = none,
-}: Pick<FilterProps, 'accounts' | 'payees' | 'hidden'>) {
+  wide = false,
+}: Pick<FilterProps, 'accounts' | 'payees' | 'hidden'> & { wide?: boolean | undefined }) {
   const { t } = useTranslation()
   const reversals = reversedChoices.map((choice) => ({
     value: choice.value,
@@ -43,8 +43,10 @@ function FilterFields({
   }))
 
   return (
-    <div className="grid gap-4">
-      <DateRangePickerField<EntrySearch> from="from" to="to" label={t('entry.filters.when')} />
+    <div className={cn('grid gap-4', wide && 'md:grid-cols-2 xl:grid-cols-3')}>
+      <div className={wide ? 'md:col-span-2' : undefined}>
+        <DateRangePickerField<EntrySearch> from="from" to="to" label={t('entry.filters.when')} />
+      </div>
       {hidden.includes('account') ? null : (
         <MultiSelectField<EntrySearch>
           name="account"
@@ -98,43 +100,6 @@ function FilterFields({
         placeholder={t('entry.filters.referencePlaceholder')}
       />
     </div>
-  )
-}
-
-/** The desktop rail: a fifth of the page, applying each change as it happens. */
-export function EntryFilterRail({
-  value,
-  onApply,
-  accounts,
-  payees,
-  hidden,
-  total,
-}: Omit<FilterProps, 'onClear'> & { total: number }) {
-  const { t } = useTranslation()
-  const active = filterCount(value, hidden)
-
-  return (
-    <Panel className="space-y-4 p-4 lg:sticky lg:top-[4.5rem] lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
-      <div className="flex items-baseline justify-between gap-2">
-        <Text as="p" tone="section">
-          {t('entry.filters.title')}
-        </Text>
-        <Text as="p" tone="caption" className="text-text-faint">
-          {total === 0 ? t('entry.filters.none') : t('entry.filters.rows', { count: total })}
-          {active === 0 ? '' : `, ${t('entry.filters.on', { count: active })}`}
-        </Text>
-      </div>
-
-      <QueryForm<EntrySearch>
-        key={JSON.stringify(value)}
-        values={value}
-        onApply={onApply}
-        normalize={entryDraft}
-        live
-      >
-        <FilterFields accounts={accounts} payees={payees} hidden={hidden} />
-      </QueryForm>
-    </Panel>
   )
 }
 

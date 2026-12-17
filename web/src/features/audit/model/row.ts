@@ -23,8 +23,6 @@ type ReversalSnapshot = {
   reversal_entry_ref?: string
 }
 
-const words = (kind: string): string => (kind === 'ledger_entry' ? 'entry' : kind.replace('_', ' '))
-
 /**
  * One row's history. With a ref, only the lines that concern that entry are kept - its own events,
  * plus a reversal that names it as the parent, which the journal keys to the mirror instead.
@@ -49,8 +47,8 @@ export function timelineRows(rows: readonly AuditRow[], ref?: string): TimelineR
       row.action !== 'reverse'
         ? undefined
         : mine
-          ? `Reverses ${words(row.entity_kind)} ${other?.slice(0, 8) ?? ''}`.trim()
-          : `Reversed by ${words(row.entity_kind)} ${other?.slice(0, 8) ?? ''}`.trim()
+          ? 'Reverses another entry'
+          : 'Reversed by another entry'
 
     return [
       {

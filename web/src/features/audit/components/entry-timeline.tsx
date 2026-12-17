@@ -44,7 +44,7 @@ export function EntryTimeline({ rows }: { rows: readonly TimelineRow[] }) {
               ) : (
                 <Link
                   {...deeplink.entry(row.related)}
-                  className="text-text-muted hover:text-accent block font-mono text-[0.8125rem] tracking-tight underline-offset-4 hover:underline"
+                  className="text-text-muted hover:text-accent block text-[0.8125rem] underline-offset-4 hover:underline"
                 >
                   {row.detail}
                 </Link>
