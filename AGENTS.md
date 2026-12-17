@@ -272,9 +272,12 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        feature slices use `--feature-*` tokens; palette
                        (`spenicle|dracula|catppuccin|gruvbox`, `spenicle.palette`) is the one
                        device-local choice on `data-palette`, each preset a complete fixed look
-                       (Spenicle default; Catppuccin Mocha and Gruvbox Dark as their canonical
-                       dark palettes), behind two self-hosted fonts (Inter for everything,
-                       JetBrains Mono for every figure) and the base layer. A screen composes `Panel`, `Field`,
+                       with its own motion, ornament, glow and elevation tokens
+                       (`--app-motion-*`, `--app-ornament-*`) driving `ShellAtmosphere`, panels,
+                       popups, buttons, navigation, toasts, charts and empty states, all guarded
+                       by `prefers-reduced-motion`; Spenicle is the default, Catppuccin Mocha and
+                       Gruvbox Dark are canonical dark palettes, behind two self-hosted fonts
+                       (Inter for everything, JetBrains Mono for every figure) and the base layer. A screen composes `Panel`, `Field`,
                        `Button` and `Text`, inside a feature slice: `web/src/features/<name>/`
                        owns `api.ts`, `queries.ts`, `model/`, `components/`, `pages/`, `copy.ts`
                        and an `index.ts` public surface. Features import one another only through

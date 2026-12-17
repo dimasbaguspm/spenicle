@@ -172,7 +172,10 @@ export function SelectInput({
             }}
             className="z-[60] flex items-end"
           >
-            <div className="bg-ui-select-backdrop absolute inset-0" aria-hidden="true" />
+            <div
+              className="ui-backdrop bg-ui-select-backdrop absolute inset-0"
+              aria-hidden="true"
+            />
             <ArkSelect.Content className="bg-ui-select-surface border-ui-select-border sheet-in relative flex max-h-[80dvh] w-full flex-col rounded-t-xl border-t shadow-ui-select-sheet">
               <div className="flex items-center justify-between gap-3 px-4 pt-3 pb-1">
                 <span className="font-display text-text truncate text-xl font-semibold">
@@ -245,7 +248,7 @@ export function SelectInput({
         </Portal>
       ) : (
         <ArkSelect.Positioner>
-          <ArkSelect.Content className="border-ui-select-border bg-ui-select-surface z-30 mt-1.5 max-h-64 overflow-auto rounded-md border p-1 text-sm shadow-ui-select">
+          <ArkSelect.Content className="ui-popup-panel border-ui-select-border bg-ui-select-surface z-30 mt-1.5 max-h-64 overflow-auto rounded-md border p-1 text-sm shadow-ui-select">
             {collection.items.map((item) => (
               <ArkSelect.Item
                 key={item.value}

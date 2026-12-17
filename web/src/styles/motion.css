@@ -1,10 +1,10 @@
 @media (prefers-reduced-motion: no-preference) {
   ::view-transition-old(root) {
-    animation: 120ms ease-out both view-out;
+    animation: var(--app-motion-fast) var(--app-ease-standard) both view-out;
   }
 
   ::view-transition-new(root) {
-    animation: 180ms ease-out both view-in;
+    animation: var(--app-motion-base) var(--app-ease-spring) both view-in;
   }
 
   @keyframes view-out {
@@ -23,7 +23,7 @@
 
   /* the first eleven lines of a list, then the rest together: a register does not march forever */
   .stagger > * {
-    animation: rise 200ms ease-out both;
+    animation: rise var(--app-motion-slow) var(--app-ease-standard) both;
   }
 
   .stagger > :nth-child(1) {
@@ -124,7 +124,7 @@
   }
 
   .icon-in {
-    animation: icon-in 140ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+    animation: icon-in var(--app-motion-fast) var(--app-ease-spring) both;
   }
 
   @keyframes icon-in {
@@ -132,5 +132,104 @@
       opacity: 0;
       transform: scale(0.86);
     }
+  }
+}
+
+@keyframes ui-pulse {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes ui-atmosphere-drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.75;
+  }
+  to {
+    transform: translate3d(-3rem, 2rem, 0) scale(1.08);
+    opacity: 1;
+  }
+}
+
+@keyframes ui-breathe {
+  from {
+    transform: translateY(0) scale(1);
+    opacity: 0.72;
+  }
+  to {
+    transform: translateY(-3px) scale(1.03);
+    opacity: 1;
+  }
+}
+
+@keyframes ui-tab-grow {
+  from {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+@keyframes ui-backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ui-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+}
+
+@keyframes ui-popup-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+}
+
+@keyframes ui-rail-in {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+}
+
+@keyframes ui-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+
+@keyframes ui-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+}
+
+@keyframes ui-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes ui-bar-grow {
+  from {
+    transform: scaleX(0);
   }
 }

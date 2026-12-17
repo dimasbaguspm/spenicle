@@ -61,7 +61,7 @@ export function PageHeader({
           <Text
             as="h1"
             tone="display"
-            className="text-[1.5rem] leading-tight sm:text-[1.75rem] lg:text-[2.125rem] xl:text-[2.625rem]"
+            className="ui-title text-[1.5rem] leading-tight sm:text-[1.75rem] lg:text-[2.125rem] xl:text-[2.625rem]"
           >
             {title}
           </Text>

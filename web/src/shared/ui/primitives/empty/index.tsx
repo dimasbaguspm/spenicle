@@ -24,7 +24,9 @@ type EmptyStateProps = {
 export function EmptyState({ glyph, title, children, action, className }: EmptyStateProps) {
   return (
     <div className={cn('flex flex-col items-start gap-4 px-5 py-10 sm:px-6 sm:py-14', className)}>
-      <div className="text-accent/70 h-14 w-14 shrink-0 sm:h-16 sm:w-16">{glyph}</div>
+      <div className="ui-empty-glyph text-accent/70 h-14 w-14 shrink-0 sm:h-16 sm:w-16">
+        {glyph}
+      </div>
       <div className="max-w-prose space-y-2">
         <Text as="h2" tone="title" className="text-xl sm:text-2xl">
           {title}

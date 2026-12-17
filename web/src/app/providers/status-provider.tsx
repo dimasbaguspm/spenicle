@@ -97,13 +97,17 @@ function StatusCard({ item, onDismiss }: { item: Item; onDismiss: (id: number) =
   return (
     <div
       className={cn(
-        'pointer-events-auto flex w-full max-w-md items-start gap-2 rounded-md border px-3 py-2 text-sm shadow-lg',
+        'ui-status-card pointer-events-auto flex w-full max-w-md items-start gap-2 rounded-md border px-3 py-2 text-sm shadow-lg',
         failed
           ? 'border-danger/60 bg-surface-raised text-danger'
           : 'border-border bg-surface-raised text-text',
       )}
     >
-      <Icon className="mt-0.5 size-4 shrink-0" aria-hidden="true" strokeWidth={1.75} />
+      <Icon
+        className="ui-status-icon mt-0.5 size-4 shrink-0"
+        aria-hidden="true"
+        strokeWidth={1.75}
+      />
       <span className="min-w-0 flex-1 leading-snug">{item.text}</span>
       {item.action === undefined ? null : (
         <button

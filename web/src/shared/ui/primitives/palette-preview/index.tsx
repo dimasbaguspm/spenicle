@@ -11,10 +11,10 @@ type PalettePreviewProps = {
  */
 export function PalettePreview({ palette }: PalettePreviewProps) {
   return (
-    <span data-palette={palette} className="bg-surface block space-y-2 p-2.5">
+    <span data-palette={palette} className="palette-preview block space-y-2 p-2.5">
       <span className="flex items-center justify-between">
         <span className="bg-text block h-1.5 w-9 rounded-full opacity-70" />
-        <span className="bg-primary block size-2 rounded-full" />
+        <span className="palette-preview-dot bg-primary block size-2 rounded-full" />
       </span>
       <span className="bg-text-muted block h-1 w-14 rounded-full opacity-50" />
       <span className="flex items-end gap-1">

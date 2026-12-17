@@ -3,6 +3,7 @@ import { BookOpen, ChartLine, Layers, LogOut, Settings as SettingsIcon } from 'l
 import { useTranslation } from 'react-i18next'
 
 import { Brand } from '@/app/layouts/brand'
+import { ShellAtmosphere } from '@/app/layouts/atmosphere'
 import { ShellFooter } from '@/app/layouts/footer'
 import { IntakeFab } from '@/app/layouts/private-shell/intake-fab'
 import { buttonStyles, Button } from '@/shared/ui/primitives/button'
@@ -39,7 +40,7 @@ const tab = 'relative shrink-0 py-3 text-sm text-text-faint transition-colors ho
  * section, because "Manage, then accounts" is one place and the header is the map of places.
  */
 const activeTab =
-  'text-accent after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-accent'
+  'ui-tab-active text-accent after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-accent'
 
 const thumbItem = 'flex items-center justify-center py-4'
 
@@ -50,17 +51,18 @@ const thumbItem = 'flex items-center justify-center py-4'
 export function PrivateShell() {
   return (
     <MoneyProvider>
-      <div className="flex min-h-dvh flex-col [--bottom-bar:3.5rem] [--gutter:1rem] sm:[--gutter:2rem] lg:[--bottom-bar:0px]">
+      <div className="relative isolate flex min-h-dvh flex-col [--bottom-bar:3.5rem] [--gutter:1rem] sm:[--gutter:2rem] lg:[--bottom-bar:0px]">
+        <ShellAtmosphere />
         <DeskHeader />
 
         <main
           id="content"
-          className={`${contentWidth} flex flex-1 flex-col py-6 pb-24 sm:py-8 lg:pb-10`}
+          className={`${contentWidth} relative z-10 flex flex-1 flex-col py-6 pb-24 sm:py-8 lg:pb-10`}
         >
           <Outlet />
         </main>
 
-        <ShellFooter className="hidden lg:block" />
+        <ShellFooter className="relative z-10 hidden lg:block" />
 
         <ThumbBar />
       </div>
@@ -163,7 +165,10 @@ function ThumbLink({ to, labelKey, Icon, active }: ThumbSection & { active: bool
   return (
     <Link
       to={to}
-      className={cn(thumbItem, active ? 'text-accent' : 'text-text-faint hover:text-text')}
+      className={cn(
+        thumbItem,
+        active ? 'ui-thumb-active text-accent' : 'text-text-faint hover:text-text',
+      )}
       aria-label={t(labelKey)}
       aria-current={active ? 'page' : undefined}
     >

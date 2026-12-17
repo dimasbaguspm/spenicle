@@ -142,10 +142,15 @@
   --ui-button-disabled-bg: var(--app-surface);
   --ui-button-disabled-fg: var(--app-text-faint);
   --ui-button-disabled-border: var(--app-border);
+  --ui-button-shadow: var(--app-shadow-button);
+  --ui-button-press-shadow: var(--app-shadow-press);
 
   --ui-panel-bg: color-mix(in srgb, var(--app-surface) 40%, transparent);
   --ui-panel-border: var(--app-border);
   --ui-panel-sunken-border: color-mix(in srgb, var(--app-border) 60%, transparent);
+  --ui-panel-shadow: var(--app-shadow-panel);
+  --ui-panel-hover-shadow: var(--app-shadow-hover);
+  --ui-panel-ornament: var(--app-ornament-panel);
 
   --ui-control-bg: transparent;
   --ui-control-fg: var(--app-text);

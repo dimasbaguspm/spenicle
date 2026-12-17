@@ -22,10 +22,39 @@
   --ref-selection: #44475a;
   --ref-overlay: rgb(18 19 28 / 0.72);
   --ref-shadow-sm: 0 4px 12px -6px rgb(0 0 0 / 0.8);
-  --ref-shadow-md: 0 16px 32px -20px rgb(0 0 0 / 0.9);
+  --ref-shadow-md:
+    0 22px 52px -24px rgb(10 8 20 / 0.9), 0 0 0 1px rgb(189 147 249 / 0.14),
+    0 0 36px -16px rgb(189 147 249 / 0.35);
   --ref-shadow-sheet: 0 -8px 24px -18px rgb(0 0 0 / 0.6);
   --ref-shadow-rail: 18px 0 40px -24px rgb(0 0 0 / 0.95);
+  --ref-shadow-panel: 0 0 0 1px rgb(189 147 249 / 0.1), 0 18px 46px -30px rgb(17 15 30 / 0.9);
+  --ref-shadow-hover:
+    0 0 0 1px rgb(255 121 198 / 0.18), 0 24px 52px -26px rgb(17 15 30 / 0.95),
+    0 0 28px -12px rgb(189 147 249 / 0.42);
+  --ref-shadow-press: inset 0 1px 3px rgb(17 15 30 / 0.75);
+  --ref-shadow-button: 0 8px 24px -12px rgb(189 147 249 / 0.55);
   --ref-picker-filter: invert(85%) sepia(10%) saturate(500%) hue-rotate(180deg);
+  --ref-ornament-pattern:
+    radial-gradient(circle at 18% 18%, rgb(189 147 249 / 0.18), transparent 36%),
+    radial-gradient(circle at 82% 12%, rgb(255 121 198 / 0.14), transparent 34%),
+    radial-gradient(circle at 70% 82%, rgb(139 233 253 / 0.1), transparent 40%),
+    radial-gradient(circle, rgb(248 248 242 / 0.28) 0.7px, transparent 1px);
+  --ref-ornament-pattern-size: auto, auto, auto, 76px 76px;
+  --ref-ornament-panel: linear-gradient(
+      90deg,
+      transparent 5%,
+      rgb(189 147 249 / 0.55) 48%,
+      rgb(255 121 198 / 0.55) 52%,
+      transparent 95%
+    )
+    top / 100% 1px no-repeat;
+  --ref-ornament-glow: rgb(189 147 249 / 0.22);
+  --ref-motion-fast: 110ms;
+  --ref-motion-base: 180ms;
+  --ref-motion-slow: 280ms;
+  --ref-motion-ambient: 8s;
+  --ref-ease-standard: cubic-bezier(0.16, 1, 0.3, 1);
+  --ref-ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
 
   color-scheme: dark;
   --app-surface: var(--ref-surface);
@@ -53,5 +82,19 @@
   --app-shadow-md: var(--ref-shadow-md);
   --app-shadow-sheet: var(--ref-shadow-sheet);
   --app-shadow-rail: var(--ref-shadow-rail);
+  --app-shadow-panel: var(--ref-shadow-panel);
+  --app-shadow-hover: var(--ref-shadow-hover);
+  --app-shadow-press: var(--ref-shadow-press);
+  --app-shadow-button: var(--ref-shadow-button);
   --app-picker-filter: var(--ref-picker-filter);
+  --app-ornament-pattern: var(--ref-ornament-pattern);
+  --app-ornament-pattern-size: var(--ref-ornament-pattern-size);
+  --app-ornament-panel: var(--ref-ornament-panel);
+  --app-ornament-glow: var(--ref-ornament-glow);
+  --app-motion-fast: var(--ref-motion-fast);
+  --app-motion-base: var(--ref-motion-base);
+  --app-motion-slow: var(--ref-motion-slow);
+  --app-motion-ambient: var(--ref-motion-ambient);
+  --app-ease-standard: var(--ref-ease-standard);
+  --app-ease-spring: var(--ref-ease-spring);
 }

@@ -50,15 +50,15 @@ export function Dialog({
     >
       <ArkDialog.Trigger asChild>{trigger}</ArkDialog.Trigger>
       <Portal>
-        <ArkDialog.Backdrop className="bg-ui-dialog-backdrop fixed inset-0 z-40 backdrop-blur-sm" />
+        <ArkDialog.Backdrop className="ui-backdrop bg-ui-dialog-backdrop fixed inset-0 z-40 backdrop-blur-sm" />
         <ArkDialog.Positioner className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <ArkDialog.Content
             className={
               size === 'full'
-                ? 'border-ui-dialog-border bg-ui-dialog-surface flex max-h-[92vh] w-full max-w-6xl flex-col gap-3 overflow-auto rounded-lg border p-3 shadow-ui-dialog'
+                ? 'ui-dialog-panel border-ui-dialog-border bg-ui-dialog-surface flex max-h-[92vh] w-full max-w-6xl flex-col gap-3 overflow-auto rounded-lg border p-3 shadow-ui-dialog'
                 : size === 'lg'
-                  ? 'border-ui-dialog-border bg-ui-dialog-surface flex max-h-[92vh] w-full max-w-4xl flex-col gap-3 overflow-hidden rounded-lg border p-4 shadow-ui-dialog'
-                  : 'border-ui-dialog-border bg-ui-dialog-surface flex max-h-[92vh] w-full max-w-md flex-col gap-4 rounded-lg border p-5 shadow-ui-dialog'
+                  ? 'ui-dialog-panel border-ui-dialog-border bg-ui-dialog-surface flex max-h-[92vh] w-full max-w-4xl flex-col gap-3 overflow-hidden rounded-lg border p-4 shadow-ui-dialog'
+                  : 'ui-dialog-panel border-ui-dialog-border bg-ui-dialog-surface flex max-h-[92vh] w-full max-w-md flex-col gap-4 rounded-lg border p-5 shadow-ui-dialog'
             }
           >
             <ArkDialog.Title asChild>

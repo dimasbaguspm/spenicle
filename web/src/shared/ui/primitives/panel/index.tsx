@@ -41,7 +41,7 @@ export function Panel({
   return (
     <Tag
       className={cn(
-        'rounded-lg border',
+        'ui-panel rounded-lg border',
         tone === 'raised'
           ? 'border-ui-panel-border bg-ui-panel-bg'
           : 'border-ui-panel-sunken-border border-dashed',

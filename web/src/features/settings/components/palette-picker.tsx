@@ -28,7 +28,7 @@ export function PalettePicker() {
           <label
             key={option.id}
             className={cn(
-              'group flex cursor-pointer flex-col gap-3 rounded-lg border p-3 transition-colors',
+              'palette-card group flex cursor-pointer flex-col gap-3 rounded-lg border p-3',
               'focus-within:ring-primary/30 focus-within:ring-2',
               active
                 ? 'border-primary bg-primary-soft/40'
