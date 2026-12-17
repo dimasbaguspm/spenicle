@@ -7,6 +7,8 @@ export const storageKeys = {
   signedIn: 'spenicle.signed-in',
   /** the colour palette this browser uses */
   palette: 'spenicle.palette',
+  /** mask balance figures for a glance-safe screen */
+  balancesHidden: 'spenicle.balances-hidden',
   /** a pinned language, or nothing at all when the device's own tag decides */
   locale: 'spenicle.locale',
   /** the half-typed entry of this tab, dropped when the tab closes */

@@ -11,6 +11,8 @@ import { useDashboard } from '../queries'
 import { EntryTicker, useEntries } from '@/features/ledger'
 import { useMeta } from '@/shared/hooks/use-meta'
 import { useMoney } from '@/shared/hooks/use-money'
+import { useBalanceVisibility } from '@/app/providers'
+import { BalanceVisibilityToggle } from '@/shared/ui/primitives/balance-visibility-toggle'
 import { cn } from '@/shared/lib/cn'
 import { DateFormat } from '@/shared/lib/date'
 import {
@@ -40,6 +42,7 @@ export function DashboardPage() {
   const waiting = useCaptures({ status: 'pending,duplicate,failed', limit: 3 })
   const meta = useMeta()
   const money = useMoney()
+  const { hidden, toggle } = useBalanceVisibility()
 
   const data = dashboard.data
   const months = data?.months ?? []
@@ -63,14 +66,17 @@ export function DashboardPage() {
       <PageHeader
         {...copy}
         action={
-          <Link
-            to="/ledger/new"
-            search={{ mode: 'manual' }}
-            className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
-          >
-            <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
-            {t('dashboard.newEntry')}
-          </Link>
+          <div className="flex items-center gap-2">
+            <BalanceVisibilityToggle hidden={hidden} onToggle={toggle} className="lg:hidden" />
+            <Link
+              to="/ledger/new"
+              search={{ mode: 'manual' }}
+              className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
+            >
+              <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
+              {t('dashboard.newEntry')}
+            </Link>
+          </div>
         }
       />
 

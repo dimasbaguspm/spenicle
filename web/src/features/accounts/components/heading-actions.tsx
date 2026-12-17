@@ -1,4 +1,5 @@
 import { Archive, ArchiveRestore, ChartLine, Pencil } from 'lucide-react'
+import type { ReactNode } from 'react'
 
 import { DetailHeading } from '@/shared/ui/primitives/detail-heading'
 import { deeplink } from '@/shared/lib/deeplink'
@@ -13,7 +14,7 @@ export function AccountHeadingActions({
   onArchive,
 }: {
   accountRef: string
-  figure: string
+  figure: ReactNode
   caption: string
   archived: boolean
   pending: boolean

@@ -71,6 +71,8 @@ capture is not an entry, and approving one is the only thing that touches your b
 - **Two kinds of credential.** A session cookie for your browser, scoped tokens for scripts. A token
   can only do what its scopes allow, and can never mint another token.
 - **A journal of every change**, on `/settings/activity`, each line a link to the row it changed.
+- **Glance-safe balances.** One eye toggle hides Dashboard assets and account balances without
+  hiding category, payee or transaction amounts.
 - **English or Bahasa Indonesia**, per device, plus four palettes (Spenicle, Dracula,
   Catppuccin, Gruvbox, Nord, Solarized, Rosé Pine, Tokyo Night) per browser.
 

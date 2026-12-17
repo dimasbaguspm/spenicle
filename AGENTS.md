@@ -235,7 +235,12 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       never hears about), `/settings/notifications` (enable or disable this browser, a test
                       notification button, and the two action switches — capture ready to review and new
                       entry posted — both off by default), and `/settings/password` (rotating it signs every device out, so the
-                      screen hands back a way in)). Two languages exist, `en` and `id`, held in
+                      screen hands back a way in)). An eye toggle in the desktop shell header and on
+                      the mobile Dashboard/Accounts/Account-detail headers stores
+                      `spenicle.balances-hidden` and masks only balance figures (Dashboard Assets,
+                      account list totals/rows, account heading/audit caption, running/reconciled
+                      column, reconcile dialog); category/payee/flow/transaction amounts stay
+                      visible. Two languages exist, `en` and `id`, held in
                       `web/src/shared/i18n` as two catalogs the client swaps with no request: the third card
                       under the language cards is how a reader picks one, and a screen is translated
                       when the slice that owns it lands — the shell, the claim wizard, the sign-in

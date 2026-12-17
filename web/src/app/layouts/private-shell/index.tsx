@@ -7,7 +7,8 @@ import { ShellAtmosphere } from '@/app/layouts/atmosphere'
 import { ShellFooter } from '@/app/layouts/footer'
 import { IntakeFab } from '@/app/layouts/private-shell/intake-fab'
 import { buttonStyles, Button } from '@/shared/ui/primitives/button'
-import { CommandPaletteHost, useAuth } from '@/app/providers'
+import { BalanceVisibilityToggle } from '@/shared/ui/primitives/balance-visibility-toggle'
+import { CommandPaletteHost, useAuth, useBalanceVisibility } from '@/app/providers'
 import { MoneyProvider } from '@/app/providers/money-provider'
 import { cn } from '@/shared/lib/cn'
 
@@ -73,6 +74,7 @@ export function PrivateShell() {
 function DeskHeader() {
   const { t } = useTranslation()
   const { signOut } = useAuth()
+  const { hidden, toggle } = useBalanceVisibility()
   const navigate = useNavigate()
   const path = useRouterState({ select: (state) => state.location.pathname })
 
@@ -107,6 +109,7 @@ function DeskHeader() {
 
         <div className="flex shrink-0 items-center gap-1">
           <CommandPaletteHost />
+          <BalanceVisibilityToggle hidden={hidden} onToggle={toggle} />
           <Link
             to="/settings"
             className={cn(
