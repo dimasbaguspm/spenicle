@@ -147,14 +147,34 @@
   }
 }
 
-@keyframes ui-atmosphere-drift {
+@keyframes ui-atmosphere-pan {
   from {
-    transform: translate3d(0, 0, 0) scale(1);
-    opacity: 0.75;
+    background-position: 0 0;
   }
   to {
-    transform: translate3d(-3rem, 2rem, 0) scale(1.08);
+    background-position: 28px 22px;
+  }
+}
+
+@keyframes ui-aura-drift-a {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.65;
+  }
+  to {
+    transform: translate3d(-4.5rem, 3rem, 0) scale(1.12);
     opacity: 1;
+  }
+}
+
+@keyframes ui-aura-drift-b {
+  from {
+    transform: translate3d(0, 0, 0) scale(1.06);
+    opacity: 0.35;
+  }
+  to {
+    transform: translate3d(4.5rem, -3rem, 0) scale(0.94);
+    opacity: 0.7;
   }
 }
 

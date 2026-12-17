@@ -10,7 +10,7 @@ import { ShellFooter } from '@/app/layouts/footer'
  */
 export function PublicShell() {
   return (
-    <div className="relative isolate flex min-h-dvh flex-col [--gutter:1rem]">
+    <div className="relative flex min-h-dvh flex-col [--gutter:1rem]">
       <ShellAtmosphere />
       <main
         id="content"

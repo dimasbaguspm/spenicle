@@ -65,19 +65,31 @@
   background-image: var(--app-ornament-pattern);
   background-size: var(--app-ornament-pattern-size);
   background-repeat: no-repeat;
+  animation: ui-atmosphere-pan calc(var(--app-motion-ambient) + 6s) ease-in-out infinite alternate;
 }
 
-.shell-atmosphere::before {
-  content: '';
+.shell-atmosphere-orb {
   position: absolute;
-  top: -22%;
-  right: -10%;
-  width: min(64vw, 54rem);
-  aspect-ratio: 1;
   border-radius: 9999px;
   background: radial-gradient(circle, var(--app-ornament-glow), transparent 68%);
-  filter: blur(18px);
-  animation: ui-atmosphere-drift var(--app-motion-ambient) ease-in-out infinite alternate;
+  filter: blur(22px);
+}
+
+.shell-atmosphere-orb-a {
+  top: -20%;
+  right: -8%;
+  width: min(68vw, 56rem);
+  aspect-ratio: 1;
+  animation: ui-aura-drift-a var(--app-motion-ambient) ease-in-out infinite alternate;
+}
+
+.shell-atmosphere-orb-b {
+  bottom: -24%;
+  left: -12%;
+  width: min(56vw, 44rem);
+  aspect-ratio: 1;
+  opacity: 0.55;
+  animation: ui-aura-drift-b var(--app-motion-ambient) ease-in-out infinite alternate-reverse;
 }
 
 .shell-atmosphere::after {
