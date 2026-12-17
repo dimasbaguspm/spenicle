@@ -183,7 +183,9 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        bottom row on both stages and opens a menu of the other two ways in — snap,
                        say, type — so a phone changes method without changing screen, and the one
                        thing it is never is a close that leaves the ledger),
-                       `/ledger/{ref}`, `/analytics`,
+                       `/ledger/{ref}` (plain-language summary + Money movement grouped
+                       by accounts/categories + History, with raw refs/postings/fx columns folded
+                       under Technical details), `/analytics`,
                       and `/manage` (the index plus everything it owns: `/manage/accounts` (+
                       `/new`, `/{ref}`, `/{ref}/edit`: asset, liability, equity; the create/edit
                       forms carry the shared Appearance picker — preset icon, local icon upload,

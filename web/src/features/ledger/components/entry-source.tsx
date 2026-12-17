@@ -23,7 +23,13 @@ type SourceKey =
   | 'entry.source.schedule'
   | 'entry.source.correction'
 
-export function EntrySource({ source }: { source: string }) {
+export function EntrySource({
+  source,
+  showLabel = false,
+}: {
+  source: string
+  showLabel?: boolean | undefined
+}) {
   const { t } = useTranslation()
   const mark = marks[source]
 
@@ -34,9 +40,16 @@ export function EntrySource({ source }: { source: string }) {
   const label = t(mark.key)
 
   return (
-    <span className="text-text-faint shrink-0" title={label}>
+    <span
+      className={
+        showLabel
+          ? 'text-text-faint inline-flex shrink-0 items-center gap-1 text-[0.625rem]'
+          : 'text-text-faint shrink-0'
+      }
+      title={label}
+    >
       <mark.Icon className="size-3" aria-hidden="true" strokeWidth={1.75} />
-      <span className="sr-only">{label}</span>
+      <span className={showLabel ? undefined : 'sr-only'}>{label}</span>
     </span>
   )
 }

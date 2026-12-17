@@ -8,29 +8,24 @@ import { Text } from '@/shared/ui/primitives/text'
 import { deeplink } from '@/shared/lib/deeplink'
 import { DateFormat, formatDate } from '@/shared/lib/date'
 import type { MoneyScale } from '@/shared/lib/money'
-import { absent } from '@/shared/lib/text'
 import type { AccountIndex } from '@/shared/lib/account'
 
 import { entryRow } from '../model/row'
+import { EntryTechnicalDetails } from './entry-technical'
 import { PostingsPanel } from './postings-panel'
 
-/** One end of a correction chain: the entry this row replaced, or the one that replaced it. */
-function Chain({ label, target }: { label: string; target: string }) {
-  return (
-    <Fact label={label} layout="inline">
-      <Link
-        {...deeplink.entry(target)}
-        className="text-text-muted hover:text-accent font-mono underline-offset-4 hover:underline"
-      >
-        {target.slice(0, 8)}
-      </Link>
-    </Fact>
-  )
+const sourceKeys: Record<string, string> = {
+  manual: 'entry.source.typed',
+  share: 'entry.source.shared',
+  email: 'entry.source.mail',
+  statement: 'entry.source.statement',
+  recurring: 'entry.source.schedule',
+  adjustment: 'entry.source.correction',
 }
 
 /**
- * One entry, whole: the postings on both sides, what each account is, and the metadata a row has
- * no room for. It reads an account from a category by the `kind` chip, not by a colour alone.
+ * One entry, told as a story first: what happened, how much moved and between which accounts.
+ * The raw posting columns and references live under Technical details.
  */
 export function EntryDetail({
   entry,
@@ -44,89 +39,110 @@ export function EntryDetail({
 }) {
   const { t } = useTranslation()
   const row = entryRow(entry, accounts, scale)
+  const sourceKey = sourceKeys[entry.source ?? '']
+  const source = sourceKey === undefined ? (entry.source ?? '') : t(sourceKey as never)
 
   return (
     <div className="space-y-6">
       <Panel>
-        <div className="space-y-3 p-5 sm:p-6">
-          <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-4 p-5 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0 space-y-1">
               <Text as="p" tone="section">
                 {row.day}
               </Text>
-              <Text as="h1" tone="display">
+              <Text as="h1" tone="display" className="block">
                 <span className="text-text block truncate">{row.title}</span>
               </Text>
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                {row.isReversed ? (
+                  <span className="border-danger/50 text-danger inline-flex items-center rounded-full border px-2 py-0.5 text-[0.6875rem]">
+                    {t('entry.detail.reversed')}
+                  </span>
+                ) : null}
+                {entry.reconciled_at === undefined ? null : (
+                  <span className="border-success/40 text-success inline-flex items-center rounded-full border px-2 py-0.5 text-[0.6875rem]">
+                    {t('entry.detail.reconciled')}
+                  </span>
+                )}
+              </div>
             </div>
-            <div className="flex items-baseline gap-2">
+            <div className="text-right">
               <Text
                 as="p"
                 tone="figure"
-                className={`text-2xl ${row.outgoing ? '' : 'text-success'}`}
+                className={`text-2xl ${row.outgoing ? 'text-text' : 'text-success'}`}
               >
-                {row.outgoing ? '-' : '+'}
+                {row.outgoing ? '−' : '+'}
                 {row.amount}
               </Text>
               <Text as="p" tone="caption" className="text-text-faint">
                 {scale.currency}
               </Text>
             </div>
-            {row.isReversed ? (
-              <Text as="p" tone="caption" className="text-danger">
-                {t('entry.detail.reversed')}
-              </Text>
-            ) : null}
           </div>
-        </div>
 
-        <Facts className="border-border grid gap-y-2 border-t px-5 py-4 text-sm sm:px-6">
-          <Fact
-            label={t('entry.detail.day')}
-            layout="inline"
-            mono
-            value={formatDate(entry.occurred_on, DateFormat.Day)}
-          />
-          <Fact label={t('entry.detail.payee')} layout="inline">
-            {entry.payee === undefined ? (
-              absent
-            ) : (
-              <Link
-                {...deeplink.payee(entry.payee.ref)}
-                className="hover:text-accent underline-offset-4 hover:underline"
-              >
-                {entry.payee.name}
-              </Link>
-            )}
-          </Fact>
-          <Fact label={t('entry.detail.source')} layout="inline" value={entry.source ?? absent} />
-          {typeof entry.reversal_of_ref === 'string' && entry.reversal_of_ref !== '' ? (
-            <Chain label={t('entry.detail.replaces')} target={entry.reversal_of_ref} />
-          ) : null}
-          {typeof entry.reversed_by_ref === 'string' && entry.reversed_by_ref !== '' ? (
-            <Chain label={t('entry.detail.replacedBy')} target={entry.reversed_by_ref} />
-          ) : null}
-          {entry.reconciled_at === undefined ? null : (
-            <Fact
-              label={t('entry.detail.reconciled')}
-              layout="inline"
-              value={formatDate(entry.reconciled_at, DateFormat.Day)}
-            />
-          )}
-          {typeof entry.recurring_rule_ref === 'string' && entry.recurring_rule_ref !== '' ? (
-            <Fact label={t('entry.detail.schedule')} layout="inline">
-              <Link
-                {...deeplink.recur(entry.recurring_rule_ref)}
-                className="hover:text-accent underline-offset-4 hover:underline"
-              >
-                {t('entry.detail.fromRule')}
-              </Link>
+          <Facts className="border-border grid gap-y-2 border-t pt-4 text-sm">
+            <Fact label={t('entry.detail.payee')} layout="inline">
+              {entry.payee === undefined ? (
+                t('entry.composeForm.noPayee')
+              ) : (
+                <Link
+                  {...deeplink.payee(entry.payee.ref)}
+                  className="hover:text-accent underline-offset-4 hover:underline"
+                >
+                  {entry.payee.name}
+                </Link>
+              )}
             </Fact>
-          ) : null}
-          <Fact label={t('entry.detail.ref')} layout="inline" mono value={entry.ref} />
-        </Facts>
+            <Fact label={t('entry.register.when')} layout="inline">
+              {formatDate(entry.occurred_on, DateFormat.Day)}
+            </Fact>
+            <Fact label={t('entry.detail.recorded')} layout="inline" value={source} />
+            {entry.reconciled_at === undefined ? null : (
+              <Fact
+                label={t('entry.detail.reconciled')}
+                layout="inline"
+                value={formatDate(entry.reconciled_at, DateFormat.Day)}
+              />
+            )}
+            {entry.reversal_of_ref === undefined || entry.reversal_of_ref === '' ? null : (
+              <Fact label={t('entry.detail.replaces')} layout="inline">
+                <Link
+                  {...deeplink.entry(entry.reversal_of_ref)}
+                  className="text-text-muted hover:text-accent underline-offset-4 hover:underline"
+                >
+                  {t('entry.detail.viewEarlier')}
+                </Link>
+              </Fact>
+            )}
+            {entry.reversed_by_ref === undefined || entry.reversed_by_ref === '' ? null : (
+              <Fact label={t('entry.detail.replacedBy')} layout="inline">
+                <Link
+                  {...deeplink.entry(entry.reversed_by_ref)}
+                  className="text-text-muted hover:text-accent underline-offset-4 hover:underline"
+                >
+                  {t('entry.detail.viewLater')}
+                </Link>
+              </Fact>
+            )}
+            {entry.recurring_rule_ref === undefined || entry.recurring_rule_ref === '' ? null : (
+              <Fact label={t('entry.detail.schedule')} layout="inline">
+                <Link
+                  {...deeplink.recur(entry.recurring_rule_ref)}
+                  className="hover:text-accent underline-offset-4 hover:underline"
+                >
+                  {t('entry.detail.fromRule')}
+                </Link>
+              </Fact>
+            )}
+          </Facts>
+        </div>
       </Panel>
 
       <PostingsPanel entry={entry} accounts={accounts} scale={scale} />
+
+      <EntryTechnicalDetails entry={entry} accounts={accounts} scale={scale} />
     </div>
   )
 }

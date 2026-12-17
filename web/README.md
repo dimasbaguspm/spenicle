@@ -121,9 +121,10 @@ One abstraction, four parts, and every list shares it:
 - The screen never spells a query param: it hands `query` to the hook that fetches, and `apply`
   to the controls.
 
-The rail applies as you change it — through a 300 ms debounce, so typing a date costs one request
-and not eight; the phone's sheet edits a draft and stamps it with Apply, so a half-typed date costs
-none. Because the state is the URL, a narrowed view is a link:
+The toolbar keeps search, quick date presets and active chips full-width; its search applies after
+a 300 ms pause, while the desktop **Filters** disclosure and the phone sheet keep a draft and stamp
+it with Apply. The permanent 20% rail is gone, so the register gets the full width. Because the
+state is the URL, a narrowed view is a link:
 
 | URL                                     | means                                                   |
 | --------------------------------------- | ------------------------------------------------------- |
@@ -143,9 +144,11 @@ ledger plus every pair a correction already replaced. `reversed=true` shows only
 ## The register is read a month at a time
 
 `EntryRegister` groups its rows by calendar month (`features/ledger/model/month-groups.ts`) and each group
-carries a sticky bar: the month, its row count and its net. The rows themselves are the same data —
-this is derivation, not a second request — and the bar is what turns a long list into chapters with
-a verdict each.
+carries a sticky bar: the month, its row count and its explicitly labelled **Net**. Rows put the
+payee/note first with the amount on the right; the second line carries the account path, category
+and only the human-readable status badges (non-manual source label, Reconciled). The rows are the
+same data — derivation, not a second request — and the bar turns a long list into chapters with a
+verdict each.
 
 ## ⌘K
 
@@ -157,12 +160,11 @@ open it, and the header's Search button is the same control for a pointer.
 
 A window is one field, not two: `DateRangePickerField` puts the two native date inputs under a
 single `When` label, joined by the word between them, and writes the `from` and `to` names the query
-already carries. The rail sticks below the header (`lg:sticky lg:top-[4.5rem]`), never under it,
-on the register and on every detail page alike: the rail is the grid's own first column there
-(`<aside className="hidden lg:block">`), because a breakpoint wrapper between the grid and the
-aside is a box only as tall as the filter, and a sticky box inside a short box never travels.
+already carries. `EntryFilterBar` is the shared full-width toolbar on `/ledger` and account/category
+detail pages: search, quick date presets, active chips, a desktop **Filters** disclosure and the
+phone sheet; both panels reuse `FilterFields`, grouped as When / Where / State / Advanced.
 
-An account and a category are both accounts on the wire, so the rail keeps them apart and the
+An account and a category are both accounts on the wire, so the filter keeps them apart and the
 query joins them: `account_ref=a,b,c` means "touching any of these", never "all of them", because
 that is the only semantics `GET /api/entries` has. Both fields are multi-selects
 (`MultiSelectField`: the listbox adds, a chip takes away), and the chip strip says one name or a
@@ -173,18 +175,18 @@ with **Home**, which is the dashboard), the title, one sentence and one action. 
 sentence are shown on a phone too, one size down (`1.5rem` and `0.8125rem`), because a crumb says
 where you are and not what you are looking at. The title never repeats the last crumb — `PAYEES / Who you pay`, not
 `PAYEES / Payees` — and a detail page drops its own name from the trail so the name is said once, in
-the title. The sentence under it says what the screen is for (`Every entry, the newest day first.
-Narrow it with the rail.`), is desktop-only like the title, and is a sentence, not a hint. Page actions are
+the title. The sentence under it says what the screen is for (`Every entry, newest first. Search or
+filter to narrow it down.`), is desktop-only like the title, and is a sentence, not a hint. Page actions are
 the transparent `quiet` button, never a filled one.
 
 The same filter layer sits under `/manage/accounts/$ref`, `/manage/categories/$ref` and
 `/manage/payees/$ref`, so the
 question "what did I spend last month" is answerable on any of them: the route pins the ref it is
-about (`account` or `payee`), the rest is the register's own rail, sheet and chips. One presentational
+about (`account` or `payee`), the rest is the shared filter toolbar, sheet and chips. One presentational
 component draws them (`features/ledger/components/entry-movements.tsx`) and one hook feeds it
 (`hooks/use-entry-movements.ts`) — a module may not reach for a hook, which is why the read lives
 outside the module. `BreakpointTablet` and `BreakpointDesktop` are the two named halves of `lg`:
-the rail and the sheet are never both rendered.
+the desktop Filters panel and the phone sheet are never both rendered.
 
 ## Four pages per thing you keep
 
@@ -216,7 +218,7 @@ and an income total read as a positive amount. `shared/lib/account.ts` holds the
 screen keeps its own create, detail and edit route so a category URL never reads `/accounts/`.
 `/accounts/$ref` carries the register's filters; `/categories/$ref` is lighter, since a category
 has one useful question: what got filed here. On any detail page the dimension the page _is_ —
-the account, the category, the payee — is not offered as a filter: the rail hides that control and
+the account, the category, the payee — is not offered as a filter: the toolbar hides that control and
 the chip row does not show it, because the page already answers it and a pinned ref is not something
 to dismiss. `entryFilterSpec` still carries the pin, so the query is the same one the register
 speaks.
@@ -237,10 +239,13 @@ front of it (`?query=` on `/api/accounts` and `/api/payees`); the term is local 
 URL parameter, so a filtered list cannot be linked yet. `/manage` is the index over Accounts,
 Categories, Payees, Captures and Exports, and the desk header carries one tab for it.
 
-The **postings** panel is the entry's own drawing: `Out of` above `Into`, one row per side with the
-account's glyph, its kind and the figure in the base currency, an FX line under a foreign posting,
-and one sentence that says why the two sides are the same money. It replaces a flat strip that made
-a double entry look like a list.
+The entry detail leads with a plain-language summary: payee/note, amount, status badges, recorded
+source and readable links for reversal/replacement instead of truncated hashes. **Money movement**
+groups the affected accounts and the categories they explain, with signed figures and human FX
+sentences ("Converted at … · ECB rate for …") instead of raw `fx_source` codes. **History** keeps the
+humanized journal timeline; **Technical details** folds raw refs, posting legs, minor amounts and
+`fx_rate`/`fx_source` columns one click away so transparency survives without making a user decode
+accounting vocabulary first.
 
 A payee, an account and a category each carry an **Analytics** action that opens its own page
 (`/manage/payees/$ref/analytics`, and the same for accounts and categories), where
@@ -295,10 +300,9 @@ A row opens with the glyph its money account's kind wears (`kindIcon`: a wallet 
 for a liability, a tag for an expense, a rising line for income), so a register reads as shapes
 before it is read as words. The entry's day and the day it was reconciled are one format (`DD MMM
 YY`), because two dates on one page that disagree about how a date looks are two dates a reader has
-to check twice. The rail's **Reference** field is exact and last: it takes one full 32-character ref or a
+to check twice. The Filters panel's **Reference** field is exact and last: it takes one full 32-character ref or a
 comma-separated list and sends the `refs` filter, which is how a statement line or a report gets
-found again. The rail scrolls inside the viewport on a short laptop
-(`lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto`) instead of running off the page.
+found again.
 
 An entry row carries a small mark for where it came from — typed, shared, from a mail, from a
 statement, from a schedule, or written by a correction (`EntrySource`) — so the register says at a

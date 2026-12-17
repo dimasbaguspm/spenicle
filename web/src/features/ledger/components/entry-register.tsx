@@ -66,8 +66,8 @@ export function EntryRegister({
   return (
     <>
       <div className="text-text-faint border-border hidden items-center gap-3 border-t py-2.5 pr-4 pl-8 text-[0.5625rem] font-medium tracking-[0.16em] uppercase sm:flex sm:pr-6">
-        <span className="w-[5.5rem] shrink-0">{t('entry.register.day')}</span>
-        <span className="min-w-0 flex-1">{t('entry.register.entry')}</span>
+        <span className="w-[5.5rem] shrink-0">{t('entry.register.when')}</span>
+        <span className="min-w-0 flex-1">{t('entry.register.what')}</span>
         <span className="w-32 shrink-0">{t('entry.register.category')}</span>
         <span className="w-28 shrink-0 text-right">
           {t('entry.register.amount', { currency: scale.currency })}
@@ -79,9 +79,12 @@ export function EntryRegister({
             <Text as="p" tone="caption" decoration="uppercase" className="text-text-muted">
               {group.label}
             </Text>
-            <div className="flex items-baseline gap-3">
+            <div className="flex items-baseline gap-2">
               <Text as="span" tone="caption" className="text-text-faint hidden sm:inline">
                 {t('entry.register.count', { count: group.count })}
+              </Text>
+              <Text as="span" tone="caption" className="text-text-faint">
+                {t('entry.register.net')}
               </Text>
               <Text
                 as="span"
@@ -114,6 +117,11 @@ export function EntryRegister({
                           type="button"
                           aria-expanded={shown}
                           aria-label={
+                            shown
+                              ? t('entry.register.hideLines')
+                              : t('entry.register.showLines', { count: lines.length })
+                          }
+                          title={
                             shown
                               ? t('entry.register.hideLines')
                               : t('entry.register.showLines', { count: lines.length })
@@ -157,11 +165,9 @@ export function EntryRegister({
                       <span className="order-1 min-w-0 sm:order-none">
                         <span className="text-text flex items-center gap-1.5">
                           <Icon as={kindIcon(row.kind)} size="xs" variant="muted" />
-                          <EntrySource source={row.source} />
                           <span className="min-w-0 truncate">{row.title}</span>
-                          {row.isReconciled ? <ReconciledMark /> : null}
                         </span>
-                        <span className="text-text-faint flex items-center gap-1.5 text-[0.6875rem]">
+                        <span className="text-text-faint flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.6875rem]">
                           <span className="min-w-0 truncate">
                             {row.counterparty === '' || row.outgoing
                               ? row.account
@@ -184,6 +190,15 @@ export function EntryRegister({
                               {row.category}
                             </span>
                           )}
+                          {row.source === 'manual' ? null : (
+                            <EntrySource source={row.source} showLabel />
+                          )}
+                          {row.isReconciled ? (
+                            <span className="text-success inline-flex shrink-0 items-center gap-0.5">
+                              <ReconciledMark />
+                              <span>{t('entry.detail.reconciled')}</span>
+                            </span>
+                          ) : null}
                         </span>
                       </span>
                       <span className="order-4 hidden min-w-0 sm:order-none sm:block">
