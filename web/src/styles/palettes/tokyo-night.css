@@ -1,0 +1,104 @@
+/* Tokyo Night — neon indigo and city rain. */
+[data-palette='tokyo-night'] {
+  --ref-surface: #1a1b26;
+  --ref-surface-raised: #24283b;
+  --ref-surface-sunken: #16161e;
+  --ref-border: #292e42;
+  --ref-border-strong: #545c7e;
+  --ref-text: #c0caf5;
+  --ref-text-muted: #a9b1d6;
+  --ref-text-faint: #7f87b0;
+  --ref-primary: #7aa2f7;
+  --ref-primary-hover: #93b4ff;
+  --ref-primary-soft: #27345c;
+  --ref-on-primary: #1a1b26;
+  --ref-accent: #bb9af7;
+  --ref-accent-soft: #362e55;
+  --ref-on-accent: #1a1b26;
+  --ref-success: #9ece6a;
+  --ref-warning: #e0af68;
+  --ref-info: #7dcfff;
+  --ref-danger: #f7768e;
+  --ref-selection: #292e42;
+  --ref-overlay: rgb(13 14 22 / 0.72);
+  --ref-shadow-sm: 0 4px 12px -6px rgb(0 0 0 / 0.8);
+  --ref-shadow-md:
+    0 22px 52px -25px rgb(6 7 12 / 0.92), 0 0 0 1px rgb(122 162 247 / 0.14),
+    0 0 36px -16px rgb(122 162 247 / 0.34);
+  --ref-shadow-sheet: 0 -8px 24px -18px rgb(0 0 0 / 0.6);
+  --ref-shadow-rail: 18px 0 40px -24px rgb(0 0 0 / 0.95);
+  --ref-shadow-panel: 0 0 0 1px rgb(122 162 247 / 0.12), 0 18px 48px -30px rgb(6 7 12 / 0.92);
+  --ref-shadow-hover:
+    0 0 0 1px rgb(187 154 247 / 0.2), 0 24px 54px -28px rgb(6 7 12 / 0.96),
+    0 0 30px -14px rgb(122 162 247 / 0.4);
+  --ref-shadow-press: inset 0 1px 2px rgb(6 7 12 / 0.75);
+  --ref-shadow-button: 0 8px 24px -12px rgb(122 162 247 / 0.55);
+  --ref-picker-filter: invert(85%) sepia(12%) saturate(620%) hue-rotate(220deg);
+  --ref-ornament-pattern:
+    repeating-linear-gradient(
+      105deg,
+      transparent 0 52px,
+      rgb(122 162 247 / 0.055) 52px 53px,
+      transparent 53px 104px
+    ),
+    radial-gradient(circle at 16% 18%, rgb(122 162 247 / 0.16), transparent 34%),
+    radial-gradient(circle at 84% 16%, rgb(187 154 247 / 0.14), transparent 34%),
+    radial-gradient(circle at 72% 84%, rgb(125 207 255 / 0.12), transparent 38%);
+  --ref-ornament-pattern-size: auto, auto, auto, auto;
+  --ref-ornament-panel: linear-gradient(
+      90deg,
+      rgb(122 162 247 / 0.55),
+      rgb(187 154 247 / 0.5),
+      rgb(125 207 255 / 0.45)
+    )
+    top / 100% 1px no-repeat;
+  --ref-ornament-glow: rgb(122 162 247 / 0.22);
+  --ref-motion-fast: 100ms;
+  --ref-motion-base: 160ms;
+  --ref-motion-slow: 250ms;
+  --ref-motion-ambient: 7s;
+  --ref-ease-standard: cubic-bezier(0.2, 0.9, 0.1, 1);
+  --ref-ease-spring: cubic-bezier(0.3, 1.4, 0.6, 1);
+
+  color-scheme: dark;
+  --app-surface: var(--ref-surface);
+  --app-surface-raised: var(--ref-surface-raised);
+  --app-surface-sunken: var(--ref-surface-sunken);
+  --app-border: var(--ref-border);
+  --app-border-strong: var(--ref-border-strong);
+  --app-text: var(--ref-text);
+  --app-text-muted: var(--ref-text-muted);
+  --app-text-faint: var(--ref-text-faint);
+  --app-primary: var(--ref-primary);
+  --app-primary-hover: var(--ref-primary-hover);
+  --app-primary-soft: var(--ref-primary-soft);
+  --app-on-primary: var(--ref-on-primary);
+  --app-accent: var(--ref-accent);
+  --app-accent-soft: var(--ref-accent-soft);
+  --app-on-accent: var(--ref-on-accent);
+  --app-success: var(--ref-success);
+  --app-warning: var(--ref-warning);
+  --app-info: var(--ref-info);
+  --app-danger: var(--ref-danger);
+  --app-selection: var(--ref-selection);
+  --app-overlay: var(--ref-overlay);
+  --app-shadow-sm: var(--ref-shadow-sm);
+  --app-shadow-md: var(--ref-shadow-md);
+  --app-shadow-sheet: var(--ref-shadow-sheet);
+  --app-shadow-rail: var(--ref-shadow-rail);
+  --app-shadow-panel: var(--ref-shadow-panel);
+  --app-shadow-hover: var(--ref-shadow-hover);
+  --app-shadow-press: var(--ref-shadow-press);
+  --app-shadow-button: var(--ref-shadow-button);
+  --app-picker-filter: var(--ref-picker-filter);
+  --app-ornament-pattern: var(--ref-ornament-pattern);
+  --app-ornament-pattern-size: var(--ref-ornament-pattern-size);
+  --app-ornament-panel: var(--ref-ornament-panel);
+  --app-ornament-glow: var(--ref-ornament-glow);
+  --app-motion-fast: var(--ref-motion-fast);
+  --app-motion-base: var(--ref-motion-base);
+  --app-motion-slow: var(--ref-motion-slow);
+  --app-motion-ambient: var(--ref-motion-ambient);
+  --app-ease-standard: var(--ref-ease-standard);
+  --app-ease-spring: var(--ref-ease-spring);
+}

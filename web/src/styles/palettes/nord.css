@@ -1,0 +1,105 @@
+/* Nord — cool slate and frost aurora. */
+[data-palette='nord'] {
+  --ref-surface: #2e3440;
+  --ref-surface-raised: #3b4252;
+  --ref-surface-sunken: #242933;
+  --ref-border: #434c5e;
+  --ref-border-strong: #5e6a80;
+  --ref-text: #eceff4;
+  --ref-text-muted: #c7d0df;
+  --ref-text-faint: #9aa5b8;
+  --ref-primary: #88c0d0;
+  --ref-primary-hover: #9bd0df;
+  --ref-primary-soft: #3b4c58;
+  --ref-on-primary: #1f252e;
+  --ref-accent: #ebcb8b;
+  --ref-accent-soft: #514a37;
+  --ref-on-accent: #232830;
+  --ref-success: #a3be8c;
+  --ref-warning: #ebcb8b;
+  --ref-info: #88c0d0;
+  --ref-danger: #e08e95;
+  --ref-selection: #434c5e;
+  --ref-overlay: rgb(20 24 31 / 0.72);
+  --ref-shadow-sm: 0 4px 12px -6px rgb(0 0 0 / 0.8);
+  --ref-shadow-md:
+    0 20px 48px -26px rgb(11 15 22 / 0.9), 0 0 0 1px rgb(136 192 208 / 0.12),
+    0 0 32px -18px rgb(136 192 208 / 0.25);
+  --ref-shadow-sheet: 0 -8px 24px -18px rgb(0 0 0 / 0.6);
+  --ref-shadow-rail: 18px 0 40px -24px rgb(0 0 0 / 0.95);
+  --ref-shadow-panel: 0 0 0 1px rgb(136 192 208 / 0.1), 0 18px 46px -30px rgb(11 15 22 / 0.9);
+  --ref-shadow-hover:
+    0 0 0 1px rgb(143 188 187 / 0.2), 0 24px 52px -28px rgb(11 15 22 / 0.95),
+    0 0 28px -14px rgb(136 192 208 / 0.34);
+  --ref-shadow-press: inset 0 1px 2px rgb(11 15 22 / 0.7);
+  --ref-shadow-button: 0 8px 22px -14px rgb(136 192 208 / 0.45);
+  --ref-picker-filter: invert(85%) sepia(8%) saturate(400%) hue-rotate(190deg);
+  --ref-ornament-pattern:
+    linear-gradient(
+      120deg,
+      transparent 0 30%,
+      rgb(136 192 208 / 0.08) 42%,
+      rgb(143 188 187 / 0.1) 50%,
+      transparent 62%
+    ),
+    radial-gradient(ellipse at 75% 15%, rgb(163 190 140 / 0.12), transparent 42%),
+    radial-gradient(circle, rgb(236 239 244 / 0.22) 0.7px, transparent 1.1px);
+  --ref-ornament-pattern-size: auto, auto, 82px 82px;
+  --ref-ornament-panel: linear-gradient(
+      90deg,
+      transparent 4%,
+      rgb(136 192 208 / 0.5) 50%,
+      rgb(143 188 187 / 0.5) 52%,
+      transparent 96%
+    )
+    top / 100% 1px no-repeat;
+  --ref-ornament-glow: rgb(136 192 208 / 0.2);
+  --ref-motion-fast: 130ms;
+  --ref-motion-base: 210ms;
+  --ref-motion-slow: 320ms;
+  --ref-motion-ambient: 11s;
+  --ref-ease-standard: cubic-bezier(0.22, 0.7, 0.3, 1);
+  --ref-ease-spring: cubic-bezier(0.3, 1.4, 0.6, 1);
+
+  color-scheme: dark;
+  --app-surface: var(--ref-surface);
+  --app-surface-raised: var(--ref-surface-raised);
+  --app-surface-sunken: var(--ref-surface-sunken);
+  --app-border: var(--ref-border);
+  --app-border-strong: var(--ref-border-strong);
+  --app-text: var(--ref-text);
+  --app-text-muted: var(--ref-text-muted);
+  --app-text-faint: var(--ref-text-faint);
+  --app-primary: var(--ref-primary);
+  --app-primary-hover: var(--ref-primary-hover);
+  --app-primary-soft: var(--ref-primary-soft);
+  --app-on-primary: var(--ref-on-primary);
+  --app-accent: var(--ref-accent);
+  --app-accent-soft: var(--ref-accent-soft);
+  --app-on-accent: var(--ref-on-accent);
+  --app-success: var(--ref-success);
+  --app-warning: var(--ref-warning);
+  --app-info: var(--ref-info);
+  --app-danger: var(--ref-danger);
+  --app-selection: var(--ref-selection);
+  --app-overlay: var(--ref-overlay);
+  --app-shadow-sm: var(--ref-shadow-sm);
+  --app-shadow-md: var(--ref-shadow-md);
+  --app-shadow-sheet: var(--ref-shadow-sheet);
+  --app-shadow-rail: var(--ref-shadow-rail);
+  --app-shadow-panel: var(--ref-shadow-panel);
+  --app-shadow-hover: var(--ref-shadow-hover);
+  --app-shadow-press: var(--ref-shadow-press);
+  --app-shadow-button: var(--ref-shadow-button);
+  --app-picker-filter: var(--ref-picker-filter);
+  --app-ornament-pattern: var(--ref-ornament-pattern);
+  --app-ornament-pattern-size: var(--ref-ornament-pattern-size);
+  --app-ornament-panel: var(--ref-ornament-panel);
+  --app-ornament-glow: var(--ref-ornament-glow);
+  --app-motion-fast: var(--ref-motion-fast);
+  --app-motion-base: var(--ref-motion-base);
+  --app-motion-slow: var(--ref-motion-slow);
+  --app-motion-ambient: var(--ref-motion-ambient);
+  --app-ease-standard: var(--ref-ease-standard);
+  --app-ease-spring: var(--ref-ease-spring);
+}

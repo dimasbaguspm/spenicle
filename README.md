@@ -72,7 +72,7 @@ capture is not an entry, and approving one is the only thing that touches your b
   can only do what its scopes allow, and can never mint another token.
 - **A journal of every change**, on `/settings/activity`, each line a link to the row it changed.
 - **English or Bahasa Indonesia**, per device, plus four palettes (Spenicle, Dracula,
-  Catppuccin, Gruvbox) per browser.
+  Catppuccin, Gruvbox, Nord, Solarized, Rosé Pine, Tokyo Night) per browser.
 
 ## Compose
 

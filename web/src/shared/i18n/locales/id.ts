@@ -56,6 +56,14 @@ export const id: IdCatalogue = {
       catppuccinCaption: 'Pastel lembut Mocha dan Latte.',
       gruvbox: 'Gruvbox',
       gruvboxCaption: 'Kertas dan tinta retro yang hangat.',
+      nord: 'Nord',
+      nordCaption: 'Batu tulis sejuk dan aurora fajar.',
+      solarized: 'Solarized',
+      solarizedCaption: 'Pasang hangat dan teal bermatahari.',
+      rosePine: 'Rosé Pine',
+      rosePineCaption: 'Kelopak redup, pinus dan emas.',
+      tokyoNight: 'Tokyo Night',
+      tokyoNightCaption: 'Indigo neon dan hujan kota.',
     },
   },
   nav: {
@@ -1692,7 +1700,7 @@ export const id: IdCatalogue = {
       crumb: 'Tampilan',
       title: 'Palet',
       subtitle: 'Palet yang dipakai peramban ini.',
-      caption: 'Empat tampilan lengkap: Spenicle, Dracula, Catppuccin dan Gruvbox.',
+      caption: 'Delapan tampilan lengkap: hangat, neon, pastel, retro, fajar dan lainnya.',
     },
     language: {
       crumb: 'Bahasa',

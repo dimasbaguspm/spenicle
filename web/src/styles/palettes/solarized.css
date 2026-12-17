@@ -1,0 +1,98 @@
+/* Solarized — warm tide and sunlit teal. */
+[data-palette='solarized'] {
+  --ref-surface: #002b36;
+  --ref-surface-raised: #073642;
+  --ref-surface-sunken: #001f27;
+  --ref-border: #0b4a59;
+  --ref-border-strong: #586e75;
+  --ref-text: #eee8d5;
+  --ref-text-muted: #93a1a1;
+  --ref-text-faint: #8b9da2;
+  --ref-primary: #2aa198;
+  --ref-primary-hover: #3ab8ae;
+  --ref-primary-soft: #0b4a47;
+  --ref-on-primary: #002b36;
+  --ref-accent: #b58900;
+  --ref-accent-soft: #4a3c12;
+  --ref-on-accent: #002b36;
+  --ref-success: #859900;
+  --ref-warning: #b58900;
+  --ref-info: #4aa3e0;
+  --ref-danger: #e87575;
+  --ref-selection: #073642;
+  --ref-overlay: rgb(0 20 27 / 0.75);
+  --ref-shadow-sm: 0 4px 12px -6px rgb(0 0 0 / 0.8);
+  --ref-shadow-md:
+    0 20px 48px -26px rgb(0 13 18 / 0.9), 0 0 0 1px rgb(42 161 152 / 0.12),
+    0 0 30px -18px rgb(181 137 0 / 0.2);
+  --ref-shadow-sheet: 0 -8px 24px -18px rgb(0 0 0 / 0.6);
+  --ref-shadow-rail: 18px 0 40px -24px rgb(0 0 0 / 0.95);
+  --ref-shadow-panel: 0 0 0 1px rgb(42 161 152 / 0.1), 0 18px 46px -32px rgb(0 13 18 / 0.9);
+  --ref-shadow-hover:
+    0 0 0 1px rgb(181 137 0 / 0.22), 0 24px 52px -28px rgb(0 13 18 / 0.95),
+    0 0 26px -14px rgb(181 137 0 / 0.25);
+  --ref-shadow-press: inset 0 1px 2px rgb(0 13 18 / 0.75);
+  --ref-shadow-button: 0 8px 22px -14px rgb(42 161 152 / 0.45);
+  --ref-picker-filter: invert(72%) sepia(18%) saturate(650%) hue-rotate(130deg);
+  --ref-ornament-pattern:
+    repeating-linear-gradient(115deg, transparent 0 44px, rgb(42 161 152 / 0.045) 44px 46px),
+    radial-gradient(ellipse at 20% 15%, rgb(181 137 0 / 0.15), transparent 42%),
+    radial-gradient(ellipse at 82% 78%, rgb(38 139 210 / 0.12), transparent 46%);
+  --ref-ornament-pattern-size: auto, auto, auto;
+  --ref-ornament-panel: linear-gradient(
+      90deg,
+      rgb(42 161 152 / 0.5),
+      rgb(181 137 0 / 0.42),
+      transparent 90%
+    )
+    top / 100% 1px no-repeat;
+  --ref-ornament-glow: rgb(42 161 152 / 0.2);
+  --ref-motion-fast: 150ms;
+  --ref-motion-base: 230ms;
+  --ref-motion-slow: 340ms;
+  --ref-motion-ambient: 13s;
+  --ref-ease-standard: cubic-bezier(0.25, 0.8, 0.25, 1);
+  --ref-ease-spring: cubic-bezier(0.25, 1.25, 0.5, 1);
+
+  color-scheme: dark;
+  --app-surface: var(--ref-surface);
+  --app-surface-raised: var(--ref-surface-raised);
+  --app-surface-sunken: var(--ref-surface-sunken);
+  --app-border: var(--ref-border);
+  --app-border-strong: var(--ref-border-strong);
+  --app-text: var(--ref-text);
+  --app-text-muted: var(--ref-text-muted);
+  --app-text-faint: var(--ref-text-faint);
+  --app-primary: var(--ref-primary);
+  --app-primary-hover: var(--ref-primary-hover);
+  --app-primary-soft: var(--ref-primary-soft);
+  --app-on-primary: var(--ref-on-primary);
+  --app-accent: var(--ref-accent);
+  --app-accent-soft: var(--ref-accent-soft);
+  --app-on-accent: var(--ref-on-accent);
+  --app-success: var(--ref-success);
+  --app-warning: var(--ref-warning);
+  --app-info: var(--ref-info);
+  --app-danger: var(--ref-danger);
+  --app-selection: var(--ref-selection);
+  --app-overlay: var(--ref-overlay);
+  --app-shadow-sm: var(--ref-shadow-sm);
+  --app-shadow-md: var(--ref-shadow-md);
+  --app-shadow-sheet: var(--ref-shadow-sheet);
+  --app-shadow-rail: var(--ref-shadow-rail);
+  --app-shadow-panel: var(--ref-shadow-panel);
+  --app-shadow-hover: var(--ref-shadow-hover);
+  --app-shadow-press: var(--ref-shadow-press);
+  --app-shadow-button: var(--ref-shadow-button);
+  --app-picker-filter: var(--ref-picker-filter);
+  --app-ornament-pattern: var(--ref-ornament-pattern);
+  --app-ornament-pattern-size: var(--ref-ornament-pattern-size);
+  --app-ornament-panel: var(--ref-ornament-panel);
+  --app-ornament-glow: var(--ref-ornament-glow);
+  --app-motion-fast: var(--ref-motion-fast);
+  --app-motion-base: var(--ref-motion-base);
+  --app-motion-slow: var(--ref-motion-slow);
+  --app-motion-ambient: var(--ref-motion-ambient);
+  --app-ease-standard: var(--ref-ease-standard);
+  --app-ease-spring: var(--ref-ease-spring);
+}

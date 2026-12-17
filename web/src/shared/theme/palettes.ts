@@ -1,4 +1,12 @@
-export type PaletteId = 'spenicle' | 'dracula' | 'catppuccin' | 'gruvbox'
+export type PaletteId =
+  | 'spenicle'
+  | 'dracula'
+  | 'catppuccin'
+  | 'gruvbox'
+  | 'nord'
+  | 'solarized'
+  | 'rose-pine'
+  | 'tokyo-night'
 
 export type PaletteOption = {
   id: PaletteId
@@ -29,6 +37,26 @@ export const palettes: readonly PaletteOption[] = [
     id: 'gruvbox',
     labelKey: 'theme.palettes.gruvbox',
     captionKey: 'theme.palettes.gruvboxCaption',
+  },
+  {
+    id: 'nord',
+    labelKey: 'theme.palettes.nord',
+    captionKey: 'theme.palettes.nordCaption',
+  },
+  {
+    id: 'solarized',
+    labelKey: 'theme.palettes.solarized',
+    captionKey: 'theme.palettes.solarizedCaption',
+  },
+  {
+    id: 'rose-pine',
+    labelKey: 'theme.palettes.rosePine',
+    captionKey: 'theme.palettes.rosePineCaption',
+  },
+  {
+    id: 'tokyo-night',
+    labelKey: 'theme.palettes.tokyoNight',
+    captionKey: 'theme.palettes.tokyoNightCaption',
   },
 ]
 

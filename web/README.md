@@ -617,6 +617,10 @@ A palette is one file under `src/styles/palettes/` plus one entry in
 - **Dracula** (its original dark palette)
 - **Catppuccin** (Mocha)
 - **Gruvbox** (Dark)
+- **Nord** (cool slate and frost aurora)
+- **Solarized** (warm tide and sunlit teal)
+- **Rosé Pine** (dusty petals, pine and gold)
+- **Tokyo Night** (neon indigo and city rain)
 
 Each palette also carries its own motion and ornament character (`--app-motion-*`,
 `--app-ease-*`, `--app-ornament-*`, `--app-shadow-panel|hover|press|button`), so the same

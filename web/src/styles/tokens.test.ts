@@ -3,7 +3,16 @@ import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-const paletteIDs = ['spenicle', 'dracula', 'catppuccin', 'gruvbox'] as const
+const paletteIDs = [
+  'spenicle',
+  'dracula',
+  'catppuccin',
+  'gruvbox',
+  'nord',
+  'solarized',
+  'rose-pine',
+  'tokyo-night',
+] as const
 const requiredSemanticTokens = [
   'surface',
   'surface-raised',

@@ -6,6 +6,10 @@
 @import './palettes/dracula.css';
 @import './palettes/catppuccin.css';
 @import './palettes/gruvbox.css';
+@import './palettes/nord.css';
+@import './palettes/solarized.css';
+@import './palettes/rose-pine.css';
+@import './palettes/tokyo-night.css';
 @import './ornaments.css';
 @import './base.css';
 @import './motion.css';

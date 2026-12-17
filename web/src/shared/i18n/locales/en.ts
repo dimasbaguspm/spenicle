@@ -70,6 +70,14 @@ export const en = {
       catppuccinCaption: 'Soft pastel Mocha and Latte.',
       gruvbox: 'Gruvbox',
       gruvboxCaption: 'Warm retro paper and ink.',
+      nord: 'Nord',
+      nordCaption: 'Cool slate and frost aurora.',
+      solarized: 'Solarized',
+      solarizedCaption: 'Warm tide and sunlit teal.',
+      rosePine: 'Rosé Pine',
+      rosePineCaption: 'Dusty petals, pine and gold.',
+      tokyoNight: 'Tokyo Night',
+      tokyoNightCaption: 'Neon indigo and city rain.',
     },
   },
   nav: {
@@ -1701,7 +1709,7 @@ export const en = {
       crumb: 'Appearance',
       title: 'Palette',
       subtitle: 'The palette this browser uses.',
-      caption: 'Four complete looks: Spenicle, Dracula, Catppuccin and Gruvbox.',
+      caption: 'Eight complete looks: warm, neon, pastel, retro, frost and more.',
     },
     language: {
       crumb: 'Language',
