@@ -42,6 +42,12 @@ func (s *Service) SubmitPending(ctx context.Context, limit int) (ExtractionRun, 
 			continue
 		}
 
+		if opened, openErr := s.open(ctx, settled); openErr == nil {
+			settled = opened
+		}
+
+		s.notifyReady(ctx, settled)
+
 		run.Submitted++
 	}
 
@@ -75,11 +81,18 @@ func (s *Service) PollExtracting(ctx context.Context, limit int) (ExtractionRun,
 			continue
 		}
 
-		if _, applyErr := s.applyReport(ctx, capture, report); applyErr != nil {
+		settled, applyErr := s.applyReport(ctx, capture, report)
+		if applyErr != nil {
 			run.Failed++
 
 			continue
 		}
+
+		if opened, openErr := s.open(ctx, settled); openErr == nil {
+			settled = opened
+		}
+
+		s.notifyReady(ctx, settled)
 
 		run.Settled++
 	}

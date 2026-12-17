@@ -230,9 +230,9 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       `/settings/appearance` (light, dark or the client's own, picked from three drawn
                       previews, and under them the language: `en`, `id`, or the device's own tag, one
                       drawn card each — both are preferences this browser keeps and the ledger never
-                      hears about), `/settings/notifications` (the Web Push foundation: enable or disable
-                      this browser, **Action notifications — Soon** with no seeded switches, and a test
-                      notification button), and `/settings/password` (rotating it signs every device out, so the
+                      hears about), `/settings/notifications` (enable or disable this browser, a test
+                      notification button, and the two action switches — capture ready to review and new
+                      entry posted — both off by default), and `/settings/password` (rotating it signs every device out, so the
                       screen hands back a way in)). Two languages exist, `en` and `id`, held in
                       `web/src/i18n` as two catalogs the client swaps with no request: the third card
                       under the theme previews is how a reader picks one, and a screen is translated
@@ -896,7 +896,7 @@ layer-qualified (`Repository.Sqlite.InsertEntry`) and opened directly with
   `GET /api/icons/{ref}` (root only, PNG/WebP/SVG/GIF, 256 KiB cap, sanitized SVG checks);
   `icon` on accounts remains as a legacy opaque field. `0008` adds `push_subscriptions` (sealed
   endpoint/keys, tied to `sessions.ref`, revoked with the session or password change),
-  `notification_preferences` (generic `kind`/`enabled`, empty by default — no seeded actions) and
+  `notification_preferences` (generic `kind`/`enabled`; the two registered actions default off, no rows seeded) and
   `notification_outbox` (one row per subscription target, deduped by `(dedupe_key, subscription_ref)`,
   terminal rows pruned after 7 days). The VAPID P-256 keypair is generated once at boot and sealed
   in `settings.vapid_private_key`; Web Push sends outbound HTTPS only, and delivery is the 5s

@@ -93,6 +93,7 @@ func RegisterSteps(sc *godog.ScenarioContext, options Options) {
 	sc.Step(`^the running export job predates the stale window$`, theRunningExportPredatesTheStaleWindow)
 	sc.Step(`^the export events are "([^"]*)"$`, theExportEventsAre)
 	sc.Step(`^the export blob is gone from the exports directory$`, theExportBlobIsGone)
+	sc.Step(`^the notification outbox holds (\d+) "([a-z_]+)" rows?$`, theNotificationOutboxHolds)
 }
 
 // Options is what the harness injects: a healthy endpoint per vendor plus the two ways a

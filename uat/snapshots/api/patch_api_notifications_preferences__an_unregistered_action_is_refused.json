@@ -1,6 +1,6 @@
 {
   "error": {
     "code": "invalid_request",
-    "message": "unknown notification action: capture.ready"
+    "message": "unknown notification action: spend.limit"
   }
 }

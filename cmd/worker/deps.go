@@ -41,10 +41,10 @@ func newRunner(ctx context.Context, process *config.Process) (*handlers.Runner, 
 	}
 
 	captured := captures.New(store, process.Ledger, process.Sealer, process.Artifacts, store,
-		extractor, store, clock.System{})
+		extractor, store, clock.System{}, process.Notifications)
 
 	runner := handlers.New(
-		store, store, captures.NewQueue(store, process.Sealer, clock.System{}),
+		store, store, captures.NewQueue(store, process.Sealer, clock.System{}, process.Notifications),
 		store, store, process.Artifacts, process.Exports, parts,
 		process.Cfg.ArtifactRetention,
 		exports.New(store, store, store, process.Exports, process.Cfg.ExportRetention, clock.System{}),

@@ -1,0 +1,13 @@
+{
+  "actions": [
+    {
+      "enabled": false,
+      "kind": "capture_ready"
+    },
+    {
+      "enabled": false,
+      "kind": "entry_posted"
+    }
+  ],
+  "vapid_public_key": "<vapid_public_key>"
+}

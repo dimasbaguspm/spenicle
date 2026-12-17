@@ -17,6 +17,13 @@ type PushPayload = {
   body?: unknown
   url?: unknown
   tag?: unknown
+  actions?: unknown
+}
+
+type PushAction = {
+  action: string
+  title: string
+  url: string
 }
 
 const fallbackTitle = 'Spenicle'
@@ -42,6 +49,8 @@ self.addEventListener('message', (event) => {
 self.addEventListener('push', (event) => {
   const payload = parsePayload(event.data)
   const tag = typeof payload.tag === 'string' && payload.tag !== '' ? payload.tag : undefined
+  const actions = parseActions(payload.actions)
+  const actionUrls = Object.fromEntries(actions.map((item) => [item.action, item.url]))
 
   event.waitUntil(
     self.registration.showNotification(
@@ -51,7 +60,10 @@ self.addEventListener('push', (event) => {
         icon: '/icon-192.png',
         badge: '/badge-96.png',
         ...(tag === undefined ? {} : { tag }),
-        data: { url: safePath(payload.url) },
+        ...(actions.length === 0
+          ? {}
+          : { actions: actions.map((item) => ({ action: item.action, title: item.title })) }),
+        data: { url: safePath(payload.url), actionUrls },
       },
     ),
   )
@@ -59,8 +71,7 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  const data = event.notification.data as { url?: unknown } | undefined
-  const target = safePath(data?.url)
+  const target = clickTarget(event.notification.data, event.action)
 
   event.waitUntil(
     (async () => {
@@ -158,6 +169,60 @@ function navigateOpenClient(client: WindowClient, target: string): Promise<boole
       resolve(false)
     }
   })
+}
+
+function parseActions(raw: unknown): PushAction[] {
+  if (!Array.isArray(raw)) {
+    return []
+  }
+
+  const out: PushAction[] = []
+
+  for (const item of raw) {
+    if (typeof item !== 'object' || item === null) {
+      continue
+    }
+
+    const record = item as Record<string, unknown>
+
+    if (
+      typeof record.action !== 'string' ||
+      !/^[a-zA-Z0-9_-]{1,32}$/.test(record.action) ||
+      typeof record.title !== 'string' ||
+      record.title.trim() === '' ||
+      record.title.length > 30 ||
+      typeof record.url !== 'string' ||
+      out.some((existing) => existing.action === record.action)
+    ) {
+      continue
+    }
+
+    out.push({ action: record.action, title: record.title.trim(), url: safePath(record.url) })
+
+    if (out.length === 2) {
+      break
+    }
+  }
+
+  return out
+}
+
+function clickTarget(data: unknown, action: string): string {
+  if (typeof data !== 'object' || data === null) {
+    return fallbackUrl
+  }
+
+  const record = data as { url?: unknown; actionUrls?: unknown }
+
+  if (action !== '' && typeof record.actionUrls === 'object' && record.actionUrls !== null) {
+    const url = (record.actionUrls as Record<string, unknown>)[action]
+
+    if (typeof url === 'string') {
+      return safePath(url)
+    }
+  }
+
+  return safePath(record.url)
 }
 
 function parsePayload(data: PushMessageData | null): PushPayload {

@@ -1,7 +1,11 @@
 package constant
 
+import "time"
+
 const (
-	NotificationKindTest = "test"
+	NotificationKindTest         = "test"
+	NotificationKindCaptureReady = "capture_ready"
+	NotificationKindEntryPosted  = "entry_posted"
 )
 
 const (
@@ -11,3 +15,5 @@ const (
 	NotificationStatusFailed  = "failed"
 	NotificationStatusExpired = "expired"
 )
+
+const NotificationDefaultExpiry = 24 * time.Hour

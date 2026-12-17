@@ -559,6 +559,11 @@ services (outbound HTTPS only), the PWA carries a custom Workbox service worker 
 and sealed in `settings.vapid_private_key`. Subscriptions belong to a session and are revoked by
 sign-out or password change. The action preference registry ships empty by default — there are
 no seeded actions and no capture, spend or report trigger in this foundation; the settings screen
-shows **Action notifications — Soon** until an iteration registers a kind. The only producer is
-`POST /api/notifications/test`, queued through a per-subscription outbox and delivered by the
-worker's 5-second tick. `PATCH /api/notifications/preferences` is the dormant generic toggle route.
+registers `capture_ready` (a capture reaches `pending`) and `entry_posted` (a direct or accepted
+entry is posted), both off by default; the settings screen renders their switches. Their
+payloads carry a short summary — amount/merchant or raw snippet for a capture, amount,
+payee/note, category and account for an entry — plus up to two same-origin deep-link actions
+(`Review`/`Draft`, `View`/`Edit`) handled by the service worker where the browser supports
+notification actions. The test route
+`POST /api/notifications/test` and both triggers share a per-subscription outbox delivered by the
+worker's 5-second tick; `PATCH /api/notifications/preferences` stores each action's preference.

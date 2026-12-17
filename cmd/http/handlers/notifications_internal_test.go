@@ -60,6 +60,12 @@ func (s *stubNotifications) SendTest(_ context.Context, sessionRef string) (int,
 	return s.queued, s.err
 }
 
+func (s *stubNotifications) Notify(
+	context.Context, string, string, entity.NotificationMessage,
+) (int, error) {
+	return s.queued, s.err
+}
+
 func notificationRequest(method, path, body string, withActor bool) *http.Request {
 	request := httptest.NewRequest(method, path, strings.NewReader(body))
 	if withActor {

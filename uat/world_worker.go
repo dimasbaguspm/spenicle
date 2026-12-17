@@ -31,7 +31,7 @@ func (w *world) runRecurring(ctx context.Context) error {
 	}
 
 	runner := workerhandlers.New(
-		w.store, w.store, captures.NewQueue(w.store, w.sealer, clockSource),
+		w.store, w.store, captures.NewQueue(w.store, w.sealer, clockSource, w.notifications),
 		w.store, w.store, w.artifacts, w.exportFiles, w.parts,
 		w.limits.ArtifactRetention,
 		w.exports, w.exportDeps, w.limits.ExportStaleAfter,

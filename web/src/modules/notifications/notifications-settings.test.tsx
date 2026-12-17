@@ -11,7 +11,7 @@ vi.mock('@/components/primitives/page-header', () => ({
 }))
 
 describe('NotificationSettings', () => {
-  it('keeps the off screen to one action and a soon note', () => {
+  it('keeps the off screen to a master switch and the action list', () => {
     render(
       <I18nextProvider i18n={i18n}>
         <NotificationSettings
@@ -33,7 +33,7 @@ describe('NotificationSettings', () => {
     expect(screen.getByText(i18n.t('settings.notifications.actions.soonLine'))).toBeInTheDocument()
     expect(screen.getByText(i18n.t('settings.notifications.actions.soonBadge'))).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: i18n.t('settings.notifications.device.enable') }),
+      screen.getByRole('checkbox', { name: i18n.t('settings.notifications.device.title') }),
     ).toBeEnabled()
     expect(
       screen.queryByRole('button', { name: i18n.t('settings.notifications.test.send') }),
@@ -63,7 +63,40 @@ describe('NotificationSettings', () => {
       screen.getByRole('button', { name: i18n.t('settings.notifications.test.send') }),
     ).toBeEnabled()
     expect(
-      screen.getByRole('button', { name: i18n.t('settings.notifications.device.disable') }),
-    ).toBeEnabled()
+      screen.getByRole('checkbox', { name: i18n.t('settings.notifications.device.title') }),
+    ).toBeChecked()
+  })
+
+  it('shows a switch for each registered action', () => {
+    render(
+      <I18nextProvider i18n={i18n}>
+        <NotificationSettings
+          support="supported"
+          permission="default"
+          subscribed={false}
+          publicKey="AQID"
+          actions={[
+            { kind: 'capture_ready', enabled: false },
+            { kind: 'entry_posted', enabled: true },
+          ]}
+          loading={false}
+          busy={null}
+          onEnable={vi.fn<() => void>()}
+          onDisable={vi.fn<() => void>()}
+          onTest={vi.fn<() => void>()}
+          onToggle={vi.fn<(kind: string, enabled: boolean) => void>()}
+        />
+      </I18nextProvider>,
+    )
+
+    expect(
+      screen.getAllByText(i18n.t('settings.notifications.actions.kinds.capture_ready')),
+    ).toHaveLength(2)
+    expect(
+      screen.getAllByText(i18n.t('settings.notifications.actions.kinds.entry_posted')),
+    ).toHaveLength(2)
+    expect(
+      screen.queryByText(i18n.t('settings.notifications.actions.soonLine')),
+    ).not.toBeInTheDocument()
   })
 })

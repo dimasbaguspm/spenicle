@@ -220,8 +220,11 @@ func (w *world) boot(ctx context.Context) error {
 
 	w.rates = built.cache
 
+	notificationsService := notifications.New(store, sealer, foundation.vapid,
+		notifications.DefaultActions(), settingsClock{at: w.apiAsOf})
+
 	ledgerService := ledger.New(store, store, store, settingsService, built.rates,
-		clockSystem)
+		clockSystem, notificationsService)
 
 	accounts, err := store.ListAccounts(ctx, entity.AccountFilter{Limit: worldListLimit})
 	if err != nil {
@@ -234,6 +237,7 @@ func (w *world) boot(ctx context.Context) error {
 	w.ledger = ledgerService
 	w.settings = settingsService
 	w.sealer = sealer
+	w.notifications = notificationsService
 
 	for _, account := range accounts {
 		w.accounts[account.Name] = account.Ref
@@ -241,7 +245,7 @@ func (w *world) boot(ctx context.Context) error {
 
 	queue := captures.New(
 		store, ledgerService, sealer, artifacts, store, built.extractor, store,
-		clockSystem,
+		clockSystem, notificationsService,
 	)
 
 	w.exportDeps = export.Deps{
@@ -283,8 +287,7 @@ func (w *world) boot(ctx context.Context) error {
 		Captures: queue,
 		Intake: intake.New(store, queue, store, sealer, fakeMailbox{},
 			config.DefaultMailRetention, config.DefaultArtifactMaxBytes),
-		Notifications: notifications.New(store, sealer, foundation.vapid, nil,
-			settingsClock{at: w.apiAsOf}),
+		Notifications: notificationsService,
 		Imports: imports.New(
 			store, store, store, store, ledgerService, artifacts, w.parts, settingsService,
 			clockSystem,

@@ -70,7 +70,7 @@ func newServer(t *testing.T) (http.Handler, string) {
 	return httpcmd.New(handlers.Deps{
 		Auth:     authService,
 		Sessions: authService,
-		Ledger:   ledger.New(store, store, store, settingsService, nil, clock.System{}),
+		Ledger:   ledger.New(store, store, store, settingsService, nil, clock.System{}, nil),
 		Accounts: store,
 		Payees:   store,
 		Settings: settingsService,

@@ -24,7 +24,7 @@ here follows the same six sections, so a reader can jump to the part they need:
 | [F8](./08-export.md) | the door out | partial: resume runs before stale sweep and is covered by UAT; the stale-failure path is normally unreachable; filenames use a `spenicle-` prefix |
 | [F9](./09-gaps-and-next.md) | what we cannot ship yet | the honest list, with stale text corrected |
 | [F10](./10-categories.md) | categories that land in the same place every time | partial: recurring drafts bypass the resolver; an import commit learns only a row patched with its own payee and category; note+exact rules are not shipped |
-| [F11](./11-notifications.md) | a notification channel before the triggers | partial: foundation only — subscriptions, dormant preferences, outbox, worker delivery and test push; no action registered and no trigger wired |
+| [F11](./11-notifications.md) | Web Push notifications | partial: foundation plus capture-ready and entry-posted triggers; spend and report triggers are not wired |
 
 "Partial" means the routes exist but the named piece is missing or unverified. The UAT
 suite asserts the scenarios named above; an acceptance block alone is not proof.

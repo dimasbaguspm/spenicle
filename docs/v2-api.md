@@ -47,7 +47,7 @@ Legend: **live** = shipped and covered by UAT, **partial** = some actions only,
 | — | `GET /api/audit` | live: the journal, filtered by kind, ref, action, actor and a day range |
 | — | `GET/PATCH /api/intake`, `POST /api/intake/run`, `GET /api/intake/messages`, `GET /api/intake/messages/{ref}`, `POST /api/intake/messages/{ref}/refresh`, `POST /api/intake/messages/{ref}/capture` | live: a watchlist shapes the poll, each mail is stored with its subject, sender, body and the watch that brought it in, and one becomes a capture — by poll or on demand |
 | — | `GET /api/connections`, `POST /api/connections/google`, `GET /api/connections/google/callback`, `POST /api/connections/{ref}/revoke` | live: one sealed credential per provider, re-authorising replaces it |
-| — | `GET /api/notifications`, `PATCH /api/notifications/preferences`, `POST /api/notifications/subscriptions`, `POST /api/notifications/subscriptions/{ref}/revoke`, `POST /api/notifications/test` | live foundation: Web Push subscription and test delivery; the action registry is empty and no capture/spend/report triggers are wired |
+| — | `GET /api/notifications`, `PATCH /api/notifications/preferences`, `POST /api/notifications/subscriptions`, `POST /api/notifications/subscriptions/{ref}/revoke`, `POST /api/notifications/test` | live: Web Push subscriptions, test delivery, and the `capture_ready` / `entry_posted` triggers (both default off); spend/report triggers are not wired |
 | — | `GET/POST /api/categorization/rules`, `PATCH /api/categorization/rules/{ref}`, `GET /api/categorization/suggest` | live: deterministic rules suggest a category, the suggestion endpoint explains the tier and never posts |
 
 ## Review rounds folded in
@@ -493,7 +493,7 @@ because the provider redirects a browser there; the signed `state` is its capabi
 | POST | `/api/setup` | root only | one-shot base currency and optional opening balances |
 | POST | `/api/password` | root only | rotate the instance password |
 | PATCH | `/api/settings` | root only | no field is accepted yet |
-| GET | `/api/notifications` | root only | VAPID public key and the dormant action registry |
+| GET | `/api/notifications` | root only | VAPID public key and the registered action preferences |
 | PATCH | `/api/notifications/preferences` | root only | toggle one registered action preference |
 | POST | `/api/notifications/subscriptions` | root only | register a sealed browser push subscription |
 | POST | `/api/notifications/subscriptions/{ref}/revoke` | root only | revoke a push subscription and keep its row |

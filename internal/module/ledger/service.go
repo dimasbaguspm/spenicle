@@ -10,6 +10,7 @@ import (
 	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
 	"github.com/dimasbaguspm/spenicle/internal/constant"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
+	"github.com/dimasbaguspm/spenicle/internal/module/notifications"
 )
 
 // ledger only reads those two tables, so nothing here can invalidate the cache: a
@@ -54,6 +55,11 @@ func (s *Service) Post(ctx context.Context, in PostInput) (entity.Entry, bool, e
 	}
 
 	telemetry.RecordLedgerPost(ctx, saved.Source, int64(len(saved.Postings)))
+
+	if saved.Source != constant.EntrySourceStatement {
+		notifications.Publish(ctx, s.notifier,
+			notifications.EntryPosted(saved.Ref, s.EntrySummary(ctx, saved)))
+	}
 
 	return saved, true, nil
 }

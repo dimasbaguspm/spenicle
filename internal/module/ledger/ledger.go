@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/dimasbaguspm/spenicle/internal/entity"
+	"github.com/dimasbaguspm/spenicle/internal/module/notifications"
 	"github.com/dimasbaguspm/spenicle/internal/repository"
 	"github.com/dimasbaguspm/spenicle/internal/repository/cache"
 )
@@ -15,6 +16,7 @@ type Contract interface {
 	Post(ctx context.Context, in PostInput) (entity.Entry, bool, error)
 	List(ctx context.Context, filter entity.EntryFilter) ([]entity.Entry, error)
 	Get(ctx context.Context, ref string) (entity.Entry, error)
+	EntrySummary(ctx context.Context, entry entity.Entry) string
 	Reverse(ctx context.Context, ref, reason string) (entity.Entry, error)
 	Correct(ctx context.Context, ref string, in CorrectInput) (entity.Entry, error)
 	Amend(ctx context.Context, ref string, in AmendInput) (entity.Entry, error)
@@ -30,6 +32,7 @@ type Service struct {
 	base     BaseCurrencySource
 	rates    RateSource
 	clock    TimeSource
+	notifier notifications.Notifier
 	found    *cache.Cache[string, accountResult]
 	known    *cache.Cache[string, payeeResult]
 }
@@ -59,6 +62,7 @@ func New(
 	base BaseCurrencySource,
 	rates RateSource,
 	clock TimeSource,
+	notifier notifications.Notifier,
 ) *Service {
 	return &Service{
 		entries:  entries,
@@ -67,6 +71,7 @@ func New(
 		base:     base,
 		rates:    rates,
 		clock:    clock,
+		notifier: notifier,
 		found:    cache.New[string, accountResult](accountTTL, nil),
 		known:    cache.New[string, payeeResult](accountTTL, nil),
 	}

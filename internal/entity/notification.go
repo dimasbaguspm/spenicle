@@ -38,9 +38,16 @@ type NotificationDelivery struct {
 	FinishedAt      *time.Time
 }
 
+type NotificationAction struct {
+	Action string `json:"action" validate:"required,min=1,max=32,alphanum"`
+	Title  string `json:"title"  validate:"required,min=1,max=30"`
+	URL    string `json:"url"    validate:"required,startswith=/,max=500"`
+}
+
 type NotificationMessage struct {
-	Title string `json:"title"          validate:"required,max=120"`
-	Body  string `json:"body,omitempty" validate:"max=500"`
-	URL   string `json:"url,omitempty"  validate:"omitempty,startswith=/,max=500"`
-	Tag   string `json:"tag,omitempty"  validate:"max=64"`
+	Title   string               `json:"title"             validate:"required,max=120"`
+	Body    string               `json:"body,omitempty"    validate:"max=500"`
+	URL     string               `json:"url,omitempty"     validate:"omitempty,startswith=/,max=500"`
+	Tag     string               `json:"tag,omitempty"     validate:"max=64"`
+	Actions []NotificationAction `json:"actions,omitempty" validate:"omitempty,max=2,dive"`
 }

@@ -284,22 +284,26 @@ func (s *Service) SendTest(ctx context.Context, sessionRef string) (int, error) 
 	return s.store.EnqueueNotificationDeliveries(ctx, deliveries)
 }
 
-func (s *Service) Enqueue(ctx context.Context, in EnqueueInput) (int, error) {
-	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Notifications.Enqueue")
+func (s *Service) Notify(
+	ctx context.Context,
+	kind, dedupeKey string,
+	message entity.NotificationMessage,
+) (int, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Notifications.Notify")
 	defer endSpan()
 
-	action, ok := s.action(strings.TrimSpace(in.Kind))
+	action, ok := s.action(strings.TrimSpace(kind))
 	if !ok {
-		return 0, fmt.Errorf("%w: %s", ErrUnknownAction, in.Kind)
+		return 0, fmt.Errorf("%w: %s", ErrUnknownAction, kind)
 	}
 
-	key := strings.TrimSpace(in.DedupeKey)
+	key := strings.TrimSpace(dedupeKey)
 	if key == "" {
 		return 0, fmt.Errorf("%w: dedupe key is required", ErrInvalidNotification)
 	}
 
-	if err := validating.Struct(in.Message); err != nil {
-		return 0, err
+	if validationErr := validating.Struct(message); validationErr != nil {
+		return 0, validationErr
 	}
 
 	enabled, err := s.enabled(ctx, action)
@@ -312,15 +316,12 @@ func (s *Service) Enqueue(ctx context.Context, in EnqueueInput) (int, error) {
 		return 0, err
 	}
 
-	payload, err := json.Marshal(in.Message)
+	payload, err := json.Marshal(message)
 	if err != nil {
 		return 0, fmt.Errorf("encode notification payload: %w", err)
 	}
 
 	now := s.clock.Now()
-	if in.ExpiresAt.IsZero() {
-		in.ExpiresAt = now.Add(DefaultExpiry)
-	}
 
 	deliveries := make([]entity.NotificationDelivery, 0, len(subscriptions))
 	for _, subscription := range subscriptions {
@@ -330,7 +331,7 @@ func (s *Service) Enqueue(ctx context.Context, in EnqueueInput) (int, error) {
 			DedupeKey:       key,
 			Payload:         string(payload),
 			AvailableAt:     now,
-			ExpiresAt:       in.ExpiresAt,
+			ExpiresAt:       now.Add(DefaultExpiry),
 			CreatedAt:       now,
 		})
 	}

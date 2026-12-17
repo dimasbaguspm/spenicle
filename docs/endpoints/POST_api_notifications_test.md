@@ -4,7 +4,7 @@
 
 ## Purpose
 
-Queue one test Web Push for every active subscription of the calling session. It is the only producer wired in this foundation and proves the browser subscription, worker delivery and service worker path end to end.
+Queue one test Web Push for every active subscription of the calling session. The two action triggers (`capture_ready`, `entry_posted`) enqueue through the same outbox when enabled; this route proves the browser subscription, worker delivery and service worker path end to end.
 
 ## Upstream
 
@@ -36,7 +36,7 @@ None.
 
 ## Limitations
 
-Test notifications bypass the action preference registry. Delivery is asynchronous and depends on the worker process running; the response only proves the row was queued. The worker retries transient failures with capped exponential backoff up to five attempts and expires rows after 24 hours.
+Test notifications bypass the action preference registry. The two action triggers enqueue one row per active subscription when their preference is enabled and a durable event occurs: a capture reaching `pending` (`capture_ready`, dedupe `capture_ready:<capture_ref>`) and an entry posted directly or by capture approval (`entry_posted`, dedupe `entry_posted:<entry_ref>`; statement imports do not enqueue per row). Each payload carries short lines: capture-ready shows the read amount/merchant or raw text snippet; entry-posted shows amount, payee/note, category and account. Both carry up to two deep-link actions (`Review` + `Draft`, or `View` + `Edit`) that open the app without mutating the ledger; Safari/iOS ignores the action buttons and tap opens the default URL. Delivery is asynchronous and depends on the worker process running; the response only proves the row was queued. The worker retries transient failures with capped exponential backoff up to five attempts and expires rows after 24 hours.
 
 ## Sequence
 

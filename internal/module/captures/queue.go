@@ -15,15 +15,28 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/common/seal"
 	"github.com/dimasbaguspm/spenicle/internal/constant"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
+	"github.com/dimasbaguspm/spenicle/internal/module/notifications"
 	"github.com/dimasbaguspm/spenicle/internal/repository"
 )
 
-func NewQueue(captures repository.Captures, sealer seal.Sealer, clock TimeSource) Queue {
-	return &queue{captures: captures, sealer: sealer, clock: clock}
+type queue struct {
+	captures repository.Captures
+	sealer   seal.Sealer
+	clock    TimeSource
+	notifier notifications.Notifier
+}
+
+func NewQueue(
+	captures repository.Captures,
+	sealer seal.Sealer,
+	clock TimeSource,
+	notifier notifications.Notifier,
+) Queue {
+	return &queue{captures: captures, sealer: sealer, clock: clock, notifier: notifier}
 }
 
 func (q *queue) Enqueue(ctx context.Context, in EnqueueInput) (entity.Capture, bool, error) {
-	return enqueue(ctx, q.captures, q.sealer, q.clock, in)
+	return enqueue(ctx, q.captures, q.sealer, q.clock, in, q.notifier)
 }
 
 func enqueue(
@@ -32,6 +45,7 @@ func enqueue(
 	sealer seal.Sealer,
 	clock TimeSource,
 	in EnqueueInput,
+	notifier notifications.Notifier,
 ) (entity.Capture, bool, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Captures.Enqueue")
 	defer endSpan()
@@ -79,6 +93,10 @@ func enqueue(
 	}
 
 	opened, err := openCapture(ctx, sealer, stored)
+	if err == nil {
+		notifications.Publish(ctx, notifier,
+			notifications.CaptureReady(opened.Ref, captureSummary(opened)))
+	}
 
 	return opened, true, err
 }

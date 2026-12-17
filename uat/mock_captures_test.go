@@ -49,14 +49,14 @@ func newCaptures(t *testing.T, endpoint string) (*captures.Service, *sqlite.Stor
 	}
 
 	clockSystem := clock.System{}
-	ledgerService := ledger.New(store, store, store, fixedCurrency{code: "IDR"}, nil, clockSystem)
+	ledgerService := ledger.New(store, store, store, fixedCurrency{code: "IDR"}, nil, clockSystem, nil)
 
 	artifacts, err := filestore.New(filepath.Join(dir, "artifacts"), []byte("0123456789abcdef"))
 	if err != nil {
 		t.Fatalf("filestore: %v", err)
 	}
 
-	return captures.New(store, ledgerService, sealer, artifacts, store, extractor, store, clockSystem), store
+	return captures.New(store, ledgerService, sealer, artifacts, store, extractor, store, clockSystem, nil), store
 }
 
 type fixedCurrency struct{ code string }

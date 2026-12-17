@@ -16,6 +16,7 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/constant"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
 	"github.com/dimasbaguspm/spenicle/internal/module/ledger"
+	"github.com/dimasbaguspm/spenicle/internal/module/notifications"
 	"github.com/dimasbaguspm/spenicle/internal/repository"
 	"github.com/dimasbaguspm/spenicle/internal/repository/extraction"
 )
@@ -29,6 +30,7 @@ type Service struct {
 	recurring RecurringSource
 	clock     TimeSource
 	extractor extraction.Extractor
+	notifier  notifications.Notifier
 }
 
 type TimeSource interface{ Now() time.Time }
@@ -42,10 +44,11 @@ func New(
 	extractor extraction.Extractor,
 	recurring RecurringSource,
 	clock TimeSource,
+	notifier notifications.Notifier,
 ) *Service {
 	return &Service{
 		captures: captures, entries: entries, sealer: sealer, blobs: blobs, artifacts: artifacts,
-		extractor: extractor, recurring: recurring, clock: clock,
+		extractor: extractor, recurring: recurring, clock: clock, notifier: notifier,
 	}
 }
 
@@ -97,6 +100,9 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (entity.Capture, b
 	}
 
 	opened, err := s.submitNow(ctx, stored)
+	if err == nil {
+		s.notifyReady(ctx, opened)
+	}
 
 	return opened, true, err
 }
@@ -179,6 +185,14 @@ func (s *Service) Approve(
 	}
 
 	resolved, err := s.open(ctx, reloaded)
+	if err == nil {
+		body := ""
+		if s.entries != nil {
+			body = s.entries.EntrySummary(ctx, saved)
+		}
+
+		notifications.Publish(ctx, s.notifier, notifications.EntryPosted(saved.Ref, body))
+	}
 
 	return saved, resolved, err
 }
@@ -271,11 +285,16 @@ func (s *Service) Retry(ctx context.Context, ref string) (entity.Capture, error)
 		return entity.Capture{}, err
 	}
 
-	return s.open(ctx, updated)
+	opened, openErr := s.open(ctx, updated)
+	if openErr == nil {
+		s.notifyReady(ctx, opened)
+	}
+
+	return opened, openErr
 }
 
 func (s *Service) Enqueue(ctx context.Context, in EnqueueInput) (entity.Capture, bool, error) {
-	return enqueue(ctx, s.captures, s.sealer, s.clock, in)
+	return enqueue(ctx, s.captures, s.sealer, s.clock, in, s.notifier)
 }
 
 // submitNow sends the document in the request that stored it, so the person reads the draft
@@ -493,6 +512,15 @@ func (s *Service) resolve(
 	return s.open(ctx, updated)
 }
 
+func (s *Service) notifyReady(ctx context.Context, capture entity.Capture) {
+	if capture.Status != constant.CaptureStatusPending {
+		return
+	}
+
+	notifications.Publish(ctx, s.notifier,
+		notifications.CaptureReady(capture.Ref, captureSummary(capture)))
+}
+
 func (s *Service) open(ctx context.Context, capture entity.Capture) (entity.Capture, error) {
 	return openCapture(ctx, s.sealer, capture)
 }
@@ -564,14 +592,6 @@ func (s *Service) recurringRuleRef(ctx context.Context, capture entity.Capture) 
 	return draft.RuleRef, nil
 }
 
-type queue struct {
-	captures repository.Captures
-	sealer   seal.Sealer
-	clock    TimeSource
-}
-
-// NewQueue builds the worker's half of the module: the recurring rules write
-// into the queue through it, and it holds no ledger contract to write with.
 // recurringDedupeKey is the cross-run idempotency of one rule and one due date:
 // the same occurrence queued twice is one row, however often the worker ticks.
 func (s *Service) buildApproval(
