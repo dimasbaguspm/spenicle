@@ -2,9 +2,9 @@ import { Send } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import type { NotificationAction } from '@/api/types'
-import { Alert, type AlertTone } from '@/components/primitives/alert'
 import { Button } from '@/components/primitives/button'
 import { PageHeader } from '@/components/primitives/page-header'
+import { Panel, PanelBody } from '@/components/primitives/panel'
 import { SwitchInput } from '@/components/primitives/switch-input'
 import { Text } from '@/components/primitives/text'
 import type { PushSupport } from '@/lib/push'
@@ -22,64 +22,36 @@ export function useNotificationsCopy() {
   }
 }
 
-function statusCopy(
+function statusBody(
   support: PushSupport,
   permission: NotificationPermission,
   active: boolean,
-): { label: string; body: string; tone: AlertTone } {
+): string {
   if (support === 'insecure') {
-    return {
-      label: 'settings.notifications.status.insecure',
-      body: 'settings.notifications.status.insecureBody',
-      tone: 'warning',
-    }
+    return 'settings.notifications.status.insecureBody'
   }
 
   if (support === 'ios-install') {
-    return {
-      label: 'settings.notifications.status.iosInstall',
-      body: 'settings.notifications.status.iosInstallBody',
-      tone: 'warning',
-    }
+    return 'settings.notifications.status.iosInstallBody'
   }
 
   if (support === 'unsupported') {
-    return {
-      label: 'settings.notifications.status.unsupported',
-      body: 'settings.notifications.status.unsupportedBody',
-      tone: 'neutral',
-    }
+    return 'settings.notifications.status.unsupportedBody'
   }
 
   if (permission === 'denied') {
-    return {
-      label: 'settings.notifications.status.denied',
-      body: 'settings.notifications.status.deniedBody',
-      tone: 'warning',
-    }
+    return 'settings.notifications.status.deniedBody'
   }
 
   if (active) {
-    return {
-      label: 'settings.notifications.status.active',
-      body: 'settings.notifications.status.activeBody',
-      tone: 'success',
-    }
+    return 'settings.notifications.status.activeBody'
   }
 
   if (permission === 'granted') {
-    return {
-      label: 'settings.notifications.status.off',
-      body: 'settings.notifications.status.grantedBody',
-      tone: 'info',
-    }
+    return 'settings.notifications.status.grantedBody'
   }
 
-  return {
-    label: 'settings.notifications.status.off',
-    body: 'settings.notifications.status.offBody',
-    tone: 'info',
-  }
+  return 'settings.notifications.status.offBody'
 }
 
 export type NotificationSettingsProps = {
@@ -116,41 +88,20 @@ export function NotificationSettings({
   const { t } = useTranslation()
   const copy = useNotificationsCopy()
   const active = support === 'supported' && permission === 'granted' && subscribed
-  const status = statusCopy(support, permission, active)
   const canEnable = support === 'supported' && permission !== 'denied' && !active
+  const canToggle = canEnable || active
 
-  const action = canEnable ? (
-    <Button
-      className="w-full sm:w-auto"
-      loading={busy === 'enable'}
-      disabled={publicKey === undefined || loading || busy !== null}
-      onClick={onEnable}
-    >
-      {t('settings.notifications.device.enable')}
-    </Button>
-  ) : active ? (
-    <>
-      <Button
-        tone="quiet"
-        className="w-full sm:w-auto"
-        leadingIcon={Send}
-        loading={busy === 'test'}
-        disabled={busy !== null}
-        onClick={onTest}
-      >
-        {t('settings.notifications.test.send')}
-      </Button>
-      <Button
-        tone="ghost"
-        className="w-full sm:w-auto"
-        loading={busy === 'disable'}
-        disabled={busy !== null}
-        onClick={onDisable}
-      >
-        {t('settings.notifications.device.disable')}
-      </Button>
-    </>
-  ) : undefined
+  const toggleDevice = (next: boolean) => {
+    if (busy !== null) {
+      return
+    }
+
+    if (next) {
+      onEnable()
+    } else {
+      onDisable()
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -162,56 +113,96 @@ export function NotificationSettings({
         </Text>
       )}
 
-      <Alert
-        tone={status.tone}
-        title={t(status.label as never)}
-        description={t(status.body as never)}
-        action={action}
-      />
+      <Panel>
+        <PanelBody>
+          <div className="divide-border divide-y">
+            <div className="flex items-center justify-between gap-4 pb-4">
+              <div className="min-w-0 space-y-1">
+                <Text as="p" tone="body" className="font-medium">
+                  {t('settings.notifications.device.title')}
+                </Text>
+                <Text as="p" tone="caption" className="text-text-muted leading-relaxed">
+                  {t(statusBody(support, permission, active) as never)}
+                </Text>
+              </div>
+              <SwitchInput
+                checked={active}
+                disabled={!canToggle || publicKey === undefined || loading || busy !== null}
+                label={t('settings.notifications.device.title')}
+                hideLabel
+                onCheckedChange={toggleDevice}
+              />
+            </div>
 
-      <div className="px-1">
-        {actions.length === 0 ? (
-          <div className="flex items-center justify-between gap-3">
-            <Text as="p" tone="caption" className="text-text-faint">
-              {t('settings.notifications.actions.soonLine')}
-            </Text>
-            <span className="border-border text-text-muted shrink-0 rounded-full border px-2.5 py-1 font-mono text-[0.625rem] tracking-[0.16em] uppercase">
-              {t('settings.notifications.actions.soonBadge')}
-            </span>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            <Text as="p" tone="section">
-              {t('settings.notifications.actions.title')}
-            </Text>
-            <div className="divide-border divide-y">
-              {actions.map((item) => (
-                <div
-                  key={item.kind}
-                  className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
+            {active ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 py-4">
+                <Text as="p" tone="caption" className="text-text-muted">
+                  {t('settings.notifications.test.hint')}
+                </Text>
+                <Button
+                  tone="quiet"
+                  size="sm"
+                  leadingIcon={Send}
+                  loading={busy === 'test'}
+                  disabled={busy !== null}
+                  onClick={onTest}
                 >
-                  <Text as="span" tone="body">
-                    {t(`settings.notifications.actions.kinds.${item.kind}` as never, {
-                      defaultValue: item.kind,
-                    })}
+                  {t('settings.notifications.test.send')}
+                </Button>
+              </div>
+            ) : null}
+
+            <div className="pt-4">
+              {actions.length === 0 ? (
+                <div className="flex items-center justify-between gap-3">
+                  <Text as="p" tone="caption" className="text-text-faint">
+                    {t('settings.notifications.actions.soonLine')}
                   </Text>
-                  <SwitchInput
-                    checked={item.enabled}
-                    disabled={pendingKind === item.kind}
-                    label={t(`settings.notifications.actions.kinds.${item.kind}` as never, {
-                      defaultValue: item.kind,
-                    })}
-                    hideLabel
-                    onCheckedChange={(enabled) => {
-                      onToggle(item.kind, enabled)
-                    }}
-                  />
+                  <span className="border-border text-text-muted shrink-0 rounded-full border px-2.5 py-1 font-mono text-[0.625rem] tracking-[0.16em] uppercase">
+                    {t('settings.notifications.actions.soonBadge')}
+                  </span>
                 </div>
-              ))}
+              ) : (
+                <div className="space-y-3">
+                  <Text as="p" tone="section">
+                    {t('settings.notifications.actions.title')}
+                  </Text>
+                  <div className="divide-border divide-y">
+                    {actions.map((item) => {
+                      const label = t(
+                        `settings.notifications.actions.kinds.${item.kind}` as never,
+                        {
+                          defaultValue: item.kind,
+                        },
+                      )
+
+                      return (
+                        <div
+                          key={item.kind}
+                          className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
+                        >
+                          <Text as="span" tone="body">
+                            {label}
+                          </Text>
+                          <SwitchInput
+                            checked={item.enabled}
+                            disabled={pendingKind === item.kind}
+                            label={label}
+                            hideLabel
+                            onCheckedChange={(enabled) => {
+                              onToggle(item.kind, enabled)
+                            }}
+                          />
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
-        )}
-      </div>
+        </PanelBody>
+      </Panel>
     </div>
   )
 }

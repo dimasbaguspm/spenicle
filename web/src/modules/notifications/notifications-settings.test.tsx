@@ -11,7 +11,7 @@ vi.mock('@/components/primitives/page-header', () => ({
 }))
 
 describe('NotificationSettings', () => {
-  it('keeps the off screen to one action and a soon note', () => {
+  it('keeps the off screen to a master switch and the action list', () => {
     render(
       <I18nextProvider i18n={i18n}>
         <NotificationSettings
@@ -33,7 +33,7 @@ describe('NotificationSettings', () => {
     expect(screen.getByText(i18n.t('settings.notifications.actions.soonLine'))).toBeInTheDocument()
     expect(screen.getByText(i18n.t('settings.notifications.actions.soonBadge'))).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: i18n.t('settings.notifications.device.enable') }),
+      screen.getByRole('checkbox', { name: i18n.t('settings.notifications.device.title') }),
     ).toBeEnabled()
     expect(
       screen.queryByRole('button', { name: i18n.t('settings.notifications.test.send') }),
@@ -63,8 +63,8 @@ describe('NotificationSettings', () => {
       screen.getByRole('button', { name: i18n.t('settings.notifications.test.send') }),
     ).toBeEnabled()
     expect(
-      screen.getByRole('button', { name: i18n.t('settings.notifications.device.disable') }),
-    ).toBeEnabled()
+      screen.getByRole('checkbox', { name: i18n.t('settings.notifications.device.title') }),
+    ).toBeChecked()
   })
 
   it('shows a switch for each registered action', () => {
