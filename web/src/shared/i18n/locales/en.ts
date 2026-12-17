@@ -60,13 +60,17 @@ export const en = {
     resumed: 'Resumed',
   },
   theme: {
-    group: 'Theme',
-    light: 'Light',
-    dark: 'Dark',
-    system: 'Match the client',
-    lightCaption: 'Paper and ink.',
-    darkCaption: 'Charcoal and lamplight.',
-    systemCaption: 'Whichever this device asks for, and it follows when that changes.',
+    paletteGroup: 'Palette',
+    palettes: {
+      spenicle: 'Spenicle',
+      spenicleCaption: 'Warm paper and cherry, the default.',
+      dracula: 'Dracula',
+      draculaCaption: 'Plum and pink on charcoal.',
+      catppuccin: 'Catppuccin',
+      catppuccinCaption: 'Soft pastel Mocha and Latte.',
+      gruvbox: 'Gruvbox',
+      gruvboxCaption: 'Warm retro paper and ink.',
+    },
   },
   nav: {
     sections: 'Sections',
@@ -1695,29 +1699,20 @@ export const en = {
     },
     appearance: {
       crumb: 'Appearance',
-      title: 'Light or dark',
-      subtitle: 'The theme this browser uses.',
-      caption: 'Light, dark, or whatever this client asks for.',
-      nowSystem:
-        '{{theme}} right now, because this client asks for it. It follows when the client changes its mind.',
-      nowPinned: '{{theme}} right now, because you chose it.',
-      whereTitle: 'Where the choice lives',
-      whereBody:
-        'This browser only, never the ledger: a phone and a desk can disagree, and the choice survives a reload without a request.',
-      costTitle: 'What it costs',
-      costBody:
-        'Nothing sent to the instance. The palette is a set of tokens, so every screen, figure and chart repaints without reloading.',
+      title: 'Palette',
+      subtitle: 'The palette this browser uses.',
+      caption: 'Four complete looks: Spenicle, Dracula, Catppuccin and Gruvbox.',
     },
     language: {
+      crumb: 'Language',
+      title: 'Language',
+      subtitle: 'The words this browser uses.',
+      caption: 'English, Bahasa Indonesia, or the device’s own language.',
       group: 'Language',
       english: 'English',
       indonesian: 'Bahasa Indonesia',
       system: 'Match the device',
       systemCaption: 'Whichever this device asks for, and it follows when that changes.',
-      caption:
-        'The words on every screen, kept in this browser beside the theme. The ledger itself is stored the same either way.',
-      nowSystem: '{{language}} right now, because this device asks for it.',
-      nowPinned: '{{language}} right now, because you chose it.',
     },
     notifications: {
       crumb: 'Notifications',

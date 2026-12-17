@@ -128,8 +128,9 @@ tools/openapi/         the OpenAPI 3.1 generator: `go run ./tools/openapi` reads
                        annotations on the handlers and writes `openapi.json` at the
                        repo root
 site/                  the landing page: `index.html`, `site.css` (the palette tokens from
-                       `web/src/styles.css`, copied; `publicDir` points at `web/public`, so the
-                       favicon is the app's one file and not a copy that drifts), `src/ledger.js` (a three.js scene: two stacks
+                       `web/src/styles/palettes/spenicle.css`, copied; `publicDir` points at
+                       `web/public`, so the favicon is the app's one file and not a copy that
+                       drifts), `src/ledger.js` (a three.js scene: two stacks
                        of plates that always hold the same number, joined by one bar, dust drifting
                        through the light beside them, with the pointer moving the camera and the
                        scroll filling the stacks), `src/main.js` (anime.js reveals and a scroll
@@ -227,15 +228,16 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       `/settings` (an index over `/settings/activity` — the instance-wide journal,
                       each line a link to the row that changed, the newest 200 with a search over
                       what each line says and filters for kind, action and actor — then
-                      `/settings/appearance` (light, dark or the client's own, picked from three drawn
-                      previews, and under them the language: `en`, `id`, or the device's own tag, one
-                      drawn card each — both are preferences this browser keeps and the ledger never
-                      hears about), `/settings/notifications` (enable or disable this browser, a test
+                      `/settings/appearance` (palette: Spenicle, Dracula, Catppuccin or Gruvbox,
+                      each a complete look picked from cards drawn with the real tokens),
+                      `/settings/language` (the language: `en`, `id` or the device's own tag, one
+                      drawn card each — both are preferences this browser keeps and the ledger
+                      never hears about), `/settings/notifications` (enable or disable this browser, a test
                       notification button, and the two action switches — capture ready to review and new
                       entry posted — both off by default), and `/settings/password` (rotating it signs every device out, so the
                       screen hands back a way in)). Two languages exist, `en` and `id`, held in
                       `web/src/shared/i18n` as two catalogs the client swaps with no request: the third card
-                      under the theme previews is how a reader picks one, and a screen is translated
+                      under the language cards is how a reader picks one, and a screen is translated
                       when the slice that owns it lands — the shell, the claim wizard, the sign-in
                       screen, `/welcome`, this appearance screen, the register, one entry, the
                       compose form with its three intakes, the capture queue, and everything under
@@ -262,11 +264,17 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        the owner's own, the currency, the opening accounts, and the review; the
                        currency is a list of codes rather than a typed one. The footer carries the slogan
                        (`Capture. Keep. Know.`, three words for intake, ledger and insight),
-                       the build's version, a theme toggle, beside the theme control in
-                       Settings, and — on the signed-out shell only — the repository link.
-                       palette ramps, two self-hosted fonts (Inter for everything, JetBrains
-                       Mono for every figure) behind a semantic token layer, light and dark
-                       theme blocks whose default follows the client, and the base layer. A screen composes `Panel`, `Field`,
+                       the build's version, and — on the signed-out shell only — the repository
+                       link. The look is four token layers in `web/src/styles/`: palette
+                       reference values (`--ref-*`) live only in `palettes/<id>.css`, semantic
+                       values (`--app-*`, bridged to Tailwind utilities as `--color-*`) carry
+                       global meaning, shared primitives use `--ui-*` component tokens and
+                       feature slices use `--feature-*` tokens; palette
+                       (`spenicle|dracula|catppuccin|gruvbox`, `spenicle.palette`) is the one
+                       device-local choice on `data-palette`, each preset a complete fixed look
+                       (Spenicle default; Catppuccin Mocha and Gruvbox Dark as their canonical
+                       dark palettes), behind two self-hosted fonts (Inter for everything,
+                       JetBrains Mono for every figure) and the base layer. A screen composes `Panel`, `Field`,
                        `Button` and `Text`, inside a feature slice: `web/src/features/<name>/`
                        owns `api.ts`, `queries.ts`, `model/`, `components/`, `pages/`, `copy.ts`
                        and an `index.ts` public surface. Features import one another only through

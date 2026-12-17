@@ -1,0 +1,57 @@
+/* Gruvbox — its canonical dark palette. */
+[data-palette='gruvbox'] {
+  --ref-surface: #282828;
+  --ref-surface-raised: #3c3836;
+  --ref-surface-sunken: #1d2021;
+  --ref-border: #504945;
+  --ref-border-strong: #665c54;
+  --ref-text: #fbf1c7;
+  --ref-text-muted: #d5c4a1;
+  --ref-text-faint: #bdae93;
+  --ref-primary: #fabd2f;
+  --ref-primary-hover: #ffd866;
+  --ref-primary-soft: #4c4120;
+  --ref-on-primary: #282828;
+  --ref-accent: #fe8019;
+  --ref-accent-soft: #4f3217;
+  --ref-on-accent: #282828;
+  --ref-success: #b8bb26;
+  --ref-warning: #fabd2f;
+  --ref-info: #83a598;
+  --ref-danger: #fb6a5c;
+  --ref-selection: #504945;
+  --ref-overlay: rgb(20 20 20 / 0.72);
+  --ref-shadow-sm: 0 4px 12px -6px rgb(0 0 0 / 0.8);
+  --ref-shadow-md: 0 16px 32px -20px rgb(0 0 0 / 0.9);
+  --ref-shadow-sheet: 0 -8px 24px -18px rgb(0 0 0 / 0.6);
+  --ref-shadow-rail: 18px 0 40px -24px rgb(0 0 0 / 0.95);
+  --ref-picker-filter: invert(80%) sepia(35%) saturate(600%) hue-rotate(10deg);
+
+  color-scheme: dark;
+  --app-surface: var(--ref-surface);
+  --app-surface-raised: var(--ref-surface-raised);
+  --app-surface-sunken: var(--ref-surface-sunken);
+  --app-border: var(--ref-border);
+  --app-border-strong: var(--ref-border-strong);
+  --app-text: var(--ref-text);
+  --app-text-muted: var(--ref-text-muted);
+  --app-text-faint: var(--ref-text-faint);
+  --app-primary: var(--ref-primary);
+  --app-primary-hover: var(--ref-primary-hover);
+  --app-primary-soft: var(--ref-primary-soft);
+  --app-on-primary: var(--ref-on-primary);
+  --app-accent: var(--ref-accent);
+  --app-accent-soft: var(--ref-accent-soft);
+  --app-on-accent: var(--ref-on-accent);
+  --app-success: var(--ref-success);
+  --app-warning: var(--ref-warning);
+  --app-info: var(--ref-info);
+  --app-danger: var(--ref-danger);
+  --app-selection: var(--ref-selection);
+  --app-overlay: var(--ref-overlay);
+  --app-shadow-sm: var(--ref-shadow-sm);
+  --app-shadow-md: var(--ref-shadow-md);
+  --app-shadow-sheet: var(--ref-shadow-sheet);
+  --app-shadow-rail: var(--ref-shadow-rail);
+  --app-picker-filter: var(--ref-picker-filter);
+}

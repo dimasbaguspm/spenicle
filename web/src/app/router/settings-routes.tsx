@@ -23,6 +23,12 @@ const settingsAppearanceRoute = createRoute({
   ),
 })
 
+const settingsLanguageRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/settings/language',
+  component: lazyRouteComponent(() => import('@/features/settings/pages/language'), 'LanguagePage'),
+})
+
 const settingsNotificationsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/settings/notifications',
@@ -42,6 +48,7 @@ export const settingsRoutes = [
   settingsRoute,
   settingsActivityRoute,
   settingsAppearanceRoute,
+  settingsLanguageRoute,
   settingsNotificationsRoute,
   settingsPasswordRoute,
 ] as const

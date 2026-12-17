@@ -38,17 +38,17 @@ public surface. A feature may import another feature only through `@/features/<n
 is the one place that lazy-loads `pages/*`, and no file in a feature reaches into another feature's
 private folders. `oxlint` carries the boundary as `no-restricted-imports` + `import/no-cycle`.
 
-| folder                  | what it is                                                                                             | examples                                                         |
-| ----------------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
-| `shared/ui/primitives/` | the lowest UI layer: Ark headless wiring + our palette, one component per folder                       | `Button`, `TextInput`, `Dialog`, `Text`, `Form`, `*Field`        |
-| `shared/lib/`           | pure helpers and shared domain vocabulary                                                              | `money.ts`, `account.ts`, `date.ts`, `deeplink.ts`, `guard.ts`   |
-| `shared/api/`           | the one origin client, `ApiError`, `unwrap`, fixed contract types, QueryClient, optimistic row patches | `client.ts`, `types.ts`, `unwrap.ts`, `query.ts`                 |
-| `shared/hooks/`         | cross-feature React helpers                                                                            | `useApiError`, `useMoney`, `useMeta`, `useFilterQuery`           |
-| `shared/i18n/`          | the `en` and `id` catalogs, typed by `en`                                                              | `locales/en.ts`, `locales/id.ts`                                 |
-| `features/<name>/`      | one business feature, API through screen                                                               | `ledger`, `captures`, `accounts`, `intake`, `access`, `settings` |
-| `app/router/`           | route groups, lazy pages, search validators and the landing guard                                      | `entry-routes.tsx`, `routes/search.ts`                           |
-| `app/layouts/`          | chrome and shells only                                                                                 | `AppShell`, `Gate`, `PrivateShell`, `PublicShell`                |
-| `app/providers/`        | contexts the shell mounts before a page                                                                | `AppProvider`, `AuthProvider`, `LocaleProvider`, `ThemeProvider` |
+| folder                  | what it is                                                                                             | examples                                                           |
+| ----------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| `shared/ui/primitives/` | the lowest UI layer: Ark headless wiring + our palette, one component per folder                       | `Button`, `TextInput`, `Dialog`, `Text`, `Form`, `*Field`          |
+| `shared/lib/`           | pure helpers and shared domain vocabulary                                                              | `money.ts`, `account.ts`, `date.ts`, `deeplink.ts`, `guard.ts`     |
+| `shared/api/`           | the one origin client, `ApiError`, `unwrap`, fixed contract types, QueryClient, optimistic row patches | `client.ts`, `types.ts`, `unwrap.ts`, `query.ts`                   |
+| `shared/hooks/`         | cross-feature React helpers                                                                            | `useApiError`, `useMoney`, `useMeta`, `useFilterQuery`             |
+| `shared/i18n/`          | the `en` and `id` catalogs, typed by `en`                                                              | `locales/en.ts`, `locales/id.ts`                                   |
+| `features/<name>/`      | one business feature, API through screen                                                               | `ledger`, `captures`, `accounts`, `intake`, `access`, `settings`   |
+| `app/router/`           | route groups, lazy pages, search validators and the landing guard                                      | `entry-routes.tsx`, `routes/search.ts`                             |
+| `app/layouts/`          | chrome and shells only                                                                                 | `AppShell`, `Gate`, `PrivateShell`, `PublicShell`                  |
+| `app/providers/`        | contexts the shell mounts before a page                                                                | `AppProvider`, `AuthProvider`, `LocaleProvider`, `PaletteProvider` |
 
 No hand-written `.ts`/`.tsx` file exceeds 300 lines (generated OpenAPI, the locale catalogs and
 tests are excluded); `pnpm run size` is part of `make web-check`. Split a model hook or section
@@ -538,9 +538,9 @@ household with a hundred wallets, payees and categories still reads a brief; the
 click away for the rest.
 
 The charts are **Recharts 3** (`BarChart` twice over: the diverging year, the diverging ranking),
-coloured with the CSS tokens themselves (`fill="var(--color-accent)"`), so a theme switch redraws
-them without a second palette to keep in sync. Animations are off: a chart that moves when the data
-did not is noise.
+coloured with the feature tokens themselves (`fill="var(--feature-analytics-series-spend)"`), so a
+mode or palette switch redraws them without a second palette to keep in sync. Animations are off:
+a chart that moves when the data did not is noise.
 
 The per-window routes are still there for a client that wants one block — `/api/analytics/months`
 and `/api/analytics/categories` — and the SPA no longer calls them directly. The saved-view routes
@@ -586,37 +586,44 @@ cache back. Computed amounts and balances are never guessed. Failed mutations ou
 
 ## Providers — what the shell mounts
 
-`main.tsx` nests `LocaleProvider` and `ThemeProvider`, then `CrashGuard`, `StatusProvider`,
+`main.tsx` nests `LocaleProvider` and `PaletteProvider`, then `CrashGuard`, `StatusProvider`,
 `AppProvider`, `AuthProvider` and the router. `AppProvider` reads `GET /api/bootstrap` before any
 screen mounts; `AuthProvider` owns the in-memory signed-in state (the session itself is an
-HttpOnly cookie the client never reads); `LocaleProvider` owns the language and `ThemeProvider`
+HttpOnly cookie the client never reads); `LocaleProvider` owns the language and `PaletteProvider`
 the palette. `CrashGuard` catches a render failure with a copyable report and a reload path, and
 `StatusProvider` renders the shell's live-region feedback. The command palette lives beside them
 in `app/providers/command-palette.tsx` and reads open pages through feature public hooks.
 
 ## The theme
 
-One file owns the look: `src/styles.css`, and it holds three layers in that order.
+The look lives in `src/styles/`, in four layers:
 
-Dark is a warm charcoal, not black: `#1e1b18` plates on `#15120f`, ink at `#ece6d8` and accents
-kept chroma enough to stay accusable. A pure black plate under near-white ink is a contrast you
-feel in your eyes an hour in, and the cream palette is the thing that makes this product look
-like a ledger instead of a terminal — the dark theme keeps that warmth rather than inverting it.
+1. **Reference tokens** (`--ref-*`): raw palette values per palette, living only in
+   `styles/palettes/*.css`. Components never reference these directly.
+2. **Semantic tokens** (`@theme inline` in `styles/tokens.css`): `surface`, `surface-raised`,
+   `surface-sunken`, `border`, `border-strong`, `text`, `text-muted`, `text-faint`, `primary`,
+   `on-primary`, `accent`, `on-accent`, `success`, `warning`, `info`, `danger`, `overlay`,
+   `selection`. They map to `--app-*` values and are the default vocabulary for every screen.
+3. **Component tokens** (`--ui-*`) for shared primitives: `button`, `panel`, `control`, `select`,
+   `dialog`, `drawer`, `menu` and `fab`. They default to semantic tokens on each palette scope and
+   may be overridden by a palette when elevation, focus or contrast needs it.
+4. **Feature tokens** (`--feature-*`) only for meaning owned by one feature and repeated there
+   (currently the analytics chart series and axes).
 
-1. **Brand ramps** (`@theme`): ink, porcelain, cherry, brass, jade, amber, lapis and oxblood, each
-   a real scale so a hover or a border has a shade to reach for.
-2. **Semantic tokens** (`@theme inline`): `surface`, `surface-raised`, `surface-sunken`, `border`,
-   `border-strong`, `text`, `text-muted`, `text-faint`, `primary`, `on-primary`, `accent`,
-   `accent-soft`, `on-accent`, `success`, `warning`, `info`, `danger`. Every utility in `src/`
-   names one of these; a ramp class in a component is a bug, because it cannot follow the theme.
-3. **Two theme blocks**: `:root[data-theme='dark']` and `:root[data-theme='light']`, each a flat
-   list of `--app-*` values. That is the whole light/dark difference.
+A palette is one file under `src/styles/palettes/` plus one entry in
+`src/shared/theme/palettes.ts`. Each is a complete fixed look, not a layer over a separate mode:
 
-`ThemeProvider` (`src/app/providers/theme-provider.tsx`) owns the choice: no stored choice means the
-client's `prefers-color-scheme` and follows it live, an explicit Light or Dark pins
-`localStorage['spenicle.theme']`, and `index.html` paints the same rule in a four-line script
-before the first frame so nothing flashes. `ThemeToggle` in the shell header (signed in) and the
-footer (anonymous) sets it.
+- **Spenicle** (warm charcoal and cherry, the default)
+- **Dracula** (its original dark palette)
+- **Catppuccin** (Mocha)
+- **Gruvbox** (Dark)
+
+Each palette passes the contrast contract in `src/styles/tokens.test.ts`. `PaletteProvider`
+(`src/app/providers/palette-provider.tsx`) stores the choice in
+`localStorage['spenicle.palette']`, paints `data-palette` on the root element, and `index.html`
+runs the same rule before the first frame so nothing flashes. The Appearance screen picks the
+palette with cards drawn from the real tokens via `PalettePreview`; language is its own settings
+screen at `/settings/language`.
 
 ### Two faces, two jobs
 
@@ -690,7 +697,7 @@ splitting for scale, never `Number()` on an amount and never `toFixed()`). `Mone
 src/
   app/router/        typed route groups, lazy pages, search validators, landing guard
   app/layouts/       AppShell, private/public shells, Gate, footer, theme toggle, update prompt
-  app/providers/     App, Auth, Locale, Theme, Status, CrashGuard, command palette
+  app/providers/     App, Auth, Locale, Palette, Status, CrashGuard, command palette
   features/<name>/   api.ts + queries.ts + model/ + components/ + pages/ + copy.ts + index.ts
   shared/api/        client.ts, error.ts, unwrap.ts, types.ts, generated.ts, query.ts, optimistic.ts
   shared/hooks/      useApiError, useMoney, useMeta, useBootstrap, useFilterQuery, useVersion
@@ -701,7 +708,7 @@ src/
   shared/test/       vitest setup
   main.tsx           composition root
   sw.ts              service worker (Workbox precache + Push handling)
-  styles.css         semantic tokens and base layer
+  styles/            layers: index.css, tokens.css, palettes/*.css, base.css, motion.css
 ```
 
 ## What is deliberately not here yet

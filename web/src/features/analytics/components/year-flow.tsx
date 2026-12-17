@@ -45,31 +45,35 @@ export function YearFlow({
     <div className={`${height} w-full`}>
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={[...months]} margin={{ top: 8, right: 4, bottom: 0, left: 4 }} barGap={2}>
-          <CartesianGrid vertical={false} stroke="var(--color-border)" strokeDasharray="2 4" />
+          <CartesianGrid
+            vertical={false}
+            stroke="var(--feature-analytics-grid)"
+            strokeDasharray="2 4"
+          />
           <XAxis
             dataKey="label"
             axisLine={false}
             tickLine={false}
             tickMargin={10}
             interval="preserveStartEnd"
-            tick={{ fill: 'var(--color-text-faint)', fontSize: 10 }}
+            tick={{ fill: 'var(--feature-analytics-axis)', fontSize: 10 }}
           />
           <YAxis hide />
-          <ReferenceLine y={0} stroke="var(--color-border-strong)" strokeWidth={1} />
+          <ReferenceLine y={0} stroke="var(--feature-analytics-reference)" strokeWidth={1} />
           <Tooltip
-            cursor={{ fill: 'var(--color-surface-sunken)' }}
+            cursor={{ fill: 'var(--feature-analytics-cursor)' }}
             content={<FlowTooltip units={scale.units} />}
           />
           <Bar
             dataKey="earned"
-            fill="var(--color-success)"
+            fill="var(--feature-analytics-series-income)"
             fillOpacity={0.7}
             radius={[2, 2, 0, 0]}
             isAnimationActive={false}
           />
           <Bar
             dataKey="spent"
-            fill="var(--color-accent)"
+            fill="var(--feature-analytics-series-spend)"
             fillOpacity={0.7}
             radius={[0, 0, 2, 2]}
             isAnimationActive={false}
@@ -96,8 +100,16 @@ function FlowTooltip({ active, payload, units }: FlowTooltipProps) {
   }
 
   const rows = [
-    { label: t('analytics.flow.in'), swatch: 'bg-success', value: point.earned },
-    { label: t('analytics.flow.out'), swatch: 'bg-accent', value: -point.spent },
+    {
+      label: t('analytics.flow.in'),
+      swatch: 'bg-feature-analytics-series-income',
+      value: point.earned,
+    },
+    {
+      label: t('analytics.flow.out'),
+      swatch: 'bg-feature-analytics-series-spend',
+      value: -point.spent,
+    },
   ] as const
 
   return (

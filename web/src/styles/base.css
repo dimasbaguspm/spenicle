@@ -1,0 +1,170 @@
+@layer base {
+  html {
+    /* no double-tap zoom on a phone, and no blue tap flash on a plate */
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    scrollbar-color: var(--color-border) transparent;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--color-surface-sunken);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    letter-spacing: -0.006em;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    /* the register is a column of numbers: make tabular the default */
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* a paragraph never ends on a stranded word */
+  p {
+    text-wrap: pretty;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+
+  /* a keyboard user always sees where they are; a mouse user never sees a stray box */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  /* the route strip scrolls on a phone; a soft right edge says there is more of it */
+  @layer components {
+    .tab-strip {
+      mask-image: linear-gradient(to right, #000 86%, transparent 100%);
+    }
+
+    @media (min-width: 40rem) {
+      .tab-strip {
+        mask-image: none;
+      }
+    }
+  }
+
+  /* a sheet arrives from the edge it belongs to, once */
+  .sheet-in {
+    animation: sheet-in 180ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+
+  @keyframes sheet-in {
+    from {
+      transform: translateY(12px);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+
+  /* the hand-off: a beam sweeps the plate while the rail reads, and three dots think in turn */
+  .scan-beam {
+    top: -3.5rem;
+    animation: scan-beam 2.1s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+  }
+
+  @keyframes scan-beam {
+    0% {
+      transform: translateY(0);
+      opacity: 0;
+    }
+    15% {
+      opacity: 1;
+    }
+    85% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateY(10rem);
+      opacity: 0;
+    }
+  }
+
+  .thinking-dot {
+    animation: thinking 1.3s ease-in-out infinite;
+  }
+
+  /* the phone's meter: the recogniser says when a voice starts and stops, never how loud it is, so
+     the stage breathes on the arrivals instead of drawing a level it never measured */
+  .speech-pulse {
+    animation: speech-pulse 720ms ease-in-out infinite;
+  }
+
+  @keyframes speech-pulse {
+    0%,
+    100% {
+      transform: scaleY(0.45);
+    }
+    50% {
+      transform: scaleY(1);
+    }
+  }
+
+  @keyframes thinking {
+    0%,
+    70%,
+    100% {
+      transform: translateY(0) scale(0.75);
+      opacity: 0.35;
+    }
+    35% {
+      transform: translateY(-3px) scale(1);
+      opacity: 1;
+    }
+  }
+
+  /* a single accent hairline is the whole decoration budget */
+  ::selection {
+    background-color: var(--color-selection);
+    color: var(--color-text);
+  }
+
+  /* the native date picker is drawn by the browser; tint it to match the theme */
+  input[type='date']::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.75;
+    filter: var(--ui-control-picker-filter);
+  }
+
+  input[type='date']::-webkit-calendar-picker-indicator:hover {
+    opacity: 1;
+  }
+
+  /* every amount on the wire is a string of minor units; never let a browser round one */
+  input[inputmode='decimal'],
+  input[inputmode='numeric'] {
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/*
+ * Motion. Three rules and no library: a row that lifts when the pointer is on it, a list that
+ * arrives one line after another the first time it paints, and a screen change that carries the
+ * page rather than replacing it. Everything here is inside one reduced-motion guard — a person who
+ * asked their machine for stillness gets stillness, and it is the browser that decides.
+ */

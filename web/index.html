@@ -3,26 +3,22 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="color-scheme" content="dark" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <title>Spenicle</title>
     <script>
-      // the theme is painted before the first frame: the client's choice if one was made,
-      // otherwise the browser's preference, so no screen flashes the wrong paper
+      // the palette is painted before the first frame: the stored choice when valid,
+      // otherwise Spenicle, so no screen flashes the wrong look
       try {
-        var stored = localStorage.getItem('spenicle.theme')
-        var theme =
-          stored === 'light' || stored === 'dark'
-            ? stored
-            : window.matchMedia('(prefers-color-scheme: light)').matches
-              ? 'light'
-              : 'dark'
-        document.documentElement.dataset.theme = theme
-        document.documentElement.style.colorScheme = theme
+        var stored = localStorage.getItem('spenicle.palette')
+        var palette = ['spenicle', 'dracula', 'catppuccin', 'gruvbox'].includes(stored)
+          ? stored
+          : 'spenicle'
+        document.documentElement.dataset.palette = palette
       } catch {
-        document.documentElement.dataset.theme = 'dark'
+        document.documentElement.dataset.palette = 'spenicle'
       }
     </script>
   </head>

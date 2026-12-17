@@ -1,6 +1,6 @@
 export { AppProvider, useApp } from './app-provider'
 export { AuthProvider, useAuth } from './auth-provider'
-export { ThemeProvider, useTheme, type Theme, type ThemeChoice } from './theme-provider'
+export { PaletteProvider, usePalette } from './palette-provider'
 export { LocaleProvider, useLocale } from './locale-provider'
 export { CommandPaletteHost } from './command-palette'
 export { CrashGuard } from './crash-guard'

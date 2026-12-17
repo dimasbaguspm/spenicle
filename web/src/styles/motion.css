@@ -1,0 +1,136 @@
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) {
+    animation: 120ms ease-out both view-out;
+  }
+
+  ::view-transition-new(root) {
+    animation: 180ms ease-out both view-in;
+  }
+
+  @keyframes view-out {
+    to {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+
+  @keyframes view-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+
+  /* the first eleven lines of a list, then the rest together: a register does not march forever */
+  .stagger > * {
+    animation: rise 200ms ease-out both;
+  }
+
+  .stagger > :nth-child(1) {
+    animation-delay: 0ms;
+  }
+  .stagger > :nth-child(2) {
+    animation-delay: 12ms;
+  }
+  .stagger > :nth-child(3) {
+    animation-delay: 24ms;
+  }
+  .stagger > :nth-child(4) {
+    animation-delay: 36ms;
+  }
+  .stagger > :nth-child(5) {
+    animation-delay: 48ms;
+  }
+  .stagger > :nth-child(6) {
+    animation-delay: 60ms;
+  }
+  .stagger > :nth-child(7) {
+    animation-delay: 72ms;
+  }
+  .stagger > :nth-child(8) {
+    animation-delay: 84ms;
+  }
+  .stagger > :nth-child(9) {
+    animation-delay: 96ms;
+  }
+  .stagger > :nth-child(10) {
+    animation-delay: 108ms;
+  }
+  .stagger > :nth-child(n + 11) {
+    animation-delay: 120ms;
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+
+  /* the voice stage: the plate breathes while the microphone is open, a sentence lands instead of
+     replacing the last one, the door opens once when the words are enough to send, and the two
+     meters cross-fade rather than swapping */
+  .stage-breath {
+    animation: stage-breath 3.2s ease-in-out infinite;
+  }
+
+  @keyframes stage-breath {
+    0%,
+    100% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.06);
+    }
+  }
+
+  /* one sentence hands over to the next: the new one rises while the old one lifts away, both on the
+     same curve as the sheet, so a change of state never reads as a cut */
+  .word-in {
+    animation: word-in 200ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+
+  .word-out {
+    animation: word-out 200ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+
+  @keyframes word-out {
+    to {
+      opacity: 0;
+      transform: translateY(-3px);
+    }
+  }
+
+  @keyframes word-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+
+  .stage-ring {
+    animation: stage-ring 420ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+
+  @keyframes stage-ring {
+    from {
+      transform: scale(1);
+      opacity: 0.45;
+    }
+    to {
+      transform: scale(1.3);
+      opacity: 0;
+    }
+  }
+
+  .icon-in {
+    animation: icon-in 140ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+
+  @keyframes icon-in {
+    from {
+      opacity: 0;
+      transform: scale(0.86);
+    }
+  }
+}

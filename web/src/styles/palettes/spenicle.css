@@ -1,0 +1,58 @@
+/* Spenicle — warm charcoal and cherry, the default palette. */
+:root,
+[data-palette='spenicle'] {
+  --ref-surface: #1e1b18;
+  --ref-surface-raised: #282420;
+  --ref-surface-sunken: #15120f;
+  --ref-border: #3f3b34;
+  --ref-border-strong: #57524a;
+  --ref-text: #ece6d8;
+  --ref-text-muted: #b8b3a6;
+  --ref-text-faint: #938d80;
+  --ref-primary: #c04a50;
+  --ref-primary-hover: #d67a7a;
+  --ref-primary-soft: #45201f;
+  --ref-on-primary: #fffaf2;
+  --ref-accent: #e0c078;
+  --ref-accent-soft: #b08f45;
+  --ref-on-accent: #14120f;
+  --ref-success: #93cbb2;
+  --ref-warning: #e8b365;
+  --ref-info: #b3c6df;
+  --ref-danger: #e0aeae;
+  --ref-selection: #6d5624;
+  --ref-overlay: rgb(21 18 15 / 0.72);
+  --ref-shadow-sm: 0 4px 12px -6px rgb(0 0 0 / 0.8);
+  --ref-shadow-md: 0 16px 32px -20px rgb(0 0 0 / 0.9);
+  --ref-shadow-sheet: 0 -8px 24px -18px rgb(0 0 0 / 0.6);
+  --ref-shadow-rail: 18px 0 40px -24px rgb(0 0 0 / 0.95);
+  --ref-picker-filter: invert(78%) sepia(28%) saturate(560%) hue-rotate(348deg) brightness(96%);
+
+  color-scheme: dark;
+  --app-surface: var(--ref-surface);
+  --app-surface-raised: var(--ref-surface-raised);
+  --app-surface-sunken: var(--ref-surface-sunken);
+  --app-border: var(--ref-border);
+  --app-border-strong: var(--ref-border-strong);
+  --app-text: var(--ref-text);
+  --app-text-muted: var(--ref-text-muted);
+  --app-text-faint: var(--ref-text-faint);
+  --app-primary: var(--ref-primary);
+  --app-primary-hover: var(--ref-primary-hover);
+  --app-primary-soft: var(--ref-primary-soft);
+  --app-on-primary: var(--ref-on-primary);
+  --app-accent: var(--ref-accent);
+  --app-accent-soft: var(--ref-accent-soft);
+  --app-on-accent: var(--ref-on-accent);
+  --app-success: var(--ref-success);
+  --app-warning: var(--ref-warning);
+  --app-info: var(--ref-info);
+  --app-danger: var(--ref-danger);
+  --app-selection: var(--ref-selection);
+  --app-overlay: var(--ref-overlay);
+  --app-shadow-sm: var(--ref-shadow-sm);
+  --app-shadow-md: var(--ref-shadow-md);
+  --app-shadow-sheet: var(--ref-shadow-sheet);
+  --app-shadow-rail: var(--ref-shadow-rail);
+  --app-picker-filter: var(--ref-picker-filter);
+}

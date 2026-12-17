@@ -74,7 +74,7 @@ export function AccountFlows({
 
               <div className="bg-surface-raised/80 flex h-[3px] gap-px overflow-hidden rounded-full">
                 <span
-                  className="bg-success/60 h-[3px] rounded-l-full"
+                  className="bg-feature-analytics-series-income/60 h-[3px] rounded-l-full"
                   style={{ width: `${String(inShare)}%` }}
                   aria-hidden="true"
                 />

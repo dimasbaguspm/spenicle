@@ -8,7 +8,7 @@ import { id } from './locales/id'
 /**
  * What a reader may ask for: one of the two catalogs, or the device's own preference.
  *
- * It is the same idea as `ThemeChoice` in `providers/theme-provider.tsx`, and deliberately so:
+ * It is the same idea as `PaletteProvider` in `providers/palette-provider.tsx`, and deliberately so:
  * both are things this browser remembers and neither is the ledger's business.
  */
 export type Language = 'en' | 'id'

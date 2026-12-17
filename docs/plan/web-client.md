@@ -35,7 +35,7 @@ src/
   app/
     router/             route table split by group, lazy pages, root guard + search validators
     layouts/            AppShell, gates, private/public shells, footer, update prompt
-    providers/          App, Auth, Locale, Theme, Status, CrashGuard, command palette
+    providers/          App, Auth, Locale, Palette, Status, CrashGuard, command palette
   features/
     accounts/           accounts and categories: api, queries, model, components, pages, copy
     access/             sessions and tokens
@@ -56,7 +56,7 @@ src/
     rates/              exchange-rate sheet
     recurring/          recurring rules
     rules/              categorization rules and suggestion playground
-    settings/           settings index, theme and language controls
+    settings/           settings index, palette and language screens
   shared/
     api/                client, ApiError, `unwrap`, contract types, generated schema, query client, optimistic writes
     hooks/              useApiError, useMoney, useMeta, useBootstrap, useFilterQuery, useVersion
@@ -67,7 +67,7 @@ src/
     test/               vitest setup
   main.tsx              composition root: providers, router, service-worker message bridge
   sw.ts                 Workbox service worker: precache and Push notifications
-  styles.css            semantic tokens and base layer
+  styles/               tokens.css, palettes/*.css, base.css, motion.css
 ```
 
 Each feature owns its endpoint calls (`api.ts`), TanStack hooks (`queries.ts`), pure helpers

@@ -15,23 +15,24 @@ export const buttonStyles = cva(
     'relative inline-flex items-center justify-center gap-2 rounded-md font-medium',
     'select-none whitespace-nowrap',
     'transition-colors duration-150',
-    'focus-visible:ring-2 focus-visible:ring-accent/70 focus-visible:ring-offset-2',
-    'focus-visible:ring-offset-ink-950 focus-visible:outline-none',
+    'focus-visible:ring-2 focus-visible:ring-ui-focus-ring/70 focus-visible:ring-offset-2',
+    'focus-visible:ring-offset-ui-focus-ring-offset focus-visible:outline-none',
     // a disabled button is not a faded button: it loses its lacquer entirely
-    'disabled:pointer-events-none disabled:border-border disabled:bg-surface disabled:text-text-faint',
+    'disabled:pointer-events-none disabled:border-ui-button-disabled-border disabled:bg-ui-button-disabled-bg disabled:text-ui-button-disabled-fg',
   ].join(' '),
   {
     variants: {
       tone: {
-        primary: 'text-on-primary border border-primary bg-primary hover:bg-primary-hover',
+        primary:
+          'text-ui-button-fg border border-ui-button-border bg-ui-button-bg hover:bg-ui-button-bg-hover',
         quiet:
-          'text-text border border-border bg-transparent hover:border-border-strong hover:bg-surface hover:text-text',
+          'text-ui-button-quiet-fg border border-ui-button-quiet-border bg-ui-button-quiet-bg hover:border-ui-button-quiet-border-hover hover:bg-ui-button-quiet-bg-hover',
         ghost:
-          'text-text-muted hover:bg-surface-raised/70 hover:text-text border border-transparent',
+          'text-ui-button-ghost-fg hover:bg-ui-button-ghost-bg-hover hover:text-ui-button-ghost-fg-hover border border-transparent',
         danger: [
-          'text-danger hover:text-danger',
-          'bg-danger/10 hover:bg-danger/20',
-          'border border-danger/60 hover:border-danger',
+          'text-ui-button-danger-fg hover:text-ui-button-danger-fg-hover',
+          'bg-ui-button-danger-bg hover:bg-ui-button-danger-bg-hover',
+          'border border-ui-button-danger-border hover:border-ui-button-danger-border-hover',
         ].join(' '),
       },
       size: {

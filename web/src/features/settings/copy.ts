@@ -27,3 +27,16 @@ export function useAppearanceCopy() {
     subtitle: t('settings.appearance.subtitle'),
   }
 }
+
+export function useLanguageCopy() {
+  const { t } = useTranslation()
+
+  return {
+    items: [
+      { label: t('settings.crumb'), to: '/settings' },
+      { label: t('settings.language.crumb') },
+    ],
+    title: t('settings.language.title'),
+    subtitle: t('settings.language.subtitle'),
+  }
+}

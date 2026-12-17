@@ -9,12 +9,12 @@ import {
   AuthProvider,
   CrashGuard,
   LocaleProvider,
+  PaletteProvider,
   StatusProvider,
-  ThemeProvider,
 } from '@/app/providers'
 import { router } from '@/app/router'
 
-import './styles.css'
+import './styles/index.css'
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('message', (event: MessageEvent) => {
@@ -46,7 +46,7 @@ createRoot(container).render(
       {/* the language is above everything, so the claim wizard at /setup is translated before any
           credential exists and before the instance has answered */}
       <LocaleProvider>
-        <ThemeProvider>
+        <PaletteProvider>
           {/* a screen that throws lands on a page that names what happened and offers the way out,
               rather than on an empty document with the same broken screen waiting for a reload */}
           <CrashGuard>
@@ -60,7 +60,7 @@ createRoot(container).render(
               </AppProvider>
             </StatusProvider>
           </CrashGuard>
-        </ThemeProvider>
+        </PaletteProvider>
       </LocaleProvider>
     </QueryClientProvider>
   </StrictMode>,

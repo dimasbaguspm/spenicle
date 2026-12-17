@@ -11,14 +11,14 @@ import { cva, type VariantProps } from 'class-variance-authority'
  */
 export const control = cva(
   [
-    'w-full rounded-md border bg-transparent text-text',
-    'placeholder:text-text-faint',
-    'border-border hover:border-border-strong',
+    'w-full rounded-md border bg-ui-control-bg text-ui-control-fg',
+    'placeholder:text-ui-control-placeholder',
+    'border-ui-control-border hover:border-ui-control-border-hover',
     'transition-colors duration-150',
-    'focus:border-accent focus:bg-surface-sunken/40 focus:outline-none',
-    'focus:ring-1 focus:ring-accent/40',
-    'data-[invalid]:border-danger data-[invalid]:focus:border-danger',
-    'data-[invalid]:focus:ring-danger/30',
+    'focus:border-ui-control-border-focus focus:bg-ui-control-bg-focus focus:outline-none',
+    'focus:ring-1 focus:ring-ui-control-ring',
+    'data-[invalid]:border-ui-control-border-invalid data-[invalid]:focus:border-ui-control-border-invalid',
+    'data-[invalid]:focus:ring-ui-control-ring-invalid',
     'disabled:cursor-not-allowed disabled:opacity-50',
   ].join(' '),
   {
