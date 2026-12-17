@@ -3,7 +3,7 @@ import { RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
-import { queryClient } from '@/api/query'
+import { queryClient } from '@/shared/api/query'
 import {
   AppProvider,
   AuthProvider,
@@ -11,8 +11,8 @@ import {
   LocaleProvider,
   StatusProvider,
   ThemeProvider,
-} from '@/providers'
-import { router } from '@/router'
+} from '@/app/providers'
+import { router } from '@/app/router'
 
 import './styles.css'
 

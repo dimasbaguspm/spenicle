@@ -8,7 +8,7 @@ Tailwind v4 and typed from the API's own `openapi.json`.
 make dev-web     # :5173, proxying /api to a local `make dev` on :8080
 make web         # install (frozen lockfile) and build into web/dist
 make web-check   # typecheck + lint + format check + the test harness — the gate
-make web-types   # regenerate src/api/schema.d.ts from ../openapi.json
+make web-types   # regenerate src/shared/api/generated.ts from ../openapi.json
 ```
 
 Seven runtime dependencies beyond React, each earning its place: **Ark UI** (behaviour — focus
@@ -29,140 +29,54 @@ convenience.
 | **tsgo** (`@typescript/native-preview`) | TypeScript's native compiler: the same `tsc` semantics, ~10x faster on this tree. It already rejected a `baseUrl` that `tsc` still tolerates, so the config is future-proof                                                     |
 | **mise**                                | `node` + `pnpm` are pinned in `mise.toml` next to `go`, so a clone is one `mise install`                                                                                                                                        |
 
-## Layers — the design system, the entities, and the shell
+## Feature slices — one shape per feature
 
-Composition runs one way and the linter holds the line: **primitives → layouts**, and above them **modules/**, one folder per entity, which a page composes. A route is the
-shell: it owns the query and the URL, hands a module its data, and imports no API client. A module
-imports `@/components`, `@/lib`, `@/constant` and `@/api/types` — never another module, never a
-hook, never a route. Shared domain vocabulary lives in `lib/` (`account.ts` for kinds, `entry-form.ts`
-for the form contract, `timeline.ts` for a journal row) because that is the one place two modules may
-both reach.
+`web/src` is split by feature, and composition runs one way: **`shared` → `features` → `app`**.
+A feature folder owns its endpoint calls, queries, pure model, components, route pages and copy:
+`api.ts`, `queries.ts`, `model/`, `components/`, `pages/`, `copy.ts`, with `index.ts` as its only
+public surface. A feature may import another feature only through `@/features/<name>`; the router
+is the one place that lazy-loads `pages/*`, and no file in a feature reaches into another feature's
+private folders. `oxlint` carries the boundary as `no-restricted-imports` + `import/no-cycle`.
 
-| layer         | what it is                                                                                                                       | example                                                                     |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `primitives/` | the lowest UI layer: Ark headless wiring + our palette. One props type of our own, one export per file, wiring and theme only    | `Button`, `TextInput`, `Dialog`, `Text`, `Form` + the six `*Field` bindings |
-| `ui/`         | the one composed widget a module shares: a statement tickbox                                                                     | `ReconcileBox`                                                              |
-| `modules/`    | (a sibling of `components/`) one folder per entity: the component a page drops in, plus the fallbacks, flags, tone and page copy | `entry`, `account`, `capture`, `month`, `analytics`, `intake`, `onboarding` |
-| `layouts/`    | structure only: chrome, navigation, the outlet                                                                                   | `AppShell`                                                                  |
-| `routes/`     | the shell: the URL, the query, the composition                                                                                   | `ledger.tsx`, `capture-draft.tsx`                                           |
-| `constant/`   | every static value: the route paths and the three storage keys                                                                   | `constant/routes.ts`, `constant/storage.ts`                                 |
-| `lib/`        | pure helpers, the shared domain vocabulary, and `deeplink` — the one way to build a link                                         | `money.ts`, `account.ts`, `deeplink.ts`                                     |
+| folder                  | what it is                                                                                             | examples                                                         |
+| ----------------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| `shared/ui/primitives/` | the lowest UI layer: Ark headless wiring + our palette, one component per folder                       | `Button`, `TextInput`, `Dialog`, `Text`, `Form`, `*Field`        |
+| `shared/lib/`           | pure helpers and shared domain vocabulary                                                              | `money.ts`, `account.ts`, `date.ts`, `deeplink.ts`, `guard.ts`   |
+| `shared/api/`           | the one origin client, `ApiError`, `unwrap`, fixed contract types, QueryClient, optimistic row patches | `client.ts`, `types.ts`, `unwrap.ts`, `query.ts`                 |
+| `shared/hooks/`         | cross-feature React helpers                                                                            | `useApiError`, `useMoney`, `useMeta`, `useFilterQuery`           |
+| `shared/i18n/`          | the `en` and `id` catalogs, typed by `en`                                                              | `locales/en.ts`, `locales/id.ts`                                 |
+| `features/<name>/`      | one business feature, API through screen                                                               | `ledger`, `captures`, `accounts`, `intake`, `access`, `settings` |
+| `app/router/`           | route groups, lazy pages, search validators and the landing guard                                      | `entry-routes.tsx`, `routes/search.ts`                           |
+| `app/layouts/`          | chrome and shells only                                                                                 | `AppShell`, `Gate`, `PrivateShell`, `PublicShell`                |
+| `app/providers/`        | contexts the shell mounts before a page                                                                | `AppProvider`, `AuthProvider`, `LocaleProvider`, `ThemeProvider` |
 
-The shell is one of two shapes, not one that shrinks: from `lg` up a header carries the three
-working sections (Register, Accounts, Analytics) on the left and New entry plus Settings on the
-right; below `lg` there is no header at all, and a five-slot bottom bar carries Overview, Accounts,
-the register in the middle, Analytics, and a More menu (Captures, Settings, theme, sign out). Each
-screen opens with a breadcrumb instead of an eyebrow, so "Manage / Accounts" says where you are
-without repeating the title underneath it.
+No hand-written `.ts`/`.tsx` file exceeds 300 lines (generated OpenAPI, the locale catalogs and
+tests are excluded); `pnpm run size` is part of `make web-check`. Split a model hook or section
+component instead of adding another concern to a screen.
 
-`oxlint`'s `no-restricted-imports` carries one override per layer, and every branch is an error with
-a message saying why: a primitive cannot reach up, a component reads no API and opens no query, a
-module cannot import another module or a hook, and a route reads through a hook and imports no API
-client. A module links with `deeplink.entry(ref)` rather than a URL, so a moved screen is one file.
-The boundary is enforced, not documented: `import/no-cycle` is only the net under it.
+### Primitives
 
-28 primitives, by the job a screen hires them for:
-
-| group                | components                                                                                                                             |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| text and scaffolding | `Text` (h1–h6, p, span, label, pre, code, …), `Field`, `Button`, `Icon`, `Panel`, `PageHeader`, `BreakpointTablet`/`BreakpointDesktop` |
-| text entry           | `TextInput`, `PasswordInput`, `TextAreaInput`, `DateInput`, `DatePicker`, `DateRangePicker`, `FileUpload`, `TagsInput`                 |
-| choice               | `SwitchInput`, `SegmentGroup`, `SelectInput`, `Combobox`                                                                               |
-| overlay              | `Dialog`, `Drawer`, `Popover`, `Menu`, `Breadcrumb`                                                                                    |
-| output               | `Clipboard`                                                                                                                            |
-
-The suite shrank on purpose: the components nothing imported were deleted, not kept warm.
-Ark owns the behaviour — field association, listbox and typeahead, focus trap, roving focus,
-page-range math, dropzone, calendar — and we own the props, the markup and every token.
-`Text` is the one exception to the Ark rule, and it is deliberate: a tag carries the semantics
-(`as="h1"`), a `tone` carries the look, and Ark's `Label`/`ErrorText` clone it with `asChild` so
-the type scale lives in one file instead of in twenty `className` strings.
-
-One file breaks "one component per export" on purpose: `control.ts` is the shared cva every
-input wears.
-
-There is no test file in this tree: the vitest harness (jsdom, the same config, `passWithNoTests`)
-stays wired so the first test runs as written, and the gate still calls it.
-
-cva variants are merged by `tailwind-merge` through `lib/cn.ts`, so a caller's `className` wins
-on conflict. `TextInput` and not `NumberInput` represents an amount: an amount is a string of
-minor units, and a numeric widget would tempt a float.
-
-### One folder per component
-
-```
-src/components/
-  primitives/
-    index.ts            re-exports every primitive, so a screen can `import { Button, Text } from '@/components/primitives'`
-    button/index.tsx    one component, one private props type, one export
-    text/index.tsx
-    control/index.ts    the shared cva every input wears
-  ui/
-    index.ts
-    form/index.ts       Form, DebounceForm, QueryForm, useFormProvider and six `*Field` bindings
-    form/form.tsx
-    form/text-field.tsx
-  ../modules/
-    entry/index.ts      one folder per entity, outside `components/`: the barrel a page imports
-    entry/row.ts        the pure function behind the row — the fallbacks, the flags, the tone
-    entry/entry-register.tsx
-    entry/entry-ticker.tsx
-    entry/entry-amount.tsx   one component per file, named for what it renders
-    entry/schema.ts     the form's Effect schema and its empty value
-  layouts/
-    index.ts
-    app-shell/index.tsx
-```
-
-The folder is the identity: a file that needs a helper or a test sits next to its component
-instead of in a shared bag, and `@/components/primitives/button` resolves to the folder's
-`index.tsx`, so no call site has to know the layout. `modules/` keeps that shape one level up, with
-`index.ts` as the barrel and one component per file.
-
-### Icons
-
-Every icon comes from `lucide-react` — `size-4` (`size-3` in a dense row), `strokeWidth={1.75}`,
-`aria-hidden="true"`, colour inherited from the parent's `text-*` token. No unicode glyphs, no
-CSS-drawn chevrons: a character is a font that might be missing and a shape that cannot be
-restyled. Where the glyph meant something, the meaning moved to the trigger's `aria-label`.
+`shared/ui/primitives/index.ts` re-exports the reusable controls. Ark owns behaviour (field
+association, listbox/typeahead, focus trap, calendar, dismissable layers); we own props, markup and
+every token. `Text` is the one deliberate exception to the Ark rule: its `as` tag owns semantics
+and its `tone` owns the type scale. `control/index.ts` is the shared cva every input wears, so a
+new widget reuses the same height, border, focus ring and radius. Every icon is from
+`lucide-react`: `size-4` (`size-3` in dense rows), `strokeWidth={1.75}`, `aria-hidden="true"`, colour
+inherited from the parent's `text-*` token.
 
 ### Forms
 
-`form/` is where the app's form layer lives: it is the only place `react-hook-form` is meant to be
-imported, and the ledger screen (still written directly against `useForm`) is the last caller to
-migrate. A screen writes the shape once and never wires a `Controller`:
-
-```tsx
-<Form<CaptureValues> defaultValues={empty} resolver={resolver} onSubmit={save}>
-  {() => (
-    <>
-      <DateField<CaptureValues> name="occurred_on" label="Date" />
-      <SelectField<CaptureValues> name="account_ref" label="Account" options={accounts} />
-      <TextField<CaptureValues> name="amount" label="Amount" hint="Minor units" />
-    </>
-  )}
-</Form>
-```
-
-- `Form` owns the `<form>`, the `FormProvider`, the submit binding and the action row
-  (`submitLabel`, optional `onCancel`, or your own `footer`). The row is an
-  `ActionBar`: below `lg` it sticks to the bottom of the scrollport so a thumb reaches Save
-  without scrolling past the fields, and the submit button takes the row's remaining width.
-  It parks above the phone's thumb bar rather than under it — the private shell states that
-  height once as `--bottom-bar`, and a screen without a nav leaves the variable at zero. `resolver` is where an Effect
-  schema turns into per-field errors; the callback is handed the form instance but does not
-  need it.
-- `DebounceForm` is the sibling for a screen that saves as it types: same provider, no submit
-  button, `onDebounce(values, form)` called once per quiet window (`options: { delay }`, radash
-  underneath), and the first render — the default values — never counts as an edit.
-- A `*Field` takes a `name`, a `label` and its widget's props, then calls `useFormProvider()`.
-  It never accepts a value, an onChange, a `control` or a form. Outside a `Form` it throws, so a
-  misplacement is a stack trace rather than a silently orphaned input.
+`shared/ui/primitives/form/` is the form layer: `Form` owns the `FormProvider`, resolver, submit
+binding and `ActionBar`; `DebounceForm` saves on a quiet window; `QueryForm` binds URL filters; and
+the `*Field` bindings (`TextField`, `SelectField`, `DateField`, `MoneyField`, …) read the enclosing
+form via `useFormProvider()`. A screen declares the value shape once (usually with an Effect Schema
+resolver) and composes fields without wiring `Controller`s. Effect validates values at the form
+boundary; TanStack owns requests, cache and invalidation.
 
 ## The two gates — sign in and claim
 
 `/` and `/setup` are the only screens a visitor without a credential can open, and both are one
-component: `components/layouts/gate`. The statement sits on the left (what this screen is, and the
+component: `app/layouts/gate`. The statement sits on the left (what this screen is, and the
 three decisions a claim makes), the plate that answers it on the right; below `lg` the statement
 shrinks to a heading and the plate is the page. The public shell is as wide as the plate needs, so
 the two columns have room; the wordmark lives in its footer and is not repeated inside the gate.
@@ -175,21 +89,21 @@ Under it, two cards that are links rather than statistics — captures waiting f
 biggest category of the window (which opens that category). The register's own ticker closes the
 page with the last six entries.
 
-The month plate also draws its out-against-in as one band (`components/primitives/ratio-band`):
+The month plate also draws its out-against-in as one band (`shared/ui/primitives/ratio-band`):
 two lengths and a percentage legend, because a proportion is read faster as a length than as two
 numbers. An empty instance is the one plate a new user judges the product by, so it wears a drawn
-mark and one way onward (`components/primitives/empty`, five brass line glyphs) rather than a grey
+mark and one way onward (`shared/ui/primitives/empty`, five brass line glyphs) rather than a grey
 sentence.
 
 ## Filters live in the URL
 
 One abstraction, four parts, and every list shares it:
 
-- `lib/filter.ts` is the contract: `FilterSpec<State, Query>` says how to `parse` a URL, how to
+- `shared/lib/filter.ts` is the contract: `FilterSpec<State, Query>` says how to `parse` a URL, how to
   `toQuery` a spec for the API, and how to count the `active` fields.
-- `modules/entry/filters.ts` is the one implementation for entries (`entryFilterSpec`), so
+- `features/ledger/model/filters.ts` is the one implementation for entries (`entryFilterSpec`), so
   `/ledger` and `/accounts/$ref` cannot drift.
-- `hooks/use-filter-query.ts` joins it to the route: give it `search`, an `onChange` that writes
+- `shared/hooks/use-filter-query.ts` joins it to the route: give it `search`, an `onChange` that writes
   the URL, the spec, a `limit` and the fields the route **pins** (an account page pins its
   account), and it returns `{ value, query, active, apply, clear }`.
 - The screen never spells a query param: it hands `query` to the hook that fetches, and `apply`
@@ -216,7 +130,7 @@ ledger plus every pair a correction already replaced. `reversed=true` shows only
 
 ## The register is read a month at a time
 
-`EntryRegister` groups its rows by calendar month (`modules/entry/month-groups.ts`) and each group
+`EntryRegister` groups its rows by calendar month (`features/ledger/model/month-groups.ts`) and each group
 carries a sticky bar: the month, its row count and its net. The rows themselves are the same data —
 this is derivation, not a second request — and the bar is what turns a long list into chapters with
 a verdict each.
@@ -224,7 +138,7 @@ a verdict each.
 ## ⌘K
 
 `providers/command-palette.tsx` builds one jump list from what the instance already holds: nine
-screens, every account, every payee and the newest six entries. `components/primitives/command-palette`
+screens, every account, every payee and the newest six entries. `shared/ui/primitives/command-palette`
 is the list itself and knows none of them — every row is a key the provider resolves, so the palette
 opens a screen, an account, a payee or an entry without importing a route. `⌘K` and `Ctrl+K` both
 open it, and the header's Search button is the same control for a pointer.
@@ -242,7 +156,7 @@ that is the only semantics `GET /api/entries` has. Both fields are multi-selects
 (`MultiSelectField`: the listbox adds, a chip takes away), and the chip strip says one name or a
 count, so a filter never reads as a hash.
 
-Every screen's top is one component, `components/primitives/page-header`: the trail (always opening
+Every screen's top is one component, `shared/ui/primitives/page-header`: the trail (always opening
 with **Home**, which is the dashboard), the title, one sentence and one action. The title and its
 sentence are shown on a phone too, one size down (`1.5rem` and `0.8125rem`), because a crumb says
 where you are and not what you are looking at. The title never repeats the last crumb — `PAYEES / Who you pay`, not
@@ -255,7 +169,7 @@ The same filter layer sits under `/manage/accounts/$ref`, `/manage/categories/$r
 `/manage/payees/$ref`, so the
 question "what did I spend last month" is answerable on any of them: the route pins the ref it is
 about (`account` or `payee`), the rest is the register's own rail, sheet and chips. One presentational
-component draws them (`modules/entry/entry-movements.tsx`) and one hook feeds it
+component draws them (`features/ledger/components/entry-movements.tsx`) and one hook feeds it
 (`hooks/use-entry-movements.ts`) — a module may not reach for a hook, which is why the read lives
 outside the module. `BreakpointTablet` and `BreakpointDesktop` are the two named halves of `lg`:
 the rail and the sheet are never both rendered.
@@ -285,7 +199,7 @@ balance, whatever window the month beside it shows, because what a household hol
 today and not about the six months the chart covers. The two screens read their figures differently on purpose: a money account keeps
 the ledger's sign, because a card really is money owed, while a category shows the magnitude that
 moved — a category is a purpose, not a balance, so neither side wears a minus and both an expense
-and an income total read as a positive amount. `modules/account/kinds.ts` holds the split (`moneyGroups`, `categoryGroups`,
+and an income total read as a positive amount. `shared/lib/account.ts` holds the split (`moneyGroups`, `categoryGroups`,
 `accountScope`), `AccountBalances` takes the scope and draws whichever groups it names, and each
 screen keeps its own create, detail and edit route so a category URL never reads `/accounts/`.
 `/accounts/$ref` carries the register's filters; `/categories/$ref` is lighter, since a category
@@ -298,7 +212,7 @@ speaks.
 Payees are the third list: `/payees`, `/payees/new`, `/payees/$ref`, `/payees/$ref/edit`. A payee
 is a name plus two optional defaults (`default_account_ref`, `default_category_ref`); the form
 sends a ref only when one was picked, which is also how a patch leaves the other default alone.
-`modules/payee/row.ts` resolves both refs to words once per page instead of once per row.
+`features/payees/model/row.ts` resolves both refs to words once per page instead of once per row.
 
 The three lists share the register's row: an uppercase column strip, the same grid, the same hover,
 so a page of accounts, categories or payees reads like a page of entries. Their search field sits
@@ -405,7 +319,7 @@ a battery drain nobody asked for. No camera, or a denied one, leaves the Ark dro
 PDFs, tagged `image` or `statement`, the kind deciding the `source` the approved entry is filed
 under.
 
-**Voice is the browser's own recogniser**, not a recorder: `modules/capture/dictation.ts` starts
+**Voice is the browser's own recogniser**, not a recorder: `shared/lib/dictation.ts` starts
 `SpeechRecognition` (or `webkitSpeechRecognition`), interim words land in the box as they are
 spoken, a final word settles them, and the record button wears a five-bar meter while the
 microphone is open. The audio is never kept — what the queue receives is the sentence, editable —
@@ -444,7 +358,7 @@ and `reversed_by_ref`.
 Every screen that carries a `tour` shows a question mark beside its title: three lines on what the
 screen is for, in a popover that opens on click and never on its own, because a card that appears
 before the page settles is an interruption rather than an explanation. The copy lives once in
-`modules/tour/tours.ts`; the trigger and the popover live in `PageHeader`. Detail headers share
+`shared/lib/tour.ts`; the trigger and the popover live in `PageHeader`. Detail headers share
 `DetailHeading`: figure, one line under it, actions under both, aligned to the same edge, with the
 figure optional so a screen without a number still puts its actions where the others do.
 
@@ -601,7 +515,7 @@ The page reads top to bottom as four answers:
 
 - **What the year left.** One loud figure — kept, or short by — with the range and two captions
   ("26% of it stayed", "459 entries") under it, and three numbers a person recognises beside it:
-  money in, money out, average month. `modules/analytics/overview.ts` does the integer arithmetic;
+  money in, money out, average month. `features/analytics/model/overview.ts` does the integer arithmetic;
   only percentages and bar widths become floats.
 - **Cash in and out** (`year-flow.tsx`, also the dashboard's six-month card). A jade bar up for what
   came in, a brass bar down for what went out, a hairline at zero, and the gap between the pair is
@@ -635,7 +549,7 @@ screen no longer carries that shelf.
 
 ## When the page is older than the server
 
-`UpdatePrompt` (`components/layouts/update-prompt`) is the one place a stale tab is named out loud,
+`UpdatePrompt` (`app/layouts/update-prompt`) is the one place a stale tab is named out loud,
 and it exists because a mounted SPA is invisible to both halves of a deploy:
 
 - **The service worker.** `vite.config.ts` registers it in `prompt` mode, so a downloaded build
@@ -649,79 +563,36 @@ and it exists because a mounted SPA is invisible to both halves of a deploy:
 Both are `role=status` (an `<output>`), both can be dismissed, and neither fires on its own: a plain
 reload with nothing changed stays silent.
 
-## `api/` and `hooks/queries/` — one shape, one door
+## Feature API, queries and models
 
-The generated contract (`src/types/generated/openapi.ts`) marks every field optional, which is
-honest about the wire and useless in a component. `src/api/types.ts` fixes that once: `Fixed<T>`
-deep-strips optionality, and the aliases (`Account`, `Entry`, `Capture`, `Meta`, …) re-open the
-handful of fields Go's `omitempty` really can drop (`Entry.note`, `Capture.raw_text`,
-`Token.revoked_at`). Presentation imports the alias, never the schema.
+The generated contract (`src/shared/api/generated.ts`) marks every field optional. `types.ts`
+deep-fixes it once with `Fixed<T>` and names the row aliases (`Account`, `Entry`, `Capture`,
+`Meta`, …), re-opening only the fields Go's `omitempty` can really drop. Presentation imports
+the alias, never the raw schema.
 
-One module per resource (`api/entries.ts`, `api/accounts.ts`, …) owns its endpoints: it calls
-`api.GET/POST/PATCH` exactly once, unwraps the envelope, and either returns the fixed type or
-throws `ApiError` (`status`, `code`, `traceId`, message read from the shared `{ error: {…} }`
-body). A screen never writes `await api.GET(…)`, never inspects `response.status`, and never
-formats an error envelope itself.
+Each feature's `api.ts` calls `api.GET/POST/PATCH` through the shared client and hands the
+result to `unwrap<T>()`, which either returns the typed body or throws `ApiError` (`status`,
+`code`, `traceId`, message read from the shared `{ error: { … } }` envelope). Direct `fetch`
+stays only for multipart uploads, blob downloads and icon uploads, and uses the same envelope.
+Its `queries.ts` wraps those callers in TanStack Query with stable keys and invalidations; its
+`model/` is pure and table-testable; `copy.ts` holds translated page-header copy. A page composes
+its own feature's components and may import another feature's public `index.ts`, but never its
+private files or the API client directly.
 
-`hooks/queries/*` wraps a caller in TanStack Query: one stable key per resource
-(`['entries', filters]`), and a mutation invalidates what it changed. Hooks hold the React
-lifecycle; callers stay plain async functions, which is what keeps them callable from a test and
-from a route loader.
+Optimistic writes live in `shared/api/optimistic.ts`: only fields the client already knows
+(`archived`, `state`, `revoked_at`) are written into cached pages early, and a refusal rolls the
+cache back. Computed amounts and balances are never guessed. Failed mutations outside a form's
+`422` or a redirect's `401` surface once through `StatusProvider`.
 
-**Effect or TanStack?** Both, at different jobs, and the boundary is a _value_, not a request.
-Effect Schema validates and parses what a person typed (the form resolver); TanStack owns
-fetching, caching, retry and invalidation. An Effect `Runtime` on the request path would buy
-nothing here — no resource scopes, no per-query concurrency — and bridging it to `useQuery`'s
-promise contract would only re-implement `useQuery`.
+## Providers — what the shell mounts
 
-## `modules/` — the fallbacks live with the entity
-
-A page should not decide what a missing field looks like. `src/modules/<entity>/` is one folder per
-entity, and it answers every question a page asks of a row:
-
-- **what to show** — `entryRow(entry, accounts, scale)` returns the day, the joined title, the
-  category and the signed figure, each already carrying its fallback (`absent`, declared once in
-  `lib/text.ts`) so JSX never writes `?? '—'`;
-- **what is true** — `isReversed`, `outgoing`, `needsAttention`, `isRevoked`, so a branch reads as a
-  fact instead of a field comparison;
-- **what it looks like** — `EntryRegister`, `EntryTicker`, `AccountBalances`, `CaptureList`,
-  `MonthSeries`, `CategoryDonut`, `TokenList`, `SettingsFacts`: each a component a route drops
-  in with its rows and a `MoneyScale`.
-
-Every module is `<entity>/<component-name>.tsx` next to the pure function it renders —
-`account-balances.tsx` beside `kinds.ts`, `entry-register.tsx` beside `row.ts`, `month-bars.tsx`
-beside `series.ts` — and `index.ts` re-exports them, so `@/modules` is the one import a page needs.
-A module owns its component and the function behind it, imports `components/` and `lib/`, and may
-not import a route or a hook: the linter says so, not this file. So `routes/*` composes modules — no
-`?? '—'`, no `Number()` on an amount, no `text-*` tone picked from a status string. A window is a
-module's own fact too: `monthsBack(12)` belongs to `month/`, not to a date helper.
-
-## `lib/` — three primitives, one promise each
-
-- **`money.ts`** — minor units are integers. `formatMoney(minor, units)` opens a chain:
-  `.toMinor()`, `.toDecimal()`, `.toDisplay('USD')`, `.sign()`, `.absolute()`, `.negate()`,
-  `.add()`. A caller names the scale it wants instead of re-deriving one. `parseMoney(text, units)`
-  is the same chain for what a person typed, and `sumMinor` gives an exact total without ever
-  making a float.
-- **`date.ts`** — one job: `formatDate(value, DateFormat.Day)` renders a wire day, a form field, a
-  `Date` or a dayjs through one set of named templates (`Iso`, `Day`, `Month`, `MonthLong`,
-  `Timestamp`, `Time`). `Day` is `02 Nov 26`: a register holds several years at once, so a cell
-  without one is a guess. dayjs underneath; nothing else parses a date, and nothing here decides
-  which window to ask the API for.
-- **`text.ts`** (`absent`) and **`cn.ts`** (the cva merge).
-
-## `providers/` — what the app needs before a screen renders
-
-Two contexts, in the order `main.tsx` nests them: `AppProvider` outside, `AuthProvider` inside.
-
-- **`AppProvider`** is the gate. It reads `GET /api/bootstrap` once and renders nothing below it
-  until that answers: a splash while it loads, the message plus a retry button when the instance
-  does not answer, and then `useApp()` hands every screen `{ bootstrap }` — `setup_completed`,
-  `claimable`, the base currency, the capability flags. It deliberately never reads `/api/meta`: that one sits
-  behind a token, a fresh instance has none, and meta belongs to the screen that holds one.
-- **`AuthProvider`** is the token. `useAuth()` answers `token`, `isAuthenticated`, `signIn(spl_…)`
-  and `signOut()`. `api/token.ts` stays the store (`sessionStorage`) and this is the React view of
-  it, so a screen never reaches for storage and the instance password never reaches either.
+`main.tsx` nests `LocaleProvider` and `ThemeProvider`, then `CrashGuard`, `StatusProvider`,
+`AppProvider`, `AuthProvider` and the router. `AppProvider` reads `GET /api/bootstrap` before any
+screen mounts; `AuthProvider` owns the in-memory signed-in state (the session itself is an
+HttpOnly cookie the client never reads); `LocaleProvider` owns the language and `ThemeProvider`
+the palette. `CrashGuard` catches a render failure with a copyable report and a reload path, and
+`StatusProvider` renders the shell's live-region feedback. The command palette lives beside them
+in `app/providers/command-palette.tsx` and reads open pages through feature public hooks.
 
 ## The theme
 
@@ -741,7 +612,7 @@ like a ledger instead of a terminal — the dark theme keeps that warmth rather 
 3. **Two theme blocks**: `:root[data-theme='dark']` and `:root[data-theme='light']`, each a flat
    list of `--app-*` values. That is the whole light/dark difference.
 
-`ThemeProvider` (`src/providers/theme-provider.tsx`) owns the choice: no stored choice means the
+`ThemeProvider` (`src/app/providers/theme-provider.tsx`) owns the choice: no stored choice means the
 client's `prefers-color-scheme` and follows it live, an explicit Light or Dark pins
 `localStorage['spenicle.theme']`, and `index.html` paints the same rule in a four-line script
 before the first frame so nothing flashes. `ThemeToggle` in the shell header (signed in) and the
@@ -793,62 +664,44 @@ structure.
   not trail off; a loading state says `Loading` and stops. The one glyph kept is the pagination's
   single `⋯`, which is a symbol, not three typed dots.
 
-## The three decisions this scaffold encodes
+## Core client decisions
 
 **Client-side rendering, one origin.** There is no SSR: the API serves JSON and the browser
-renders. In production `spenicle http` serves this `dist/` and `/api` on the same port, so
-`fetch('/api/…')` is same-origin and there is no CORS middleware anywhere in the repo. In
-development Vite's `server.proxy` plays the same role. `src/api/client.ts` therefore has an
-empty `baseUrl`: a base URL is a configuration knob this app does not have.
+renders. In production `spenicle http` serves `web/dist` and `/api` on the same port, so
+`fetch('/api/…')` is same-origin and there is no CORS middleware anywhere in the repo. Development
+uses Vite's `server.proxy`; `shared/api/client.ts` keeps an empty `baseUrl` on purpose.
 
-**The password is exchanged, never stored.** `src/routes/login.tsx` sends the instance
-password once as a Bearer credential to `POST /api/tokens`, receives a scoped `spl_…` token,
-and keeps only that in `sessionStorage` (`src/api/token.ts`). A leaked browser credential is
-revocable from the settings screen; the root password is not in the browser at all.
+**Credentials are exchanged, never stored in JavaScript.** Sign-in posts the instance password to
+`POST /api/auth/sign-in`; the API sets an HttpOnly `spenicle_session` cookie. `hasSession()`
+remembers only that this browser signed in; a `401` clears it and the router guard sends the next
+render to `/`. A fresh instance's printed boot password is typed at `/setup`, exchanged for a
+session, and replaced by the owner's own password in the same transaction that locks the base
+currency and posts opening balances.
 
-**A fresh instance is claimed in one screen.** `src/routes/setup.tsx` is public, and
-`src/api/bootstrap.ts` is the one read it needs: `GET /api/bootstrap` answers
-`setup_completed` and `claimable` without a credential, and a fresh database has no password
-at all. The
-form sends one `POST /api/setup` carrying the password, the base currency and an optional
-opening account, then exchanges that password for a scoped token. The password is never
-written to `sessionStorage`; only the token is.
-
-**One schema for a form and its types.** `src/modules/entry/schema.ts` declares the entry fields as
-an Effect `Schema.Struct`; react-hook-form parses the submitted values through it
-(`Schema.decodeUnknownSync`), so the field rules and the value type cannot drift. The headless
-`SelectInput` primitive supplies keyboard, typeahead and aria while Tailwind owns the look.
-
-**Money never becomes a float.** Every amount on the wire is a string of minor units.
-`src/lib/money.ts` parses and renders it with integer arithmetic — `BigInt` for a total, string
-splitting for a scale, never `Number()` on an amount and never `toFixed()` — because a ledger that
-rounds is a ledger that lies. `minor_units` comes from `GET /api/meta`, so JPY (0), IDR (2) and BHD
-(3) all render correctly, and `MoneyScale` is how a page hands both facts down.
+**One form schema, integer money.** Forms use a single Effect Schema shape at their resolver so
+the field rules and value type cannot drift. Amounts are always strings of minor units on the
+wire; `shared/lib/money.ts` parses and formats with integer arithmetic (BigInt for totals, string
+splitting for scale, never `Number()` on an amount and never `toFixed()`). `MoneyScale` comes from
+`GET /api/meta`, so zero-, two- and three-decimal currencies all render correctly.
 
 ## Layout
 
 ```
-src/api/client.ts     openapi-fetch over the same origin, Bearer from the token store
-src/api/types.ts      Fixed<> and the row aliases — the only shapes a screen names
-src/api/<resource>.ts one module per resource: the endpoint, the envelope, the ApiError
-src/api/error.ts      ApiError: status, code, traceId, one message
-src/api/query.ts      the one QueryClient
-src/hooks/queries/    TanStack queries and mutations over those callers
-src/types/generated/  generated contract — never edit; run `make web-types`
-src/components/       primitives → ui → layouts (see above); the shell turns into a
-                      Drawer with the same sections under `sm`
-src/modules/          one folder per entity: <entity>/<component>.tsx plus the function behind
-                      it, re-exported by <entity>/index.ts, the only place a fallback lives
-src/providers/        AppProvider (the bootstrap gate), AuthProvider (the token) and
-                      ThemeProvider (light/dark), see above
-src/styles.css        the tokens: palette, three faces, one base layer
-src/router.tsx        code-based routes + the auth guard in beforeLoad
-src/routes/           AppShell's outlet: login, setup, dashboard, ledger, ledger/new,
-                      ledger/$ref, accounts (+new, $ref, $ref/edit), categories (same four),
-                      payees (same four), analytics, captures, settings.
-                      Composition only; a form lives here, a row lives in modules/.
-src/lib/money.ts      formatMoney/parseMoney, the dotted scale chain
-src/lib/date.ts       formatDate + the DateFormat templates, dayjs underneath
+src/
+  app/router/        typed route groups, lazy pages, search validators, landing guard
+  app/layouts/       AppShell, private/public shells, Gate, footer, theme toggle, update prompt
+  app/providers/     App, Auth, Locale, Theme, Status, CrashGuard, command palette
+  features/<name>/   api.ts + queries.ts + model/ + components/ + pages/ + copy.ts + index.ts
+  shared/api/        client.ts, error.ts, unwrap.ts, types.ts, generated.ts, query.ts, optimistic.ts
+  shared/hooks/      useApiError, useMoney, useMeta, useBootstrap, useFilterQuery, useVersion
+  shared/lib/        money.ts, date.ts, account.ts, entry-form.ts, deeplink.ts, guard.ts, session.ts
+  shared/ui/         primitives (button, text, form, dialog, drawer, …)
+  shared/i18n/       catalogs en/id + i18next typing
+  shared/constant/   typed paths and storage keys
+  shared/test/       vitest setup
+  main.tsx           composition root
+  sw.ts              service worker (Workbox precache + Push handling)
+  styles.css         semantic tokens and base layer
 ```
 
 ## What is deliberately not here yet

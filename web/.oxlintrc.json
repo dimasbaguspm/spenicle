@@ -46,21 +46,11 @@
     "react/no-unstable-nested-components": "error",
     "react/no-unknown-property": "error",
     "typescript/consistent-type-definitions": ["error", "type"],
-    "typescript/consistent-type-imports": [
-      "error",
-      {
-        "fixStyle": "inline-type-imports"
-      }
-    ],
+    "typescript/consistent-type-imports": ["error", { "fixStyle": "inline-type-imports" }],
     "typescript/no-explicit-any": "error",
     "typescript/no-non-null-assertion": "error",
     "typescript/no-empty-object-type": "error",
-    "unicorn/filename-case": [
-      "error",
-      {
-        "case": "kebabCase"
-      }
-    ],
+    "unicorn/filename-case": ["error", { "case": "kebabCase" }],
     "unicorn/prefer-number-properties": "error",
     "unicorn/prefer-at": "error",
     "unicorn/prefer-set-has": "error",
@@ -83,13 +73,12 @@
     "react/react-in-jsx-scope": "off",
     "import/no-unassigned-import": [
       "error",
-      {
-        "allow": ["**/*.css", "@testing-library/jest-dom/vitest"]
-      }
+      { "allow": ["**/*.css", "@testing-library/jest-dom/vitest"] }
     ],
     "react-perf/jsx-no-new-function-as-prop": "off",
     "react-perf/jsx-no-new-object-as-prop": "off",
     "react-perf/jsx-no-new-array-as-prop": "off",
+    "react-perf/jsx-no-jsx-as-prop": "off",
     "no-restricted-imports": [
       "error",
       {
@@ -106,26 +95,120 @@
           }
         ]
       }
-    ],
-    "react-perf/jsx-no-jsx-as-prop": "off"
+    ]
   },
   "overrides": [
     {
-      "files": ["src/components/primitives/button/index.tsx"],
-      "rules": {
-        "react/button-has-type": "off"
-      }
+      "files": ["src/shared/ui/primitives/button/index.tsx"],
+      "rules": { "react/button-has-type": "off" }
     },
     {
-      "files": ["src/components/primitives/**/*.tsx", "src/components/primitives/**/*.ts"],
+      "files": ["src/shared/ui/primitives/**/*.tsx", "src/shared/ui/primitives/**/*.ts"],
       "rules": {
         "no-restricted-imports": [
           "error",
           {
+            "paths": [
+              {
+                "name": "@ark-ui/react",
+                "message": "compose a primitives component instead of importing Ark directly"
+              }
+            ],
+            "patterns": [
+              { "group": ["@ark-ui/*"], "message": "compose a primitives component instead" },
+              {
+                "group": ["@/features/*", "@/features"],
+                "message": "primitives are the bottom layer: they know no feature"
+              },
+              {
+                "group": ["@/app/layouts/*", "@/app/router/*", "@/app/router"],
+                "message": "primitives sit below the app shell"
+              },
+              {
+                "group": ["@/shared/hooks/*"],
+                "message": "primitives stay stateless: no query hooks"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/shared/lib/**/*.ts", "src/shared/api/**/*.ts", "src/shared/constant/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@ark-ui/react",
+                "message": "compose a Ui component instead of importing Ark directly"
+              }
+            ],
             "patterns": [
               {
-                "group": ["@/components/ui/*", "@/components/layouts/*", "@/modules/*"],
-                "message": "primitives are the bottom layer: Ark plus the palette, nothing above it"
+                "group": ["@ark-ui/*"],
+                "message": "compose a Ui component instead of importing Ark directly"
+              },
+              {
+                "group": ["@/features/*", "@/features", "@/app/*", "@/app"],
+                "message": "shared code is pure: features and app sit above it"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/shared/hooks/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@ark-ui/react",
+                "message": "compose a Ui component instead of importing Ark directly"
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["@ark-ui/*"],
+                "message": "compose a Ui component instead of importing Ark directly"
+              },
+              {
+                "group": ["@/features/*", "@/features"],
+                "message": "shared hooks are above no feature"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/features/**/*.tsx", "src/features/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@ark-ui/react",
+                "message": "compose a primitives component instead of importing Ark directly"
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["@ark-ui/*"],
+                "message": "compose a Ui component instead of importing Ark directly"
+              },
+              {
+                "group": ["@/app/router", "@/app/router/*"],
+                "message": "a feature never reaches for the router: the route table owns it"
+              },
+              {
+                "group": ["@/features/*/*"],
+                "message": "cross-feature imports go through the feature's public index: @/features/<name>"
               }
             ]
           }
@@ -134,10 +217,10 @@
     },
     {
       "files": [
-        "src/components/primitives/**/*.tsx",
-        "src/components/primitives/**/*.ts",
-        "src/components/ui/**/*.tsx",
-        "src/components/ui/**/*.ts"
+        "src/app/providers/**/*.tsx",
+        "src/app/providers/**/*.ts",
+        "src/app/layouts/**/*.tsx",
+        "src/app/layouts/**/*.ts"
       ],
       "rules": {
         "no-restricted-imports": [
@@ -146,18 +229,13 @@
             "paths": [
               {
                 "name": "@ark-ui/react",
-                "message": "compose a primitives component instead of importing Ark directly"
+                "message": "compose a Ui component instead of importing Ark directly"
               }
             ],
             "patterns": [
-              { "group": ["@ark-ui/*"], "message": "compose a primitives component instead" },
               {
-                "group": ["@/modules/*"],
-                "message": "components are the design system: they render what they are handed and never know an entity"
-              },
-              {
-                "group": ["@/hooks/*", "@/api/*"],
-                "message": "components read no API and open no query: a route owns the data and passes it down"
+                "group": ["@ark-ui/*"],
+                "message": "compose a Ui component instead of importing Ark directly"
               }
             ]
           }
@@ -165,7 +243,7 @@
       }
     },
     {
-      "files": ["src/modules/**/*.tsx", "src/modules/**/*.ts"],
+      "files": ["src/app/router/**/*.tsx", "src/app/router/**/*.ts"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -173,46 +251,17 @@
             "paths": [
               {
                 "name": "@ark-ui/react",
-                "message": "compose a primitives component instead of importing Ark directly"
+                "message": "compose a Ui component instead of importing Ark directly"
               }
             ],
             "patterns": [
-              { "group": ["@ark-ui/*"], "message": "compose a primitives component instead" },
               {
-                "group": ["@/routes/*", "@/router", "@/hooks/*"],
-                "message": "a module owns its entity and is placed by a route; it never reaches for one"
+                "group": ["@ark-ui/*"],
+                "message": "compose a Ui component instead of importing Ark directly"
               },
               {
-                "group": ["@/modules/*"],
-                "message": "a module may not import another module: shared domain vocabulary lives in @/lib, shared UI in @/components"
-              },
-              {
-                "group": [
-                  "@/api/accounts",
-                  "@/api/analytics",
-                  "@/api/audit",
-                  "@/api/auth",
-                  "@/api/bootstrap",
-                  "@/api/captures",
-                  "@/api/client",
-                  "@/api/connections",
-                  "@/api/dashboard",
-                  "@/api/entries",
-                  "@/api/exports",
-                  "@/api/imports",
-                  "@/api/intake",
-                  "@/api/meta",
-                  "@/api/payees",
-                  "@/api/query",
-                  "@/api/rates",
-                  "@/api/recurring",
-                  "@/api/rules",
-                  "@/api/session",
-                  "@/api/settings",
-                  "@/api/setup",
-                  "@/api/tokens"
-                ],
-                "message": "a module reads no API: the route owns the query and hands the module its data (only @/api/types is shared)"
+                "group": ["@/features/*/*"],
+                "message": "pages are loaded by the route table through their feature folder"
               }
             ]
           }
@@ -220,90 +269,13 @@
       }
     },
     {
-      "files": ["src/providers/**/*.tsx", "src/providers/**/*.ts"],
-      "rules": {
-        "no-restricted-imports": [
-          "error",
-          {
-            "paths": [
-              {
-                "name": "@ark-ui/react",
-                "message": "compose a primitives component instead of importing Ark directly"
-              }
-            ],
-            "patterns": [
-              { "group": ["@ark-ui/*"], "message": "compose a primitives component instead" },
-              {
-                "group": ["@/routes/*", "@/router"],
-                "message": "a provider wraps the router and its pages; it may not reach into them"
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["src/routes/**/*.tsx", "src/routes/**/*.ts"],
-      "rules": {
-        "no-restricted-imports": [
-          "error",
-          {
-            "paths": [
-              {
-                "name": "@ark-ui/react",
-                "message": "compose a primitives component instead of importing Ark directly"
-              }
-            ],
-            "patterns": [
-              { "group": ["@ark-ui/*"], "message": "compose a primitives component instead" },
-              {
-                "group": ["@/components/ui/*"],
-                "message": "a route places modules: composed UI comes from a module, not from components/ui"
-              },
-              {
-                "group": [
-                  "@/api/accounts",
-                  "@/api/analytics",
-                  "@/api/audit",
-                  "@/api/auth",
-                  "@/api/bootstrap",
-                  "@/api/captures",
-                  "@/api/client",
-                  "@/api/connections",
-                  "@/api/dashboard",
-                  "@/api/entries",
-                  "@/api/exports",
-                  "@/api/imports",
-                  "@/api/intake",
-                  "@/api/meta",
-                  "@/api/payees",
-                  "@/api/query",
-                  "@/api/rates",
-                  "@/api/recurring",
-                  "@/api/rules",
-                  "@/api/session",
-                  "@/api/settings",
-                  "@/api/setup",
-                  "@/api/tokens"
-                ],
-                "message": "a route reads through a hook: the query is the seam, not the client"
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "files": ["vite.config.ts", "src/test/**/*.ts", "**/*.test.tsx"],
+      "files": ["vite.config.ts", "src/shared/test/**/*.ts", "**/*.test.tsx"],
       "rules": {
         "import/no-default-export": "off",
         "no-console": "off"
       }
     }
   ],
-  "env": {
-    "browser": true,
-    "es2024": true
-  },
-  "ignorePatterns": ["dist/**", "dev-dist/**", "src/types/generated/**", "node_modules/**"]
+  "env": { "browser": true, "es2024": true },
+  "ignorePatterns": ["dist/**", "dev-dist/**", "src/shared/api/generated.ts", "node_modules/**"]
 }

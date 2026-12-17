@@ -1,0 +1,94 @@
+import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
+import { ArrowRight, Plus } from 'lucide-react'
+
+import { buttonStyles } from '@/shared/ui/primitives/button'
+import { EmptyState, LedgerGlyph } from '@/shared/ui/primitives/empty'
+import { Panel } from '@/shared/ui/primitives/panel'
+import { Text } from '@/shared/ui/primitives/text'
+import { deeplink } from '@/shared/lib/deeplink'
+import { cn } from '@/shared/lib/cn'
+
+/** Everything the household holds right now, whatever window the rest of the screen shows. */
+export function AssetsPanel({ figure, currency }: { figure: string; currency: string }) {
+  const { t } = useTranslation()
+
+  return (
+    <Panel className="flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
+      <div className="space-y-1">
+        <Text as="p" tone="section">
+          {t('dashboard.assets')}
+        </Text>
+        <Text as="p" tone="figure" className="text-2xl">
+          {figure}
+          <span className="text-text-faint ml-2 text-sm">{currency}</span>
+        </Text>
+      </div>
+      <Link {...deeplink.accounts()} className={cn(buttonStyles({ tone: 'ghost', size: 'sm' }))}>
+        {t('dashboard.accounts')}
+        <ArrowRight className="size-3.5" aria-hidden="true" strokeWidth={2} />
+      </Link>
+    </Panel>
+  )
+}
+
+/** A ledger with nothing in it: the one screen that has to teach the vocabulary. */
+export function EmptyLedgerPanel() {
+  const { t } = useTranslation()
+
+  return (
+    <Panel>
+      <EmptyState
+        glyph={<LedgerGlyph />}
+        title={t('dashboard.nothingLogged')}
+        action={
+          <>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                {...deeplink.newEntry('manual')}
+                className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
+              >
+                <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
+                {t('dashboard.logEntry')}
+              </Link>
+              <Link
+                {...deeplink.newAccount()}
+                className={cn(buttonStyles({ tone: 'ghost', size: 'sm' }))}
+              >
+                {t('dashboard.addAccount')}
+                <ArrowRight className="size-3.5" aria-hidden="true" strokeWidth={2} />
+              </Link>
+            </div>
+          </>
+        }
+      >
+        {t('dashboard.emptyBody')}
+      </EmptyState>
+    </Panel>
+  )
+}
+
+/** The plate a screen keeps for the last few rows, with the register one click away. */
+export function LatestPanel({ children, empty }: { children: React.ReactNode; empty: boolean }) {
+  const { t } = useTranslation()
+
+  return (
+    <Panel>
+      <div className="flex items-baseline justify-between gap-4 p-5 pb-0 sm:p-6 sm:pb-0">
+        <Text as="p" tone="section">
+          {t('dashboard.latest')}
+        </Text>
+        <Link {...deeplink.ledger()} className="text-text-muted hover:text-accent text-xs">
+          {t('dashboard.register')}
+        </Link>
+      </div>
+      {empty ? (
+        <EmptyState glyph={<LedgerGlyph />} title={t('dashboard.windowEmpty')}>
+          {t('dashboard.windowEmptyBody')}
+        </EmptyState>
+      ) : (
+        <div className="mt-3">{children}</div>
+      )}
+    </Panel>
+  )
+}

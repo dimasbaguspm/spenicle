@@ -13,8 +13,9 @@
     "fmt": "oxfmt .",
     "fmt:check": "oxfmt --check .",
     "test": "vitest run",
-    "api:types": "openapi-typescript ../openapi.json -o src/types/generated/openapi.ts && oxfmt src/types/generated/openapi.ts",
-    "api:types:check": "openapi-typescript ../openapi.json -o /tmp/spenicle-openapi.ts && diff -q /tmp/spenicle-openapi.ts src/types/generated/openapi.ts"
+    "api:types": "openapi-typescript ../openapi.json -o src/shared/api/generated.ts && oxfmt src/shared/api/generated.ts",
+    "api:types:check": "openapi-typescript ../openapi.json -o /tmp/spenicle-openapi.ts && diff -q /tmp/spenicle-openapi.ts src/shared/api/generated.ts",
+    "size": "node scripts/check-size.mjs"
   },
   "dependencies": {
     "@ark-ui/react": "^5.40.1",

@@ -1,0 +1,1 @@
+export { useManageCopy } from './copy'
