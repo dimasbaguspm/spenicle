@@ -20,7 +20,7 @@
               ? 'light'
               : 'dark'
         var storedPalette = localStorage.getItem('spenicle.palette')
-        var palette = ['spenicle', 'dracula', 'preset-a', 'preset-b'].includes(storedPalette)
+        var palette = ['spenicle', 'dracula', 'catppuccin', 'gruvbox'].includes(storedPalette)
           ? storedPalette
           : 'spenicle'
         document.documentElement.dataset.theme = mode

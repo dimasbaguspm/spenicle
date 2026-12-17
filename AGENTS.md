@@ -229,7 +229,7 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       each line a link to the row that changed, the newest 200 with a search over
                       what each line says and filters for kind, action and actor — then
                       `/settings/appearance` (mode: light, dark or the client's own, and palette:
-                      Spenicle, Dracula, Nord or Solarized, each picked from cards drawn with the
+                      Spenicle, Dracula, Catppuccin or Gruvbox, each picked from cards drawn with the
                       real tokens; under them the language: `en`, `id`, or the device's own tag, one
                       drawn card each — all are preferences this browser keeps and the ledger never
                       hears about), `/settings/notifications` (enable or disable this browser, a test
@@ -271,9 +271,9 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        (`--app-*`, bridged to Tailwind utilities as `--color-*`) carry global
                        meaning, shared primitives use `--ui-*` component tokens and feature
                        slices use `--feature-*` tokens; mode (`light|dark|system`,
-                       `spenicle.theme`) and palette (`spenicle|dracula|preset-a|preset-b`,
+                       `spenicle.theme`) and palette (`spenicle|dracula|catppuccin|gruvbox`,
                        `spenicle.palette`) are independent device-local choices on
-                       `data-theme`/`data-palette`, with Spenicle, Dracula, Nord and Solarized
+                       `data-theme`/`data-palette`, with Spenicle, Dracula, Catppuccin and Gruvbox
                        presets in both modes, behind two self-hosted fonts (Inter for
                        everything, JetBrains Mono for every figure) and the base layer. A screen composes `Panel`, `Field`,
                        `Button` and `Text`, inside a feature slice: `web/src/features/<name>/`

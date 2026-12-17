@@ -1,4 +1,4 @@
-export type PaletteId = 'spenicle' | 'dracula' | 'preset-a' | 'preset-b'
+export type PaletteId = 'spenicle' | 'dracula' | 'catppuccin' | 'gruvbox'
 
 export type PaletteOption = {
   id: PaletteId
@@ -21,14 +21,14 @@ export const palettes: readonly PaletteOption[] = [
     captionKey: 'theme.palettes.draculaCaption',
   },
   {
-    id: 'preset-a',
-    labelKey: 'theme.palettes.presetA',
-    captionKey: 'theme.palettes.presetACaption',
+    id: 'catppuccin',
+    labelKey: 'theme.palettes.catppuccin',
+    captionKey: 'theme.palettes.catppuccinCaption',
   },
   {
-    id: 'preset-b',
-    labelKey: 'theme.palettes.presetB',
-    captionKey: 'theme.palettes.presetBCaption',
+    id: 'gruvbox',
+    labelKey: 'theme.palettes.gruvbox',
+    captionKey: 'theme.palettes.gruvboxCaption',
   },
 ]
 

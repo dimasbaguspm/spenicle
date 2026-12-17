@@ -4,7 +4,7 @@
 @import './tokens.css';
 @import './palettes/spenicle.css';
 @import './palettes/dracula.css';
-@import './palettes/preset-a.css';
-@import './palettes/preset-b.css';
+@import './palettes/catppuccin.css';
+@import './palettes/gruvbox.css';
 @import './base.css';
 @import './motion.css';

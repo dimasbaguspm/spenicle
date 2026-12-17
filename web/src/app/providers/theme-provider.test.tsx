@@ -132,11 +132,11 @@ describe('ThemeProvider', () => {
 
   it('reads a stored palette and follows client mode changes only in system mode', () => {
     const media = installMedia(true)
-    window.localStorage.setItem('spenicle.palette', 'preset-b')
+    window.localStorage.setItem('spenicle.palette', 'gruvbox')
 
     const api = renderTheme()
-    expect(api().palette).toBe('preset-b')
-    expect(document.documentElement.dataset.palette).toBe('preset-b')
+    expect(api().palette).toBe('gruvbox')
+    expect(document.documentElement.dataset.palette).toBe('gruvbox')
 
     act(() => {
       media.emit(false)

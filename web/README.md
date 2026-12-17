@@ -612,7 +612,7 @@ The look lives in `src/styles/`, in four layers:
 
 A palette is one file under `src/styles/palettes/` plus one entry in
 `src/shared/theme/palettes.ts`. Four presets ship: Spenicle (warm charcoal and cream, the default),
-Dracula, Nord and Solarized; each defines both dark and light values and passes the contrast
+Dracula, Catppuccin and Gruvbox; each defines both dark and light values and passes the contrast
 contract in `src/styles/tokens.test.ts`. Mode and palette are independent choices:
 `ThemeProvider` (`src/app/providers/theme-provider.tsx`) stores the mode in
 `localStorage['spenicle.theme']` (`light`, `dark` or unset for the client's preference) and the
