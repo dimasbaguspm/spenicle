@@ -1693,12 +1693,6 @@ export const id: IdCatalogue = {
       title: 'Palet',
       subtitle: 'Palet yang dipakai peramban ini.',
       caption: 'Empat tampilan lengkap: Spenicle, Dracula, Catppuccin dan Gruvbox.',
-      whereTitle: 'Di mana pilihan ini disimpan',
-      whereBody:
-        'Hanya di peramban ini, tidak pernah di buku besar: ponsel dan komputer bisa berbeda, dan pilihan ini bertahan setelah muat ulang tanpa satu pun permintaan.',
-      costTitle: 'Apa harganya',
-      costBody:
-        'Tidak ada yang dikirim ke instance. Palet hanyalah kumpulan token, jadi setiap layar, angka dan grafik berganti tanpa memuat ulang.',
     },
     language: {
       crumb: 'Bahasa',
@@ -1710,9 +1704,6 @@ export const id: IdCatalogue = {
       indonesian: 'Bahasa Indonesia',
       system: 'Ikuti perangkat',
       systemCaption: 'Mana pun yang diminta perangkat ini, dan ikut berganti saat itu berubah.',
-      note: 'Kata-kata di setiap layar, disimpan di peramban ini bersama palet. Catatannya tetap sama.',
-      nowSystem: '{{language}} sekarang, karena perangkat ini memintanya.',
-      nowPinned: '{{language}} sekarang, karena kamu yang memilih.',
     },
     notifications: {
       crumb: 'Notifikasi',

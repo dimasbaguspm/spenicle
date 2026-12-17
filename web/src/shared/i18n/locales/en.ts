@@ -1702,12 +1702,6 @@ export const en = {
       title: 'Palette',
       subtitle: 'The palette this browser uses.',
       caption: 'Four complete looks: Spenicle, Dracula, Catppuccin and Gruvbox.',
-      whereTitle: 'Where the choice lives',
-      whereBody:
-        'This browser only, never the ledger: a phone and a desk can disagree, and the choice survives a reload without a request.',
-      costTitle: 'What it costs',
-      costBody:
-        'Nothing sent to the instance. A palette is a set of tokens, so every screen, figure and chart repaints without reloading.',
     },
     language: {
       crumb: 'Language',
@@ -1719,9 +1713,6 @@ export const en = {
       indonesian: 'Bahasa Indonesia',
       system: 'Match the device',
       systemCaption: 'Whichever this device asks for, and it follows when that changes.',
-      note: 'The words on every screen, kept in this browser beside the palette. The ledger itself is stored the same either way.',
-      nowSystem: '{{language}} right now, because this device asks for it.',
-      nowPinned: '{{language}} right now, because you chose it.',
     },
     notifications: {
       crumb: 'Notifications',
