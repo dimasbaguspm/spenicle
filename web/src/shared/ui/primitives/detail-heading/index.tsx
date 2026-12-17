@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import { Text } from '@/shared/ui/primitives/text'
 
 import { PageActions, type PageAction } from '@/shared/ui/primitives/page-actions'
@@ -12,7 +14,7 @@ export function DetailHeading({
   caption,
   actions,
 }: {
-  figure?: string | undefined
+  figure?: ReactNode | undefined
   caption?: string | undefined
   actions: readonly PageAction[]
 }) {

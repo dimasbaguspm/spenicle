@@ -5,13 +5,16 @@ import { ArrowRight, Plus } from 'lucide-react'
 import { buttonStyles } from '@/shared/ui/primitives/button'
 import { EmptyState, LedgerGlyph } from '@/shared/ui/primitives/empty'
 import { Panel } from '@/shared/ui/primitives/panel'
+import { BalanceValue } from '@/shared/ui/primitives/balance-value'
 import { Text } from '@/shared/ui/primitives/text'
+import { useBalanceVisibility } from '@/app/providers'
 import { deeplink } from '@/shared/lib/deeplink'
 import { cn } from '@/shared/lib/cn'
 
 /** Everything the household holds right now, whatever window the rest of the screen shows. */
 export function AssetsPanel({ figure, currency }: { figure: string; currency: string }) {
   const { t } = useTranslation()
+  const { hidden } = useBalanceVisibility()
 
   return (
     <Panel className="flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
@@ -20,7 +23,7 @@ export function AssetsPanel({ figure, currency }: { figure: string; currency: st
           {t('dashboard.assets')}
         </Text>
         <Text as="p" tone="figure" className="text-2xl">
-          {figure}
+          <BalanceValue value={figure} hidden={hidden} />
           <span className="text-text-faint ml-2 text-sm">{currency}</span>
         </Text>
       </div>

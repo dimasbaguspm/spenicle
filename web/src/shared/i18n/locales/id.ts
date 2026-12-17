@@ -45,6 +45,11 @@ export const id: IdCatalogue = {
     paused: 'Dijeda',
     resumed: 'Dilanjutkan',
   },
+  balance: {
+    hidden: 'Saldo disembunyikan',
+    hide: 'Sembunyikan saldo',
+    show: 'Tampilkan saldo',
+  },
   theme: {
     paletteGroup: 'Palet',
     palettes: {

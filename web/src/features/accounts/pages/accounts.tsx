@@ -12,6 +12,8 @@ import { SkeletonRows } from '@/shared/ui/primitives/skeleton'
 import { useAccountPages } from '../queries'
 import { useApiError } from '@/shared/hooks/use-api-error'
 import { useMoney } from '@/shared/hooks/use-money'
+import { useBalanceVisibility } from '@/app/providers'
+import { BalanceVisibilityToggle } from '@/shared/ui/primitives/balance-visibility-toggle'
 import { cn } from '@/shared/lib/cn'
 import { AccountBalances } from '../components/account-balances'
 import { accountScope, type AccountScope } from '@/shared/lib/account'
@@ -60,6 +62,7 @@ function ScopePage({ scope, label, newTo, otherTo }: ScopePageProps) {
     ...(query.trim() === '' ? {} : { query: query.trim() }),
   })
   const money = useMoney()
+  const { hidden, toggle } = useBalanceVisibility()
 
   const rows = (accounts.data?.pages.flatMap((page) => page.accounts) ?? []).filter(
     (account) => accountScope(account.kind) === scope,
@@ -73,10 +76,15 @@ function ScopePage({ scope, label, newTo, otherTo }: ScopePageProps) {
         title={copy.title}
         subtitle={copy.subtitle}
         action={
-          <Link to={newTo} className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}>
-            <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
-            {copy.newLabel}
-          </Link>
+          <div className="flex items-center gap-2">
+            {scope === 'money' ? (
+              <BalanceVisibilityToggle hidden={hidden} onToggle={toggle} className="lg:hidden" />
+            ) : null}
+            <Link to={newTo} className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}>
+              <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
+              {copy.newLabel}
+            </Link>
+          </div>
         }
       />
 

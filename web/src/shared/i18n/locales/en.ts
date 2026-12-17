@@ -59,6 +59,11 @@ export const en = {
     paused: 'Paused',
     resumed: 'Resumed',
   },
+  balance: {
+    hidden: 'Balance hidden',
+    hide: 'Hide balances',
+    show: 'Show balances',
+  },
   theme: {
     paletteGroup: 'Palette',
     palettes: {

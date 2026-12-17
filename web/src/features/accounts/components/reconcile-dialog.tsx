@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/ui/primitives/button'
 import { Dialog } from '@/shared/ui/primitives/dialog'
 import { Facts, Fact } from '@/shared/ui/primitives/facts'
+import { BalanceValue } from '@/shared/ui/primitives/balance-value'
 import { Text } from '@/shared/ui/primitives/text'
+import { useBalanceVisibility } from '@/app/providers'
 import { formatMoney, type MoneyScale } from '@/shared/lib/money'
 import { absent } from '@/shared/lib/text'
 
@@ -35,6 +37,7 @@ export function ReconcileDialog({
   onClose: () => void
 }) {
   const { t } = useTranslation()
+  const { hidden } = useBalanceVisibility()
 
   return (
     <Dialog
@@ -70,17 +73,23 @@ export function ReconcileDialog({
         <Fact label={t('account.reconcile.reconciled')} layout="inline" className="py-2">
           <span className="text-right">
             <Text as="span" tone="figure" className="text-text-muted text-xs">
-              {formatMoney(reconciledBefore.toString(), scale.units).toDisplay()}
+              <BalanceValue
+                value={formatMoney(reconciledBefore.toString(), scale.units).toDisplay()}
+                hidden={hidden}
+              />
             </Text>
             <span className="text-text-faint px-2 text-xs">to</span>
             <Text as="span" tone="figure" className="text-success text-sm">
-              {formatMoney(reconciledAfter.toString(), scale.units).toDisplay()}
+              <BalanceValue
+                value={formatMoney(reconciledAfter.toString(), scale.units).toDisplay()}
+                hidden={hidden}
+              />
             </Text>
           </span>
         </Fact>
         <Fact label={t('account.reconcile.book')} layout="inline" className="py-2">
           <Text as="span" tone="figure" className="text-text-muted text-xs">
-            {book === '' ? absent : book}
+            {book === '' ? absent : <BalanceValue value={book} hidden={hidden} />}
             <span className="text-text-faint pl-2">{t('account.reconcile.unchanged')}</span>
           </Text>
         </Fact>

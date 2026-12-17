@@ -95,6 +95,18 @@ numbers. An empty instance is the one plate a new user judges the product by, so
 mark and one way onward (`shared/ui/primitives/empty`, five brass line glyphs) rather than a grey
 sentence.
 
+## Hiding balances
+
+A glance-safe eye toggle lives in the desktop shell header and in the page header on the mobile
+balance screens. Its device-local state (`spenicle.balances-hidden`) masks only **balances**:
+Dashboard Assets, the account list group totals and rows, the account detail heading and audit
+caption, the account register's Balance/Reconciled column, and the reconcile dialog's
+before/after/book figures. Figures are replaced with `••••••` (never present in the DOM or
+accessible name while hidden; the screen reader gets `Balance hidden`). Category and payee pages,
+analytics flows, transaction amounts and API responses stay visible and unchanged. The toggle uses
+`BalanceVisibilityProvider`/`useBalanceVisibility`, `BalanceValue` and `maskBalance`; no backend
+setting is involved.
+
 ## Filters live in the URL
 
 One abstraction, four parts, and every list shares it:

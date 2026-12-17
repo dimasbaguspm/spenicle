@@ -2,7 +2,10 @@ import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { BalanceValue } from '@/shared/ui/primitives/balance-value'
+import { BalanceVisibilityToggle } from '@/shared/ui/primitives/balance-visibility-toggle'
 import { PageHeader } from '@/shared/ui/primitives/page-header'
+import { useBalanceVisibility } from '@/app/providers'
 import { useAccounts, usePatchAccount } from '../queries'
 import {
   useReconcileEntries,
@@ -42,6 +45,7 @@ export function AccountDetailPage() {
   const meta = useMeta()
   const payees = usePayees()
   const money = useMoney()
+  const { hidden, toggle: toggleBalances } = useBalanceVisibility()
   const held = useAccounts({ refs: ref, limit: 1 })
 
   const movements = useEntryMovements({
@@ -95,16 +99,31 @@ export function AccountDetailPage() {
           )
         }
         action={
-          <AccountHeadingActions
-            accountRef={ref}
-            figure={account === undefined ? absent : money.figure(account.base_amount_minor)}
-            caption={account === undefined ? absent : auditCaption(account, money.scale.units, t)}
-            archived={account?.archived === true}
-            pending={patchAccount.isPending}
-            onArchive={(archived) => {
-              patchAccount.mutate({ ref, body: { archived } })
-            }}
-          />
+          <div className="flex w-full items-start gap-2 sm:w-auto">
+            <BalanceVisibilityToggle
+              hidden={hidden}
+              onToggle={toggleBalances}
+              className="mt-0.5 lg:hidden"
+            />
+            <AccountHeadingActions
+              accountRef={ref}
+              figure={
+                account === undefined ? (
+                  absent
+                ) : (
+                  <BalanceValue value={money.figure(account.base_amount_minor)} hidden={hidden} />
+                )
+              }
+              caption={
+                account === undefined ? absent : auditCaption(account, money.scale.units, t, hidden)
+              }
+              archived={account?.archived === true}
+              pending={patchAccount.isPending}
+              onArchive={(archived) => {
+                patchAccount.mutate({ ref, body: { archived } })
+              }}
+            />
+          </div>
         }
       />
 
