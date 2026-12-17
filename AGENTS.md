@@ -585,7 +585,7 @@ document when the capture has one, the dictated sentence as `dictation.txt` when
 (`Worker.Captures.Submit`), every `handlers.PollEvery` (20s) it asks about the ones the rail
 accepted (`Worker.Captures.Poll`), every `handlers.IntakeEvery` (15m) it polls the mailbox
 (`Module.Intake.Poll`), which queues captures and never posts an entry, and every
-`handlers.NotificationEvery` (20s) it delivers due Web Push outbox rows through
+`handlers.NotificationEvery` (5s) it delivers due Web Push outbox rows through
 `Module.Notifications.DeliverDue` (one row per subscription, five attempts with capped backoff,
 404/410 revokes the subscription, past-expiry rows never send). It is separate from the
 hourly tick on purpose: the provider reads `after:` as a date, so the handle diff is what makes a
@@ -899,7 +899,7 @@ layer-qualified (`Repository.Sqlite.InsertEntry`) and opened directly with
   `notification_preferences` (generic `kind`/`enabled`, empty by default — no seeded actions) and
   `notification_outbox` (one row per subscription target, deduped by `(dedupe_key, subscription_ref)`,
   terminal rows pruned after 7 days). The VAPID P-256 keypair is generated once at boot and sealed
-  in `settings.vapid_private_key`; Web Push sends outbound HTTPS only, and delivery is the 20s
+  in `settings.vapid_private_key`; Web Push sends outbound HTTPS only, and delivery is the 5s
   worker cadence. **Forwards only from here** — every schema change is a new
   numbered file, never an edit to one that has shipped. A database reporting a version this
   build does not embed is refused at boot (`ErrUnsupportedSchema`), which is what stops a

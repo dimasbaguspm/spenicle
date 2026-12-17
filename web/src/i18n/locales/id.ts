@@ -1712,60 +1712,37 @@ export const id: IdCatalogue = {
     },
     notifications: {
       crumb: 'Notifikasi',
-      caption: 'Aktifkan push di perangkat ini dan pilih apa yang dikirim setiap aksi.',
+      caption: 'Notifikasi push untuk peramban ini.',
       title: 'Notifikasi',
-      subtitle:
-        'Pengiriman push untuk peramban ini, dan pilihan untuk setiap aksi saat fiturnya hadir.',
-      device: {
-        eyebrow: 'Perangkat ini',
-        title: 'Notifikasi push',
-        enable: 'Aktifkan notifikasi',
-        disable: 'Matikan di perangkat ini',
-        note: 'Izin hanya diminta saat kamu menekan aktifkan. Langganan terikat pada sesi peramban ini dan berakhir saat kamu keluar atau mengganti kata sandi.',
-      },
+      subtitle: 'Terima push di perangkat ini saat ada yang perlu kamu tahu.',
+      device: { enable: 'Aktifkan', disable: 'Matikan' },
       status: {
         active: 'Aktif',
-        activeBody:
-          'Peramban ini sudah berlangganan. Worker mengirim push saat aksi yang diaktifkan terjadi.',
-        granted: 'Belum berlangganan',
-        grantedBody:
-          'Izin sudah diberikan, tetapi peramban ini belum punya langganan aktif. Tekan aktifkan untuk mendaftarkannya.',
-        idle: 'Mati',
-        idleBody:
-          'Notifikasi mati di perangkat ini. Tidak ada yang dikirim kecuali fiturnya ada dan kamu mengaktifkannya.',
+        activeBody: 'Kamu akan menerima notifikasi di perangkat ini.',
+        off: 'Mati',
+        offBody: 'Aktifkan untuk menerima notifikasi di perangkat ini.',
+        grantedBody: 'Tekan aktifkan untuk mendaftarkan peramban ini.',
         denied: 'Diblokir',
         deniedBody:
-          'Peramban ini memblokir notifikasi untuk Spenicle. Izinkan di pengaturan situs, lalu kembali ke sini.',
+          'Notifikasi diblokir di peramban ini. Izinkan di pengaturan situs, lalu kembali ke sini.',
         insecure: 'Butuh HTTPS',
         insecureBody:
-          'Web Push membutuhkan HTTPS. Buka instance ini lewat HTTPS, atau pakai localhost saat pengembangan.',
+          'Notifikasi membutuhkan HTTPS. Pakai localhost di komputer ini, atau buka aplikasi lewat HTTPS.',
         iosInstall: 'Pasang dulu',
-        iosInstallBody:
-          'Di iPhone dan iPad, tambahkan Spenicle ke Layar Utama dulu, lalu buka dari sana dan aktifkan notifikasi.',
-        unsupported: 'Tidak didukung',
-        unsupportedBody: 'Peramban ini tidak mendukung notifikasi Web Push.',
+        iosInstallBody: 'Tambahkan Spenicle ke Layar Utama, lalu buka dari sana.',
+        unsupported: 'Tidak tersedia',
+        unsupportedBody: 'Peramban ini tidak mendukung notifikasi.',
       },
+      test: { send: 'Kirim uji', hint: 'Pastikan berfungsi.' },
       actions: {
-        eyebrow: 'Aksi',
         title: 'Apa yang diberi tahu',
-        badge: 'Pilihan',
-        soonTitle: 'Notifikasi aksi segera hadir',
+        soonLine: 'Pilihan notifikasi lainnya segera hadir.',
         soonBadge: 'Segera',
-        soonBody:
-          'Fitur yang mengirim notifikasi akan menambahkan aksinya di sini, masing-masing dengan sakelar sendiri. Belum ada yang dikirim pada tahap fondasi ini.',
         kinds: {},
       },
-      test: {
-        eyebrow: 'Pengiriman',
-        title: 'Kirim notifikasi uji',
-        body: 'Memastikan service worker, langganan server dan jalur pengiriman worker sudah tersambung.',
-        send: 'Kirim uji',
-        note: 'Worker mengirimnya dalam sekitar dua puluh detik. Satu uji diizinkan setiap tiga puluh detik per sesi.',
-        needsDevice: 'Aktifkan notifikasi di perangkat ini dulu.',
-      },
-      enabledToast: 'Notifikasi aktif di perangkat ini',
-      disabledToast: 'Notifikasi dimatikan di perangkat ini',
-      testQueued: 'Notifikasi uji masuk antrean',
+      enabledToast: 'Notifikasi diaktifkan',
+      disabledToast: 'Notifikasi dimatikan',
+      testQueued: 'Notifikasi uji sedang dikirim',
     },
   },
   error: {

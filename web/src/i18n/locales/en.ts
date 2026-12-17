@@ -1721,60 +1721,37 @@ export const en = {
     },
     notifications: {
       crumb: 'Notifications',
-      caption: 'Push this device and choose what each action will send.',
+      caption: 'Push notifications for this browser.',
       title: 'Notifications',
-      subtitle:
-        'Push delivery for this browser, and the choices each action will get when it ships.',
-      device: {
-        eyebrow: 'This device',
-        title: 'Push notifications',
-        enable: 'Enable notifications',
-        disable: 'Turn off on this device',
-        note: 'Permission is asked only when you press enable. A subscription belongs to this browser session and ends when you sign out or rotate the password.',
-      },
+      subtitle: 'Get a push on this device when something needs you.',
+      device: { enable: 'Turn on', disable: 'Turn off' },
       status: {
-        active: 'Active',
-        activeBody:
-          'This browser is subscribed. The worker sends a push when an enabled action fires.',
-        granted: 'Not subscribed',
-        grantedBody:
-          'Permission is granted, but this browser has no live subscription yet. Press enable to subscribe it.',
-        idle: 'Off',
-        idleBody:
-          'Notifications are off on this device. Nothing is sent unless a feature exists and you turn it on.',
+        active: 'On',
+        activeBody: "You'll get notifications on this device.",
+        off: 'Off',
+        offBody: 'Turn on to receive notifications on this device.',
+        grantedBody: 'Tap turn on to subscribe this browser.',
         denied: 'Blocked',
         deniedBody:
-          'This browser blocks notifications for Spenicle. Allow them in the site settings, then come back.',
+          'Notifications are blocked in this browser. Allow them in site settings, then come back.',
         insecure: 'Needs HTTPS',
         insecureBody:
-          'Web Push needs HTTPS. Open this instance over HTTPS, or use localhost during development.',
+          'Notifications need HTTPS. Use localhost on this computer, or open the app over HTTPS.',
         iosInstall: 'Install first',
-        iosInstallBody:
-          'On iPhone and iPad, add Spenicle to the Home Screen first, then open it from there and enable notifications.',
-        unsupported: 'Unsupported',
-        unsupportedBody: 'This browser does not support Web Push notifications.',
+        iosInstallBody: 'Add Spenicle to the Home Screen, then open it from there.',
+        unsupported: 'Unavailable',
+        unsupportedBody: 'This browser does not support notifications.',
       },
+      test: { send: 'Send test', hint: 'Check it works.' },
       actions: {
-        eyebrow: 'Actions',
         title: 'What to notify',
-        badge: 'Choices',
-        soonTitle: 'Action notifications are coming soon',
+        soonLine: 'More notification options are coming soon.',
         soonBadge: 'Soon',
-        soonBody:
-          'Features that send notifications will add their actions here, each with its own switch. Nothing is sent in this foundation phase.',
         kinds: {},
       },
-      test: {
-        eyebrow: 'Delivery',
-        title: 'Send a test notification',
-        body: 'Confirms that the service worker, the server subscription and the worker delivery path all agree.',
-        send: 'Send test',
-        note: 'The worker delivers it within about twenty seconds. One test is allowed every thirty seconds per session.',
-        needsDevice: 'Enable notifications on this device first.',
-      },
-      enabledToast: 'Notifications enabled on this device',
-      disabledToast: 'Notifications turned off on this device',
-      testQueued: 'Test notification queued',
+      enabledToast: 'Notifications turned on',
+      disabledToast: 'Notifications turned off',
+      testQueued: 'Test notification on its way',
     },
   },
   error: {

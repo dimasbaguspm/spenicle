@@ -48,7 +48,7 @@
 
 ### Task 4: Wiring, handlers, routes, worker
 **Files:** modify `cmd/http/deps.go`, `cmd/http/handlers/{deps,notifications}.go`, routes root, classify errors; `internal/common/config/process.go`; `cmd/worker/{deps,handler}.go`, `cmd/worker/handlers/{worker,notifications}.go`; telemetry metrics/jobs; UAT graph.
-**Produces:** VAPID key in `Process`; five root routes; worker 20s delivery tick + hourly prune; metric/job names.
+**Produces:** VAPID key in `Process`; five root routes; worker 5s delivery tick + hourly prune; metric/job names.
 - [ ] Handler tests for validation/status codes; worker tests for tick. Implement and run `go test ./cmd/... ./internal/...`.
 
 ### Task 5: PWA + frontend screen

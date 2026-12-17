@@ -12,7 +12,7 @@ The Send test button on `/settings/notifications`.
 
 ## Downstream
 
-`Module.Notifications.SendTest` reads the latest test timestamp for the session, lists active subscriptions, encodes one notification message, and inserts one `notification_outbox` row per subscription. The worker's notification tick claims and sends them within about twenty seconds.
+`Module.Notifications.SendTest` reads the latest test timestamp for the session, lists active subscriptions, encodes one notification message, and inserts one `notification_outbox` row per subscription. The worker's notification tick claims and sends them within about five seconds.
 
 ## Path / query params
 

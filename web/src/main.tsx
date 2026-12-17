@@ -16,6 +16,25 @@ import { router } from '@/router'
 
 import './styles.css'
 
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('message', (event: MessageEvent) => {
+    const data: unknown = event.data
+
+    if (typeof data !== 'object' || data === null || !('type' in data)) {
+      return
+    }
+
+    const message = data as { type?: unknown; url?: unknown }
+
+    if (message.type !== 'SPENICLE_NAVIGATE' || typeof message.url !== 'string') {
+      return
+    }
+
+    event.ports[0]?.postMessage('ok')
+    void router.navigate({ to: message.url as never })
+  })
+}
+
 const container = document.getElementById('root')
 if (container === null) {
   throw new Error('index.html is missing #root')

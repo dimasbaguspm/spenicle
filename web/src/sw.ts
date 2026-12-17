@@ -70,6 +70,10 @@ self.addEventListener('notificationclick', (event) => {
       if (client !== undefined && 'focus' in client) {
         const focused = await client.focus()
 
+        if (await navigateOpenClient(focused, target)) {
+          return
+        }
+
         if ('navigate' in focused) {
           try {
             await focused.navigate(target)
@@ -129,6 +133,32 @@ self.addEventListener('pushsubscriptionchange', (event) => {
     })(),
   )
 })
+
+function navigateOpenClient(client: WindowClient, target: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const channel = new MessageChannel()
+    const timer = self.setTimeout(() => {
+      resolve(false)
+    }, 250)
+    channel.port1.addEventListener(
+      'message',
+      () => {
+        self.clearTimeout(timer)
+        channel.port1.close()
+        resolve(true)
+      },
+      { once: true },
+    )
+    channel.port1.start()
+
+    try {
+      client.postMessage({ type: 'SPENICLE_NAVIGATE', url: target }, [channel.port2])
+    } catch {
+      self.clearTimeout(timer)
+      resolve(false)
+    }
+  })
+}
 
 function parsePayload(data: PushMessageData | null): PushPayload {
   if (data === null) {

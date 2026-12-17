@@ -561,4 +561,4 @@ sign-out or password change. The action preference registry ships empty by defau
 no seeded actions and no capture, spend or report trigger in this foundation; the settings screen
 shows **Action notifications — Soon** until an iteration registers a kind. The only producer is
 `POST /api/notifications/test`, queued through a per-subscription outbox and delivered by the
-worker's 20-second tick. `PATCH /api/notifications/preferences` is the dormant generic toggle route.
+worker's 5-second tick. `PATCH /api/notifications/preferences` is the dormant generic toggle route.

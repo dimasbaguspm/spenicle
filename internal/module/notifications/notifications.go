@@ -21,7 +21,7 @@ const (
 	RetryBase         = 30 * time.Second
 	RetryMax          = time.Hour
 	PruneRetention    = 7 * 24 * time.Hour
-	NotificationEvery = 20 * time.Second
+	NotificationEvery = 5 * time.Second
 )
 
 var (

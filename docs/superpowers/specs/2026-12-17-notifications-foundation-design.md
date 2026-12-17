@@ -77,7 +77,7 @@ rows; cascade revocation rides the session audit.
   (stdlib `crypto/ecdh`, `crypto/hkdf`, AES-GCM), request headers, HTTP client with
   `otelhttp`, and response classification (2xx sent, 404/410 gone, 429/5xx/network
   retry, other 4xx permanent).
-- Worker tick `NotificationEvery` (20s): claims due rows (requeues stale `sending`,
+- Worker tick `NotificationEvery` (5s): claims due rows (requeues stale `sending`,
   expires past `expires_at`), opens subscription secrets, sends, marks sent; retries
   with capped exponential backoff up to 5 attempts; revokes a subscription on
   404/410; prunes terminal rows older than a week on the hourly tick. Metrics:
