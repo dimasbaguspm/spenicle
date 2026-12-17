@@ -228,15 +228,16 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       `/settings` (an index over `/settings/activity` — the instance-wide journal,
                       each line a link to the row that changed, the newest 200 with a search over
                       what each line says and filters for kind, action and actor — then
-                      `/settings/appearance` (light, dark or the client's own, picked from three drawn
-                      previews, and under them the language: `en`, `id`, or the device's own tag, one
-                      drawn card each — both are preferences this browser keeps and the ledger never
+                      `/settings/appearance` (mode: light, dark or the client's own, and palette:
+                      Spenicle, Dracula, Nord or Solarized, each picked from cards drawn with the
+                      real tokens; under them the language: `en`, `id`, or the device's own tag, one
+                      drawn card each — all are preferences this browser keeps and the ledger never
                       hears about), `/settings/notifications` (enable or disable this browser, a test
                       notification button, and the two action switches — capture ready to review and new
                       entry posted — both off by default), and `/settings/password` (rotating it signs every device out, so the
                       screen hands back a way in)). Two languages exist, `en` and `id`, held in
                       `web/src/shared/i18n` as two catalogs the client swaps with no request: the third card
-                      under the theme previews is how a reader picks one, and a screen is translated
+                      under the appearance previews is how a reader picks one, and a screen is translated
                       when the slice that owns it lands — the shell, the claim wizard, the sign-in
                       screen, `/welcome`, this appearance screen, the register, one entry, the
                       compose form with its three intakes, the capture queue, and everything under

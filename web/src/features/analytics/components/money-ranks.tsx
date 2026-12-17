@@ -65,8 +65,8 @@ export function MoneyRanks({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-4">
         {[
-          { label: labels.spend, swatch: 'bg-accent' },
-          { label: labels.receive, swatch: 'bg-success' },
+          { label: labels.spend, swatch: 'bg-feature-analytics-series-spend' },
+          { label: labels.receive, swatch: 'bg-feature-analytics-series-income' },
         ].map((item) => (
           <span key={item.label} className="flex items-center gap-1.5">
             <span className={`${item.swatch} size-1.5 rounded-full`} aria-hidden="true" />
@@ -109,7 +109,7 @@ export function MoneyRanks({
                 <span className="flex flex-1 justify-end">
                   {negative ? (
                     <span
-                      className="bg-accent/65 block h-2 rounded-l-sm"
+                      className="bg-feature-analytics-series-spend/65 block h-2 rounded-l-sm"
                       style={{ width: `${String(width)}%` }}
                     />
                   ) : null}
@@ -118,7 +118,7 @@ export function MoneyRanks({
                 <span className="flex flex-1">
                   {negative ? null : (
                     <span
-                      className="bg-success/60 block h-2 rounded-r-sm"
+                      className="bg-feature-analytics-series-income/60 block h-2 rounded-r-sm"
                       style={{ width: `${String(width)}%` }}
                     />
                   )}

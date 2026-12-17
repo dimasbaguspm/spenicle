@@ -84,6 +84,7 @@
 
   --color-ui-select-surface: var(--ui-select-surface);
   --color-ui-select-border: var(--ui-select-border);
+  --color-ui-select-backdrop: var(--ui-select-backdrop);
   --color-ui-select-item-fg: var(--ui-select-item-fg);
   --color-ui-select-item-highlight-bg: var(--ui-select-item-highlight-bg);
   --color-ui-select-item-selected-fg: var(--ui-select-item-selected-fg);
@@ -161,6 +162,7 @@
 
   --ui-select-surface: var(--app-surface);
   --ui-select-border: var(--app-border);
+  --ui-select-backdrop: var(--app-overlay);
   --ui-select-shadow: var(--app-shadow-md);
   --ui-select-sheet-shadow: var(--app-shadow-sheet);
   --ui-select-item-fg: var(--app-text);

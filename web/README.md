@@ -538,9 +538,9 @@ household with a hundred wallets, payees and categories still reads a brief; the
 click away for the rest.
 
 The charts are **Recharts 3** (`BarChart` twice over: the diverging year, the diverging ranking),
-coloured with the CSS tokens themselves (`fill="var(--color-accent)"`), so a theme switch redraws
-them without a second palette to keep in sync. Animations are off: a chart that moves when the data
-did not is noise.
+coloured with the feature tokens themselves (`fill="var(--feature-analytics-series-spend)"`), so a
+mode or palette switch redraws them without a second palette to keep in sync. Animations are off:
+a chart that moves when the data did not is noise.
 
 The per-window routes are still there for a client that wants one block — `/api/analytics/months`
 and `/api/analytics/categories` — and the SPA no longer calls them directly. The saved-view routes

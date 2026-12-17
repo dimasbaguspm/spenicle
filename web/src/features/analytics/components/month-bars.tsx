@@ -24,7 +24,9 @@ export function MonthBars({
           <div className="flex w-full flex-1 items-end justify-center">
             <div
               className={`w-full max-w-6 rounded-sm transition-[height,background-color] duration-300 ${
-                bar.value === 0 ? 'bg-border' : 'bg-accent-soft/70 hover:bg-accent'
+                bar.value === 0
+                  ? 'bg-border'
+                  : 'bg-feature-analytics-series-spend/70 hover:bg-feature-analytics-series-spend'
               }`}
               style={{
                 height:

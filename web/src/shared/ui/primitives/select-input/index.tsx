@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/shared/ui/primitives/button'
+import { control } from '@/shared/ui/primitives/control'
 import { useSheetDepth } from '@/shared/ui/primitives/sheet-layer'
 import { useDesktop } from '@/shared/ui/primitives/breakpoint'
 import { cn } from '@/shared/lib/cn'
@@ -132,11 +133,11 @@ export function SelectInput({
           {...(invalid === undefined ? {} : { 'aria-invalid': invalid })}
           {...(label === undefined ? {} : { 'aria-label': label })}
           className={cn(
-            'border-border text-text flex h-11 w-full items-center justify-between gap-2 rounded-md border bg-transparent px-3.5 text-left text-base transition-colors duration-150 sm:text-sm',
-            'hover:border-border-strong',
-            'focus:border-accent focus:bg-surface-sunken/40 focus:ring-1 focus:ring-accent/40 focus:outline-none',
-            'data-[state=open]:border-accent',
-            invalid === true && 'border-danger focus:border-danger focus:ring-danger/30',
+            control({ size: 'md' }),
+            'flex items-center justify-between gap-2 text-left',
+            'data-[state=open]:border-ui-control-border-focus',
+            invalid === true &&
+              'border-ui-control-border-invalid focus:border-ui-control-border-invalid focus:ring-ui-control-ring-invalid',
           )}
         >
           <ArkSelect.Context>
@@ -171,8 +172,8 @@ export function SelectInput({
             }}
             className="z-[60] flex items-end"
           >
-            <div className="bg-surface-sunken/55 absolute inset-0" aria-hidden="true" />
-            <ArkSelect.Content className="bg-surface border-border sheet-in relative flex max-h-[80dvh] w-full flex-col rounded-t-xl border-t shadow-[0_-8px_24px_-18px_rgba(0,0,0,0.6)]">
+            <div className="bg-ui-select-backdrop absolute inset-0" aria-hidden="true" />
+            <ArkSelect.Content className="bg-ui-select-surface border-ui-select-border sheet-in relative flex max-h-[80dvh] w-full flex-col rounded-t-xl border-t shadow-ui-select-sheet">
               <div className="flex items-center justify-between gap-3 px-4 pt-3 pb-1">
                 <span className="font-display text-text truncate text-xl font-semibold">
                   {title ?? placeholder}
@@ -208,7 +209,7 @@ export function SelectInput({
                     onKeyDown={(event) => {
                       event.stopPropagation()
                     }}
-                    className="border-border text-text placeholder:text-text-faint focus:border-accent h-11 w-full rounded-md border bg-transparent pr-3 pl-9 text-base outline-none"
+                    className="border-ui-control-border text-ui-control-fg placeholder:text-ui-control-placeholder focus:border-ui-control-border-focus h-11 w-full rounded-md border bg-ui-control-bg pr-3 pl-9 text-base outline-none"
                   />
                 </div>
               ) : null}
@@ -227,13 +228,13 @@ export function SelectInput({
                   <ArkSelect.Item
                     key={item.value}
                     item={item}
-                    className="text-text data-highlighted:bg-surface-raised flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded px-3 text-base"
+                    className="text-ui-select-item-fg data-highlighted:bg-ui-select-item-highlight-bg flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded px-3 text-base"
                   >
                     <span className="flex min-w-0 flex-1 items-center gap-2.5">
                       {item.leading}
                       <ArkSelect.ItemText className="truncate">{item.label}</ArkSelect.ItemText>
                     </span>
-                    <ArkSelect.ItemIndicator className="text-accent shrink-0">
+                    <ArkSelect.ItemIndicator className="text-ui-select-item-selected-fg shrink-0">
                       <Check className="size-4" aria-hidden="true" strokeWidth={2.25} />
                     </ArkSelect.ItemIndicator>
                   </ArkSelect.Item>
@@ -244,18 +245,18 @@ export function SelectInput({
         </Portal>
       ) : (
         <ArkSelect.Positioner>
-          <ArkSelect.Content className="border-border bg-surface z-30 mt-1.5 max-h-64 overflow-auto rounded-md border p-1 text-sm shadow-[0_16px_32px_-20px_rgba(0,0,0,0.9)]">
+          <ArkSelect.Content className="border-ui-select-border bg-ui-select-surface z-30 mt-1.5 max-h-64 overflow-auto rounded-md border p-1 text-sm shadow-ui-select">
             {collection.items.map((item) => (
               <ArkSelect.Item
                 key={item.value}
                 item={item}
-                className="text-text data-highlighted:bg-surface-raised data-highlighted:text-text group flex cursor-pointer items-center justify-between gap-2 rounded px-2.5 py-2"
+                className="text-ui-select-item-fg data-highlighted:bg-ui-select-item-highlight-bg data-highlighted:text-text group flex cursor-pointer items-center justify-between gap-2 rounded px-2.5 py-2"
               >
                 <span className="flex min-w-0 flex-1 items-center gap-2">
                   {item.leading}
                   <ArkSelect.ItemText className="truncate">{item.label}</ArkSelect.ItemText>
                 </span>
-                <ArkSelect.ItemIndicator className="text-accent">
+                <ArkSelect.ItemIndicator className="text-ui-select-item-selected-fg">
                   <Check className="size-3.5" aria-hidden="true" strokeWidth={2.25} />
                 </ArkSelect.ItemIndicator>
               </ArkSelect.Item>

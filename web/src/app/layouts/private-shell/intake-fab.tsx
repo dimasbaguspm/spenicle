@@ -122,7 +122,7 @@ export function IntakeFab() {
                 to="/ledger/new"
                 search={{ mode: intake.mode }}
                 aria-label={intake.label}
-                className="border-border bg-surface text-text hover:border-border-strong flex size-12 items-center justify-center rounded-full border shadow-[0_8px_24px_-12px_rgba(0,0,0,0.8)] transition-colors"
+                className="border-border bg-surface text-text hover:border-border-strong flex size-12 items-center justify-center rounded-full border shadow-ui-fab transition-colors"
                 onClick={() => {
                   setOpen(false)
                 }}
@@ -132,7 +132,7 @@ export function IntakeFab() {
               <Text
                 as="span"
                 tone="caption"
-                className="border-border bg-surface text-text-muted rounded-full border px-2.5 py-0.5 text-[0.625rem] tracking-[0.12em] uppercase shadow-[0_4px_12px_-6px_rgba(0,0,0,0.8)]"
+                className="border-border bg-surface text-text-muted rounded-full border px-2.5 py-0.5 text-[0.625rem] tracking-[0.12em] uppercase shadow-ui-fab-sm"
               >
                 {intake.label}
               </Text>
@@ -147,7 +147,7 @@ export function IntakeFab() {
             <button
               type="button"
               aria-label={t('common.search')}
-              className="border-border bg-surface text-text hover:border-border-strong flex size-12 items-center justify-center rounded-full border shadow-[0_8px_24px_-12px_rgba(0,0,0,0.8)] transition-colors"
+              className="border-border bg-surface text-text hover:border-border-strong flex size-12 items-center justify-center rounded-full border shadow-ui-fab transition-colors"
               onClick={() => {
                 openPalette()
                 setOpen(false)
@@ -158,7 +158,7 @@ export function IntakeFab() {
             <Text
               as="span"
               tone="caption"
-              className="border-border bg-surface text-text-muted rounded-full border px-2.5 py-0.5 text-[0.625rem] tracking-[0.12em] uppercase shadow-[0_4px_12px_-6px_rgba(0,0,0,0.8)]"
+              className="border-border bg-surface text-text-muted rounded-full border px-2.5 py-0.5 text-[0.625rem] tracking-[0.12em] uppercase shadow-ui-fab-sm"
             >
               {t('common.search')}
             </Text>
@@ -169,7 +169,7 @@ export function IntakeFab() {
           type="button"
           aria-label={open ? 'Close the new entry menu' : 'Add entry'}
           aria-expanded={open}
-          className="bg-primary text-on-primary hover:bg-primary-hover relative z-40 flex size-12 items-center justify-center rounded-full shadow-[0_8px_20px_-10px_rgba(0,0,0,0.9)] transition-colors"
+          className="bg-primary text-on-primary hover:bg-primary-hover relative z-40 flex size-12 items-center justify-center rounded-full shadow-ui-fab transition-colors"
           onClick={() => {
             setOpen((previous) => !previous)
           }}

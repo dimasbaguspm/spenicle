@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
@@ -175,5 +175,40 @@ describe('theme tokens', () => {
       .filter((token) => !css.includes(token))
 
     expect(missing).toStrictEqual([])
+  })
+
+  it('keeps raw palette classes and hardcoded elevation out of shared components', () => {
+    const root = join(process.cwd(), 'src')
+    const dirs = ['shared/ui/primitives', 'app/layouts', 'features/analytics/components']
+    const offenders: string[] = []
+
+    const walk = (relative: string) => {
+      for (const entry of readdirSync(join(root, relative), { withFileTypes: true })) {
+        const next = join(relative, entry.name)
+        if (entry.isDirectory()) {
+          walk(next)
+          continue
+        }
+        if (!entry.name.endsWith('.tsx')) {
+          continue
+        }
+
+        const source = readFileSync(join(root, next), 'utf8')
+        if (
+          /\b(?:bg|text|border|ring|ring-offset|fill|stroke)-(?:ink|porcelain|cherry|brass|jade|amber|lapis|oxblood)-/.test(
+            source,
+          ) ||
+          /shadow-\[[^\]]*rgba\(/.test(source)
+        ) {
+          offenders.push(next)
+        }
+      }
+    }
+
+    for (const dir of dirs) {
+      walk(dir)
+    }
+
+    expect(offenders).toStrictEqual([])
   })
 })

@@ -42,7 +42,9 @@ export function Panel({
     <Tag
       className={cn(
         'rounded-lg border',
-        tone === 'raised' ? 'border-border bg-surface/40' : 'border-border/60 border-dashed',
+        tone === 'raised'
+          ? 'border-ui-panel-border bg-ui-panel-bg'
+          : 'border-ui-panel-sunken-border border-dashed',
         panelSpace(pad, gap),
         className,
       )}

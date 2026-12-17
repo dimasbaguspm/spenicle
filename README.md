@@ -71,7 +71,8 @@ capture is not an entry, and approving one is the only thing that touches your b
 - **Two kinds of credential.** A session cookie for your browser, scoped tokens for scripts. A token
   can only do what its scopes allow, and can never mint another token.
 - **A journal of every change**, on `/settings/activity`, each line a link to the row it changed.
-- **English or Bahasa Indonesia**, per device, and light or dark, following your phone.
+- **English or Bahasa Indonesia**, per device, plus light, dark or device mode and four palettes
+  (Spenicle, Dracula, Nord, Solarized) per browser.
 
 ## Compose
 
