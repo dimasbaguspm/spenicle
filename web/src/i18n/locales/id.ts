@@ -1710,6 +1710,63 @@ export const id: IdCatalogue = {
       nowSystem: '{{language}} sekarang, karena perangkat ini memintanya.',
       nowPinned: '{{language}} sekarang, karena kamu yang memilih.',
     },
+    notifications: {
+      crumb: 'Notifikasi',
+      caption: 'Aktifkan push di perangkat ini dan pilih apa yang dikirim setiap aksi.',
+      title: 'Notifikasi',
+      subtitle:
+        'Pengiriman push untuk peramban ini, dan pilihan untuk setiap aksi saat fiturnya hadir.',
+      device: {
+        eyebrow: 'Perangkat ini',
+        title: 'Notifikasi push',
+        enable: 'Aktifkan notifikasi',
+        disable: 'Matikan di perangkat ini',
+        note: 'Izin hanya diminta saat kamu menekan aktifkan. Langganan terikat pada sesi peramban ini dan berakhir saat kamu keluar atau mengganti kata sandi.',
+      },
+      status: {
+        active: 'Aktif',
+        activeBody:
+          'Peramban ini sudah berlangganan. Worker mengirim push saat aksi yang diaktifkan terjadi.',
+        granted: 'Belum berlangganan',
+        grantedBody:
+          'Izin sudah diberikan, tetapi peramban ini belum punya langganan aktif. Tekan aktifkan untuk mendaftarkannya.',
+        idle: 'Mati',
+        idleBody:
+          'Notifikasi mati di perangkat ini. Tidak ada yang dikirim kecuali fiturnya ada dan kamu mengaktifkannya.',
+        denied: 'Diblokir',
+        deniedBody:
+          'Peramban ini memblokir notifikasi untuk Spenicle. Izinkan di pengaturan situs, lalu kembali ke sini.',
+        insecure: 'Butuh HTTPS',
+        insecureBody:
+          'Web Push membutuhkan HTTPS. Buka instance ini lewat HTTPS, atau pakai localhost saat pengembangan.',
+        iosInstall: 'Pasang dulu',
+        iosInstallBody:
+          'Di iPhone dan iPad, tambahkan Spenicle ke Layar Utama dulu, lalu buka dari sana dan aktifkan notifikasi.',
+        unsupported: 'Tidak didukung',
+        unsupportedBody: 'Peramban ini tidak mendukung notifikasi Web Push.',
+      },
+      actions: {
+        eyebrow: 'Aksi',
+        title: 'Apa yang diberi tahu',
+        badge: 'Pilihan',
+        soonTitle: 'Notifikasi aksi segera hadir',
+        soonBadge: 'Segera',
+        soonBody:
+          'Fitur yang mengirim notifikasi akan menambahkan aksinya di sini, masing-masing dengan sakelar sendiri. Belum ada yang dikirim pada tahap fondasi ini.',
+        kinds: {},
+      },
+      test: {
+        eyebrow: 'Pengiriman',
+        title: 'Kirim notifikasi uji',
+        body: 'Memastikan service worker, langganan server dan jalur pengiriman worker sudah tersambung.',
+        send: 'Kirim uji',
+        note: 'Worker mengirimnya dalam sekitar dua puluh detik. Satu uji diizinkan setiap tiga puluh detik per sesi.',
+        needsDevice: 'Aktifkan notifikasi di perangkat ini dulu.',
+      },
+      enabledToast: 'Notifikasi aktif di perangkat ini',
+      disabledToast: 'Notifikasi dimatikan di perangkat ini',
+      testQueued: 'Notifikasi uji masuk antrean',
+    },
   },
   error: {
     unknown: 'Ada yang gagal. Coba lagi.',
@@ -1734,5 +1791,7 @@ export const id: IdCatalogue = {
     invalid_split: 'Pembagian itu tidak berjumlah pas.',
     duplicate: 'Itu sudah ada.',
     archived: 'Baris itu diarsipkan.',
+    no_subscription: 'Perangkat ini belum punya langganan push untuk dikirimi.',
+    rate_limited: 'Tunggu sebentar sebelum mengirim uji lagi.',
   },
 }

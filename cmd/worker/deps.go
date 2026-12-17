@@ -13,9 +13,11 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/module/export"
 	"github.com/dimasbaguspm/spenicle/internal/module/exports"
 	"github.com/dimasbaguspm/spenicle/internal/module/intake"
+	"github.com/dimasbaguspm/spenicle/internal/module/notifications"
 	"github.com/dimasbaguspm/spenicle/internal/repository/filestore"
 	gmailmail "github.com/dimasbaguspm/spenicle/internal/repository/mailbox/gmail"
 	"github.com/dimasbaguspm/spenicle/internal/repository/oauth/google"
+	"github.com/dimasbaguspm/spenicle/internal/repository/push"
 )
 
 // newRunner wires the worker's graph: the five things one run does — stage a
@@ -61,6 +63,9 @@ func newRunner(ctx context.Context, process *config.Process) (*handlers.Runner, 
 	)
 
 	runner.Sifter = captured
+	runner.Notifier = notifications.NewDeliverer(
+		store, process.Sealer, push.NewClient(process.PushKey, process.Cfg.PushTimeout),
+	)
 	runner.RateSheet = process.Rates
 	runner.Intake = intake.New(store, captured, store, process.Sealer,
 		gmailmail.New(nil, "", connector), process.Cfg.MailRetention, process.Cfg.ArtifactMaxBytes)

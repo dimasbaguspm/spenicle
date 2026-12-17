@@ -924,6 +924,106 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/notifications': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Web Push configuration and the dormant action registry
+     * @description Returns the VAPID public key and every registered action with its stored preference. The production registry is empty today, so `actions` is always `[]` until a feature registers one.
+     */
+    get: operations['getApiNotifications']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/notifications/preferences': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /**
+     * Toggle one registered notification action
+     * @description Stores the global preference for one action kind. A kind that no feature registered is refused; the production registry is empty, so this route answers `422 invalid_request` for every kind until an action ships.
+     */
+    patch: operations['patchApiNotificationsPreferences']
+    trace?: never
+  }
+  '/api/notifications/subscriptions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Register this browser's push subscription
+     * @description Sealed and tied to the calling session. The endpoint must be HTTPS on a known push-provider host and the keys must be a valid uncompressed P-256 point and 16-byte auth secret. Registering the same endpoint again reactivates the row under the current session.
+     */
+    post: operations['postApiNotificationsSubscriptions']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/notifications/subscriptions/{ref}/revoke': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Revoke one push subscription and keep the row
+     * @description Stamps `revoked_at`; the delivery worker stops targeting the browser immediately. Revoking the same ref again is idempotent.
+     */
+    post: operations['postApiNotificationsSubscriptionsByRefRevoke']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/notifications/test': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Queue one test push to this session's devices
+     * @description The only producer in this foundation. One outbox row per active subscription of the calling session, delivered by the worker; limited to one request per 30 seconds per session.
+     */
+    post: operations['postApiNotificationsTest']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/password': {
     parameters: {
       query?: never
@@ -1740,6 +1840,18 @@ export interface components {
       /** Format: date */
       to?: string
     }
+    notificationActionResponse: {
+      enabled?: boolean
+      kind?: string
+    }
+    notificationPreferenceRequest: {
+      enabled: boolean
+      kind: string
+    }
+    notificationsResponse: {
+      actions?: components['schemas']['notificationActionResponse'][]
+      vapid_public_key?: string
+    }
     passwordChangeRequest: {
       current_password: string
       new_password: string
@@ -1822,6 +1934,21 @@ export interface components {
       fx_rate?: string
       /** @enum {string} */
       fx_source?: 'identity' | 'manual' | 'ecb' | 'cached'
+    }
+    pushKeysRequest: {
+      auth: string
+      p256dh: string
+    }
+    pushSubscriptionRequest: {
+      endpoint: string
+      keys?: components['schemas']['pushKeysRequest']
+    }
+    pushSubscriptionResponse: {
+      /** Format: date-time */
+      created_at?: string
+      ref?: string
+      /** Format: date-time */
+      revoked_at?: string
     }
     rateResponse: {
       base?: string
@@ -1967,6 +2094,9 @@ export interface components {
       rule_ref?: string
       tier?: string
       why?: string
+    }
+    testNotificationResponse: {
+      queued?: number
     }
     tokenCreateRequest: {
       /** Format: date-time */
@@ -5592,6 +5722,308 @@ export interface operations {
       }
       /** @description Forbidden */
       403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  getApiNotifications: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['notificationsResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  patchApiNotificationsPreferences: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description the preference to store */
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['notificationPreferenceRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['notificationActionResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  postApiNotificationsSubscriptions: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description the browser subscription */
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['pushSubscriptionRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['pushSubscriptionResponse']
+        }
+      }
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['pushSubscriptionResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  postApiNotificationsSubscriptionsByRefRevoke: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description push subscription ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['pushSubscriptionResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  postApiNotificationsTest: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Accepted */
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['testNotificationResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description no_subscription */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description rate_limited */
+      429: {
         headers: {
           [name: string]: unknown
         }

@@ -1,0 +1,5 @@
+{
+  "created_at": "<timestamp>",
+  "ref": "<ref>",
+  "revoked_at": "<timestamp>"
+}

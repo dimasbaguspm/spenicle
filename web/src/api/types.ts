@@ -115,6 +115,9 @@ export type RecurringRule = Omitted<
 >
 
 export type Settings = Fixed<Schemas['settingsResponse']>
+export type NotificationAction = Fixed<Schemas['notificationActionResponse']>
+export type Notifications = Fixed<Schemas['notificationsResponse']>
+export type PushSubscriptionInfo = Omitted<Fixed<Schemas['pushSubscriptionResponse']>, 'revoked_at'>
 export type Dashboard = Omitted<Fixed<Schemas['dashboardResponse']>, 'top_category'> & {
   top_category?: Fixed<Schemas['topCategoryResponse']>
 }

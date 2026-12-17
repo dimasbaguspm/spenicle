@@ -36,7 +36,7 @@ Feature: POST /api/setup
     And the response JSON matches the snapshot "post_api_setup__a_setup_without_a_password_is_refused"
     And the store holds:
       | table    | count |
-      | settings | 2     |
+      | settings | 3     |
 
   Scenario: A weak password is refused before the ledger locks
     Given a running API
@@ -92,7 +92,7 @@ Feature: POST /api/setup
       | postings | 4     |
     And the journal holds 3 "account" rows
     And the journal holds 2 "ledger_entry" rows
-    And the journal holds 4 "setting" rows
+    And the journal holds 5 "setting" rows
     And the database matches the snapshot "post_api_setup__opening_balances"
 
   Scenario: Currency-only setup still locks the ledger

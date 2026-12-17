@@ -13,6 +13,7 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/entity"
 	"github.com/dimasbaguspm/spenicle/internal/module/connections"
 	"github.com/dimasbaguspm/spenicle/internal/module/intake"
+	"github.com/dimasbaguspm/spenicle/internal/module/notifications"
 )
 
 type postingRequest struct {
@@ -325,6 +326,11 @@ var errorMappings = []errorMapping{ //nolint:gochecknoglobals // read-only table
 	{intake.ErrNotConfigured, http.StatusConflict, "intake_disabled"},
 	{intake.ErrNoWatchlist, http.StatusUnprocessableEntity, "no_watchlist"},
 	{intake.ErrNothingToCapture, http.StatusUnprocessableEntity, "nothing_to_capture"},
+	{notifications.ErrUnknownAction, http.StatusUnprocessableEntity, codeInvalidInput},
+	{notifications.ErrInvalidSubscription, http.StatusUnprocessableEntity, codeInvalidInput},
+	{notifications.ErrInvalidNotification, http.StatusUnprocessableEntity, codeInvalidInput},
+	{notifications.ErrNoSubscription, http.StatusConflict, "no_subscription"},
+	{notifications.ErrRateLimited, http.StatusTooManyRequests, "rate_limited"},
 }
 
 // amendInput reads the two fields an in-place edit may carry. A day that does not parse is a 422

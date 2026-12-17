@@ -47,6 +47,7 @@ Legend: **live** = shipped and covered by UAT, **partial** = some actions only,
 | — | `GET /api/audit` | live: the journal, filtered by kind, ref, action, actor and a day range |
 | — | `GET/PATCH /api/intake`, `POST /api/intake/run`, `GET /api/intake/messages`, `GET /api/intake/messages/{ref}`, `POST /api/intake/messages/{ref}/refresh`, `POST /api/intake/messages/{ref}/capture` | live: a watchlist shapes the poll, each mail is stored with its subject, sender, body and the watch that brought it in, and one becomes a capture — by poll or on demand |
 | — | `GET /api/connections`, `POST /api/connections/google`, `GET /api/connections/google/callback`, `POST /api/connections/{ref}/revoke` | live: one sealed credential per provider, re-authorising replaces it |
+| — | `GET /api/notifications`, `PATCH /api/notifications/preferences`, `POST /api/notifications/subscriptions`, `POST /api/notifications/subscriptions/{ref}/revoke`, `POST /api/notifications/test` | live foundation: Web Push subscription and test delivery; the action registry is empty and no capture/spend/report triggers are wired |
 | — | `GET/POST /api/categorization/rules`, `PATCH /api/categorization/rules/{ref}`, `GET /api/categorization/suggest` | live: deterministic rules suggest a category, the suggestion endpoint explains the tier and never posts |
 
 ## Review rounds folded in
@@ -191,7 +192,7 @@ entry stays), and the credential answers `401 unauthorized` at once.
 Keys: `app_settings` (a sealed JSON row with `base_currency`, `timezone` and
 `extraction_enabled`; the password used to live here and is adopted out of it on the
 first boot after the upgrade), `secret_fingerprint`,
-`setup_completed_at`, `worker_last_run_at` and `google_client`. `setup_completed_at` is
+`setup_completed_at`, `worker_last_run_at`, `google_client` and `vapid_private_key` (the sealed P-256 VAPID keypair generated once at first boot). `setup_completed_at` is
 the authoritative one-shot marker: once set, the base currency is locked even when the
 ledger is empty. A legacy database with ledger entries but no marker is also locked.
 `timezone` is pinned from `APP_TIMEZONE` at the first boot, and `extraction_enabled`
@@ -456,14 +457,18 @@ name, `contains`/`prefix` rule on the note, then `none` — and inside a tier it
 
 ## 1.16 Canonical DDL
 
-`internal/repository/sqlite/migrations/0001_init.sql` (`//go:embed migrations/*.sql` in
-`migrate.go`) is the canonical DDL. It is embedded and applied verbatim on boot. There are
-26 domain tables plus `schema_migrations`, managed in Go; `schema_version` is 4. `0001` is
-the ledger and the queues, `0002` adds `users` and `sessions`, `0003` adds `users.name`, and
-`0004` adds the payee's place (`lat_e6`/`lng_e6`, microdegrees as integers). The tables
+`internal/repository/sqlite/migrations/0001_init.sql` through `0008_notifications.sql`
+(`//go:embed migrations/*.sql` in `migrate.go`) are the canonical DDL. They are embedded and
+applied in order on boot. There are 29 domain tables plus `schema_migrations`, managed in Go;
+`schema_version` is 8. `0001` is the ledger and the queues, `0002` adds `users` and `sessions`,
+`0003` adds `users.name`, `0004` adds the payee's place (`lat_e6`/`lng_e6`, microdegrees as
+integers), `0005` and `0006` add mail search and watch columns, `0007` adds free-form
+`metadata` to accounts and payees, and `0008` adds `push_subscriptions`,
+`notification_preferences` and `notification_outbox` for the Web Push foundation. The tables
 and columns highlighted above are the API-facing subset: `entry_balances`,
 `capture_payloads`, `artifacts`, `import_batches`, `import_rows`, `import_events`,
-`import_uploads`, `import_upload_chunks`, `exports`, `export_events`, `custom_queries` and
+`import_uploads`, `import_upload_chunks`, `exports`, `export_events`, `custom_queries`,
+`push_subscriptions`, `notification_preferences`, `notification_outbox` and
 `schema_migrations` are not expanded here. When prose and SQL disagree, the SQL wins.
 An existing database whose recorded versions are not all embedded here is refused at boot
 with `unsupported schema version`; there is no upgrade path from an older build — move the
@@ -488,6 +493,11 @@ because the provider redirects a browser there; the signed `state` is its capabi
 | POST | `/api/setup` | root only | one-shot base currency and optional opening balances |
 | POST | `/api/password` | root only | rotate the instance password |
 | PATCH | `/api/settings` | root only | no field is accepted yet |
+| GET | `/api/notifications` | root only | VAPID public key and the dormant action registry |
+| PATCH | `/api/notifications/preferences` | root only | toggle one registered action preference |
+| POST | `/api/notifications/subscriptions` | root only | register a sealed browser push subscription |
+| POST | `/api/notifications/subscriptions/{ref}/revoke` | root only | revoke a push subscription and keep its row |
+| POST | `/api/notifications/test` | root only | queue one test push for this session |
 | GET | `/api/tokens` | root only | list issued tokens |
 | POST | `/api/tokens` | root only | mint a scoped token, plaintext once |
 | POST | `/api/tokens/{ref}/revoke` | root only | revoke without deleting |

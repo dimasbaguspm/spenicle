@@ -30,5 +30,10 @@ func RootRoutes(api *handlers.Server) []Route {
 		root(http.MethodPost, "/api/intake/messages/{ref}/capture", api.CaptureIntakeMessage),
 		root(http.MethodPost, "/api/icons", api.UploadIcon),
 		root(http.MethodGet, "/api/icons/{hash}", api.GetIcon),
+		root(http.MethodGet, "/api/notifications", api.GetNotifications),
+		root(http.MethodPatch, "/api/notifications/preferences", api.PatchNotificationPreference),
+		root(http.MethodPost, "/api/notifications/subscriptions", api.RegisterPushSubscription),
+		root(http.MethodPost, "/api/notifications/subscriptions/{ref}/revoke", api.RevokePushSubscription),
+		root(http.MethodPost, "/api/notifications/test", api.SendTestNotification),
 	}
 }

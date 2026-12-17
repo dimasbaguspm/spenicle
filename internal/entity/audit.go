@@ -153,3 +153,12 @@ type SystemStarted struct {
 	SchemaVersion int    `json:"schema_version" validate:"required,min=1"`
 	StartedAt     string `json:"started_at"     validate:"required,timestamp"`
 }
+
+type NotificationPreferenceChanged struct {
+	Kind    string `json:"kind"    validate:"required,min=1,max=64"`
+	Enabled bool   `json:"enabled"`
+}
+
+type PushSubscriptionChanged struct {
+	RevokedAt string `json:"revoked_at,omitempty"`
+}

@@ -85,13 +85,15 @@ defect.
 | `spenicle.imports.rows` | counter | `{row}` | — |
 | `spenicle.imports.clashes` | counter | `{clash}` | `spenicle.clash.kind` |
 | `spenicle.mail.messages` | counter | `{message}` | `spenicle.outcome` |
+| `spenicle.notifications.delivery` | counter | `{delivery}` | `spenicle.outcome` |
 | `spenicle.exports.bytes` | histogram | `By` | — |
 | `spenicle.sqlite.locked` | counter | `{retry}` | `spenicle.operation` |
 
-`spenicle.job` is one of `recurring|artifacts|captures|imports|exports|sweep|mail`;
+`spenicle.job` is one of `recurring|artifacts|captures|imports|exports|sweep|mail|notifications`;
 `spenicle.outcome` is `ok|failed|skipped` for a worker step, the resulting status for a
-capture transition, and `captured|skipped|failed|unchanged` for `spenicle.mail.messages`
-(one mail a poll stored, or one handle it already had). `spenicle.operation` is `open|begin|write|commit`: the SQLite step that
+capture transition, `captured|skipped|failed|unchanged` for `spenicle.mail.messages`
+(one mail a poll stored, or one handle it already had), and `sent|retried|failed|expired`
+for `spenicle.notifications.delivery` (one outbox delivery handled by the worker). `spenicle.operation` is `open|begin|write|commit`: the SQLite step that
 lost the write lock. Plus `otelruntime`, which publishes the Go runtime metrics under its own
 `runtime.` namespace.
 
@@ -178,6 +180,7 @@ curl -s http://localhost:3000/api/dashboards/db \
 | | Import rows and clashes | `sum(rate(spenicle_imports_rows_total[5m]))` and `sum by (spenicle_clash_kind) (rate(spenicle_imports_clashes_total[5m]))` |
 | | Mail by outcome | `sum by (spenicle_outcome) (increase(spenicle_mail_messages_total[$__range]))` |
 | | Mail poll success and duration | `sum by (spenicle_outcome) (rate(spenicle_worker_runs_total{spenicle_job="mail"}[5m]))` and `histogram_quantile(0.95, sum by (le) (rate(spenicle_worker_run_duration_seconds_bucket{spenicle_job="mail"}[5m])))` |
+| | Notification deliveries by outcome | `sum by (spenicle_outcome) (increase(spenicle_notifications_delivery_total[$__range]))` |
 | | Export document size p95 (`bytes`) | `histogram_quantile(0.95, sum by (le) (rate(spenicle_exports_bytes_bucket[5m])))` |
 | Traces | Top spans by duration (Tempo table) | TraceQL `{ }`, limit 20 |
 

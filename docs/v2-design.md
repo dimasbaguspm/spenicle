@@ -550,3 +550,15 @@ surface is `GET /api/connections`, `POST /api/connections/google` and
 `POST /api/connections/{ref}/revoke`. `GET /api/connections/google/callback` is the
 public provider redirect. The earlier `POST /api/connections/google/callback` route was
 superseded by `GET`.
+
+## Notifications foundation
+
+Web Push is the notification channel: `spenicle worker` sends through the browser push
+services (outbound HTTPS only), the PWA carries a custom Workbox service worker with `push`,
+`notificationclick` and `pushsubscriptionchange`, and the VAPID P-256 keypair is generated once
+and sealed in `settings.vapid_private_key`. Subscriptions belong to a session and are revoked by
+sign-out or password change. The action preference registry ships empty by default — there are
+no seeded actions and no capture, spend or report trigger in this foundation; the settings screen
+shows **Action notifications — Soon** until an iteration registers a kind. The only producer is
+`POST /api/notifications/test`, queued through a per-subscription outbox and delivered by the
+worker's 20-second tick. `PATCH /api/notifications/preferences` is the dormant generic toggle route.

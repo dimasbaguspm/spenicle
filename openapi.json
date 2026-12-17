@@ -1572,6 +1572,49 @@
         },
         "type": "object"
       },
+      "notificationActionResponse": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "kind": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "notificationPreferenceRequest": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "kind": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "kind"
+        ],
+        "type": "object"
+      },
+      "notificationsResponse": {
+        "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/notificationActionResponse"
+            },
+            "type": "array",
+            "uniqueItems": false
+          },
+          "vapid_public_key": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "passwordChangeRequest": {
         "properties": {
           "current_password": {
@@ -1859,6 +1902,55 @@
               "ecb",
               "cached"
             ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "pushKeysRequest": {
+        "properties": {
+          "auth": {
+            "maxLength": 100,
+            "type": "string"
+          },
+          "p256dh": {
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "required": [
+          "auth",
+          "p256dh"
+        ],
+        "type": "object"
+      },
+      "pushSubscriptionRequest": {
+        "properties": {
+          "endpoint": {
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "keys": {
+            "$ref": "#/components/schemas/pushKeysRequest"
+          }
+        },
+        "required": [
+          "endpoint"
+        ],
+        "type": "object"
+      },
+      "pushSubscriptionResponse": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "ref": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "revoked_at": {
+            "format": "date-time",
             "type": "string"
           }
         },
@@ -2351,6 +2443,14 @@
           },
           "why": {
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "testNotificationResponse": {
+        "properties": {
+          "queued": {
+            "type": "integer"
           }
         },
         "type": "object"
@@ -7762,6 +7862,398 @@
         ],
         "x-spenicle-group": "scoped",
         "x-spenicle-scope": "settings:read"
+      }
+    },
+    "/api/notifications": {
+      "get": {
+        "description": "Returns the VAPID public key and every registered action with its stored preference. The production registry is empty today, so `actions` is always `[]` until a feature registers one.",
+        "operationId": "getApiNotifications",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/notificationsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Web Push configuration and the dormant action registry",
+        "tags": [
+          "notifications"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
+      }
+    },
+    "/api/notifications/preferences": {
+      "patch": {
+        "description": "Stores the global preference for one action kind. A kind that no feature registered is refused; the production registry is empty, so this route answers `422 invalid_request` for every kind until an action ships.",
+        "operationId": "patchApiNotificationsPreferences",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/notificationPreferenceRequest",
+                "description": "the preference to store",
+                "summary": "body"
+              }
+            }
+          },
+          "description": "the preference to store",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/notificationActionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Toggle one registered notification action",
+        "tags": [
+          "notifications"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
+      }
+    },
+    "/api/notifications/subscriptions": {
+      "post": {
+        "description": "Sealed and tied to the calling session. The endpoint must be HTTPS on a known push-provider host and the keys must be a valid uncompressed P-256 point and 16-byte auth secret. Registering the same endpoint again reactivates the row under the current session.",
+        "operationId": "postApiNotificationsSubscriptions",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/pushSubscriptionRequest",
+                "description": "the browser subscription",
+                "summary": "body"
+              }
+            }
+          },
+          "description": "the browser subscription",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/pushSubscriptionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/pushSubscriptionResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Register this browser's push subscription",
+        "tags": [
+          "notifications"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
+      }
+    },
+    "/api/notifications/subscriptions/{ref}/revoke": {
+      "post": {
+        "description": "Stamps `revoked_at`; the delivery worker stops targeting the browser immediately. Revoking the same ref again is idempotent.",
+        "operationId": "postApiNotificationsSubscriptionsByRefRevoke",
+        "parameters": [
+          {
+            "description": "push subscription ref",
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/pushSubscriptionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Revoke one push subscription and keep the row",
+        "tags": [
+          "notifications"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
+      }
+    },
+    "/api/notifications/test": {
+      "post": {
+        "description": "The only producer in this foundation. One outbox row per active subscription of the calling session, delivered by the worker; limited to one request per 30 seconds per session.",
+        "operationId": "postApiNotificationsTest",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/testNotificationResponse"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "no_subscription"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "rate_limited"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Queue one test push to this session's devices",
+        "tags": [
+          "notifications"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
       }
     },
     "/api/password": {

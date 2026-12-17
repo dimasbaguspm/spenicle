@@ -164,3 +164,4 @@ Two entry fields the deck used to promise (`reverses_entry_id`, `recurring_rule_
 exist and must not: they would be integer ids. The deck now states what the code does, and
 [`docs/plan/refs-and-idempotency.md`](./plan/refs-and-idempotency.md) is where the ref-shaped
 replacement lands.
+| 2026-12-17T10:30Z | uncommitted (the notifications foundation in this change) | `feat/notifications-foundation` | OpenCode agent | the five root notification routes and endpoint pages, `0008_notifications.sql` tables and schema_version 8, `/settings/notifications` with its Soon panel, AGENTS screen/worker/migration/observability notes, `v2-api` route rows and DDL paragraph, `openapi.json` and generated web types against the unchanged UAT routes, and snapshots publishing schema_version 8 or the sealed VAPID setting | **GO** |

@@ -69,6 +69,7 @@ const (
 
 	DefaultECBEndpoint = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
 	DefaultECBTimeout  = 10 * time.Second
+	DefaultPushTimeout = 10 * time.Second
 
 	DefaultReadHeaderTimeout        = 5 * time.Second
 	DefaultReadTimeout              = 15 * time.Second
@@ -110,6 +111,7 @@ func Defaults() entity.AppConfig {
 		SnapToJSONTimeout:        DefaultSnapToJSONTimeout,
 		ECBEndpoint:              DefaultECBEndpoint,
 		ECBTimeout:               DefaultECBTimeout,
+		PushTimeout:              DefaultPushTimeout,
 		ReadHeaderTimeout:        DefaultReadHeaderTimeout,
 		ReadTimeout:              DefaultReadTimeout,
 		WriteTimeout:             DefaultWriteTimeout,

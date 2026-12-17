@@ -13,6 +13,7 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/module/imports"
 	"github.com/dimasbaguspm/spenicle/internal/module/intake"
 	"github.com/dimasbaguspm/spenicle/internal/module/ledger"
+	"github.com/dimasbaguspm/spenicle/internal/module/notifications"
 	"github.com/dimasbaguspm/spenicle/internal/module/rates"
 	"github.com/dimasbaguspm/spenicle/internal/module/settings"
 	"github.com/dimasbaguspm/spenicle/internal/module/tokens"
@@ -41,6 +42,7 @@ type Deps struct {
 	Sessions          auth.Sessions
 	Connections       connections.Contract
 	Intake            intake.Contract
+	Notifications     notifications.Contract
 	ArtifactFiles     repository.ArtifactFiles
 	ExportFiles       repository.ArtifactFiles
 	Icons             *iconstore.Store

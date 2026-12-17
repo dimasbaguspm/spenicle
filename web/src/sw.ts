@@ -1,0 +1,180 @@
+/// <reference lib="webworker" />
+
+import {
+  cleanupOutdatedCaches,
+  createHandlerBoundToURL,
+  precacheAndRoute,
+} from 'workbox-precaching'
+import { NavigationRoute, registerRoute } from 'workbox-routing'
+
+type PrecacheManifest = Parameters<typeof precacheAndRoute>[0]
+
+// oxlint-disable-next-line eslint/no-underscore-dangle -- Workbox injects the manifest at this exact token
+declare let self: ServiceWorkerGlobalScope & { __WB_MANIFEST: PrecacheManifest }
+
+type PushPayload = {
+  title?: unknown
+  body?: unknown
+  url?: unknown
+  tag?: unknown
+}
+
+const fallbackTitle = 'Spenicle'
+const fallbackUrl = '/settings/notifications'
+
+cleanupOutdatedCaches()
+// oxlint-disable-next-line eslint/no-underscore-dangle -- Workbox injects the manifest at this exact token
+precacheAndRoute(self.__WB_MANIFEST)
+registerRoute(
+  new NavigationRoute(createHandlerBoundToURL('/index.html'), {
+    denylist: [/^\/api\//],
+  }),
+)
+
+self.addEventListener('message', (event) => {
+  const data = event.data as { type?: unknown } | null
+
+  if (data?.type === 'SKIP_WAITING') {
+    void self.skipWaiting()
+  }
+})
+
+self.addEventListener('push', (event) => {
+  const payload = parsePayload(event.data)
+  const tag = typeof payload.tag === 'string' && payload.tag !== '' ? payload.tag : undefined
+
+  event.waitUntil(
+    self.registration.showNotification(
+      typeof payload.title === 'string' && payload.title !== '' ? payload.title : fallbackTitle,
+      {
+        body: typeof payload.body === 'string' ? payload.body : '',
+        icon: '/icon-192.png',
+        badge: '/badge-96.png',
+        ...(tag === undefined ? {} : { tag }),
+        data: { url: safePath(payload.url) },
+      },
+    ),
+  )
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const data = event.notification.data as { url?: unknown } | undefined
+  const target = safePath(data?.url)
+
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      const client = windows[0]
+
+      if (client !== undefined && 'focus' in client) {
+        const focused = await client.focus()
+
+        if ('navigate' in focused) {
+          try {
+            await focused.navigate(target)
+          } catch {
+            /* a client that cannot navigate still got focused */
+          }
+        }
+
+        return
+      }
+
+      await self.clients.openWindow(target)
+    })(),
+  )
+})
+
+self.addEventListener('pushsubscriptionchange', (event) => {
+  const extendable = event as ExtendableEvent
+
+  extendable.waitUntil(
+    (async () => {
+      try {
+        const response = await fetch('/api/notifications', { credentials: 'same-origin' })
+
+        if (!response.ok) {
+          return
+        }
+
+        const body = (await response.json()) as { vapid_public_key?: unknown }
+        const key = body.vapid_public_key
+
+        if (typeof key !== 'string' || key === '') {
+          return
+        }
+
+        const subscription = await self.registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: base64UrlToBytes(key),
+        })
+        const json = subscription.toJSON()
+        const p256dh = json.keys?.p256dh
+        const auth = json.keys?.auth
+
+        if (p256dh === undefined || auth === undefined) {
+          return
+        }
+
+        await fetch('/api/notifications/subscriptions', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ endpoint: subscription.endpoint, keys: { p256dh, auth } }),
+        })
+      } catch {
+        /* the next app open re-registers the subscription */
+      }
+    })(),
+  )
+})
+
+function parsePayload(data: PushMessageData | null): PushPayload {
+  if (data === null) {
+    return {}
+  }
+
+  try {
+    const parsed: unknown = data.json()
+
+    if (typeof parsed === 'object' && parsed !== null) {
+      return parsed as PushPayload
+    }
+  } catch {
+    /* a payload that is not JSON falls back to the product name */
+  }
+
+  return {}
+}
+
+function safePath(raw: unknown): string {
+  if (typeof raw !== 'string' || !raw.startsWith('/') || raw.startsWith('//')) {
+    return fallbackUrl
+  }
+
+  try {
+    const resolved = new URL(raw, self.location.origin)
+
+    if (resolved.origin !== self.location.origin) {
+      return fallbackUrl
+    }
+
+    return resolved.pathname + resolved.search + resolved.hash
+  } catch {
+    return fallbackUrl
+  }
+}
+
+function base64UrlToBytes(value: string): Uint8Array<ArrayBuffer> {
+  const padding = '='.repeat((4 - (value.length % 4)) % 4)
+  const base64 = (value + padding).replace(/-/g, '+').replace(/_/g, '/')
+  const raw = atob(base64)
+  const bytes = new Uint8Array(new ArrayBuffer(raw.length))
+
+  for (let index = 0; index < raw.length; index += 1) {
+    bytes[index] = raw.charCodeAt(index)
+  }
+
+  return bytes
+}

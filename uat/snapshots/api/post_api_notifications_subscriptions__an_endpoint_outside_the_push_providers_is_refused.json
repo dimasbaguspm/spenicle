@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "invalid_request",
+    "message": "invalid push subscription: unsupported push service host"
+  }
+}
