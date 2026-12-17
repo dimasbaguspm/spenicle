@@ -596,27 +596,30 @@ in `app/providers/command-palette.tsx` and reads open pages through feature publ
 
 ## The theme
 
-One file owns the look: `src/styles.css`, and it holds three layers in that order.
+The look lives in `src/styles/`, in four layers:
 
-Dark is a warm charcoal, not black: `#1e1b18` plates on `#15120f`, ink at `#ece6d8` and accents
-kept chroma enough to stay accusable. A pure black plate under near-white ink is a contrast you
-feel in your eyes an hour in, and the cream palette is the thing that makes this product look
-like a ledger instead of a terminal — the dark theme keeps that warmth rather than inverting it.
+1. **Reference tokens** (`--ref-*`): raw palette values per palette and mode, living only in
+   `styles/palettes/*.css`. Components never reference these directly.
+2. **Semantic tokens** (`@theme inline` in `styles/tokens.css`): `surface`, `surface-raised`,
+   `surface-sunken`, `border`, `border-strong`, `text`, `text-muted`, `text-faint`, `primary`,
+   `on-primary`, `accent`, `on-accent`, `success`, `warning`, `info`, `danger`, `overlay`,
+   `selection`. They map to `--app-*` values and are the default vocabulary for every screen.
+3. **Component tokens** (`--ui-*`) for shared primitives: `button`, `panel`, `control`, `select`,
+   `dialog`, `drawer`, `menu` and `fab`. They default to semantic tokens on each theme scope and
+   may be overridden by a palette when elevation, focus or contrast needs it.
+4. **Feature tokens** (`--feature-*`) only for meaning owned by one feature and repeated there
+   (currently the analytics chart series and axes).
 
-1. **Brand ramps** (`@theme`): ink, porcelain, cherry, brass, jade, amber, lapis and oxblood, each
-   a real scale so a hover or a border has a shade to reach for.
-2. **Semantic tokens** (`@theme inline`): `surface`, `surface-raised`, `surface-sunken`, `border`,
-   `border-strong`, `text`, `text-muted`, `text-faint`, `primary`, `on-primary`, `accent`,
-   `accent-soft`, `on-accent`, `success`, `warning`, `info`, `danger`. Every utility in `src/`
-   names one of these; a ramp class in a component is a bug, because it cannot follow the theme.
-3. **Two theme blocks**: `:root[data-theme='dark']` and `:root[data-theme='light']`, each a flat
-   list of `--app-*` values. That is the whole light/dark difference.
-
-`ThemeProvider` (`src/app/providers/theme-provider.tsx`) owns the choice: no stored choice means the
-client's `prefers-color-scheme` and follows it live, an explicit Light or Dark pins
-`localStorage['spenicle.theme']`, and `index.html` paints the same rule in a four-line script
-before the first frame so nothing flashes. `ThemeToggle` in the shell header (signed in) and the
-footer (anonymous) sets it.
+A palette is one file under `src/styles/palettes/` plus one entry in
+`src/shared/theme/palettes.ts`. Four presets ship: Spenicle (warm charcoal and cream, the default),
+Dracula, Nord and Solarized; each defines both dark and light values and passes the contrast
+contract in `src/styles/tokens.test.ts`. Mode and palette are independent choices:
+`ThemeProvider` (`src/app/providers/theme-provider.tsx`) stores the mode in
+`localStorage['spenicle.theme']` (`light`, `dark` or unset for the client's preference) and the
+palette in `localStorage['spenicle.palette']`, paints `data-theme` and `data-palette` on the root
+element, and `index.html` runs the same rule before the first frame so nothing flashes.
+`ThemeToggle` in the shell header and footer changes the mode; the Appearance screen picks both
+mode and palette with cards drawn from the real tokens via `ThemePreview`.
 
 ### Two faces, two jobs
 
@@ -701,7 +704,7 @@ src/
   shared/test/       vitest setup
   main.tsx           composition root
   sw.ts              service worker (Workbox precache + Push handling)
-  styles.css         semantic tokens and base layer
+  styles/            layers: index.css, tokens.css, palettes/*.css, base.css, motion.css
 ```
 
 ## What is deliberately not here yet

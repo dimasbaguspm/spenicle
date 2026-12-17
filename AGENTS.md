@@ -128,8 +128,9 @@ tools/openapi/         the OpenAPI 3.1 generator: `go run ./tools/openapi` reads
                        annotations on the handlers and writes `openapi.json` at the
                        repo root
 site/                  the landing page: `index.html`, `site.css` (the palette tokens from
-                       `web/src/styles.css`, copied; `publicDir` points at `web/public`, so the
-                       favicon is the app's one file and not a copy that drifts), `src/ledger.js` (a three.js scene: two stacks
+                       `web/src/styles/palettes/spenicle.css`, copied; `publicDir` points at
+                       `web/public`, so the favicon is the app's one file and not a copy that
+                       drifts), `src/ledger.js` (a three.js scene: two stacks
                        of plates that always hold the same number, joined by one bar, dust drifting
                        through the light beside them, with the pointer moving the camera and the
                        scroll filling the stacks), `src/main.js` (anime.js reveals and a scroll
@@ -262,11 +263,18 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        the owner's own, the currency, the opening accounts, and the review; the
                        currency is a list of codes rather than a typed one. The footer carries the slogan
                        (`Capture. Keep. Know.`, three words for intake, ledger and insight),
-                       the build's version, a theme toggle, beside the theme control in
+                       the build's version, a mode toggle, beside the Appearance screen in
                        Settings, and — on the signed-out shell only — the repository link.
-                       palette ramps, two self-hosted fonts (Inter for everything, JetBrains
-                       Mono for every figure) behind a semantic token layer, light and dark
-                       theme blocks whose default follows the client, and the base layer. A screen composes `Panel`, `Field`,
+                       The look is four token layers in `web/src/styles/`: palette reference
+                       values (`--ref-*`) live only in `palettes/<id>.css`, semantic values
+                       (`--app-*`, bridged to Tailwind utilities as `--color-*`) carry global
+                       meaning, shared primitives use `--ui-*` component tokens and feature
+                       slices use `--feature-*` tokens; mode (`light|dark|system`,
+                       `spenicle.theme`) and palette (`spenicle|dracula|preset-a|preset-b`,
+                       `spenicle.palette`) are independent device-local choices on
+                       `data-theme`/`data-palette`, with Spenicle, Dracula, Nord and Solarized
+                       presets in both modes, behind two self-hosted fonts (Inter for
+                       everything, JetBrains Mono for every figure) and the base layer. A screen composes `Panel`, `Field`,
                        `Button` and `Text`, inside a feature slice: `web/src/features/<name>/`
                        owns `api.ts`, `queries.ts`, `model/`, `components/`, `pages/`, `copy.ts`
                        and an `index.ts` public surface. Features import one another only through

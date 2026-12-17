@@ -1,0 +1,195 @@
+/*
+ * The token bridge. Layers, in order:
+ * 1. reference tokens (`--ref-*`) live only in `palettes/*.css` for one palette + mode;
+ * 2. semantic tokens (`--app-*`) map a palette to meaning, and this file exposes them to
+ *    Tailwind utilities through `--color-*`;
+ * 3. component tokens (`--ui-*`) and feature tokens (`--feature-*`) are the only names a
+ *    component may use when a shared recipe needs a more specific role than a semantic one.
+ *
+ * Component defaults are declared on every theme scope (not only `:root`) so a nested
+ * preview with its own `data-theme` + `data-palette` resolves its own values.
+ */
+@theme {
+  --font-display: var(--font-sans);
+  --font-sans:
+    'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue',
+    Arial, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+@theme inline {
+  /* semantic colours */
+  --color-surface: var(--app-surface);
+  --color-surface-raised: var(--app-surface-raised);
+  --color-surface-sunken: var(--app-surface-sunken);
+  --color-border: var(--app-border);
+  --color-border-strong: var(--app-border-strong);
+  --color-text: var(--app-text);
+  --color-text-muted: var(--app-text-muted);
+  --color-text-faint: var(--app-text-faint);
+  --color-primary: var(--app-primary);
+  --color-primary-hover: var(--app-primary-hover);
+  --color-primary-soft: var(--app-primary-soft);
+  --color-on-primary: var(--app-on-primary);
+  --color-accent: var(--app-accent);
+  --color-accent-soft: var(--app-accent-soft);
+  --color-on-accent: var(--app-on-accent);
+  --color-success: var(--app-success);
+  --color-warning: var(--app-warning);
+  --color-info: var(--app-info);
+  --color-danger: var(--app-danger);
+  --color-overlay: var(--app-overlay);
+  --color-selection: var(--app-selection);
+
+  /* shared primitive component colours */
+  --color-ui-focus-ring: var(--ui-focus-ring);
+  --color-ui-focus-ring-offset: var(--ui-focus-ring-offset);
+
+  --color-ui-button-bg: var(--ui-button-bg);
+  --color-ui-button-bg-hover: var(--ui-button-bg-hover);
+  --color-ui-button-fg: var(--ui-button-fg);
+  --color-ui-button-border: var(--ui-button-border);
+  --color-ui-button-quiet-bg: var(--ui-button-quiet-bg);
+  --color-ui-button-quiet-bg-hover: var(--ui-button-quiet-bg-hover);
+  --color-ui-button-quiet-fg: var(--ui-button-quiet-fg);
+  --color-ui-button-quiet-border: var(--ui-button-quiet-border);
+  --color-ui-button-quiet-border-hover: var(--ui-button-quiet-border-hover);
+  --color-ui-button-ghost-fg: var(--ui-button-ghost-fg);
+  --color-ui-button-ghost-fg-hover: var(--ui-button-ghost-fg-hover);
+  --color-ui-button-ghost-bg-hover: var(--ui-button-ghost-bg-hover);
+  --color-ui-button-danger-fg: var(--ui-button-danger-fg);
+  --color-ui-button-danger-fg-hover: var(--ui-button-danger-fg-hover);
+  --color-ui-button-danger-bg: var(--ui-button-danger-bg);
+  --color-ui-button-danger-bg-hover: var(--ui-button-danger-bg-hover);
+  --color-ui-button-danger-border: var(--ui-button-danger-border);
+  --color-ui-button-danger-border-hover: var(--ui-button-danger-border-hover);
+  --color-ui-button-disabled-bg: var(--ui-button-disabled-bg);
+  --color-ui-button-disabled-fg: var(--ui-button-disabled-fg);
+  --color-ui-button-disabled-border: var(--ui-button-disabled-border);
+
+  --color-ui-panel-bg: var(--ui-panel-bg);
+  --color-ui-panel-border: var(--ui-panel-border);
+  --color-ui-panel-sunken-border: var(--ui-panel-sunken-border);
+
+  --color-ui-control-bg: var(--ui-control-bg);
+  --color-ui-control-fg: var(--ui-control-fg);
+  --color-ui-control-placeholder: var(--ui-control-placeholder);
+  --color-ui-control-border: var(--ui-control-border);
+  --color-ui-control-border-hover: var(--ui-control-border-hover);
+  --color-ui-control-border-focus: var(--ui-control-border-focus);
+  --color-ui-control-bg-focus: var(--ui-control-bg-focus);
+  --color-ui-control-ring: var(--ui-control-ring);
+  --color-ui-control-border-invalid: var(--ui-control-border-invalid);
+  --color-ui-control-ring-invalid: var(--ui-control-ring-invalid);
+
+  --color-ui-select-surface: var(--ui-select-surface);
+  --color-ui-select-border: var(--ui-select-border);
+  --color-ui-select-item-fg: var(--ui-select-item-fg);
+  --color-ui-select-item-highlight-bg: var(--ui-select-item-highlight-bg);
+  --color-ui-select-item-selected-fg: var(--ui-select-item-selected-fg);
+
+  --color-ui-dialog-surface: var(--ui-dialog-surface);
+  --color-ui-dialog-border: var(--ui-dialog-border);
+  --color-ui-dialog-backdrop: var(--ui-dialog-backdrop);
+
+  --color-ui-drawer-surface: var(--ui-drawer-surface);
+  --color-ui-drawer-border: var(--ui-drawer-border);
+  --color-ui-drawer-backdrop: var(--ui-drawer-backdrop);
+
+  --color-ui-menu-surface: var(--ui-menu-surface);
+  --color-ui-menu-border: var(--ui-menu-border);
+  --color-ui-menu-item-highlight-bg: var(--ui-menu-item-highlight-bg);
+
+  /* feature component colours */
+  --color-feature-analytics-series-income: var(--feature-analytics-series-income);
+  --color-feature-analytics-series-spend: var(--feature-analytics-series-spend);
+
+  /* component elevation */
+  --shadow-ui-dialog: var(--ui-dialog-shadow);
+  --shadow-ui-select: var(--ui-select-shadow);
+  --shadow-ui-select-sheet: var(--ui-select-sheet-shadow);
+  --shadow-ui-drawer-sheet: var(--ui-drawer-shadow-sheet);
+  --shadow-ui-drawer-rail: var(--ui-drawer-shadow-rail);
+  --shadow-ui-menu: var(--ui-menu-shadow);
+  --shadow-ui-fab: var(--ui-fab-shadow);
+  --shadow-ui-fab-sm: var(--ui-fab-shadow-sm);
+}
+
+:root,
+[data-theme],
+[data-palette] {
+  --ui-focus-ring: var(--app-accent);
+  --ui-focus-ring-offset: var(--app-surface);
+
+  --ui-button-bg: var(--app-primary);
+  --ui-button-bg-hover: var(--app-primary-hover);
+  --ui-button-fg: var(--app-on-primary);
+  --ui-button-border: var(--app-primary);
+  --ui-button-quiet-bg: transparent;
+  --ui-button-quiet-bg-hover: var(--app-surface);
+  --ui-button-quiet-fg: var(--app-text);
+  --ui-button-quiet-border: var(--app-border);
+  --ui-button-quiet-border-hover: var(--app-border-strong);
+  --ui-button-ghost-fg: var(--app-text-muted);
+  --ui-button-ghost-fg-hover: var(--app-text);
+  --ui-button-ghost-bg-hover: color-mix(in srgb, var(--app-surface-raised) 70%, transparent);
+  --ui-button-danger-fg: var(--app-danger);
+  --ui-button-danger-fg-hover: var(--app-danger);
+  --ui-button-danger-bg: color-mix(in srgb, var(--app-danger) 10%, transparent);
+  --ui-button-danger-bg-hover: color-mix(in srgb, var(--app-danger) 20%, transparent);
+  --ui-button-danger-border: color-mix(in srgb, var(--app-danger) 60%, transparent);
+  --ui-button-danger-border-hover: var(--app-danger);
+  --ui-button-disabled-bg: var(--app-surface);
+  --ui-button-disabled-fg: var(--app-text-faint);
+  --ui-button-disabled-border: var(--app-border);
+
+  --ui-panel-bg: color-mix(in srgb, var(--app-surface) 40%, transparent);
+  --ui-panel-border: var(--app-border);
+  --ui-panel-sunken-border: color-mix(in srgb, var(--app-border) 60%, transparent);
+
+  --ui-control-bg: transparent;
+  --ui-control-fg: var(--app-text);
+  --ui-control-placeholder: var(--app-text-faint);
+  --ui-control-border: var(--app-border);
+  --ui-control-border-hover: var(--app-border-strong);
+  --ui-control-border-focus: var(--app-accent);
+  --ui-control-bg-focus: color-mix(in srgb, var(--app-surface-sunken) 40%, transparent);
+  --ui-control-ring: color-mix(in srgb, var(--app-accent) 40%, transparent);
+  --ui-control-border-invalid: var(--app-danger);
+  --ui-control-ring-invalid: color-mix(in srgb, var(--app-danger) 30%, transparent);
+  --ui-control-picker-filter: var(--app-picker-filter);
+
+  --ui-select-surface: var(--app-surface);
+  --ui-select-border: var(--app-border);
+  --ui-select-shadow: var(--app-shadow-md);
+  --ui-select-sheet-shadow: var(--app-shadow-sheet);
+  --ui-select-item-fg: var(--app-text);
+  --ui-select-item-highlight-bg: var(--app-surface-raised);
+  --ui-select-item-selected-fg: var(--app-accent);
+
+  --ui-dialog-surface: var(--app-surface-raised);
+  --ui-dialog-border: var(--app-border-strong);
+  --ui-dialog-backdrop: var(--app-overlay);
+  --ui-dialog-shadow: var(--app-shadow-md);
+
+  --ui-drawer-surface: var(--app-surface);
+  --ui-drawer-border: var(--app-border);
+  --ui-drawer-backdrop: var(--app-overlay);
+  --ui-drawer-shadow-sheet: var(--app-shadow-sheet);
+  --ui-drawer-shadow-rail: var(--app-shadow-rail);
+
+  --ui-menu-surface: var(--app-surface);
+  --ui-menu-border: var(--app-border);
+  --ui-menu-shadow: var(--app-shadow-md);
+  --ui-menu-item-highlight-bg: var(--app-surface-raised);
+
+  --ui-fab-shadow: var(--app-shadow-md);
+  --ui-fab-shadow-sm: var(--app-shadow-sm);
+
+  --feature-analytics-grid: var(--app-border);
+  --feature-analytics-axis: var(--app-text-faint);
+  --feature-analytics-cursor: var(--app-surface-sunken);
+  --feature-analytics-reference: var(--app-border-strong);
+  --feature-analytics-series-income: var(--app-success);
+  --feature-analytics-series-spend: var(--app-accent);
+}

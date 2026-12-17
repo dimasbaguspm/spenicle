@@ -11,7 +11,7 @@ type DateInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'className' | 
 
 /**
  * A native date field: the API speaks `YYYY-MM-DD`, so the widget speaks it too. The
- * picker glyph is tinted brass in styles.css rather than hidden, because the native
+ * picker glyph is tinted by the control token rather than hidden, because the native
  * calendar is the one picker that already works on every phone.
  */
 export function DateInput({ size, className, ...rest }: DateInputProps) {

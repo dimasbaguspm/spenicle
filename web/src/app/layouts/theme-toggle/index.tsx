@@ -20,13 +20,13 @@ const options: {
  */
 export function ThemeToggle() {
   const { t } = useTranslation()
-  const { choice, setTheme } = useTheme()
+  const { mode, setMode } = useTheme()
 
   return (
     <fieldset className="border-border m-0 flex items-center gap-0.5 rounded-md border p-0.5">
       <legend className="sr-only">{t('theme.group')}</legend>
       {options.map(({ choice: option, key, Icon }) => {
-        const active = choice === option
+        const active = mode === option
         const label = t(key)
 
         return (
@@ -39,7 +39,7 @@ export function ThemeToggle() {
             aria-pressed={active}
             title={label}
             onClick={() => {
-              setTheme(option)
+              setMode(option)
             }}
           >
             <Icon className="size-3.5" aria-hidden="true" strokeWidth={1.75} />

@@ -14,7 +14,7 @@ import {
 } from '@/app/providers'
 import { router } from '@/app/router'
 
-import './styles.css'
+import './styles/index.css'
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('message', (event: MessageEvent) => {

@@ -9,20 +9,26 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <title>Spenicle</title>
     <script>
-      // the theme is painted before the first frame: the client's choice if one was made,
-      // otherwise the browser's preference, so no screen flashes the wrong paper
+      // mode and palette are painted before the first frame: the stored choices when valid,
+      // otherwise the client's preference and the default palette, so no screen flashes
       try {
-        var stored = localStorage.getItem('spenicle.theme')
-        var theme =
-          stored === 'light' || stored === 'dark'
-            ? stored
+        var storedMode = localStorage.getItem('spenicle.theme')
+        var mode =
+          storedMode === 'light' || storedMode === 'dark'
+            ? storedMode
             : window.matchMedia('(prefers-color-scheme: light)').matches
               ? 'light'
               : 'dark'
-        document.documentElement.dataset.theme = theme
-        document.documentElement.style.colorScheme = theme
+        var storedPalette = localStorage.getItem('spenicle.palette')
+        var palette = ['spenicle', 'dracula', 'preset-a', 'preset-b'].includes(storedPalette)
+          ? storedPalette
+          : 'spenicle'
+        document.documentElement.dataset.theme = mode
+        document.documentElement.dataset.palette = palette
+        document.documentElement.style.colorScheme = mode
       } catch {
         document.documentElement.dataset.theme = 'dark'
+        document.documentElement.dataset.palette = 'spenicle'
       }
     </script>
   </head>

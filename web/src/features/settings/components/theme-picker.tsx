@@ -1,21 +1,20 @@
 import { Check, Monitor, Moon, Sun, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { ThemePreview } from '@/shared/ui/primitives/theme-preview'
 import { Text } from '@/shared/ui/primitives/text'
 import { cn } from '@/shared/lib/cn'
-import { useTheme, type Theme, type ThemeChoice } from '@/app/providers'
+import { useTheme, type ThemeChoice } from '@/app/providers'
 
 type Option = { choice: ThemeChoice; label: string; caption: string; Icon: LucideIcon }
 
 /**
- * The theme, chosen by looking at it. Each option is a miniature of the screen it produces, drawn
- * from the same semantic tokens the real one uses, so a person picks the palette instead of reading
- * the word for it. A real radio input carries the choice: the arrow keys, the grouping and the
- * "this one" announcement come from the platform rather than from a re-implementation.
+ * The mode, chosen by looking at it. Each option is a miniature of the screen it produces,
+ * drawn from the same semantic tokens the real one uses, in the palette currently selected.
  */
 export function ThemePicker() {
   const { t } = useTranslation()
-  const { choice, setTheme } = useTheme()
+  const { mode, setMode, palette } = useTheme()
 
   const options: Option[] = [
     {
@@ -39,9 +38,9 @@ export function ThemePicker() {
   ]
 
   return (
-    <div role="radiogroup" aria-label={t('theme.group')} className="grid gap-3 sm:grid-cols-3">
+    <div role="radiogroup" aria-label={t('theme.modeGroup')} className="grid gap-3 sm:grid-cols-3">
       {options.map(({ choice: option, label, caption, Icon }) => {
-        const active = choice === option
+        const active = mode === option
 
         return (
           <label
@@ -60,12 +59,12 @@ export function ThemePicker() {
               value={option}
               checked={active}
               onChange={() => {
-                setTheme(option)
+                setMode(option)
               }}
               className="sr-only"
             />
 
-            <Preview choice={option} />
+            <Preview choice={option} palette={palette} />
 
             <span className="flex items-center gap-2">
               <Icon
@@ -91,44 +90,28 @@ export function ThemePicker() {
   )
 }
 
-/**
- * The miniature. A pinned choice shows one sheet; "match the client" shows both halves, because
- * the option is two possible screens and a single sheet would be a lie about which.
- */
-function Preview({ choice }: { choice: ThemeChoice }) {
+function Preview({
+  choice,
+  palette,
+}: {
+  choice: ThemeChoice
+  palette: Parameters<typeof ThemePreview>[0]['palette']
+}) {
   if (choice === 'system') {
     return (
       <span
         aria-hidden="true"
         className="border-border grid grid-cols-2 overflow-hidden rounded-md border"
       >
-        <Sheet theme="light" />
-        <Sheet theme="dark" />
+        <ThemePreview theme="light" palette={palette} />
+        <ThemePreview theme="dark" palette={palette} />
       </span>
     )
   }
 
   return (
     <span aria-hidden="true" className="border-border block overflow-hidden rounded-md border">
-      <Sheet theme={choice} />
-    </span>
-  )
-}
-
-/** One sheet in one theme: the tokens are scoped by the attribute, so it paints what it promises. */
-function Sheet({ theme }: { theme: Theme }) {
-  return (
-    <span data-theme={theme} className="bg-surface block space-y-2 p-2.5">
-      <span className="flex items-center justify-between">
-        <span className="bg-text block h-1.5 w-9 rounded-full opacity-70" />
-        <span className="bg-primary block size-2 rounded-full" />
-      </span>
-      <span className="bg-text-muted block h-1 w-14 rounded-full opacity-50" />
-      <span className="flex items-end gap-1">
-        <span className="bg-primary block h-3.5 w-1.5 rounded-sm" />
-        <span className="bg-accent block h-5 w-1.5 rounded-sm" />
-        <span className="bg-primary block h-2.5 w-1.5 rounded-sm opacity-50" />
-      </span>
+      <ThemePreview theme={choice} palette={palette} />
     </span>
   )
 }

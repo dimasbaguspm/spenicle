@@ -1,4 +1,5 @@
 import { storageKeys } from '@/shared/constant/storage'
+import { defaultPalette, isPaletteId, type PaletteId } from '@/shared/theme/palettes'
 
 import {
   createContext,
@@ -13,24 +14,34 @@ import {
 
 export type Theme = 'light' | 'dark'
 
-/** What the client asked for: a pinned theme, or the browser's own preference. */
+/** What the client asked for: a pinned mode, or the browser's own preference. */
 export type ThemeChoice = Theme | 'system'
 
 type ThemeState = {
-  /** the theme on screen now */
-  theme: Theme
-  choice: ThemeChoice
-  setTheme: (next: ThemeChoice) => void
-  toggle: () => void
+  /** the mode preference: light, dark, or the client's own */
+  mode: ThemeChoice
+  /** the mode on screen now */
+  resolvedMode: Theme
+  palette: PaletteId
+  setMode: (next: ThemeChoice) => void
+  setPalette: (next: PaletteId) => void
+  toggleMode: () => void
 }
 
-const storageKey = storageKeys.theme
+const themeKey = storageKeys.theme
+const paletteKey = storageKeys.palette
 const prefersLight = '(prefers-color-scheme: light)'
 
-function storedChoice(): ThemeChoice {
-  const value = localStorage.getItem(storageKey)
+function storedMode(): ThemeChoice {
+  const value = window.localStorage.getItem(themeKey)
 
   return value === 'light' || value === 'dark' ? value : 'system'
+}
+
+function storedPalette(): PaletteId {
+  const value = window.localStorage.getItem(paletteKey)
+
+  return isPaletteId(value) ? value : defaultPalette
 }
 
 const subscribeToSystem = (onChange: () => void) => {
@@ -57,39 +68,45 @@ export function useTheme(): ThemeState {
 }
 
 /**
- * Light and dark, decided the way a browser decides: no stored choice means the client's
- * preference and follows it live, and the moment somebody picks one that choice is kept.
- * `index.html` paints the same rule before the first frame, so nothing flashes.
+ * Mode and palette are independent, device-local choices. `index.html` paints the same
+ * storage rule before the first frame, so nothing flashes the wrong mode or palette.
  */
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [choice, setChoice] = useState<ThemeChoice>(storedChoice)
+  const [mode, setModeState] = useState<ThemeChoice>(storedMode)
+  const [palette, setPaletteState] = useState<PaletteId>(storedPalette)
   // the client's preference is read from the media query itself, so there is no state to sync
   const system = useSyncExternalStore(subscribeToSystem, systemTheme, () => 'dark' as Theme)
-  const theme: Theme = choice === 'system' ? system : choice
+  const resolvedMode: Theme = mode === 'system' ? system : mode
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme
-    document.documentElement.style.colorScheme = theme
-  }, [theme])
+    document.documentElement.dataset.theme = resolvedMode
+    document.documentElement.dataset.palette = palette
+    document.documentElement.style.colorScheme = resolvedMode
+  }, [resolvedMode, palette])
 
-  const setTheme = useCallback((next: ThemeChoice) => {
-    setChoice(next)
+  const setMode = useCallback((next: ThemeChoice) => {
+    setModeState(next)
 
     if (next === 'system') {
-      localStorage.removeItem(storageKey)
+      window.localStorage.removeItem(themeKey)
       return
     }
 
-    localStorage.setItem(storageKey, next)
+    window.localStorage.setItem(themeKey, next)
   }, [])
 
-  const toggle = useCallback(() => {
-    setTheme(theme === 'dark' ? 'light' : 'dark')
-  }, [setTheme, theme])
+  const setPalette = useCallback((next: PaletteId) => {
+    setPaletteState(next)
+    window.localStorage.setItem(paletteKey, next)
+  }, [])
+
+  const toggleMode = useCallback(() => {
+    setMode(resolvedMode === 'dark' ? 'light' : 'dark')
+  }, [setMode, resolvedMode])
 
   const value = useMemo(
-    () => ({ theme, choice, setTheme, toggle }),
-    [theme, choice, setTheme, toggle],
+    () => ({ mode, resolvedMode, palette, setMode, setPalette, toggleMode }),
+    [mode, resolvedMode, palette, setMode, setPalette, toggleMode],
   )
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>

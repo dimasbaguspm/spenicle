@@ -4,7 +4,9 @@ import { PageHeader } from '@/shared/ui/primitives/page-header'
 import { Panel } from '@/shared/ui/primitives/panel'
 import { Text } from '@/shared/ui/primitives/text'
 import { LanguagePicker } from '../components/language-picker'
+import { PalettePicker } from '../components/palette-picker'
 import { ThemePicker } from '../components/theme-picker'
+import { palettes, type PaletteId } from '@/shared/theme/palettes'
 import { useAppearanceCopy } from '../copy'
 import { useTheme } from '@/app/providers'
 
@@ -14,26 +16,44 @@ import { useTheme } from '@/app/providers'
  * rather than described, and "match the client" is a decision a person makes once and stops
  * thinking about, so each says what is on screen right now, which is the only thing that hides.
  */
+function paletteLabelKey(id: PaletteId): string {
+  return palettes.find((option) => option.id === id)?.labelKey ?? 'theme.palettes.spenicle'
+}
+
 export function AppearancePage() {
   const { t } = useTranslation()
   const copy = useAppearanceCopy()
-  const { theme, choice } = useTheme()
+  const { mode, resolvedMode, palette } = useTheme()
 
   return (
     <div className="space-y-6">
       <PageHeader {...copy} />
 
       <Panel>
-        <div className="space-y-4 px-5 py-5 sm:px-6">
-          <ThemePicker />
+        <div className="space-y-5 px-5 py-5 sm:px-6">
+          <div className="space-y-3">
+            <Text as="p" tone="section">
+              {t('theme.modeGroup')}
+            </Text>
+            <ThemePicker />
+          </div>
+
+          <div className="border-border space-y-3 border-t pt-4">
+            <Text as="p" tone="section">
+              {t('theme.paletteGroup')}
+            </Text>
+            <PalettePicker />
+          </div>
 
           <Text as="p" tone="caption" className="text-text-faint">
-            {choice === 'system'
+            {mode === 'system'
               ? t('settings.appearance.nowSystem', {
-                  theme: theme === 'dark' ? t('theme.dark') : t('theme.light'),
+                  mode: resolvedMode === 'dark' ? t('theme.dark') : t('theme.light'),
+                  palette: t(paletteLabelKey(palette) as never),
                 })
               : t('settings.appearance.nowPinned', {
-                  theme: theme === 'dark' ? t('theme.dark') : t('theme.light'),
+                  mode: resolvedMode === 'dark' ? t('theme.dark') : t('theme.light'),
+                  palette: t(paletteLabelKey(palette) as never),
                 })}
           </Text>
 

@@ -1,0 +1,10 @@
+@import '@fontsource-variable/inter/index.css';
+@import '@fontsource-variable/jetbrains-mono/index.css';
+@import 'tailwindcss';
+@import './tokens.css';
+@import './palettes/spenicle.css';
+@import './palettes/dracula.css';
+@import './palettes/preset-a.css';
+@import './palettes/preset-b.css';
+@import './base.css';
+@import './motion.css';

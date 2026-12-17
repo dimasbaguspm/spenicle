@@ -47,12 +47,24 @@ export const id: IdCatalogue = {
   },
   theme: {
     group: 'Tema',
+    modeGroup: 'Mode',
+    paletteGroup: 'Palet',
     light: 'Terang',
     dark: 'Gelap',
     system: 'Ikuti peramban',
     lightCaption: 'Kertas dan tinta.',
     darkCaption: 'Arang dan cahaya lampu.',
     systemCaption: 'Mana pun yang diminta perangkat ini, dan ikut berganti saat itu berubah.',
+    palettes: {
+      spenicle: 'Spenicle',
+      spenicleCaption: 'Kertas hangat dan ceri, bawaan.',
+      dracula: 'Dracula',
+      draculaCaption: 'Ungu dan merah muda di atas arang.',
+      presetA: 'Nord',
+      presetACaption: 'Batu tulis sejuk, embun beku, dan aurora.',
+      presetB: 'Solarized',
+      presetBCaption: 'Kertas hangat dan tinta teal.',
+    },
   },
   nav: {
     sections: 'Bagian',
@@ -1686,18 +1698,17 @@ export const id: IdCatalogue = {
     },
     appearance: {
       crumb: 'Tampilan',
-      title: 'Terang atau gelap',
-      subtitle: 'Tema yang dipakai peramban ini.',
-      caption: 'Terang, gelap, atau apa pun yang diminta peramban ini.',
-      nowSystem:
-        '{{theme}} sekarang, karena peramban ini memintanya. Ia ikut berganti saat pilihannya berubah.',
-      nowPinned: '{{theme}} sekarang, karena kamu yang memilih.',
+      title: 'Tema dan palet',
+      subtitle: 'Mode dan palet yang dipakai peramban ini.',
+      caption: 'Terang, gelap, atau perangkat; empat palet di sampingnya.',
+      nowSystem: 'Mode {{mode}} saat ini, mengikuti peramban ini. Palet: {{palette}}.',
+      nowPinned: 'Mode {{mode}} dipatok. Palet: {{palette}}.',
       whereTitle: 'Di mana pilihan ini disimpan',
       whereBody:
-        'Hanya di peramban ini, tidak pernah di buku besar: ponsel dan komputer bisa berbeda, dan pilihan ini bertahan setelah muat ulang tanpa satu pun permintaan.',
+        'Hanya di peramban ini, tidak pernah di buku besar: ponsel dan komputer bisa berbeda, dan kedua pilihan bertahan setelah muat ulang tanpa satu pun permintaan.',
       costTitle: 'Apa harganya',
       costBody:
-        'Tidak ada yang dikirim ke instance. Paletnya hanya kumpulan token, jadi setiap layar, angka dan grafik berganti tanpa memuat ulang.',
+        'Tidak ada yang dikirim ke instance. Mode dan palet hanyalah kumpulan token, jadi setiap layar, angka dan grafik berganti tanpa memuat ulang.',
     },
     language: {
       group: 'Bahasa',

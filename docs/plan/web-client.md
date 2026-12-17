@@ -67,7 +67,7 @@ src/
     test/               vitest setup
   main.tsx              composition root: providers, router, service-worker message bridge
   sw.ts                 Workbox service worker: precache and Push notifications
-  styles.css            semantic tokens and base layer
+  styles/               tokens.css, palettes/*.css, base.css, motion.css
 ```
 
 Each feature owns its endpoint calls (`api.ts`), TanStack hooks (`queries.ts`), pure helpers
