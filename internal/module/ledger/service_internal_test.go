@@ -292,7 +292,7 @@ func TestPostingResolvesEachSourceOnce(t *testing.T) {
 			}
 			payees := &countingPayees{payee: entity.Payee{Ref: "0123456789abcdef0123456789abcdef"}}
 
-			service := New(nil, accounts, payees, nil, nil, nil)
+			service := New(nil, accounts, payees, nil, nil, nil, nil)
 
 			for range 3 {
 				if _, _, err := service.accountFor(t.Context(), accounts.account.Ref); err != nil {

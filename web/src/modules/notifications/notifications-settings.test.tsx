@@ -66,4 +66,37 @@ describe('NotificationSettings', () => {
       screen.getByRole('button', { name: i18n.t('settings.notifications.device.disable') }),
     ).toBeEnabled()
   })
+
+  it('shows a switch for each registered action', () => {
+    render(
+      <I18nextProvider i18n={i18n}>
+        <NotificationSettings
+          support="supported"
+          permission="default"
+          subscribed={false}
+          publicKey="AQID"
+          actions={[
+            { kind: 'capture_ready', enabled: false },
+            { kind: 'entry_posted', enabled: true },
+          ]}
+          loading={false}
+          busy={null}
+          onEnable={vi.fn<() => void>()}
+          onDisable={vi.fn<() => void>()}
+          onTest={vi.fn<() => void>()}
+          onToggle={vi.fn<(kind: string, enabled: boolean) => void>()}
+        />
+      </I18nextProvider>,
+    )
+
+    expect(
+      screen.getAllByText(i18n.t('settings.notifications.actions.kinds.capture_ready')),
+    ).toHaveLength(2)
+    expect(
+      screen.getAllByText(i18n.t('settings.notifications.actions.kinds.entry_posted')),
+    ).toHaveLength(2)
+    expect(
+      screen.queryByText(i18n.t('settings.notifications.actions.soonLine')),
+    ).not.toBeInTheDocument()
+  })
 })

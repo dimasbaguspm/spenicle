@@ -72,7 +72,7 @@ func submitService(t *testing.T, extractor extraction.Extractor) *Service {
 		t.Fatalf("filestore: %v", err)
 	}
 
-	return New(store, nil, sealer, blobs, store, extractor, store, clock.System{})
+	return New(store, nil, sealer, blobs, store, extractor, store, clock.System{}, nil)
 }
 
 func artifactInput() CreateInput {

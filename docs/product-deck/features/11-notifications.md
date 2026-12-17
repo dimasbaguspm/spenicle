@@ -1,6 +1,6 @@
 # F11 — Web Push foundation
 
-**Status** partial (foundation only: subscriptions, preferences storage, outbox, worker delivery, test push and `/settings/notifications`; no capture, spend or report trigger is wired and the action registry is empty)
+**Status** partial (foundation plus two triggers: subscriptions, preferences, outbox, worker delivery, test push, `/settings/notifications`, `capture_ready` when a capture reaches pending and `entry_posted` when a new non-import entry is posted; spend and report triggers are not wired)
 **Client** settings screen, service worker, installed PWA
 **Routes** `GET /api/notifications` · `PATCH /api/notifications/preferences` · `POST /api/notifications/subscriptions` · `POST /api/notifications/subscriptions/{ref}/revoke` · `POST /api/notifications/test`
 
@@ -33,10 +33,9 @@ subscription and unsubscribes the browser.
 
 ### 2.3 The dormant action registry
 
-`GET /api/notifications` returns `actions: []` and the screen renders **Action notifications —
-Soon**. Future iterations register kinds in the backend registry and add the switch copy; the
-same screen renders a `SwitchInput` per action and PATCHes `{kind, enabled}`. Nothing is seeded
-now and `PATCH /api/notifications/preferences` refuses every kind until then.
+`GET /api/notifications` returns the two registered actions, `capture_ready` and `entry_posted`,
+both default off; the screen renders one `SwitchInput` per action and PATCHes `{kind, enabled}`.
+Future actions register another kind in the same registry and screen without a migration.
 
 ## 3. Backend, end to end
 
@@ -47,6 +46,9 @@ now and `PATCH /api/notifications/preferences` refuses every kind until then.
   `sealer.Digest` for idempotent upsert and validated against known HTTPS push hosts.
 - VAPID P-256 keypair is generated once at boot and sealed in `settings.vapid_private_key`.
   Push encryption is RFC 8291 aes128gcm and RFC 8292 VAPID using the standard library.
+- Triggers enqueue in the same write path once the action preference is on: a capture reaching
+  `pending` enqueues `capture_ready:<capture_ref>`, and a direct or approved entry enqueues
+  `entry_posted:<entry_ref>` (statement import rows are skipped to avoid a push per row).
 - Outbox rows are queued per subscription with a unique `(dedupe_key, subscription_ref)` key.
   Worker tick: claim due rows, send, retry 429/5xx/network with capped backoff, revoke on 404/410,
   mark sent, expire rows past `expires_at`, prune terminal rows after 7 days.
@@ -57,7 +59,7 @@ now and `PATCH /api/notifications/preferences` refuses every kind until then.
 
 **Requirements**
 
-1. No seeded action kinds, no capture/spend/report trigger, no new environment variable.
+1. Two registered action kinds, both off by default; no spend/report trigger and no new environment variable.
 2. Root credential only for all five routes; scoped tokens are `403 forbidden`.
 3. Subscriptions are tied to a session and revoked by sign-out or password rotation.
 4. Test delivery works app-closed through the worker; click URLs are same-origin paths only.
@@ -82,11 +84,11 @@ now and `PATCH /api/notifications/preferences` refuses every kind until then.
 ## 5. Acceptance criteria
 
 ```gherkin
-Scenario: A fresh instance has a public key and no seeded actions
+Scenario: A fresh instance lists the registered actions
   Given a running API
   When I send a GET to "/api/notifications"
   Then the response status is 200
-  And the response JSON matches the snapshot "get_api_notifications__a_fresh_instance_has_no_seeded_actions"
+  And the response JSON matches the snapshot "get_api_notifications__a_fresh_instance_lists_registered_actions"
 
 Scenario: A browser subscription is registered
   Given a running API
@@ -107,7 +109,8 @@ Scenario: A second test within the window is rate limited
 
 ## 6. What this page does not promise
 
-- No action is seeded and no capture-ready, spend-limit or report notification fires yet.
+- Only capture-ready and entry-posted fire; spend-limit and report notifications are not wired.
+- Statement import rows do not enqueue one entry-posted push per row; corrections/reversals do not.
 - No email/ntfy fallback and no device-management list; a browser manages its own subscription.
 - A pushed notification is best-effort: if the worker is down or the browser provider refuses,
   the outbox retries, expires and prunes; there is no inbox or read receipt.

@@ -27,10 +27,10 @@ None.
 **200**
 
 ```json
-{"vapid_public_key":"...","actions":[]}
+{"vapid_public_key":"...","actions":[{"kind":"capture_ready","enabled":false},{"kind":"entry_posted","enabled":false}]}
 ```
 
-`vapid_public_key` is the base64url uncompressed P-256 application-server key the browser needs for `pushManager.subscribe`. `actions` is always an array: the production registry is empty in this foundation, so it answers `[]`. Each future action is `{"kind":"…","enabled":false}` with the stored preference or the action's default.
+`vapid_public_key` is the base64url uncompressed P-256 application-server key the browser needs for `pushManager.subscribe`. `actions` lists the two registered actions — `capture_ready` and `entry_posted` — each with the stored preference or its default (`false`). A future action appears here once its kind is registered in code.
 
 ## Errors
 
@@ -40,7 +40,7 @@ None.
 
 ## Limitations
 
-No action kind is seeded in this phase. The preference table starts empty; adding a kind is a code change to the action registry.
+The preference table starts empty; the two registered actions default off and appear as switches on `/settings/notifications`. Adding a third kind is a code change to the action registry.
 
 ## Sequence
 

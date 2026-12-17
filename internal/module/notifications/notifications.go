@@ -8,13 +8,14 @@ import (
 	"errors"
 	"time"
 
+	"github.com/dimasbaguspm/spenicle/internal/constant"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
 	"github.com/dimasbaguspm/spenicle/internal/repository/push"
 )
 
 const (
 	TestRateLimit     = 30 * time.Second
-	DefaultExpiry     = 24 * time.Hour
+	DefaultExpiry     = constant.NotificationDefaultExpiry
 	DeliveryBatch     = 25
 	MaxAttempts       = 5
 	ClaimStale        = 10 * time.Minute
@@ -54,11 +55,11 @@ type RegisterInput struct {
 	Auth       string
 }
 
-type EnqueueInput struct {
-	Kind      string
-	DedupeKey string
-	Message   entity.NotificationMessage
-	ExpiresAt time.Time
+func DefaultActions() []Action {
+	return []Action{
+		{Kind: constant.NotificationKindCaptureReady, Default: false},
+		{Kind: constant.NotificationKindEntryPosted, Default: false},
+	}
 }
 
 type Contract interface {
@@ -67,6 +68,7 @@ type Contract interface {
 	RegisterSubscription(ctx context.Context, in RegisterInput) (entity.PushSubscription, bool, error)
 	RevokeSubscription(ctx context.Context, ref string) (entity.PushSubscription, error)
 	SendTest(ctx context.Context, sessionRef string) (int, error)
+	Notify(ctx context.Context, kind, dedupeKey string, message entity.NotificationMessage) (int, error)
 }
 
 type DeliverySummary struct {

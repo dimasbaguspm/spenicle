@@ -36,7 +36,7 @@ by hand, and change the page here when you change the block.
 | `PATCH` | `/api/payees/{ref}` | rename, re-default, set metadata, archive a payee | [`PATCH_api_payees_ref.md`](./PATCH_api_payees_ref.md) |
 | `POST` | `/api/icons` | upload a local PNG, WebP, SVG or GIF entity icon (root only) | [`POST_api_icons.md`](./POST_api_icons.md) |
 | `GET` | `/api/icons/{hash}` | read an uploaded icon by its content hash (root only) | [`GET_api_icons_hash.md`](./GET_api_icons_hash.md) |
-| `GET` | `/api/notifications` | VAPID public key and the dormant action registry (root only) | [`GET_api_notifications.md`](./GET_api_notifications.md) |
+| `GET` | `/api/notifications` | VAPID public key and registered action preferences (root only) | [`GET_api_notifications.md`](./GET_api_notifications.md) |
 | `PATCH` | `/api/notifications/preferences` | store one registered action preference (root only) | [`PATCH_api_notifications_preferences.md`](./PATCH_api_notifications_preferences.md) |
 | `POST` | `/api/notifications/subscriptions` | register a browser push subscription (root only) | [`POST_api_notifications_subscriptions.md`](./POST_api_notifications_subscriptions.md) |
 | `POST` | `/api/notifications/subscriptions/{ref}/revoke` | revoke a browser push subscription (root only) | [`POST_api_notifications_subscriptions_ref_revoke.md`](./POST_api_notifications_subscriptions_ref_revoke.md) |

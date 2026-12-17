@@ -66,9 +66,8 @@ capture is not an entry, and approving one is the only thing that touches your b
   an entry was posted with never moves afterwards.
 - **Exports.** Everything as one JSON document, or as CSV sheets in a zip.
 - **Mail intake** through your own Google OAuth client.
-- **A Web Push foundation.** Turn notifications on for a browser under `/settings/notifications`,
-  send a test notification, and see where per-action switches will appear. No capture, spend or
-  report trigger is wired yet.
+- **Web Push notifications.** Turn notifications on for a browser under `/settings/notifications`,
+  send a test notification, and switch on capture-ready and new-entry-posted pushes.
 - **Two kinds of credential.** A session cookie for your browser, scoped tokens for scripts. A token
   can only do what its scopes allow, and can never mint another token.
 - **A journal of every change**, on `/settings/activity`, each line a link to the row it changed.

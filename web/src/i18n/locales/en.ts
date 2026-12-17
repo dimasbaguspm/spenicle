@@ -1747,7 +1747,10 @@ export const en = {
         title: 'What to notify',
         soonLine: 'More notification options are coming soon.',
         soonBadge: 'Soon',
-        kinds: {},
+        kinds: {
+          capture_ready: 'Capture ready to review',
+          entry_posted: 'New entry posted',
+        },
       },
       enabledToast: 'Notifications turned on',
       disabledToast: 'Notifications turned off',

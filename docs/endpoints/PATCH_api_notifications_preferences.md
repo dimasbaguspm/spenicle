@@ -8,7 +8,7 @@ Store the global on/off preference for one registered notification action.
 
 ## Upstream
 
-The action switches on `/settings/notifications` once a feature registers an action kind.
+The action switches on `/settings/notifications` for `capture_ready` and `entry_posted`.
 
 ## Downstream
 
@@ -22,7 +22,7 @@ None.
 
 | field | type | rules |
 |---|---|---|
-| `kind` | string | required, 1–64 characters, must be registered in the action registry |
+| `kind` | string | required, 1–64 characters; registered kinds are `capture_ready` and `entry_posted` |
 | `enabled` | boolean | required; `false` is a value, not an absent field |
 
 ## Response
@@ -37,7 +37,7 @@ None.
 
 ## Limitations
 
-The production registry is empty today, so every kind is refused until an iteration registers one. Storing the same value again is a no-op and appends no row.
+Registered kinds are `capture_ready` and `entry_posted`; any other kind is `422 invalid_request`. Storing the same value again is a no-op and appends no row.
 
 ## Sequence
 

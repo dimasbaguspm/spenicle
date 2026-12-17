@@ -276,36 +276,29 @@ func TestEnqueueRespectsPreferenceAndDedupe(t *testing.T) {
 		t.Fatalf("register: %v", registerErr)
 	}
 
-	input := notifications.EnqueueInput{
-		Kind:      "spend.limit",
-		DedupeKey: "spend:category:2026-12",
-		Message:   entity.NotificationMessage{Title: "Limit", Body: "Over limit", URL: "/analytics"},
-	}
+	message := entity.NotificationMessage{Title: "Limit", Body: "Over limit", URL: "/analytics"}
 
-	if queued, err := service.Enqueue(ctx, input); err != nil || queued != 0 {
-		t.Fatalf("disabled enqueue = %d err=%v", queued, err)
+	if queued, err := service.Notify(ctx, "spend.limit", "spend:category:2026-12", message); err != nil || queued != 0 {
+		t.Fatalf("disabled notify = %d err=%v", queued, err)
 	}
 
 	if _, err := service.SetPreference(ctx, "spend.limit", true); err != nil {
 		t.Fatalf("enable: %v", err)
 	}
 
-	if queued, err := service.Enqueue(ctx, input); err != nil || queued != 1 {
-		t.Fatalf("enabled enqueue = %d err=%v", queued, err)
+	if queued, err := service.Notify(ctx, "spend.limit", "spend:category:2026-12", message); err != nil || queued != 1 {
+		t.Fatalf("enabled notify = %d err=%v", queued, err)
 	}
 
-	if queued, err := service.Enqueue(ctx, input); err != nil || queued != 0 {
-		t.Fatalf("duplicate enqueue = %d err=%v", queued, err)
+	if queued, err := service.Notify(ctx, "spend.limit", "spend:category:2026-12", message); err != nil || queued != 0 {
+		t.Fatalf("duplicate notify = %d err=%v", queued, err)
 	}
 
-	input.Kind = "unknown"
-	if _, err := service.Enqueue(ctx, input); !errors.Is(err, notifications.ErrUnknownAction) {
+	if _, err := service.Notify(ctx, "unknown", "key", message); !errors.Is(err, notifications.ErrUnknownAction) {
 		t.Fatalf("unknown kind error = %v", err)
 	}
 
-	input.Kind = "spend.limit"
-	input.DedupeKey = ""
-	if _, err := service.Enqueue(ctx, input); !errors.Is(err, notifications.ErrInvalidNotification) {
+	if _, err := service.Notify(ctx, "spend.limit", "", message); !errors.Is(err, notifications.ErrInvalidNotification) {
 		t.Fatalf("empty dedupe error = %v", err)
 	}
 }

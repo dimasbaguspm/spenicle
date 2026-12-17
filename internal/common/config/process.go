@@ -28,20 +28,21 @@ import (
 )
 
 type Process struct {
-	Cfg          entity.AppConfig
-	Logger       *logging.Logger
-	Store        *sqlite.Store
-	Sealer       seal.Sealer
-	Artifacts    *filestore.Store
-	Exports      *filestore.Store
-	Settings     *settings.Service
-	Auth         *auth.Service
-	Ledger       *ledger.Service
-	Rates        *rates.Service
-	PushKey      *push.KeyPair
-	BaseCurrency string
-	Location     *time.Location
-	StartedAt    time.Time
+	Cfg           entity.AppConfig
+	Logger        *logging.Logger
+	Store         *sqlite.Store
+	Sealer        seal.Sealer
+	Artifacts     *filestore.Store
+	Exports       *filestore.Store
+	Settings      *settings.Service
+	Auth          *auth.Service
+	Ledger        *ledger.Service
+	Rates         *rates.Service
+	PushKey       *push.KeyPair
+	Notifications *notifications.Service
+	BaseCurrency  string
+	Location      *time.Location
+	StartedAt     time.Time
 
 	stopTelemetry func(context.Context) error
 }
@@ -234,32 +235,53 @@ func boot(ctx context.Context, cfg entity.AppConfig, logger *logging.Logger) (*P
 		return nil, err
 	}
 
-	ledgerService := ledger.New(store, store, store, settingsService, ratesService,
-		clock.System{})
-	authService := auth.New(store, sealer, clock.System{})
-
-	vapid, err := vapidKey(ctx, store, sealer)
+	vapid, notificationService, ledgerService, err := buildServices(
+		ctx, store, sealer, settingsService, ratesService,
+	)
 	if err != nil {
 		_ = store.Close(ctx)
 
 		return nil, err
 	}
 
+	authService := auth.New(store, sealer, clock.System{})
+
 	return &Process{
-		Cfg:          cfg,
-		Logger:       logger,
-		Store:        store,
-		Sealer:       sealer,
-		Artifacts:    artifacts,
-		Exports:      exportFiles,
-		Settings:     settingsService,
-		Auth:         authService,
-		Ledger:       ledgerService,
-		Rates:        ratesService,
-		PushKey:      vapid,
-		BaseCurrency: baseCurrency,
-		Location:     location,
+		Cfg:           cfg,
+		Logger:        logger,
+		Store:         store,
+		Sealer:        sealer,
+		Artifacts:     artifacts,
+		Exports:       exportFiles,
+		Settings:      settingsService,
+		Auth:          authService,
+		Ledger:        ledgerService,
+		Rates:         ratesService,
+		PushKey:       vapid,
+		Notifications: notificationService,
+		BaseCurrency:  baseCurrency,
+		Location:      location,
 	}, nil
+}
+
+func buildServices(
+	ctx context.Context,
+	store *sqlite.Store,
+	sealer seal.Sealer,
+	settingsService *settings.Service,
+	ratesService *rates.Service,
+) (*push.KeyPair, *notifications.Service, *ledger.Service, error) {
+	vapid, err := vapidKey(ctx, store, sealer)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+
+	notificationService := notifications.New(store, sealer, vapid,
+		notifications.DefaultActions(), clock.System{})
+	ledgerService := ledger.New(store, store, store, settingsService, ratesService,
+		clock.System{}, notificationService)
+
+	return vapid, notificationService, ledgerService, nil
 }
 
 func openStores(cfg entity.AppConfig) (*filestore.Store, *filestore.Store, error) {

@@ -1738,7 +1738,10 @@ export const id: IdCatalogue = {
         title: 'Apa yang diberi tahu',
         soonLine: 'Pilihan notifikasi lainnya segera hadir.',
         soonBadge: 'Segera',
-        kinds: {},
+        kinds: {
+          capture_ready: 'Capture siap ditinjau',
+          entry_posted: 'Entri baru dicatat',
+        },
       },
       enabledToast: 'Notifikasi diaktifkan',
       disabledToast: 'Notifikasi dimatikan',

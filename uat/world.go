@@ -22,6 +22,7 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/module/export"
 	"github.com/dimasbaguspm/spenicle/internal/module/exports"
 	"github.com/dimasbaguspm/spenicle/internal/module/ledger"
+	"github.com/dimasbaguspm/spenicle/internal/module/notifications"
 	"github.com/dimasbaguspm/spenicle/internal/module/rates"
 	"github.com/dimasbaguspm/spenicle/internal/module/settings"
 	"github.com/dimasbaguspm/spenicle/internal/repository/filestore"
@@ -110,6 +111,7 @@ type world struct {
 	location       *time.Location
 	sealer         *seal.AES
 	auth           *auth.Service
+	notifications  *notifications.Service
 	commitChunk    int
 	exports        exports.Contract
 	exportDeps     export.Deps

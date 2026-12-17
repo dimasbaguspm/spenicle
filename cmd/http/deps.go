@@ -14,7 +14,6 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/module/exports"
 	"github.com/dimasbaguspm/spenicle/internal/module/imports"
 	"github.com/dimasbaguspm/spenicle/internal/module/intake"
-	"github.com/dimasbaguspm/spenicle/internal/module/notifications"
 	"github.com/dimasbaguspm/spenicle/internal/module/tokens"
 	"github.com/dimasbaguspm/spenicle/internal/repository/filestore"
 	"github.com/dimasbaguspm/spenicle/internal/repository/iconstore"
@@ -58,7 +57,7 @@ func BuildDeps(ctx context.Context, process *config.Process) (handlers.Deps, err
 
 	captured := captures.New(
 		store, process.Ledger, process.Sealer, process.Artifacts, store, extractor, store,
-		clock.System{},
+		clock.System{}, process.Notifications,
 	)
 
 	intaker := intake.New(store, captured, store, process.Sealer,
@@ -98,7 +97,7 @@ func BuildDeps(ctx context.Context, process *config.Process) (handlers.Deps, err
 		Tokens:            tokens.New(store, process.Sealer, clock.System{}),
 		Connections:       connector,
 		Intake:            intaker,
-		Notifications:     notifications.New(store, process.Sealer, process.PushKey, nil, clock.System{}),
+		Notifications:     process.Notifications,
 		Sealer:            process.Sealer,
 		Timezone:          process.Cfg.Timezone,
 		Version:           config.Version,
