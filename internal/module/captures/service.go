@@ -19,6 +19,7 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/module/notifications"
 	"github.com/dimasbaguspm/spenicle/internal/repository"
 	"github.com/dimasbaguspm/spenicle/internal/repository/extraction"
+	"github.com/dimasbaguspm/spenicle/internal/repository/filestore"
 )
 
 type Service struct {
@@ -85,18 +86,18 @@ func (s *Service) Create(ctx context.Context, in CreateInput) (entity.Capture, b
 		receivedAt = s.clock.Now()
 	}
 
-	stored, created, err := s.insertCapture(ctx, in, key, rawText, receivedAt)
+	record, err := s.putArtifact(ctx, in.Artifact)
+	if err != nil {
+		return entity.Capture{}, false, err
+	}
+
+	stored, created, err := s.insertCapture(ctx, in, key, rawText, receivedAt, record)
 	if err != nil {
 		return entity.Capture{}, false, err
 	}
 
 	if !created {
 		return stored, false, nil
-	}
-
-	stored, err = s.storeArtifact(ctx, stored, in.Artifact)
-	if err != nil {
-		return entity.Capture{}, false, err
 	}
 
 	opened, err := s.submitNow(ctx, stored)
@@ -377,13 +378,27 @@ func (s *Service) pendingArtifact(
 	}, true
 }
 
+func (s *Service) putArtifact(ctx context.Context, artifact *extraction.Artifact) (filestore.Record, error) {
+	if s.blobs == nil || artifact == nil || len(artifact.Bytes) == 0 {
+		return filestore.Record{}, nil
+	}
+
+	record, err := s.blobs.Put(ctx, *artifact)
+	if err != nil {
+		return filestore.Record{}, fmt.Errorf("store artifact: %w", err)
+	}
+
+	return record, nil
+}
+
 func (s *Service) insertCapture(
 	ctx context.Context,
 	in CreateInput,
 	key, rawText string,
 	receivedAt time.Time,
+	record filestore.Record,
 ) (entity.Capture, bool, error) {
-	stored, err := s.captures.InsertCapture(ctx, entity.Capture{
+	capture := entity.Capture{
 		Kind:           in.Kind,
 		Status:         constant.CaptureStatusPending,
 		IdempotencyKey: in.IdempotencyKey,
@@ -392,7 +407,26 @@ func (s *Service) insertCapture(
 		ArtifactHash:   in.ArtifactHash,
 		RawText:        rawText,
 		ReceivedAt:     receivedAt,
-	})
+	}
+
+	var (
+		stored entity.Capture
+		err    error
+	)
+
+	if record.SHA256 != "" {
+		stored, _, err = s.captures.InsertCaptureWithArtifact(ctx, capture, entity.Artifact{
+			SHA256:      record.SHA256,
+			ContentType: record.ContentType,
+			Filename:    record.Filename,
+			PlainBytes:  record.PlainBytes,
+			StoredBytes: record.StoredBytes,
+			CreatedAt:   s.clock.Now(),
+		})
+	} else {
+		stored, err = s.captures.InsertCapture(ctx, capture)
+	}
+
 	if err == nil {
 		return stored, true, nil
 	}
@@ -420,38 +454,6 @@ func (s *Service) insertCapture(
 	opened, openErr := s.open(ctx, existing)
 
 	return opened, false, openErr
-}
-
-func (s *Service) storeArtifact(
-	ctx context.Context,
-	capture entity.Capture,
-	artifact *extraction.Artifact,
-) (entity.Capture, error) {
-	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Captures.StoreArtifact")
-	defer endSpan()
-
-	if s.blobs == nil || artifact == nil || len(artifact.Bytes) == 0 {
-		return capture, nil
-	}
-
-	record, err := s.blobs.Put(ctx, *artifact)
-	if err != nil {
-		return entity.Capture{}, fmt.Errorf("store artifact: %w", err)
-	}
-
-	if _, err := s.artifacts.InsertArtifact(ctx, entity.Artifact{
-		CaptureRef:  capture.Ref,
-		SHA256:      record.SHA256,
-		ContentType: record.ContentType,
-		Filename:    record.Filename,
-		PlainBytes:  record.PlainBytes,
-		StoredBytes: record.StoredBytes,
-		CreatedAt:   s.clock.Now(),
-	}); err != nil {
-		return entity.Capture{}, fmt.Errorf("record artifact: %w", err)
-	}
-
-	return capture, nil
 }
 
 // artifactOf is what the rail reads: the uploaded file when there is one, else the text

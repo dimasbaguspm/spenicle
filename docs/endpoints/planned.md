@@ -23,9 +23,9 @@ Product-level gaps live in [`../product-deck/features/09-gaps-and-next.md`](../p
 
 ## Ledger, reports and rates
 
-- **Production integrity job.** There is no boot or post-import integrity job. `entity.CheckZeroSum`
-  runs before the store opens the write transaction, on every insert and reversal; that is the
-  shipped invariant enforcement.
+- **Integrity repair.** Boot and the hourly worker run the advisory `Store.IntegrityCheck`
+  (`quick_check`, `foreign_key_check`, balanced entries and clean account balances) and log a
+  warning on drift; nothing repairs or blocks serving automatically.
 - **Four-way month close.** No lock, snapshot, `expected`/`tracked` diff or balancing adjustment.
   `GET /api/analytics/months` returns monthly totals derived from the ledger.
 - **Dashboard derivations.** Safe-to-spend, a 30/60/90-day forecast, month pace and a top-payee tile

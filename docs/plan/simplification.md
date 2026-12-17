@@ -130,8 +130,9 @@ Proposal: both, because they answer different questions.
 
 ## Caching: what to keep in memory, with a TTL and an invalidation
 
-Measured per request today: `settings` is cached (1 h, in-process invalidate) and `api_tokens`
-is one `SELECT` + at most one `UPDATE` (the touch). Everything else re-reads.
+Measured per request today: `settings` is one sealed-row `SELECT` on each load (the old 1 h
+in-process cache was removed so the `http` and `worker` processes cannot diverge) and
+`api_tokens` is one `SELECT` + at most one `UPDATE` (the touch). Everything else re-reads.
 
 | data | TTL | invalidate on | why it is safe |
 | --- | --- | --- | --- |
@@ -181,8 +182,9 @@ Ranked by queries saved per request:
   (`GET /api/meta`, the display names on every entry response), live `categorization_rules`,
   token verification and `connections`. Each wants the module that owns its write path, and
   accounts/payees have no such module today — the CRUD lives in the handlers. One TTL for
-  everything is wrong on purpose: `settings` already caches for an hour because only setup
-  and a password change touch it, while a renamed account must show up in seconds.
+  everything is wrong on purpose: `settings` is a single sealed row re-read on each load so
+  a setup or password change written by the API is seen by the worker immediately, while a
+  renamed account must show up in seconds.
 
 - **§1 names: shipped.** `void` is a `reverse`, the tables are `entries` and `postings`,
   `captures.batch_label` is `group_label`, `?voided=` is `?reversed=` and the body action is

@@ -53,7 +53,7 @@ func Open(ctx context.Context, cfg Config) (*sql.DB, error) {
 		"?_pragma=busy_timeout(5000)" +
 		"&_pragma=journal_mode(WAL)" +
 		"&_pragma=foreign_keys(1)" +
-		"&_pragma=synchronous(NORMAL)" +
+		"&_pragma=synchronous(FULL)" +
 		"&_txlock=immediate"
 
 	db, err := openWithRetry(ctx, dsn, cfg)

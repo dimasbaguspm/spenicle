@@ -77,8 +77,8 @@ Worker.Recurring.Run    every WorkerInterval (1h):
   per rule: for up to catchUpCap (60) occurrences while due <= today and not past ends_on
       → Module.Captures.Enqueue(draft)  dedupe_key = sha256(rule|due)
       → AdvanceRecurring(ref, from=due, to=next, now)   compare-and-swap, audit advance
-  then: reclaim artifacts · drop import drafts/uploads · claim+sweep exports · poll mailbox
-        · refresh the rate sheet · PRAGMA optimize
+  then: reclaim artifacts · drop import drafts/uploads · claim+sweep exports · sweep mail
+        · prune push outbox · refresh rates · PRAGMA optimize · integrity check
   record heartbeat (settings.worker_last_run_at) last, with the completion time
 ```
 

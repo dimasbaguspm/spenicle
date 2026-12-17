@@ -144,6 +144,8 @@ func (s *stubStore) SetSetting(context.Context, string, string) error { return n
 
 func (s *stubStore) OptimizeStats(context.Context) error { return nil }
 
+func (s *stubStore) IntegrityCheck(context.Context) error { return nil }
+
 func (s *stubStore) Setting(context.Context, string) (string, bool, error) { return "", false, nil }
 
 func (s *stubStore) RateDays(context.Context, int) ([]time.Time, error) { return nil, nil }
@@ -365,6 +367,8 @@ func (s *recordingStore) OptimizeStats(context.Context) error {
 
 	return nil
 }
+
+func (s *recordingStore) IntegrityCheck(context.Context) error { return nil }
 
 func TestRunRecordsTheHeartbeatAfterTheWork(t *testing.T) {
 	at := time.Date(2026, 4, 15, 9, 0, 0, 0, time.UTC)

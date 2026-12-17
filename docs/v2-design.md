@@ -43,7 +43,7 @@ cmd/http/             httpcmd: the API composition root and the serve loop, with
                       route table in routes/ and the credential guards in middlewares/
 cmd/http/handlers/    one file per endpoint group; no route table, no middleware
 cmd/worker/           workercmd: the worker composition root and the recurring loop
-cmd/worker/handlers/  the recurring loop and the six maintenance jobs it drives
+cmd/worker/handlers/  the recurring loop and the maintenance jobs it drives
 config/runit/         the two runit services the image supervises
 internal/common/httpx/ recovery, tracing, request logging
 uat/                  Gherkin suite: uat.go (entry point), steps_*.go, world_*.go, snapshot*.go, features/
@@ -191,7 +191,9 @@ stays behind.
 
 1. `SUM(amount_minor) = 0` and `SUM(base_amount_minor) = 0` per `entry_id`.
    `entity.CheckZeroSum` runs before the insert and again inside the write transaction
-   (SQLite cannot defer a cross-row CHECK). There is no production integrity job. A
+   (SQLite cannot defer a cross-row CHECK). Boot and every worker run also call the
+   advisory `Store.IntegrityCheck` (`PRAGMA quick_check`, `foreign_key_check`, balanced
+   entries and clean account balances); it logs a warning and never blocks or repairs. A
    split-conversion rounding residual is assigned once to the largest absolute posting.
 2. Money is always `(integer minor units, ISO code)`. Never float. Conversions and
    reversals use checked `int64` arithmetic; the int64 floor is rejected because it
@@ -240,10 +242,10 @@ sequenceDiagram
     participant DB as SQLite
     participant U as User
     C->>API: Create with raw text and optional artifact
-    API->>DB: find dedupe key, INSERT capture pending and sealed payload
     opt artifact present
         API->>FS: write encrypted content-addressed bytes
     end
+    API->>DB: find dedupe key, one TX: INSERT capture pending, sealed payload and artifact row
     opt rail configured
         API->>X: submit artifact inline
         X-->>API: report with data, confidence or job ref
@@ -326,7 +328,10 @@ the sha as the additional authenticated data. The row keeps `artifact_hash` (sha
 re-share of the same image is the same capture, and the same bytes uploaded twice are one
 file. `GET /api/captures/{ref}/artifact` streams the plaintext back; the worker reclaims
 the file of a `rejected` capture once it outlives the retention (`720h`), which is what
-turns that route into `410 gone`.
+turns that route into `410 gone`. The bytes land first and the capture, payload and
+artifact row commit in one transaction, so a failed write leaves no capture claiming a
+missing document and a retry reuses the bytes. A content-addressed file is removed only
+when no other live artifact row or import batch still references its hash.
 
 ### Completeness gate (planned, not shipped)
 
@@ -413,7 +418,7 @@ fingerprint mismatch, and there are exactly two honest options:
 
 1. **Restore the original `APP_SECRET`.** Nothing is lost, the boot proceeds.
 2. **Start over.** Stop the container, delete `./data/spenicle.db` and the old
-   `artifacts`, `exports` and `imports` directories under `./data`, then boot again:
+   `artifacts`, `exports`, `imports` and `icons` directories under `./data`, then boot again:
    the next boot migrates and seeds a fresh database with the current secret. The
    ledger you keep is the one you backed up.
 
@@ -541,7 +546,8 @@ Gmail mailbox the user controls and turns a message into a capture.
 10. **One document per mail, sealed.** The first PDF or image attachment is written through
     the artifact store as the capture's document, so the rail reads a receipt rather than a
     paragraph about one. The body is plaintext and capped; `APP_MAIL_RETENTION` (default 90
-    days) clears the words and keeps the row.
+    days) clears the words and keeps the row, and a `Refresh` at the same revision never
+    restores a purged body.
 
 Live routes: `GET/PATCH /api/intake`, `POST /api/intake/run`,
 `GET /api/intake/messages`, `GET /api/intake/messages/{ref}` and

@@ -18,17 +18,7 @@ func (s *Service) detect(
 	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Imports.Detect")
 	defer endSpan()
 
-	keys := make([]string, 0, len(rows))
-
-	for _, row := range rows {
-		if row.Status == constant.ImportRowStatusSkipped {
-			continue
-		}
-
-		keys = append(keys, rowIdempotencyKey(fileHash, row.RowIndex))
-	}
-
-	posted, err := s.entries.EntryRefsByIdempotencyKeys(ctx, keys)
+	posted, err := s.entries.EntryRefsByImportFileHash(ctx, fileHash)
 	if err != nil {
 		return nil, fmt.Errorf("already imported probe: %w", err)
 	}
@@ -45,7 +35,7 @@ func (s *Service) detect(
 			continue
 		}
 
-		if ref, found := posted[rowIdempotencyKey(fileHash, row.RowIndex)]; found {
+		if ref, found := posted[row.RowIndex]; found {
 			markClash(ctx, row, constant.ImportClashAlreadyImported, ref)
 
 			continue

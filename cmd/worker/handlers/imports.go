@@ -61,8 +61,22 @@ func (r *Runner) dropDraft(ctx context.Context, batch entity.ImportBatch, now ti
 
 	telemetry.Ref(ctx, batch.Ref)
 
-	if err := r.files.Remove(ctx, batch.FileHash); err != nil {
-		return fmt.Errorf("remove statement blob: %w", err)
+	shared, err := r.imports.AnotherImportBatchByHash(ctx, batch.FileHash, batch.Ref)
+	if err != nil {
+		return fmt.Errorf("check shared statement blob: %w", err)
+	}
+
+	if !shared && r.artifacts != nil {
+		shared, err = r.artifacts.AnotherLiveArtifactBySHA(ctx, batch.FileHash, "")
+		if err != nil {
+			return fmt.Errorf("check shared artifact blob: %w", err)
+		}
+	}
+
+	if !shared && batch.FileHash != "" {
+		if removeErr := r.files.Remove(ctx, batch.FileHash); removeErr != nil {
+			return fmt.Errorf("remove statement blob: %w", removeErr)
+		}
 	}
 
 	dropped, err := r.imports.DropImportBatch(ctx, batch.Ref, entity.ImportEvent{
@@ -126,13 +140,13 @@ func (r *Runner) dropUpload(ctx context.Context, upload entity.ImportUpload) err
 
 	telemetry.Ref(ctx, upload.Ref)
 
+	if err := r.parts.Remove(ctx, upload.IdempotencyKey); err != nil {
+		return fmt.Errorf("remove import part: %w", err)
+	}
+
 	chunks, err := r.imports.DropImportUpload(ctx, upload.Ref)
 	if err != nil {
 		return err
-	}
-
-	if err := r.parts.Remove(ctx, upload.IdempotencyKey); err != nil {
-		return fmt.Errorf("remove import part: %w", err)
 	}
 
 	r.logger.Info(ctx, "import gc dropped a stale upload",

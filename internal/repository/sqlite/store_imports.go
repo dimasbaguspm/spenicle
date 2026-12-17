@@ -494,3 +494,28 @@ func timestampOf(field, raw string) (*time.Time, error) {
 
 const importUploadColumns = `id, ref, idempotency_key, COALESCE(file_hash, ''), filename, chunk_total,
 	received_chunks, received_bytes, status, created_at, updated_at, completed_at`
+
+func (s *Store) AnotherImportBatchByHash(
+	ctx context.Context,
+	fileHash, excludeRef string,
+) (bool, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.AnotherImportBatchByHash")
+	defer endSpan()
+
+	if fileHash == "" {
+		return false, nil
+	}
+
+	var shared bool
+
+	err := s.db.QueryRowContext(ctx, `
+		SELECT EXISTS(
+			SELECT 1 FROM import_batches
+			WHERE file_hash = ? AND ref <> ?
+		)`, fileHash, excludeRef).Scan(&shared)
+	if err != nil {
+		return false, fmt.Errorf("check shared import statement: %w", err)
+	}
+
+	return shared, nil
+}

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
+	"github.com/dimasbaguspm/spenicle/internal/common/uuid"
 	"github.com/dimasbaguspm/spenicle/internal/constant"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
 	"github.com/dimasbaguspm/spenicle/internal/module/ledger"
@@ -141,6 +142,7 @@ func (s *Service) AppendChunk(ctx context.Context, in ChunkInput) (ChunkResult, 
 	}
 
 	if found {
+		_ = s.parts.Remove(ctx, in.IdempotencyKey)
 		batch, _, resumeErr := s.resume(ctx, existing, "")
 
 		return ChunkResult{Batch: batch}, resumeErr
@@ -382,6 +384,7 @@ func (s *Service) draft(ctx context.Context, in CreateInput, now time.Time) (ent
 	}
 
 	batch := entity.ImportBatch{
+		Ref:            uuid.New(),
 		IdempotencyKey: in.IdempotencyKey,
 		TraceParent:    telemetry.TraceParent(ctx),
 		FileHash:       in.FileHash,
@@ -476,8 +479,8 @@ func (s *Service) resolveRace(
 	return s.resume(ctx, existing, in.FileHash)
 }
 
-func rowIdempotencyKey(fileHash string, index int) string {
-	return clientIDPrefix + fileHash + ":" + strconv.Itoa(index)
+func rowIdempotencyKey(fileHash, batchRef string, index int) string {
+	return clientIDPrefix + fileHash + ":" + batchRef + ":" + strconv.Itoa(index)
 }
 
 func absolute(amount int64) int64 {

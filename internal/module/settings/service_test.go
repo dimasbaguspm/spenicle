@@ -339,31 +339,6 @@ func TestSetupDatesOpeningEntriesInTheConfiguredTimezone(t *testing.T) {
 	}
 }
 
-type movingClock struct{ at time.Time }
-
-func (c *movingClock) Now() time.Time { return c.at }
-
-func newServiceWithClock(t *testing.T, source settings.TimeSource) (*settings.Service, *sqlite.Store) {
-	t.Helper()
-
-	db, err := sqlite.Open(t.Context(), sqlite.Config{Path: filepath.Join(t.TempDir(), "settings.db")})
-	if err != nil {
-		t.Fatalf("open: %v", err)
-	}
-	t.Cleanup(func() { _ = db.Close() })
-	if migrateErr := sqlite.Migrate(t.Context(), db); migrateErr != nil {
-		t.Fatalf("migrate: %v", migrateErr)
-	}
-	sealer, err := seal.New("0123456789abcdef")
-	if err != nil {
-		t.Fatalf("sealer: %v", err)
-	}
-
-	store := sqlite.NewStore(db)
-
-	return settings.New(store, sealer, source), store
-}
-
 func rewriteStoredBaseCurrency(t *testing.T, service *settings.Service, store *sqlite.Store) {
 	t.Helper()
 
@@ -394,50 +369,31 @@ func rewriteStoredBaseCurrency(t *testing.T, service *settings.Service, store *s
 	}
 }
 
-func TestLoadCachesForOneHourAndInvalidatesOnRequest(t *testing.T) {
-	tests := []struct {
-		name       string
-		advance    time.Duration
-		invalidate bool
-		want       string
-	}{
-		{name: "a fresh cache serves the stored value", want: "IDR"},
-		{name: "a fresh cache hides a direct store write", want: "IDR"},
-		{name: "an expired cache reads the store again", advance: time.Hour, want: "EUR"},
-		{name: "invalidating reads the store again", invalidate: true, want: "EUR"},
+func TestLoadReadsTheStoreEveryTime(t *testing.T) {
+	ctx := t.Context()
+	service, store := newServiceWithStore(t)
+
+	if _, _, err := service.EnsureInitial(ctx, ""); err != nil {
+		t.Fatalf("ensure: %v", err)
 	}
 
-	for _, testCase := range tests {
-		t.Run(testCase.name, func(t *testing.T) {
-			ctx := t.Context()
-			source := &movingClock{at: time.Date(2026, time.February, 1, 0, 0, 0, 0, time.UTC)}
-			service, store := newServiceWithClock(t, source)
+	initial, err := service.Load(ctx)
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	if initial.BaseCurrency != "IDR" {
+		t.Fatalf("base currency = %q, want IDR", initial.BaseCurrency)
+	}
 
-			if _, _, err := service.EnsureInitial(ctx, ""); err != nil {
-				t.Fatalf("ensure: %v", err)
-			}
+	rewriteStoredBaseCurrency(t, service, store)
 
-			if _, err := service.Load(ctx); err != nil {
-				t.Fatalf("prime cache: %v", err)
-			}
-
-			rewriteStoredBaseCurrency(t, service, store)
-
-			source.at = source.at.Add(testCase.advance)
-
-			if testCase.invalidate {
-				service.InvalidateCache()
-			}
-
-			got, err := service.Load(ctx)
-			if err != nil {
-				t.Fatalf("load after change: %v", err)
-			}
-
-			if got.BaseCurrency != testCase.want {
-				t.Fatalf("base currency = %q, want %q", got.BaseCurrency, testCase.want)
-			}
-		})
+	updated, err := service.Load(ctx)
+	if err != nil {
+		t.Fatalf("load after write: %v", err)
+	}
+	if updated.BaseCurrency != "EUR" {
+		t.Fatalf("base currency = %q, want EUR immediately after another process wrote it",
+			updated.BaseCurrency)
 	}
 }
 
@@ -475,8 +431,6 @@ func TestMigratePasswordHandsTheHashOverAndScrubsTheRow(t *testing.T) {
 	if setErr := store.SetSetting(t.Context(), constant.SettingAppSettings, sealed); setErr != nil {
 		t.Fatalf("set setting: %v", setErr)
 	}
-
-	service.InvalidateCache()
 
 	hash, found, err := service.MigratePassword(t.Context())
 	if err != nil {

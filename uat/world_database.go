@@ -115,10 +115,6 @@ func (w *world) clearDatabase(ctx context.Context) error {
 		}
 	}
 
-	if w.settings != nil {
-		w.settings.InvalidateCache()
-	}
-
 	// a cleared database is a first boot again: the owner row comes back and so does the
 	// session, because there is no open mode for the next step to lean on
 	if err := w.seedUser(ctx, w.auth); err != nil {

@@ -2,6 +2,8 @@ package filestore
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -36,22 +38,31 @@ func (p *Parts) Append(ctx context.Context, key string, chunk []byte) (int64, er
 	_, endSpan := telemetry.StartSpan(ctx, "Filestore.Append")
 	defer endSpan()
 
-	file, err := os.OpenFile(p.path(key), os.O_CREATE|os.O_WRONLY|os.O_APPEND, partFilePerm)
+	path := p.resolve(key)
+
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, partFilePerm)
 	if err != nil {
 		return 0, fmt.Errorf("open import part: %w", err)
 	}
 
-	if _, writeErr := file.Write(chunk); writeErr != nil {
+	written, writeErr := file.Write(chunk)
+	if writeErr != nil {
 		_ = file.Close()
 
 		return 0, fmt.Errorf("append import part: %w", writeErr)
+	}
+
+	if written != len(chunk) {
+		_ = file.Close()
+
+		return 0, fmt.Errorf("append import part: %w", io.ErrShortWrite)
 	}
 
 	if closeErr := file.Close(); closeErr != nil {
 		return 0, fmt.Errorf("close import part: %w", closeErr)
 	}
 
-	info, err := os.Stat(p.path(key))
+	info, err := os.Stat(path)
 	if err != nil {
 		return 0, fmt.Errorf("stat import part: %w", err)
 	}
@@ -63,7 +74,9 @@ func (p *Parts) Read(ctx context.Context, key string) ([]byte, error) {
 	_, endSpan := telemetry.StartSpan(ctx, "Filestore.ReadPart")
 	defer endSpan()
 
-	body, err := os.ReadFile(p.path(key))
+	path := p.resolve(key)
+
+	body, err := os.ReadFile(path)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return nil, fmt.Errorf("%w: import part %s", ErrNotFound, key)
@@ -79,7 +92,9 @@ func (p *Parts) Open(ctx context.Context, key string) (io.ReadCloser, error) {
 	_, endSpan := telemetry.StartSpan(ctx, "Filestore.OpenPart")
 	defer endSpan()
 
-	file, err := os.Open(p.path(key))
+	path := p.resolve(key)
+
+	file, err := os.Open(path)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return nil, fmt.Errorf("%w: import part %s", ErrNotFound, key)
@@ -95,12 +110,63 @@ func (p *Parts) Remove(ctx context.Context, key string) error {
 	_, endSpan := telemetry.StartSpan(ctx, "Filestore.RemovePart")
 	defer endSpan()
 
-	err := os.Remove(p.path(key))
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("remove import part: %w", err)
+	path := p.resolve(key)
+
+	removeErr := os.Remove(path)
+	if removeErr != nil && !errors.Is(removeErr, os.ErrNotExist) {
+		return fmt.Errorf("remove import part: %w", removeErr)
 	}
 
 	return nil
+}
+
+func (p *Parts) Truncate(ctx context.Context, key string, size int64) error {
+	_, endSpan := telemetry.StartSpan(ctx, "Filestore.TruncatePart")
+	defer endSpan()
+
+	if size < 0 {
+		return fmt.Errorf("truncate import part %s: negative size %d", key, size)
+	}
+
+	path := p.resolve(key)
+
+	info, statErr := os.Stat(path)
+	if errors.Is(statErr, os.ErrNotExist) {
+		if size == 0 {
+			return nil
+		}
+
+		return fmt.Errorf("%w: import part %s", ErrNotFound, key)
+	}
+
+	if statErr != nil {
+		return fmt.Errorf("stat import part: %w", statErr)
+	}
+
+	if info.Size() < size {
+		return fmt.Errorf("truncate import part %s: file has %d bytes, want %d",
+			key, info.Size(), size)
+	}
+
+	if err := os.Truncate(path, size); err != nil {
+		return fmt.Errorf("truncate import part: %w", err)
+	}
+
+	return nil
+}
+
+func (p *Parts) resolve(key string) string {
+	hashed := p.path(key)
+	if _, err := os.Stat(hashed); err == nil || !errors.Is(err, os.ErrNotExist) {
+		return hashed
+	}
+
+	legacy := filepath.Join(p.dir, safeKey(key)+partSuffix)
+	if _, err := os.Stat(legacy); err == nil || !errors.Is(err, os.ErrNotExist) {
+		return legacy
+	}
+
+	return hashed
 }
 
 func safeKey(key string) string {
@@ -126,17 +192,8 @@ func safeKey(key string) string {
 	return safe
 }
 
-func (p *Parts) Truncate(ctx context.Context, key string, size int64) error {
-	_, endSpan := telemetry.StartSpan(ctx, "Filestore.TruncatePart")
-	defer endSpan()
-
-	if err := os.Truncate(p.path(key), size); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("truncate import part: %w", err)
-	}
-
-	return nil
-}
-
 func (p *Parts) path(key string) string {
-	return filepath.Join(p.dir, safeKey(key)+partSuffix)
+	sum := sha256.Sum256([]byte(key))
+
+	return filepath.Join(p.dir, hex.EncodeToString(sum[:])+partSuffix)
 }

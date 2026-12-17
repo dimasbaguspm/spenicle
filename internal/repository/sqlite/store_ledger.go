@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strconv"
+	"strings"
 	"time"
 
 	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
@@ -405,3 +407,52 @@ func (s *Store) requiredEntry(ctx context.Context, ref string) (entity.Entry, er
 // moveRecurringLink hands the schedule to the replacement. The live row is the one an occurrence
 // list must count, and `entries(recurring_rule_ref, occurred_on)` is unique, so the original lets go
 // of the link before the replacement takes it — the pair still reads as one occurrence of it.
+
+func (s *Store) EntryRefsByImportFileHash(
+	ctx context.Context,
+	fileHash string,
+) (map[int]string, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.EntryRefsByImportFileHash")
+	defer endSpan()
+
+	prefix := escapeLike("import:"+fileHash+":") + "%"
+
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT ref, idempotency_key FROM entries
+		WHERE idempotency_key LIKE ? ESCAPE '\'`, prefix)
+	if err != nil {
+		return nil, fmt.Errorf("import file entries: %w", err)
+	}
+
+	defer func() { _ = rows.Close() }()
+
+	refs := map[int]string{}
+
+	for rows.Next() {
+		var (
+			ref string
+			key string
+		)
+		if scanErr := rows.Scan(&ref, &key); scanErr != nil {
+			return nil, fmt.Errorf("scan import file entry: %w", scanErr)
+		}
+
+		lastColon := strings.LastIndexByte(key, ':')
+		if lastColon < 0 {
+			continue
+		}
+
+		index, convErr := strconv.Atoi(key[lastColon+1:])
+		if convErr != nil {
+			continue
+		}
+
+		refs[index] = ref
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate import file entries: %w", err)
+	}
+
+	return refs, nil
+}

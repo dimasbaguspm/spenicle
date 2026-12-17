@@ -34,6 +34,7 @@ type Store interface {
 	Setting(ctx context.Context, key string) (string, bool, error)
 	RateDays(ctx context.Context, limit int) ([]time.Time, error)
 	OptimizeStats(ctx context.Context) error
+	IntegrityCheck(ctx context.Context) error
 }
 
 // Sifter is the extraction half of the capture queue: what the worker submits to the rail and what
@@ -80,6 +81,7 @@ type Runner struct {
 	parts       PartFiles
 	retention   time.Duration
 	jobs        exports.Contract
+	releaser    exports.BlobReleaser
 	documents   export.Deps
 	staleAfter  time.Duration
 	renderDir   string
@@ -99,6 +101,7 @@ func New(
 	parts PartFiles,
 	retention time.Duration,
 	jobs exports.Contract,
+	releaser exports.BlobReleaser,
 	documents export.Deps,
 	staleAfter time.Duration,
 	renderDir string,
@@ -118,7 +121,8 @@ func New(
 		rules: rules, store: store, queue: queue, artifacts: artifacts,
 		imports: imports, files: files, exportFiles: exportFiles, parts: parts,
 		retention: retention,
-		jobs:      jobs, documents: documents, staleAfter: staleAfter, renderDir: renderDir,
+		jobs:      jobs, releaser: releaser, documents: documents,
+		staleAfter: staleAfter, renderDir: renderDir,
 		clock: clock, loc: loc, logger: logger,
 	}
 }

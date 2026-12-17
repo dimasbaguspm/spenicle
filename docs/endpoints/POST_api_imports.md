@@ -33,7 +33,7 @@ Clash detection, deterministic and computed at upload:
 
 | `clash_kind` | rule | default status |
 | --- | --- | --- |
-| `already_imported` | a ledger entry already exists with `idempotency_key = import:<file_hash>:<row_index>` | `skipped` |
+| `already_imported` | a ledger entry already exists with `idempotency_key = import:<file_hash>:<batch_ref>:<row_index>` | `skipped` |
 | `duplicate` | an entry with the same `occurred_on`, same currency, same absolute `amount_minor` and a posting on the batch account | `skipped` |
 | `possible_duplicate` | the amount and currency match and the date is within 3 days | `skipped` |
 | `invalid_row` | the row does not parse | `skipped` |
@@ -65,7 +65,7 @@ message.
 
 Without the two chunk fields the request is the single-shot upload described
 above. With them the request appends **one chunk** to
-`<DATA_DIR>/imports/<idempotency_key>.part` (directory created on demand, `0750`),
+`<DATA_DIR>/imports/<sha256(idempotency_key)>.part` (directory created on demand, `0750`),
 records the chunk in `import_uploads` + `import_upload_chunks` idempotently
 (`UNIQUE (upload_id, chunk_index)`), and answers `202` with the progress:
 
@@ -75,8 +75,11 @@ records the chunk in `import_uploads` + `import_upload_chunks` idempotently
 
 The progress body carries the `idempotency_key` the upload is keyed by — the minted one when
 the first chunk sent none — and every later chunk must send it back, or it is `422
-invalid_request`. The same `chunk_index` again is a no-op that answers `200` with the same
-progress — the bytes are truncated back, so a retry cannot corrupt the file.
+invalid_request`. Before appending, the part file is truncated to the database's
+`received_bytes`, so bytes written by a process that died before its chunk row committed
+are discarded instead of appended twice. The same `chunk_index` again is a no-op that
+answers `200` with the same progress — the bytes are truncated back, so a retry cannot
+corrupt the file.
 When `received_chunks == chunk_total` the handler assembles the file, hashes it
 (sha256), creates the draft exactly as the single-shot path does, marks the
 upload `complete`, deletes the `.part` file and answers `201` with the batch —

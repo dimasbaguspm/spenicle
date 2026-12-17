@@ -47,6 +47,10 @@ type Contract interface {
 	Resume(ctx context.Context) (int, error)
 }
 
+type BlobReleaser interface {
+	ReleaseBlob(ctx context.Context, fileHash string) error
+}
+
 type CreateInput struct {
 	IdempotencyKey string
 	Format         string

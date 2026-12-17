@@ -40,7 +40,7 @@ Clashes are computed **once, at upload**, and they are deterministic:
 
 | `clash_kind` | rule | default row status |
 | --- | --- | --- |
-| `already_imported` | the ledger already holds `idempotency_key = import:<file_hash>:<row_index>` | `skipped` |
+| `already_imported` | the ledger already holds `idempotency_key = import:<file_hash>:<batch_ref>:<row_index>` | `skipped` |
 | `duplicate` | same day, currency and absolute amount, with a posting on the batch account | `skipped` |
 | `possible_duplicate` | amount and currency match, date within 3 days | `skipped` |
 | `invalid_row` | the line does not parse | `skipped` |
@@ -73,7 +73,7 @@ Every successful patch pushes `expires_at` another 24 hours and appends `row_edi
 `{"action":"commit"}` flips the batch `draft → committing` with a compare-and-swap, then
 posts accepted rows in chunks of 500. Each posted row becomes an entry with
 
-- `idempotency_key = import:<file_hash>:<row_index>` — the final idempotency guard,
+- `idempotency_key = import:<file_hash>:<batch_ref>:<row_index>` — the final idempotency guard,
 - `source = "statement"`, `occurred_on` from the row, `note` = the description,
 - postings `[{account_ref, -amount_minor}, {category_ref or Unsorted, +amount_minor}]`.
 
@@ -110,9 +110,10 @@ Worker (per run)               → collectImports: drop drafts past expires_at (
   keeps `file_hash` only — the bytes live in the filestore, encrypted like every other
   artifact.
 - **Chunked uploads are a resumable file, not a retry of the whole body.** Chunks append
-  to `<DataDir>/imports/<idempotency_key>.part` and are recorded idempotently
-  (`UNIQUE (upload_id, chunk_index)`); a repeated index truncates back and answers `200`,
-  so a bad retry cannot corrupt the file.
+  to `<DataDir>/imports/<sha256(idempotency_key)>.part` and are recorded idempotently
+  (`UNIQUE (upload_id, chunk_index)`); before appending, the part file is aligned to the
+  stored `received_bytes`, and a repeated index truncates back and answers `200`, so a
+  crash or retry cannot duplicate or corrupt the file.
 - **The ledger's `idempotency_key` is the commit's real guard.** The compare-and-swap on
   `status` keeps two reviewers out, and the per-row `idempotency_key` keeps two commits from
   double-posting — which is why a half-finished commit is a resumable state rather than a
@@ -129,7 +130,7 @@ Worker (per run)               → collectImports: drop drafts past expires_at (
 2. The same `idempotency_key` with the same bytes resumes the batch (`200` / `201` on the last
    chunk); with different bytes it is `409 import_conflict` and writes nothing.
 3. A row is posted at most once, whatever the number of commit retries: the ledger
-   `idempotency_key` `import:<file_hash>:<row_index>` is unique.
+   `idempotency_key` `import:<file_hash>:<batch_ref>:<row_index>` is unique.
 4. A row patch is absolute and idempotent; `pending` is not settable, `account_ref` is not
    editable, and a closed batch is immutable (`409 import_closed`).
 5. Clash detection runs once, at upload, from the ledger as it was then; the result is a
@@ -209,7 +210,7 @@ Scenario: Committing posts only the accepted rows
   Then the response status is 200
   And the batch status is "committed"
   And the store holds 2 "entries" rows with source "statement"
-  And each entry carries idempotency_key "import:<file_hash>:<row_index>"
+  And each entry carries idempotency_key "import:<file_hash>:<batch_ref>:<row_index>"
 
 Scenario: A replayed commit posts nothing twice
   Given a committed batch

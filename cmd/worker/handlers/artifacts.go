@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"time"
 
@@ -60,7 +61,7 @@ func (r *Runner) reclaim(ctx context.Context, artifact entity.Artifact, at time.
 
 	telemetry.Ref(ctx, artifact.Ref)
 
-	if err := r.files.Remove(ctx, artifact.SHA256); err != nil {
+	if err := r.releaseArtifactFile(ctx, artifact); err != nil {
 		r.logger.Warn(ctx, "artifact gc could not remove the file",
 			slog.String("ref", artifact.Ref), slog.Any("error", err))
 
@@ -76,4 +77,28 @@ func (r *Runner) reclaim(ctx context.Context, artifact entity.Artifact, at time.
 	}
 
 	return marked
+}
+
+func (r *Runner) releaseArtifactFile(ctx context.Context, artifact entity.Artifact) error {
+	shared, err := r.artifacts.AnotherLiveArtifactBySHA(ctx, artifact.SHA256, artifact.Ref)
+	if err != nil {
+		return fmt.Errorf("check shared artifact: %w", err)
+	}
+
+	if !shared && r.imports != nil {
+		shared, err = r.imports.AnotherImportBatchByHash(ctx, artifact.SHA256, "")
+		if err != nil {
+			return fmt.Errorf("check shared import statement: %w", err)
+		}
+	}
+
+	if shared {
+		return nil
+	}
+
+	if err := r.files.Remove(ctx, artifact.SHA256); err != nil {
+		return fmt.Errorf("remove artifact file: %w", err)
+	}
+
+	return nil
 }

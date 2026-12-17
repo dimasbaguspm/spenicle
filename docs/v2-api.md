@@ -172,7 +172,7 @@ entry stays), and the credential answers `401 unauthorized` at once.
 | soft delete | never. `archived_at`, `reversed_at`, `status='rejected'` |
 | backdated writes | **always allowed**, any month, past or future |
 | month close | no lock and no snapshot: the diff is computed from the ledger on every read |
-| concurrency | SQLite `BEGIN IMMEDIATE` for writes, WAL for readers |
+| concurrency | SQLite `BEGIN IMMEDIATE` for writes, WAL for readers, `synchronous=FULL` for durable commits |
 | deprecated verbs | approve/reject/retry/reverse/detect are **body actions** on `PATCH` |
 | browser clients | `OPTIONS` preflight is answered with `204` before auth; only an `Origin` whose host is the host this process is serving is echoed, with `Vary: Origin`, `GET, POST, PATCH, OPTIONS` and `Authorization, Content-Type` allowed and `Content-Disposition` exposed. Any other origin gets no CORS headers at all: with a session cookie in play, reflecting an arbitrary origin would be a cross-site write |
 
@@ -576,8 +576,8 @@ because the provider redirects a browser there; the signed `state` is its capabi
 | capture action `extracted` | not accepted; vendor output reaches a capture through `retry` |
 
 Design ideas that are **not shipped** — a completeness gate, scheduled FX refresh with an HTML
-fallback, detected recurring rules, a derived four-way month diff, a PWA/offline outbox and a
-production integrity job — are listed in [`endpoints/planned.md`](./endpoints/planned.md).
+fallback, detected recurring rules, a derived four-way month diff and a PWA/offline outbox —
+are listed in [`endpoints/planned.md`](./endpoints/planned.md).
 
 ---
 
@@ -908,8 +908,8 @@ sequenceDiagram
         M-->>API: existing capture
         API-->>C: 200 existing capture
     else unique
-        M->>DB: INSERT captures, seal raw_text into capture_payloads
         M->>ST: encrypt blob into artifacts/<sha[0:2]>/<sha[2:4]>/<sha>
+        M->>DB: one TX: INSERT capture pending, sealed payload and artifact row
         opt extraction configured
             M->>X: submit or poll the job
             X-->>M: report
@@ -1127,15 +1127,26 @@ time, so a restarted process's release evidence remains in the database.
 1. Find due recurring rules (at most 100) and queue a capture for each, with a catch-up
    cap of 60. The worker never posts a ledger entry.
 2. Reclaim artifacts of rejected captures older than `ArtifactRetention` and stamp
-   `artifacts.deleted_at`.
-3. Drop expired import drafts, then open import uploads older than 24 hours.
+   `artifacts.deleted_at`; a blob shared with a live artifact or import batch is left on
+   disk until the last reference is gone.
+3. Drop expired import drafts (and only unreferenced statement blobs), then open import
+   uploads older than 24 hours (removing the `.part` file before the rows).
 4. Resume interrupted export jobs, claim up to 5 queued exports, render them and sweep
-   stale `running` and expired `ready` jobs.
+   stale `running` jobs; expired `ready` jobs lose their blob only when no other ready
+   export references the same hash.
 5. Poll the configured mailbox, queueing captures and never posting a ledger entry.
-6. Write `settings.worker_last_run_at` as the heartbeat.
+6. Clear mail bodies and snippets past `APP_MAIL_RETENTION` (the row and its evidence
+   stay).
+7. Prune delivered or expired Web Push outbox rows older than 7 days.
+8. Refresh the ECB reference-rate sheet when the newest stored sheet is stale (at most
+   one attempt a day, stamped in `settings.rates_checked_on`).
+9. Refresh the query planner's statistics (`PRAGMA optimize`) and run the advisory
+   `Store.IntegrityCheck` (`PRAGMA quick_check`, `foreign_key_check`, balanced entries
+   and clean account balances); a failure logs a warning, never repairs or blocks.
+10. Write `settings.worker_last_run_at` as the heartbeat.
 
-Rate refresh is not a worker job: `config.Start` warms the ECB-backed rate source at boot.
-The ECB adapter performs one XML GET and has no HTML fallback. Extraction is performed
-inline by `Module.Captures` during capture creation/retry; there is no extraction worker.
-Detection of recurring rules, the periodic integrity job and an extraction-provider callback are
-not implemented.
+Between the hourly runs the worker works the capture queue on its own cadences (submit
+every 5 seconds, poll every 20 seconds), polls the mailbox every 15 minutes and delivers
+due notifications every 5 seconds. Extraction is triggered inline by `Module.Captures`
+during capture creation/retry and by the worker's sweep; there is no extraction-provider
+callback. Detection of recurring rules is not implemented.

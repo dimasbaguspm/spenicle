@@ -113,6 +113,7 @@ func TestExpiredExportLosesItsBlobAndKeepsItsRow(t *testing.T) {
 
 			runner := &Runner{
 				jobs:        fixture.service,
+				releaser:    fixture.service,
 				exportFiles: fixture.blobs,
 				logger:      logging.From(slog.New(slog.DiscardHandler), telemetry.ComponentWorker),
 			}
@@ -183,5 +184,91 @@ func TestExportsUseTheExportStoreNotTheArtifacts(t *testing.T) {
 		t.Fatalf("open from the export store: %v", err)
 	}
 
+	_ = body.Close()
+}
+
+func TestExpiredExportKeepsABlobSharedWithAnotherReadyJob(t *testing.T) {
+	ctx := t.Context()
+	fixture := readyExport(t, constant.ExportFormatJSON, "application/json")
+	second := fixture.addReadyExport(t, "export-2")
+
+	fixture.ageJob(t, fixture.job.Ref)
+	summary, err := fixture.service.Sweep(ctx, fixture.now)
+	if err != nil || summary.Expired != 1 {
+		t.Fatalf("first sweep: summary=%+v err=%v", summary, err)
+	}
+
+	body, openErr := fixture.blobs.Open(ctx, fixture.document.SHA256)
+	if openErr != nil {
+		t.Fatalf("first export expiry deleted a blob still used by a ready export: %v", openErr)
+	}
+	_ = body.Close()
+
+	fixture.ageJob(t, second.Ref)
+	if summary, err = fixture.service.Sweep(ctx, fixture.now); err != nil || summary.Expired != 1 {
+		t.Fatalf("second sweep: summary=%+v err=%v", summary, err)
+	}
+
+	if _, openErr := fixture.blobs.Open(ctx, fixture.document.SHA256); !errors.Is(openErr, filestore.ErrNotFound) {
+		t.Fatalf("last expired export left the blob on disk: %v", openErr)
+	}
+}
+
+func (f exportFixture) ageJob(t *testing.T, ref string) {
+	t.Helper()
+
+	if _, err := f.store.DB().ExecContext(t.Context(),
+		`UPDATE exports SET expires_at = ? WHERE ref = ?`,
+		f.now.Add(-time.Hour).Format(constant.TimestampLayout), ref); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func (f exportFixture) addReadyExport(t *testing.T, key string) entity.Export {
+	t.Helper()
+
+	ctx := t.Context()
+	job, created, err := f.service.Create(ctx, exports.CreateInput{
+		IdempotencyKey: key, Format: constant.ExportFormatJSON,
+	})
+	if err != nil || !created {
+		t.Fatalf("create second: created=%v err=%v", created, err)
+	}
+	if _, claimErr := f.service.Claim(ctx, 1); claimErr != nil {
+		t.Fatalf("claim second: %v", claimErr)
+	}
+	if _, completeErr := f.service.Complete(ctx, job.Ref, f.document.SHA256,
+		f.document.PlainBytes, nil); completeErr != nil {
+		t.Fatalf("complete second: %v", completeErr)
+	}
+
+	return job
+}
+
+func TestReleaseBlobRemovesOnlyAnUnreferencedExport(t *testing.T) {
+	ctx := t.Context()
+	fixture := readyExport(t, constant.ExportFormatJSON, "application/json")
+
+	extra, err := fixture.blobs.Put(ctx, extraction.Artifact{
+		Filename: "orphan.json", ContentType: "application/json", Bytes: []byte(`{"orphan":true}`),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if err := fixture.service.ReleaseBlob(ctx, extra.SHA256); err != nil {
+		t.Fatal(err)
+	}
+	if _, openErr := fixture.blobs.Open(ctx, extra.SHA256); !errors.Is(openErr, filestore.ErrNotFound) {
+		t.Fatalf("unreferenced blob survived release: %v", openErr)
+	}
+
+	if err := fixture.service.ReleaseBlob(ctx, fixture.document.SHA256); err != nil {
+		t.Fatal(err)
+	}
+	body, openErr := fixture.blobs.Open(ctx, fixture.document.SHA256)
+	if openErr != nil {
+		t.Fatalf("release removed a blob still referenced by a ready job: %v", openErr)
+	}
 	_ = body.Close()
 }

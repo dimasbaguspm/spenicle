@@ -6851,7 +6851,7 @@
         "x-spenicle-scope": "imports:read"
       },
       "patch": {
-        "description": "`commit` posts the accepted rows, each under `import:\u003cfile_hash\u003e:\u003crow_index\u003e`, which makes a replay a no-op. `reject` closes the draft and keeps the evidence.",
+        "description": "`commit` posts the accepted rows, each under `import:\u003cfile_hash\u003e:\u003cbatch_ref\u003e:\u003crow_index\u003e`, which makes a replay a no-op. `reject` closes the draft and keeps the evidence.",
         "operationId": "patchApiImportsByRef",
         "parameters": [
           {
