@@ -51,7 +51,12 @@ export function startAtmosphere(canvas: HTMLCanvasElement, scene: number): () =>
   }
 
   renderer.setClearColor(0x000000, 0)
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
+  const coarse =
+    typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches
+  const shortEdge = Math.min(window.innerWidth || 0, window.innerHeight || 0)
+  const pixelRatioCap = shortEdge > 0 && shortEdge < 480 ? 1.1 : coarse ? 1.25 : 1.5
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatioCap))
+  const frameStep = coarse ? 1000 / 30 : 0
 
   const uniforms = {
     uTime: { value: 0 },
@@ -87,20 +92,31 @@ export function startAtmosphere(canvas: HTMLCanvasElement, scene: number): () =>
   resize()
   const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(resize)
   observer?.observe(canvas)
+  window.addEventListener('resize', resize)
 
   let frame = 0
   let last = performance.now()
+  let lastDraw = last
   let elapsed = 0
 
   const paint = (now: number) => {
     if (document.hidden) {
       last = now
+      lastDraw = now
       frame = requestAnimationFrame(paint)
       return
     }
 
-    elapsed += ((now - last) / 1000) * speed
+    const delta = Math.min((now - last) / 1000, 0.1)
     last = now
+
+    if (frameStep > 0 && now - lastDraw < frameStep) {
+      frame = requestAnimationFrame(paint)
+      return
+    }
+
+    lastDraw = now
+    elapsed += delta * speed
     uniforms.uTime.value = elapsed % 3600
     renderer.render(scene3d, camera)
     frame = requestAnimationFrame(paint)
@@ -111,6 +127,7 @@ export function startAtmosphere(canvas: HTMLCanvasElement, scene: number): () =>
   return () => {
     cancelAnimationFrame(frame)
     observer?.disconnect()
+    window.removeEventListener('resize', resize)
     geometry.dispose()
     material.dispose()
     renderer.dispose()

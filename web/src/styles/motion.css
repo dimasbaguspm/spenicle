@@ -186,6 +186,39 @@
   }
 }
 
+@keyframes ui-aura-drift-c {
+  0% {
+    transform: translate3d(-50%, -50%, 0) scale(0.9);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translate3d(-58%, -62%, 0) scale(1.08);
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(-44%, -46%, 0) scale(1);
+    opacity: 0.35;
+  }
+}
+
+@keyframes ui-aura-pulse-a {
+  from {
+    filter: blur(var(--aura-blur)) saturate(1);
+  }
+  to {
+    filter: blur(calc(var(--aura-blur) + 4px)) saturate(1.18);
+  }
+}
+
+@keyframes ui-aura-pulse-b {
+  from {
+    filter: blur(var(--aura-blur)) saturate(1);
+  }
+  to {
+    filter: blur(calc(var(--aura-blur) + 4px)) saturate(1.18);
+  }
+}
+
 @keyframes ui-breathe {
   from {
     transform: translateY(0) scale(1);

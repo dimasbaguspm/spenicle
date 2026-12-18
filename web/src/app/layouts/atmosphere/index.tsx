@@ -72,6 +72,7 @@ export function ShellAtmosphere() {
     <div aria-hidden="true" className="shell-atmosphere">
       <span className="shell-atmosphere-orb shell-atmosphere-orb-a" />
       <span className="shell-atmosphere-orb shell-atmosphere-orb-b" />
+      <span className="shell-atmosphere-orb shell-atmosphere-orb-c" />
       <canvas ref={canvas} className="shell-atmosphere-canvas" />
     </div>
   )

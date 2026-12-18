@@ -22,7 +22,7 @@ export function PalettePicker() {
       <div
         role="radiogroup"
         aria-label={t('theme.paletteGroup')}
-        className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+        className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4"
       >
         {palettes.map((option) => {
           const active = palette === option.id
@@ -31,8 +31,8 @@ export function PalettePicker() {
             <label
               key={option.id}
               className={cn(
-                'palette-card group flex cursor-pointer flex-col gap-3 rounded-lg border p-3',
-                'focus-within:ring-primary/30 focus-within:ring-2',
+                'palette-card group relative flex cursor-pointer flex-col gap-2 rounded-lg border p-2',
+                'focus-within:ring-primary/30 focus-within:ring-2 sm:gap-3 sm:p-3',
                 active
                   ? 'border-primary bg-primary-soft/40'
                   : 'border-border hover:border-border-strong',
@@ -51,21 +51,32 @@ export function PalettePicker() {
 
               <span
                 aria-hidden="true"
-                className="border-border block overflow-hidden rounded-md border"
+                className="border-border relative block overflow-hidden rounded-md border"
               >
                 <PalettePreview palette={option.id} />
-              </span>
-
-              <span className="flex items-center gap-2">
-                <Text as="span" tone="body" className="flex-1">
-                  {t(option.labelKey as never)}
-                </Text>
                 {active ? (
-                  <Check className="text-primary size-4" aria-hidden="true" strokeWidth={2} />
+                  <span className="bg-primary text-on-primary absolute top-1.5 right-1.5 flex size-5 items-center justify-center rounded-full shadow-sm">
+                    <Check className="size-3" aria-hidden="true" strokeWidth={2.5} />
+                  </span>
                 ) : null}
               </span>
 
-              <Text as="span" tone="caption" className="text-text-faint">
+              <span className="flex min-w-0 items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  data-palette={option.id}
+                  className="flex shrink-0 items-center gap-1"
+                >
+                  <span className="border-border bg-surface-raised block size-2 rounded-full border" />
+                  <span className="bg-primary block size-2 rounded-full" />
+                  <span className="bg-accent block size-2 rounded-full" />
+                </span>
+                <Text as="span" tone="body" className="flex-1 truncate text-[0.8125rem] sm:text-sm">
+                  {t(option.labelKey as never)}
+                </Text>
+              </span>
+
+              <Text as="span" tone="caption" className="text-text-faint hidden sm:block">
                 {t(option.captionKey as never)}
               </Text>
             </label>
@@ -73,7 +84,7 @@ export function PalettePicker() {
         })}
       </div>
       {installed ? (
-        <Text as="p" tone="caption" className="text-text-faint mt-3 block">
+        <Text as="p" tone="caption" className="text-text-faint mt-3 hidden sm:block">
           {t('settings.appearance.homeIconNote')}
         </Text>
       ) : null}
