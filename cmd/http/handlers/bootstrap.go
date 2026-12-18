@@ -20,7 +20,7 @@ type bootstrapResponse struct {
 	SchemaVersion     int      `json:"schema_version"`
 	WorkerLastRunAt   string   `format:"date-time"        json:"worker_last_run_at"`
 	// the upload ceiling this instance enforces, so a client can refuse a file before sending it
-	ArtifactMaxBytes    int64 `json:"artifact_max_bytes" minimum:"0"`
+	ArtifactMaxBytes    int64 `json:"artifact_max_bytes"    minimum:"0"`
 	GoogleSignInEnabled bool  `json:"google_signin_enabled"`
 }
 
