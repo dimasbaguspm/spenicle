@@ -7,7 +7,11 @@ import (
 	"time"
 )
 
-const DefaultTimezone = "UTC"
+const (
+	DefaultTimezone           = "UTC"
+	DefaultSnapToJSONEndpoint = "https://api.snaptojson.com/partner/v1/snaps"
+	maxSnapToJSONAPIKeyLength = 1024
+)
 
 var (
 	ErrPasswordMismatch   = errors.New("password does not match")
@@ -19,12 +23,36 @@ var (
 	ErrTimezoneRequired = errors.New("timezone is required")
 	ErrNameRequired     = errors.New("a name is 1 to 80 characters")
 	ErrNameTooLong      = errors.New("a name is at most 80 characters")
+	ErrSnapToJSONKey    = errors.New("a SnapToJSON API key must be 1 to 1024 characters")
 )
 
+type SnapToJSON struct {
+	APIKey string `json:"api_key"`
+}
+
+func DefaultSnapToJSON() SnapToJSON {
+	return SnapToJSON{}
+}
+
+func (s SnapToJSON) Normalize() SnapToJSON {
+	return SnapToJSON{APIKey: strings.TrimSpace(s.APIKey)}
+}
+
+func (s SnapToJSON) Enabled() bool {
+	return strings.TrimSpace(s.APIKey) != ""
+}
+
+func (s SnapToJSON) Validate() error {
+	if len(strings.TrimSpace(s.APIKey)) > maxSnapToJSONAPIKeyLength {
+		return ErrSnapToJSONKey
+	}
+
+	return nil
+}
+
 type Settings struct {
-	BaseCurrency      string `json:"base_currency"`
-	Timezone          string `json:"timezone"`
-	ExtractionEnabled bool   `json:"extraction_enabled,omitempty"`
+	BaseCurrency string `json:"base_currency"`
+	Timezone     string `json:"timezone"`
 }
 
 func DefaultSettings() Settings {

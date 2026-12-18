@@ -14,8 +14,6 @@ func clearEnv(t *testing.T) {
 
 	for _, key := range []string{
 		config.EnvAppSecret,
-		config.EnvSnapToJSONAPIKey,
-		config.EnvSnapToJSONEndpoint,
 		config.EnvOTLPEndpoint,
 		config.EnvTimezone,
 	} {

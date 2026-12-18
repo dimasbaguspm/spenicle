@@ -28,6 +28,7 @@ const loadAppearance = () => import('@/features/settings/pages/appearance')
 const loadLanguage = () => import('@/features/settings/pages/language')
 const loadNotifications = () => import('@/features/notifications/pages/notifications')
 const loadPassword = () => import('@/features/auth/pages/password')
+const loadReading = () => import('@/features/settings/pages/reading')
 
 const capturesRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -196,6 +197,12 @@ const passwordRoute = createRoute({
   component: lazyRouteComponent(loadPassword, 'PasswordPage'),
 })
 
+const readingRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/reading',
+  component: lazyRouteComponent(loadReading, 'ReadingPage'),
+})
+
 export const manageRoutes = [
   capturesRoute.addChildren([
     capturesIndexRoute,
@@ -224,4 +231,5 @@ export const manageRoutes = [
   languageRoute,
   notificationsRoute,
   passwordRoute,
+  readingRoute,
 ] as const

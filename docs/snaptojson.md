@@ -9,7 +9,7 @@ The machine-readable schema is [`snaptojson-schema.json`](./snaptojson-schema.js
 
 ## The request
 
-One endpoint, `POST` multipart form-data, `Authorization: Bearer $SNAPTOJSON_API_KEY`,
+One endpoint, `POST` multipart form-data, `Authorization: Bearer <saved SnapToJSON API key>`,
 `Accept: application/json`, called twice per capture:
 
 | call | body | answer |

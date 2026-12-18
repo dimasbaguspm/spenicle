@@ -26,6 +26,7 @@ describe('manage hub groups', () => {
       '/manage/language',
       '/manage/notifications',
       '/manage/password',
+      '/manage/reading',
     ]) {
       expect(destinations.has(path)).toBe(true)
     }

@@ -41,6 +41,7 @@ export const deeplink = {
   rule: (ref: string) => ({ to: paths.rule, params: { ref } }) as const,
   ruleEdit: (ref: string) => ({ to: paths.ruleEdit, params: { ref } }) as const,
   captures: () => ({ to: paths.captures }) as const,
+  reading: () => ({ to: paths.reading }) as const,
   newCapture: () => ({ to: paths.capturesNew }) as const,
   capture: (ref: string) => ({ to: paths.capture, params: { ref } }) as const,
   captureDraft: (ref: string) => ({ to: paths.captureDraft, params: { ref } }) as const,

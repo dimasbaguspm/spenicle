@@ -21,3 +21,13 @@ export function useLanguageCopy() {
     subtitle: t('settings.language.subtitle'),
   }
 }
+
+export function useReadingCopy() {
+  const { t } = useTranslation()
+
+  return {
+    items: [{ label: t('manage.crumb'), to: '/manage' }, { label: t('reading.crumb') }],
+    title: t('reading.title'),
+    subtitle: t('reading.subtitle'),
+  }
+}

@@ -206,7 +206,7 @@ linters:
       - path: internal/common/config/rail\.go
         linters:
           - ireturn
-        text: SelectRail returns interface
+        text: Current returns interface
       # A swagger annotation block is machine-read metadata, not prose: swag wants
       # it directly above the handler, where it cannot start with the symbol name,
       # end in a period or respect the column budget.

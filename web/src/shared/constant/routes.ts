@@ -37,6 +37,7 @@ export const paths = {
   rule: '/manage/rules/$ref',
   ruleEdit: '/manage/rules/$ref/edit',
   captures: '/manage/captures',
+  reading: '/manage/reading',
   capturesNew: '/manage/captures/new',
   capture: '/manage/captures/$ref',
   captureDraft: '/manage/captures/$ref/draft',

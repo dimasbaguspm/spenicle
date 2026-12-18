@@ -26,7 +26,10 @@ by hand, and change the page here when you change the block.
 | `GET` | `/healthz` | liveness, build and schema fingerprint | [`GET_healthz.md`](./GET_healthz.md) |
 | `POST` | `/api/password` | rotate the instance password, optionally minting a token | [`POST_api_password.md`](./POST_api_password.md) |
 | `GET` | `/api/settings` | the in-app settings the shell reads | [`GET_api_settings.md`](./GET_api_settings.md) |
-| `PATCH` | `/api/settings` | discover that no setting is patchable | [`PATCH_api_settings.md`](./PATCH_api_settings.md) |
+| `PATCH` | `/api/settings` | rename the owner; no other field is patchable | [`PATCH_api_settings.md`](./PATCH_api_settings.md) |
+| `GET` | `/api/settings/snaptojson` | receipt-reading status, never the key (root only) | [`GET_api_settings_snaptojson.md`](./GET_api_settings_snaptojson.md) |
+| `PATCH` | `/api/settings/snaptojson` | save the SnapToJSON key (root only) | [`PATCH_api_settings_snaptojson.md`](./PATCH_api_settings_snaptojson.md) |
+| `DELETE` | `/api/settings/snaptojson` | clear the saved key and turn receipt reading off (root only) | [`DELETE_api_settings_snaptojson.md`](./DELETE_api_settings_snaptojson.md) |
 | `GET` | `/api/meta` | bootstrap payload: settings, accounts, payees, recurring rules, currencies | [`GET_api_meta.md`](./GET_api_meta.md) |
 | `GET` | `/api/accounts` | every account with the balance the ledger implies | [`GET_api_accounts.md`](./GET_api_accounts.md) |
 | `POST` | `/api/accounts` | create an account or a category | [`POST_api_accounts.md`](./POST_api_accounts.md) |

@@ -23,12 +23,9 @@ import (
 )
 
 const (
-	EnvAppSecret = "APP_SECRET"
-	//nolint:gosec // G101: this is the environment variable name, not a credential
-	EnvSnapToJSONAPIKey   = "SNAPTOJSON_API_KEY"
-	EnvSnapToJSONEndpoint = "SNAPTOJSON_ENDPOINT"
-	EnvOTLPEndpoint       = "OTEL_EXPORTER_OTLP_ENDPOINT"
-	EnvTimezone           = "APP_TIMEZONE"
+	EnvAppSecret    = "APP_SECRET"
+	EnvOTLPEndpoint = "OTEL_EXPORTER_OTLP_ENDPOINT"
+	EnvTimezone     = "APP_TIMEZONE"
 
 	EnvMaxBodyBytes     = "APP_MAX_BODY_BYTES"
 	EnvArtifactMaxBytes = "APP_ARTIFACT_MAX_BYTES"
@@ -64,8 +61,7 @@ const (
 	DefaultExportRetention  = 30 * 24 * time.Hour
 	DefaultExportStaleAfter = 15 * time.Minute
 
-	DefaultSnapToJSONEndpoint = "https://api.snaptojson.com/partner/v1/snaps"
-	DefaultSnapToJSONTimeout  = 30 * time.Second
+	DefaultSnapToJSONTimeout = 30 * time.Second
 
 	DefaultECBEndpoint = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
 	DefaultECBTimeout  = 10 * time.Second
@@ -107,8 +103,6 @@ func Defaults() entity.AppConfig {
 		ExportRetention:          DefaultExportRetention,
 		ExportStaleAfter:         DefaultExportStaleAfter,
 		DBPath:                   filepath.Join(DataDir, DefaultDBFile),
-		SnapToJSONEndpoint:       DefaultSnapToJSONEndpoint,
-		SnapToJSONTimeout:        DefaultSnapToJSONTimeout,
 		ECBEndpoint:              DefaultECBEndpoint,
 		ECBTimeout:               DefaultECBTimeout,
 		PushTimeout:              DefaultPushTimeout,
@@ -133,8 +127,6 @@ func Load(ctx context.Context) (entity.AppConfig, error) {
 	cfg := Defaults()
 
 	cfg.AppSecret = os.Getenv(EnvAppSecret)
-	cfg.SnapToJSONAPIKey = os.Getenv(EnvSnapToJSONAPIKey)
-	cfg.SnapToJSONEndpoint = env(EnvSnapToJSONEndpoint, cfg.SnapToJSONEndpoint)
 	cfg.OTLPEndpoint = os.Getenv(EnvOTLPEndpoint)
 
 	timezone, err := loadTimezone(os.Getenv(EnvTimezone))
@@ -171,14 +163,6 @@ func Load(ctx context.Context) (entity.AppConfig, error) {
 	}
 
 	return cfg, nil
-}
-
-func env(key, fallback string) string {
-	if value := strings.TrimSpace(os.Getenv(key)); value != "" {
-		return value
-	}
-
-	return fallback
 }
 
 func envInt64(key string, target *int64) error {

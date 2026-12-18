@@ -30,7 +30,7 @@ type Service struct {
 	artifacts ArtifactRows
 	recurring RecurringSource
 	clock     TimeSource
-	extractor extraction.Extractor
+	provider  extraction.Provider
 	notifier  notifications.Notifier
 }
 
@@ -42,14 +42,14 @@ func New(
 	sealer seal.Sealer,
 	blobs ArtifactStore,
 	artifacts ArtifactRows,
-	extractor extraction.Extractor,
+	provider extraction.Provider,
 	recurring RecurringSource,
 	clock TimeSource,
 	notifier notifications.Notifier,
 ) *Service {
 	return &Service{
 		captures: captures, entries: entries, sealer: sealer, blobs: blobs, artifacts: artifacts,
-		extractor: extractor, recurring: recurring, clock: clock, notifier: notifier,
+		provider: provider, recurring: recurring, clock: clock, notifier: notifier,
 	}
 }
 
@@ -261,7 +261,12 @@ func (s *Service) Retry(ctx context.Context, ref string) (entity.Capture, error)
 		return entity.Capture{}, err
 	}
 
-	if s.extractor == nil {
+	extractor, err := s.currentExtractor(ctx)
+	if err != nil {
+		return entity.Capture{}, err
+	}
+
+	if extractor == nil {
 		return entity.Capture{}, fmt.Errorf("%w: no extraction rail is configured", entity.ErrInvalidState)
 	}
 
@@ -269,7 +274,7 @@ func (s *Service) Retry(ctx context.Context, ref string) (entity.Capture, error)
 		return entity.Capture{}, fmt.Errorf("%w: capture %s was never submitted", entity.ErrInvalidState, ref)
 	}
 
-	report, err := s.extractor.Poll(ctx, capture.JobRef)
+	report, err := extractor.Poll(ctx, capture.JobRef)
 	if errors.Is(err, extraction.ErrNoPolling) {
 		return entity.Capture{}, fmt.Errorf(
 			"%w: the %s rail answers in one call, there is nothing to poll",
@@ -305,7 +310,12 @@ func (s *Service) submitNow(ctx context.Context, capture entity.Capture) (entity
 	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Captures.SubmitNow")
 	defer endSpan()
 
-	if s.extractor == nil {
+	extractor, err := s.currentExtractor(ctx)
+	if err != nil {
+		return entity.Capture{}, err
+	}
+
+	if extractor == nil {
 		return s.open(ctx, capture)
 	}
 
@@ -323,12 +333,21 @@ func (s *Service) submitNow(ctx context.Context, capture entity.Capture) (entity
 		return s.open(ctx, capture)
 	}
 
-	settled, err := s.extract(ctx, claimed, artifact)
+	settled, err := s.extract(ctx, extractor, claimed, artifact)
 	if err != nil {
 		return entity.Capture{}, err
 	}
 
 	return s.open(ctx, settled)
+}
+
+//nolint:ireturn // the extractor contract is the seam between captures and the vendor rail
+func (s *Service) currentExtractor(ctx context.Context) (extraction.Extractor, error) {
+	if s.provider == nil {
+		return nil, nil //nolint:nilnil // nil provider is the manual-entry test fixture
+	}
+
+	return s.provider.Current(ctx)
 }
 
 // pendingInput is what the rail reads. A photographed receipt is the document; a dictated line is

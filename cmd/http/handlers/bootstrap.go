@@ -41,6 +41,13 @@ func (s *Server) Bootstrap(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	extractionConfig, err := s.deps.Settings.LoadSnapToJSON(ctx)
+	if err != nil {
+		s.writeClassified(ctx, w, err)
+
+		return
+	}
+
 	_, completed, err := s.deps.Health.Setting(ctx, constant.SettingSetupCompletedAt)
 	if err != nil {
 		s.writeClassified(ctx, w, err)
@@ -74,7 +81,7 @@ func (s *Server) Bootstrap(w http.ResponseWriter, r *http.Request) {
 		BaseCurrency:      settings.BaseCurrency,
 		Timezone:          settings.Timezone,
 		Currencies:        currencies,
-		ExtractionEnabled: s.deps.ExtractionEnabled,
+		ExtractionEnabled: extractionConfig.Enabled(),
 		Version:           s.deps.Version,
 		StartedAt:         s.deps.StartedAt.UTC().Format(constant.TimestampLayout),
 		SchemaVersion:     schemaVersion,

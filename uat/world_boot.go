@@ -243,8 +243,10 @@ func (w *world) boot(ctx context.Context) error {
 		w.accounts[account.Name] = account.Ref
 	}
 
+	logger := logging.From(slog.New(w.logs), telemetry.ComponentHTTP)
+	rail := config.NewRail(settingsService, w.railEndpoint, vendorTimeout, limits.ArtifactMaxBytes, logger)
 	queue := captures.New(
-		store, ledgerService, sealer, artifacts, store, built.extractor, store,
+		store, ledgerService, sealer, artifacts, store, rail, store,
 		clockSystem, notificationsService,
 	)
 
@@ -313,19 +315,18 @@ func (w *world) boot(ctx context.Context) error {
 		Connections: connections.New(store, store, sealer,
 			google.New(nil, "", w.options.GoogleTokenEndpoint,
 				w.options.GoogleRevokeEndpoint), clockSystem),
-		Settings:          settingsService,
-		Rates:             built.rates,
-		Sealer:            sealer,
-		Timezone:          w.zone().String(),
-		Version:           "uat",
-		StartedAt:         startedAt,
-		HealthTimeout:     limits.HealthTimeout,
-		MaxBodyBytes:      limits.MaxBodyBytes,
-		MaxArtifactBytes:  limits.ArtifactMaxBytes,
-		MaxIconBytes:      limits.IconMaxBytes,
-		ImportMaxBytes:    limits.ImportMaxBytes,
-		ExtractionEnabled: w.rail != "",
-		Logger:            logging.From(slog.New(w.logs), telemetry.ComponentHTTP),
+		Settings:         settingsService,
+		Rates:            built.rates,
+		Sealer:           sealer,
+		Timezone:         w.zone().String(),
+		Version:          "uat",
+		StartedAt:        startedAt,
+		HealthTimeout:    limits.HealthTimeout,
+		MaxBodyBytes:     limits.MaxBodyBytes,
+		MaxArtifactBytes: limits.ArtifactMaxBytes,
+		MaxIconBytes:     limits.IconMaxBytes,
+		ImportMaxBytes:   limits.ImportMaxBytes,
+		Logger:           logger,
 	})
 
 	return w.mintSession(ctx)

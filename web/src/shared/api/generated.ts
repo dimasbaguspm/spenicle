@@ -1316,6 +1316,34 @@ export interface paths {
     patch: operations['patchApiSettings']
     trace?: never
   }
+  '/api/settings/snaptojson': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * The SnapToJSON receipt-reading configuration
+     * @description Root credential only. Reports whether receipt reading is configured. The API key never leaves the sealed settings row and is never echoed here or anywhere else.
+     */
+    get: operations['getApiSettingsSnaptojson']
+    put?: never
+    post?: never
+    /**
+     * Turn SnapToJSON receipt reading off
+     * @description Root credential only. Clears the saved key; captures stay manual until a key is saved again.
+     */
+    delete: operations['deleteApiSettingsSnaptojson']
+    options?: never
+    head?: never
+    /**
+     * Save the SnapToJSON receipt-reading configuration
+     * @description Root credential only. Saves or replaces the API key and turns receipt reading on. An empty key is refused; use DELETE to turn receipt reading off. The response reports the enabled state only, never the key.
+     */
+    patch: operations['patchApiSettingsSnaptojson']
+    trace?: never
+  }
   '/api/setup': {
     parameters: {
       query?: never
@@ -2237,6 +2265,12 @@ export interface components {
     }
     signInRequest: {
       password: string
+    }
+    snapToJSONPatchRequest: {
+      api_key?: string
+    }
+    snapToJSONResponse: {
+      enabled?: boolean
     }
     suggestResponse: {
       account_name?: string
@@ -7335,6 +7369,161 @@ export interface operations {
         }
       }
       /** @description empty_patch */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  getApiSettingsSnaptojson: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['snapToJSONResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  deleteApiSettingsSnaptojson: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['snapToJSONResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  patchApiSettingsSnaptojson: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description the request body */
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['snapToJSONPatchRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['snapToJSONResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
       422: {
         headers: {
           [name: string]: unknown

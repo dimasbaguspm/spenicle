@@ -10,7 +10,7 @@ import (
 
 // Serve runs one worker loop until the context is cancelled.
 func Serve(ctx context.Context, process *config.Process) {
-	runner, err := newRunner(ctx, process)
+	runner, err := newRunner(process)
 	if err != nil {
 		process.Logger.Error(ctx, "worker graph", slog.Any("error", err))
 

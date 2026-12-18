@@ -1,13 +1,13 @@
 package httpcmd
 
 import (
-	"context"
 	"fmt"
 	"path/filepath"
 
 	"github.com/dimasbaguspm/spenicle/cmd/http/handlers"
 	"github.com/dimasbaguspm/spenicle/internal/common/clock"
 	"github.com/dimasbaguspm/spenicle/internal/common/config"
+	"github.com/dimasbaguspm/spenicle/internal/entity"
 	"github.com/dimasbaguspm/spenicle/internal/module/captures"
 	"github.com/dimasbaguspm/spenicle/internal/module/categorization"
 	"github.com/dimasbaguspm/spenicle/internal/module/connections"
@@ -39,11 +39,9 @@ func openReadStores(dataDir, iconDir string) (*filestore.Parts, *iconstore.Store
 	return parts, icons, nil
 }
 
-func BuildDeps(ctx context.Context, process *config.Process) (handlers.Deps, error) {
-	extractor, err := config.SelectRail(ctx, process.Cfg, process.Logger)
-	if err != nil {
-		return handlers.Deps{}, err
-	}
+func BuildDeps(process *config.Process) (handlers.Deps, error) {
+	rail := config.NewRail(process.Settings, entity.DefaultSnapToJSONEndpoint,
+		config.DefaultSnapToJSONTimeout, process.Cfg.ArtifactMaxBytes, process.Logger)
 
 	parts, icons, err := openReadStores(process.Cfg.DataDir, process.Cfg.IconDir)
 	if err != nil {
@@ -56,7 +54,7 @@ func BuildDeps(ctx context.Context, process *config.Process) (handlers.Deps, err
 		clock.System{})
 
 	captured := captures.New(
-		store, process.Ledger, process.Sealer, process.Artifacts, store, extractor, store,
+		store, process.Ledger, process.Sealer, process.Artifacts, store, rail, store,
 		clock.System{}, process.Notifications,
 	)
 
@@ -92,22 +90,21 @@ func BuildDeps(ctx context.Context, process *config.Process) (handlers.Deps, err
 				CommitChunk: process.Cfg.ImportCommitChunk,
 			},
 		),
-		Health:            store,
-		Audit:             store,
-		Tokens:            tokens.New(store, process.Sealer, clock.System{}),
-		Connections:       connector,
-		Intake:            intaker,
-		Notifications:     process.Notifications,
-		Sealer:            process.Sealer,
-		Timezone:          process.Cfg.Timezone,
-		Version:           config.Version,
-		StartedAt:         process.StartedAt,
-		HealthTimeout:     process.Cfg.HealthTimeout,
-		MaxBodyBytes:      process.Cfg.MaxBodyBytes,
-		MaxArtifactBytes:  process.Cfg.ArtifactMaxBytes,
-		MaxIconBytes:      process.Cfg.IconMaxBytes,
-		ImportMaxBytes:    process.Cfg.ImportMaxBytes,
-		ExtractionEnabled: process.Cfg.SnapToJSONAPIKey != "",
-		Logger:            process.Logger,
+		Health:           store,
+		Audit:            store,
+		Tokens:           tokens.New(store, process.Sealer, clock.System{}),
+		Connections:      connector,
+		Intake:           intaker,
+		Notifications:    process.Notifications,
+		Sealer:           process.Sealer,
+		Timezone:         process.Cfg.Timezone,
+		Version:          config.Version,
+		StartedAt:        process.StartedAt,
+		HealthTimeout:    process.Cfg.HealthTimeout,
+		MaxBodyBytes:     process.Cfg.MaxBodyBytes,
+		MaxArtifactBytes: process.Cfg.ArtifactMaxBytes,
+		MaxIconBytes:     process.Cfg.IconMaxBytes,
+		ImportMaxBytes:   process.Cfg.ImportMaxBytes,
+		Logger:           process.Logger,
 	}, nil
 }

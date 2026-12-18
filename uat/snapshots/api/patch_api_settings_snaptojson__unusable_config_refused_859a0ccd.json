@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "snaptojson_key_invalid",
+    "message": "a SnapToJSON API key must be 1 to 1024 characters"
+  }
+}

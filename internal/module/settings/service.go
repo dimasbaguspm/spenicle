@@ -185,6 +185,61 @@ func (s *Service) Setup(
 	return settings, nil
 }
 
+func (s *Service) LoadSnapToJSON(ctx context.Context) (entity.SnapToJSON, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Settings.LoadSnapToJSON")
+	defer endSpan()
+
+	raw, found, err := s.store.Setting(ctx, constant.SettingSnapToJSON)
+	if err != nil {
+		return entity.SnapToJSON{}, err
+	}
+
+	if !found {
+		return entity.DefaultSnapToJSON(), nil
+	}
+
+	plain, err := s.sealer.Open(ctx, raw)
+	if err != nil {
+		return entity.SnapToJSON{}, fmt.Errorf("open snaptojson settings: %w", err)
+	}
+
+	var config entity.SnapToJSON
+	if err := json.Unmarshal(plain, &config); err != nil {
+		return entity.SnapToJSON{}, fmt.Errorf("decode snaptojson settings: %w", err)
+	}
+
+	return config.Normalize(), nil
+}
+
+func (s *Service) SaveSnapToJSON(
+	ctx context.Context,
+	config entity.SnapToJSON,
+) (entity.SnapToJSON, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Settings.SaveSnapToJSON")
+	defer endSpan()
+
+	normalized := config.Normalize()
+
+	if !normalized.Enabled() {
+		return entity.SnapToJSON{}, entity.ErrSnapToJSONKey
+	}
+
+	if err := normalized.Validate(); err != nil {
+		return entity.SnapToJSON{}, err
+	}
+
+	return s.storeSnapToJSON(ctx, normalized)
+}
+
+func (s *Service) ClearSnapToJSON(ctx context.Context) error {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Settings.ClearSnapToJSON")
+	defer endSpan()
+
+	_, err := s.storeSnapToJSON(ctx, entity.DefaultSnapToJSON())
+
+	return err
+}
+
 func (s *Service) EnsureTimezone(ctx context.Context, name string) (entity.Settings, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Settings.EnsureTimezone")
 	defer endSpan()
@@ -202,6 +257,28 @@ func (s *Service) EnsureTimezone(ctx context.Context, name string) (entity.Setti
 
 	return entity.Settings{}, fmt.Errorf("%w: stored %q, env %q",
 		entity.ErrTimezoneSetOnce, stored, name)
+}
+
+func (s *Service) storeSnapToJSON(
+	ctx context.Context,
+	config entity.SnapToJSON,
+) (entity.SnapToJSON, error) {
+	//nolint:gosec // G117: the envelope is sealed before it is stored and never logged
+	encoded, err := json.Marshal(config)
+	if err != nil {
+		return entity.SnapToJSON{}, fmt.Errorf("encode snaptojson settings: %w", err)
+	}
+
+	sealed, err := s.sealer.Seal(ctx, encoded)
+	if err != nil {
+		return entity.SnapToJSON{}, fmt.Errorf("seal snaptojson settings: %w", err)
+	}
+
+	if err := s.store.SetSetting(ctx, constant.SettingSnapToJSON, sealed); err != nil {
+		return entity.SnapToJSON{}, fmt.Errorf("store snaptojson settings: %w", err)
+	}
+
+	return config, nil
 }
 
 func (s *Service) load(ctx context.Context) (entity.Settings, bool, error) {

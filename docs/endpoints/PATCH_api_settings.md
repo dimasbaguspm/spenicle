@@ -50,8 +50,9 @@ can change it.
 
 Two fields are deliberately locked and stay locked: the base currency is chosen once by
 `POST /api/setup` (its completion marker locks it even when the ledger is empty) and the
-timezone is pinned from `APP_TIMEZONE` at the first boot. When another field does become
-editable it is added here, one field at a time, each with its own lock rule.
+timezone is pinned from `APP_TIMEZONE` at the first boot. SnapToJSON settings are not fields here;
+use [`PATCH /api/settings/snaptojson`](./PATCH_api_settings_snaptojson.md) or
+[`DELETE /api/settings/snaptojson`](./DELETE_api_settings_snaptojson.md).
 
 ---
 

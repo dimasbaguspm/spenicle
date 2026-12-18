@@ -115,6 +115,8 @@ export type RecurringRule = Omitted<
 >
 
 export type Settings = Fixed<Schemas['settingsResponse']>
+export type SnapToJSON = Fixed<Schemas['snapToJSONResponse']>
+export type SnapToJSONPatch = Schemas['snapToJSONPatchRequest']
 export type NotificationAction = Fixed<Schemas['notificationActionResponse']>
 export type Notifications = Fixed<Schemas['notificationsResponse']>
 export type PushSubscriptionInfo = Omitted<Fixed<Schemas['pushSubscriptionResponse']>, 'revoked_at'>

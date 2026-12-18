@@ -56,7 +56,12 @@ func newCaptures(t *testing.T, endpoint string) (*captures.Service, *sqlite.Stor
 		t.Fatalf("filestore: %v", err)
 	}
 
-	return captures.New(store, ledgerService, sealer, artifacts, store, extractor, store, clockSystem, nil), store
+	provider := extraction.ProviderFunc(func(context.Context) (extraction.Extractor, error) {
+		return extractor, nil
+	})
+
+	return captures.New(store, ledgerService, sealer, artifacts, store, provider, store,
+		clockSystem, nil), store
 }
 
 type fixedCurrency struct{ code string }

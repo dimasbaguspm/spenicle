@@ -1,13 +1,13 @@
 package workercmd
 
 import (
-	"context"
 	"fmt"
 	"path/filepath"
 
 	"github.com/dimasbaguspm/spenicle/cmd/worker/handlers"
 	"github.com/dimasbaguspm/spenicle/internal/common/clock"
 	"github.com/dimasbaguspm/spenicle/internal/common/config"
+	"github.com/dimasbaguspm/spenicle/internal/entity"
 	"github.com/dimasbaguspm/spenicle/internal/module/captures"
 	"github.com/dimasbaguspm/spenicle/internal/module/connections"
 	"github.com/dimasbaguspm/spenicle/internal/module/export"
@@ -23,7 +23,7 @@ import (
 // newRunner wires the worker's graph: the five things one run does — stage a
 // recurring capture, reclaim an artifact, drop an expired draft, render an export,
 // poll the mailbox — plus the intake and extraction rails they share.
-func newRunner(ctx context.Context, process *config.Process) (*handlers.Runner, error) {
+func newRunner(process *config.Process) (*handlers.Runner, error) {
 	store := process.Store
 
 	parts, err := filestore.NewParts(
@@ -35,13 +35,11 @@ func newRunner(ctx context.Context, process *config.Process) (*handlers.Runner, 
 	connector := connections.New(store, store, process.Sealer, google.New(nil, "", "", ""),
 		clock.System{})
 
-	extractor, err := config.SelectRail(ctx, process.Cfg, process.Logger)
-	if err != nil {
-		return nil, fmt.Errorf("extraction rail: %w", err)
-	}
+	rail := config.NewRail(process.Settings, entity.DefaultSnapToJSONEndpoint,
+		config.DefaultSnapToJSONTimeout, process.Cfg.ArtifactMaxBytes, process.Logger)
 
 	captured := captures.New(store, process.Ledger, process.Sealer, process.Artifacts, store,
-		extractor, store, clock.System{}, process.Notifications)
+		rail, store, clock.System{}, process.Notifications)
 
 	exportJobs := exports.New(store, store, store, process.Exports,
 		process.Cfg.ExportRetention, clock.System{})
