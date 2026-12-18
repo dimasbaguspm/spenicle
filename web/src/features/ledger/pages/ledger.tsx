@@ -62,6 +62,7 @@ export function LedgerPage() {
 
       <div className="min-w-0 space-y-4">
         <EntryFilterBar
+          drawerId="ledger"
           value={filters.value}
           onApply={filters.apply}
           onClear={filters.clear}

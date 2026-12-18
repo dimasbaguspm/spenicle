@@ -18,14 +18,8 @@ export function AnalyticsFilterFields({
   const { t } = useTranslation()
 
   return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      <div className="md:col-span-2 xl:col-span-1">
-        <DateRangePickerField<AnalyticsSearch>
-          from="from"
-          to="to"
-          label={t('entry.filters.when')}
-        />
-      </div>
+    <div className="grid gap-4">
+      <DateRangePickerField<AnalyticsSearch> from="from" to="to" label={t('entry.filters.when')} />
 
       <MultiSelectField<AnalyticsSearch>
         name="account"

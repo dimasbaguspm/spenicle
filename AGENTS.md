@@ -157,7 +157,9 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        `/dashboard` (the month summary first; on phones the six-month chart folds
                        behind a disclosure and the reading order stays summary, waiting captures,
                        latest entries), `/ledger` (the entries list, with device-local List, Compact
-                       and Card views beside the filter toolbar) (+ `/ledger/new`: one form and three intakes —
+                       and Card views beside the filter toolbar; filters open a URL-routed drawer,
+                       right slide-over on a desk and bottom sheet on a phone, also reused by
+                       account/category/payee detail pages) (+ `/ledger/new`: one form and three intakes —
                        type it, snap it, say it — behind `?mode=`. The typed form is a list of
                        lines against one payment: a coffee is one row, a receipt that covered
                        groceries and parking is two, and the total is their sum rather than a
@@ -192,8 +194,9 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        under Technical details), `/analytics` (one URL-backed scope over range/
                        custom dates, account/category/payee/source filters and compare-previous
                        drives seven reports — Overview, Cash flow, Spending, Income, Payees,
-                       Accounts and Habits — with a desktop inline filter panel and mobile bottom
-                       sheet, lazy Recharts trends using the analytics feature tokens; entity
+                       Accounts and Habits — with a URL-routed filter drawer (`?drawer=analytics-filters&drawerId=analytics`)
+                       that is a right slide-over on a desk and a bottom sheet on a phone, lazy Recharts trends
+                       using the analytics feature tokens; entity
                        analytics pages keep only a subtle Back header CTA, then a toolbar of
                        range pills + Compare matching general analytics, then a tab strip with a
                        one-sentence hint per variation over the same report family),

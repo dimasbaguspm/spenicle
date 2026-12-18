@@ -1,20 +1,15 @@
-import { SlidersHorizontal } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import type { Account, Payee } from '@/shared/api/types'
-import { Button } from '@/shared/ui/primitives/button'
-import { Drawer } from '@/shared/ui/primitives/drawer'
 import {
   DateRangePickerField,
   MultiSelectField,
-  QueryForm,
   SelectField,
   TextField,
 } from '@/shared/ui/primitives/form'
 import { accountName, isCategoryKind, isMoneyKind } from '@/shared/lib/account'
-import { cn } from '@/shared/lib/cn'
 
-import { entryDraft, filterCount, reversedChoices, type EntrySearch } from '../model/filters'
+import { reversedChoices, type EntrySearch } from '../model/filters'
 
 /** One shared empty list: a fresh `[]` on every render would break equality. */
 const none: readonly (keyof EntrySearch)[] = []
@@ -34,8 +29,7 @@ export function FilterFields({
   accounts,
   payees,
   hidden = none,
-  wide = false,
-}: Pick<FilterProps, 'accounts' | 'payees' | 'hidden'> & { wide?: boolean | undefined }) {
+}: Pick<FilterProps, 'accounts' | 'payees' | 'hidden'>) {
   const { t } = useTranslation()
   const reversals = reversedChoices.map((choice) => ({
     value: choice.value,
@@ -43,10 +37,8 @@ export function FilterFields({
   }))
 
   return (
-    <div className={cn('grid gap-4', wide && 'md:grid-cols-2 xl:grid-cols-3')}>
-      <div className={wide ? 'md:col-span-2' : undefined}>
-        <DateRangePickerField<EntrySearch> from="from" to="to" label={t('entry.filters.when')} />
-      </div>
+    <div className="grid gap-4">
+      <DateRangePickerField<EntrySearch> from="from" to="to" label={t('entry.filters.when')} />
       {hidden.includes('account') ? null : (
         <MultiSelectField<EntrySearch>
           name="account"
@@ -100,58 +92,5 @@ export function FilterFields({
         placeholder={t('entry.filters.referencePlaceholder')}
       />
     </div>
-  )
-}
-
-/**
- * The phone's filter: a button carrying the active count, and a sheet that keeps a draft until
- * Apply, so a half-typed date costs no request.
- */
-export function EntryFilterSheet({
-  value,
-  onApply,
-  onClear,
-  accounts,
-  payees,
-  hidden,
-}: FilterProps) {
-  const { t } = useTranslation()
-  const active = filterCount(value, hidden)
-
-  return (
-    <Drawer
-      label={t('entry.filters.title')}
-      side="bottom"
-      closeOnContentClick={false}
-      trigger={
-        <Button tone="quiet" size="sm" className="gap-2">
-          <SlidersHorizontal className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
-          {t('entry.filters.title')}
-          {active === 0 ? null : (
-            <span className="bg-accent text-on-accent rounded-full px-1.5 py-0.5 text-[0.625rem] leading-none font-semibold">
-              {active}
-            </span>
-          )}
-        </Button>
-      }
-    >
-      {(close) => (
-        <QueryForm<EntrySearch>
-          key={JSON.stringify(value)}
-          values={value}
-          onApply={(next) => {
-            onApply(next)
-            close()
-          }}
-          onClear={() => {
-            onClear()
-            close()
-          }}
-          normalize={entryDraft}
-        >
-          <FilterFields accounts={accounts} payees={payees} hidden={hidden} />
-        </QueryForm>
-      )}
-    </Drawer>
   )
 }
