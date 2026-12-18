@@ -1,0 +1,32 @@
+{
+  "from": "2026-02-01",
+  "payees": [
+    {
+      "average_spend_minor": "15000",
+      "first_occurred_on": "2026-02-05",
+      "income_entries": 0,
+      "income_minor": "0",
+      "last_occurred_on": "2026-02-05",
+      "payee_name": "Corner shop",
+      "payee_ref": "<ref>",
+      "previous_income_minor": "0",
+      "previous_spend_minor": "10000",
+      "spend_entries": 1,
+      "spend_minor": "15000"
+    },
+    {
+      "average_spend_minor": "0",
+      "first_occurred_on": "2026-02-10",
+      "income_entries": 1,
+      "income_minor": "50000",
+      "last_occurred_on": "2026-02-10",
+      "payee_name": "Employer",
+      "payee_ref": "<ref>",
+      "previous_income_minor": "0",
+      "previous_spend_minor": "0",
+      "spend_entries": 0,
+      "spend_minor": "0"
+    }
+  ],
+  "to": "2026-02-28"
+}

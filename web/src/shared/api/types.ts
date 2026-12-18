@@ -1,6 +1,9 @@
 import type { components, operations, paths } from '@/shared/api/generated'
 
+import type { CategoryTotal, MonthTotal } from './analytics'
+
 export type { components, operations }
+export * from './analytics'
 export type Paths = paths
 
 type Schemas = components['schemas']
@@ -44,9 +47,6 @@ export type AuditRow = Omitted<Fixed<Schemas['auditResponse']>, 'actor_ref'>
 
 /** One pair on one day, as the rate rail priced it. */
 export type Rate = Fixed<Schemas['rateResponse']>
-
-/** One payee or account read on its own: its months and what they add up to. */
-export type FocusTotals = Fixed<Schemas['focusResponse']>
 
 /** One day's stored sheet: every pair it carries, and the days a sheet exists for. */
 export type RateSheet = Fixed<Schemas['rateSheetResponse']>
@@ -120,32 +120,6 @@ export type Notifications = Fixed<Schemas['notificationsResponse']>
 export type PushSubscriptionInfo = Omitted<Fixed<Schemas['pushSubscriptionResponse']>, 'revoked_at'>
 export type Dashboard = Omitted<Fixed<Schemas['dashboardResponse']>, 'top_category'> & {
   top_category?: Fixed<Schemas['topCategoryResponse']>
-}
-export type MonthTotal = Fixed<Schemas['monthTotalResponse']>
-export type CategoryTotal = Fixed<Schemas['categoryTotalResponse']>
-export type PayeeReport = Omit<Fixed<Schemas['payeeTotalResponse']>, 'payee_ref' | 'payee_name'> & {
-  payee_ref?: string
-  payee_name?: string
-}
-export type AccountFlow = Fixed<Schemas['accountFlowResponse']>
-export type AnalyticsStats = Omit<
-  Fixed<Schemas['analyticsStatsResponse']>,
-  'busiest_on' | 'busiest_spend_minor'
-> & {
-  busiest_on?: string
-  busiest_spend_minor?: string
-}
-export type AnalyticsOverview = Omit<
-  Fixed<Schemas['analyticsOverviewResponse']>,
-  'months' | 'categories' | 'payees' | 'accounts' | 'stats' | 'income_categories' | 'income_payees'
-> & {
-  months: MonthTotal[]
-  categories: CategoryTotal[]
-  payees: PayeeReport[]
-  accounts: AccountFlow[]
-  stats: AnalyticsStats
-  income_categories: CategoryTotal[]
-  income_payees: PayeeReport[]
 }
 export type Bootstrap = Fixed<Schemas['bootstrapResponse']>
 export type LedgerSetup = Schemas['setupRequest']

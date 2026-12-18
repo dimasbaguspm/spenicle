@@ -1,0 +1,251 @@
+{
+  "average_expense_minor": "7333",
+  "days": [
+    {
+      "day": 1,
+      "entries": 0,
+      "spend_minor": "0"
+    },
+    {
+      "day": 2,
+      "entries": 0,
+      "spend_minor": "0"
+    },
+    {
+      "day": 3,
+      "entries": 0,
+      "spend_minor": "0"
+    },
+    {
+      "day": 4,
+      "entries": 0,
+      "spend_minor": "0"
+    },
+    {
+      "day": 5,
+      "entries": 2,
+      "spend_minor": "15000"
+    },
+    {
+      "day": 6,
+      "entries": 1,
+      "spend_minor": "7000"
+    },
+    {
+      "day": 7,
+      "entries": 0,
+      "spend_minor": "0"
+    },
+    {
+      "day": 8,
+      "entries": 0,
+      "spend_minor": "0"
+    },
+    {
+      "day": 9,
+      "entries": 0,
+      "spend_minor": "0"
+    },
+    {
+      "day": 10,
+      "entries": 0,
+      "spend_minor": "0"
+    },
+    {
+      "day": 11,
+      "entries": 0,
+      "spend_minor": "0"
+    },
+    {
+      "day": 12,
+      "entries": 0,
+      "spend_minor": "0"
+    },
+    {
+      "day": 13,
+      "entries": 0,
+      "spend_minor": "0"
+    },
+    {
+      "day": 14,
+      "entries": 0,
+      "spend_minor": "0"
+    },
+    {
+      "day": 15,
+      "entries": 0,
+      "spend_minor": "0"
+    },
+    {
+      "day": 16,
+      "entries": 0,
+      "spend_minor": "0"
+    },
+    {
+      "day": 17,
+      "entries": 0,
+      "spend_minor": "0"
+    },
+    {
+      "day": 18,
+      "entries": 0,
+      "spend_minor": "0"
+    },
+    {
+      "day": 19,
+      "entries": 0,
+      "spend_minor": "0"
+    },
+    {
+      "day": 20,
+      "entries": 0,
+      "spend_minor": "0"
+    },
+    {
+      "day": 21,
+      "entries": 0,
+      "spend_minor": "0"
+    },
+    {
+      "day": 22,
+      "entries": 0,
+      "spend_minor": "0"
+    },
+    {
+      "day": 23,
+      "entries": 0,
+      "spend_minor": "0"
+    },
+    {
+      "day": 24,
+      "entries": 0,
+      "spend_minor": "0"
+    },
+    {
+      "day": 25,
+      "entries": 0,
+      "spend_minor": "0"
+    },
+    {
+      "day": 26,
+      "entries": 0,
+      "spend_minor": "0"
+    },
+    {
+      "day": 27,
+      "entries": 0,
+      "spend_minor": "0"
+    },
+    {
+      "day": 28,
+      "entries": 0,
+      "spend_minor": "0"
+    },
+    {
+      "day": 29,
+      "entries": 0,
+      "spend_minor": "0"
+    },
+    {
+      "day": 30,
+      "entries": 0,
+      "spend_minor": "0"
+    },
+    {
+      "day": 31,
+      "entries": 0,
+      "spend_minor": "0"
+    }
+  ],
+  "from": "2026-01-01",
+  "largest": [
+    {
+      "amount_minor": "10000",
+      "category_name": "Unsorted",
+      "category_ref": "<ref>",
+      "entry_ref": "<ref>",
+      "occurred_on": "2026-01-05",
+      "source": "manual"
+    },
+    {
+      "amount_minor": "7000",
+      "category_name": "Unsorted",
+      "category_ref": "<ref>",
+      "entry_ref": "<ref>",
+      "occurred_on": "2026-01-06",
+      "source": "statement"
+    },
+    {
+      "amount_minor": "5000",
+      "category_name": "Unsorted",
+      "category_ref": "<ref>",
+      "entry_ref": "<ref>",
+      "occurred_on": "2026-01-05",
+      "source": "recurring"
+    }
+  ],
+  "recurring": {
+    "entries": 2,
+    "other_entries": 2,
+    "other_spend_minor": "17000",
+    "spend_minor": "5000"
+  },
+  "sources": [
+    {
+      "entries": 1,
+      "income_minor": "0",
+      "source": "manual",
+      "spend_minor": "10000"
+    },
+    {
+      "entries": 2,
+      "income_minor": "50000",
+      "source": "recurring",
+      "spend_minor": "5000"
+    },
+    {
+      "entries": 1,
+      "income_minor": "0",
+      "source": "statement",
+      "spend_minor": "7000"
+    }
+  ],
+  "to": "2026-01-31",
+  "weekdays": [
+    {
+      "entries": 2,
+      "spend_minor": "15000",
+      "weekday": 0
+    },
+    {
+      "entries": 1,
+      "spend_minor": "7000",
+      "weekday": 1
+    },
+    {
+      "entries": 0,
+      "spend_minor": "0",
+      "weekday": 2
+    },
+    {
+      "entries": 0,
+      "spend_minor": "0",
+      "weekday": 3
+    },
+    {
+      "entries": 0,
+      "spend_minor": "0",
+      "weekday": 4
+    },
+    {
+      "entries": 0,
+      "spend_minor": "0",
+      "weekday": 5
+    },
+    {
+      "entries": 0,
+      "spend_minor": "0",
+      "weekday": 6
+    }
+  ]
+}

@@ -1,131 +1,130 @@
 import { Link } from '@tanstack/react-router'
-import { useApiError } from '@/shared/hooks/use-api-error'
 import { ArrowLeft } from 'lucide-react'
-
-import { buttonStyles } from '@/shared/ui/primitives/button'
-import { PageHeader } from '@/shared/ui/primitives/page-header'
-import { SelectInput } from '@/shared/ui/primitives/select-input'
-import { Text } from '@/shared/ui/primitives/text'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { useFocus } from '../queries'
 import { useMeta } from '@/shared/hooks/use-meta'
-import { useMoney } from '@/shared/hooks/use-money'
+import { buttonStyles } from '@/shared/ui/primitives/button'
+import { PageHeader } from '@/shared/ui/primitives/page-header'
 import { cn } from '@/shared/lib/cn'
-import { EntityReportPanels } from '../components/entity-report'
+
+import { AccountsReport } from './accounts-report'
+import { CashFlowReport } from './cashflow-report'
+import { CategoryReport } from './category-report'
+import { EntityTabs, entityTabsFor, type EntityTabId } from './entity-tabs'
+import { EntityToolbar, entityMonths, type EntityRange } from './entity-toolbar'
+import { HabitsReport } from './habits-report'
+import { MerchantsReport } from './merchants-report'
+import { OverviewReport } from './overview-report'
 import { useEntityAnalyticsCopy, useScopeWords, type AnalyticsScope } from '../copy'
-import { entityReport } from '../model/entity'
+import type { AnalyticsQuery } from '../model/filters'
 import { monthsBack } from '../model/series'
 
-export type { AnalyticsScope }
+export type { AnalyticsScope, EntityRange }
 
-export const entityRanges: readonly {
-  value: string
-  key:
-    | 'analytics.ranges.year'
-    | 'analytics.ranges.twoYears'
-    | 'analytics.ranges.threeYears'
-    | 'analytics.ranges.fiveYears'
-  months: number
-}[] = [
-  { value: '12m', key: 'analytics.ranges.year', months: 12 },
-  { value: '24m', key: 'analytics.ranges.twoYears', months: 24 },
-  { value: '36m', key: 'analytics.ranges.threeYears', months: 36 },
-  { value: '60m', key: 'analytics.ranges.fiveYears', months: 60 },
-]
+function entityQuery(
+  scope: AnalyticsScope,
+  ref: string,
+  from: string,
+  to: string,
+  compare: boolean,
+): AnalyticsQuery {
+  const query: AnalyticsQuery = { from, to }
 
-export type EntityRange = '12m' | '24m' | '36m' | '60m'
+  if (scope === 'account') {
+    query.account_ref = ref
+  } else if (scope === 'category') {
+    query.category_ref = ref
+  } else {
+    query.payee_ref = ref
+  }
 
-const monthsOf = (range: string): number =>
-  entityRanges.find((option) => option.value === range)?.months ?? 12
+  if (compare) {
+    query.compare = 'previous'
+  }
+
+  return query
+}
+
+function EntityReportBody({ tab, query }: { tab: EntityTabId; query: AnalyticsQuery }) {
+  switch (tab) {
+    case 'cashflow':
+      return <CashFlowReport query={query} />
+    case 'spending':
+      return <CategoryReport key="spending" query={query} kind="expense" />
+    case 'income':
+      return <CategoryReport key="income" query={query} kind="income" />
+    case 'payees':
+      return <MerchantsReport query={query} />
+    case 'accounts':
+      return <AccountsReport query={query} />
+    case 'habits':
+      return <HabitsReport query={query} />
+    default:
+      return <OverviewReport query={query} />
+  }
+}
 
 /**
- * One payee, one account or one category, against its own past: the two directions of its money as
- * a pair of bars, a window the reader picks, and the half-on-half verdict underneath. The chart is
- * the point — a row's history is a shape, and a shape is what answers "is this getting worse".
+ * One payee, account or category, read through the same report family as the whole ledger but
+ * fixed to this entity: each tab is a different question with its own charts, and the range and
+ * compare controls stay constant across every view.
  */
 export function EntityAnalytics({
   scope,
-  ref,
+  entityRef,
   range,
   onRange,
 }: {
   scope: AnalyticsScope
-  ref: string
+  entityRef: string
   range: EntityRange
   onRange: (next: EntityRange) => void
 }) {
-  const apiError = useApiError()
   const { t } = useTranslation()
   const meta = useMeta()
-  const money = useMoney()
   const words = useScopeWords(scope)
-  const { from, to } = monthsBack(monthsOf(range))
-  const focused = useFocus(ref, from, to)
+  const [tab, setTab] = useState<EntityTabId>('overview')
+  const [compare, setCompare] = useState(false)
+  const { from, to } = monthsBack(entityMonths(range))
 
-  const name =
-    meta.data?.accounts.find((row) => row.ref === ref)?.name ??
-    meta.data?.payees.find((row) => row.ref === ref)?.name ??
-    words.title
+  const account = meta.data?.accounts.find((row) => row.ref === entityRef)
+  const payee = meta.data?.payees.find((row) => row.ref === entityRef)
+  const categoryKind: 'expense' | 'income' = account?.kind === 'income' ? 'income' : 'expense'
+  const name = (scope === 'payee' ? payee?.name : account?.name) ?? words.title
   const copy = useEntityAnalyticsCopy(scope, name)
-
-  const windowLabel = t(
-    entityRanges.find((option) => option.value === range)?.key ?? 'analytics.ranges.year',
-  ).toLowerCase()
+  const tabs = entityTabsFor(scope, categoryKind)
+  const activeTab = tabs.some((item) => item.id === tab) ? tab : 'overview'
+  const query = entityQuery(scope, entityRef, from, to, compare)
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <PageHeader
         {...copy}
         action={
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="w-40">
-              <SelectInput
-                aria-label={t('analytics.range')}
-                value={range}
-                options={entityRanges.map((option) => ({
-                  label: t(option.key),
-                  value: option.value,
-                }))}
-                onChange={(next) => {
-                  onRange(next as EntityRange)
-                }}
-              />
-            </div>
-            <Link
-              to={words.back}
-              params={{ ref }}
-              className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
-            >
-              <ArrowLeft className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
-              {words.backLabel}
-            </Link>
-          </div>
+          <Link
+            to={words.back}
+            params={{ ref: entityRef }}
+            className={cn(buttonStyles({ tone: 'ghost', size: 'sm' }))}
+          >
+            <ArrowLeft className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
+            {words.backLabel}
+          </Link>
         }
       />
 
-      {focused.error === null ? null : (
-        <Text as="p" tone="caption" className="text-danger" role="alert">
-          {apiError(focused.error)}
-        </Text>
-      )}
+      <EntityToolbar range={range} compare={compare} onRange={onRange} onCompare={setCompare} />
 
-      <EntityReportPanels
-        months={focused.data?.months ?? []}
-        report={entityReport(focused.data?.months ?? [])}
-        totals={
-          focused.data === undefined
-            ? {}
-            : {
-                spend: focused.data.spend_minor,
-                income: focused.data.income_minor,
-                net: focused.data.net_minor,
-              }
-        }
-        windowLabel={windowLabel}
-        pending={focused.isPending}
-        scale={money.scale}
+      <EntityTabs
+        tabs={tabs}
+        value={activeTab}
+        label={t('analytics.entity.tabsLabel')}
+        onChange={setTab}
       />
+
+      <div className="space-y-6">
+        <EntityReportBody tab={activeTab} query={query} />
+      </div>
     </div>
   )
 }

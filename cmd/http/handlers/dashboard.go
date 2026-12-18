@@ -126,7 +126,9 @@ func (s *Server) GetDashboard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	months, err := s.deps.Analytics.MonthlyTotals(ctx, from, to)
+	filter := entity.AnalyticsFilter{From: from, To: to}
+
+	months, err := s.deps.Analytics.MonthlyTotals(ctx, filter)
 	if err != nil {
 		s.writeClassified(ctx, w, err)
 
@@ -162,7 +164,7 @@ func (s *Server) GetDashboard(w http.ResponseWriter, r *http.Request) {
 
 	out.PendingCaptures = pending
 
-	categories, err := s.deps.Analytics.CategoryTotals(ctx, from, to, constant.AccountKindExpense)
+	categories, err := s.deps.Analytics.CategoryTotals(ctx, filter, constant.AccountKindExpense)
 	if err != nil {
 		s.writeClassified(ctx, w, err)
 

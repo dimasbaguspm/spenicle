@@ -52,6 +52,9 @@ capture is not an entry, and approving one is the only thing that touches your b
   history, and the totals stop counting it.
 - **Your own accounts, categories and payees**, each with an entries view and an archive. Two rows
   that turned out to be one can be merged, and the history follows.
+- **One analytics workspace, seven questions.** Overview, cash flow, spending, income, payees,
+  accounts and habits share one date range and account/category/payee/source filter, with a
+  compare-with-previous toggle; every report reads live entries and excludes reversal pairs.
 - **Three ways to read your entries.** Switch the entries list between a month-grouped list, a
   compact scan view and a card feed; the choice stays on your device while filters stay shareable.
 - **A payee can remember where it is.** You save the spot while standing in it, and the entry form

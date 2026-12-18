@@ -8,17 +8,64 @@ import (
 	"time"
 
 	"github.com/dimasbaguspm/spenicle/internal/common/httpx"
+	"github.com/dimasbaguspm/spenicle/internal/common/list"
 	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
 	"github.com/dimasbaguspm/spenicle/internal/common/validating"
 	"github.com/dimasbaguspm/spenicle/internal/constant"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
 )
 
-const analyticsWindowMonths = 12
+const (
+	analyticsWindowMonths    = 12
+	analyticsComparePrevious = "previous"
+)
 
 type analyticsRangeQuery struct {
 	From string `query:"from" validate:"omitempty,momentstr"`
 	To   string `query:"to"   validate:"omitempty,momentstr"`
+}
+
+type analyticsFilterQuery struct {
+	analyticsRangeQuery
+
+	AccountRefs  string `query:"account_ref"  validate:"omitempty,reflist"`
+	CategoryRefs string `query:"category_ref" validate:"omitempty,reflist"`
+	PayeeRefs    string `query:"payee_ref"    validate:"omitempty,reflist"`
+	Sources      string `query:"source"       validate:"omitempty,sourcelist"`
+	Compare      string `query:"compare"      validate:"omitempty,oneof=previous"`
+}
+
+func analyticsFilterOf(
+	query analyticsFilterQuery,
+	loc *time.Location,
+) (entity.AnalyticsFilter, time.Time, time.Time, error) {
+	from, to, err := analyticsWindow(query.analyticsRangeQuery, loc)
+	if err != nil {
+		return entity.AnalyticsFilter{}, time.Time{}, time.Time{}, err
+	}
+
+	return entity.AnalyticsFilter{
+		From:         from,
+		To:           to,
+		AccountRefs:  list.Split(query.AccountRefs),
+		CategoryRefs: list.Split(query.CategoryRefs),
+		PayeeRefs:    list.Split(query.PayeeRefs),
+		Sources:      list.Split(query.Sources),
+	}, from, to, nil
+}
+
+func analyticsPreviousWindow(from, to time.Time) (time.Time, time.Time) {
+	days := 0
+	for cursor := from; !cursor.After(to); cursor = cursor.AddDate(0, 0, 1) {
+		days++
+	}
+
+	previousTo := from.AddDate(0, 0, -1)
+	if days <= 0 {
+		return previousTo, previousTo
+	}
+
+	return previousTo.AddDate(0, 0, -(days - 1)), previousTo
 }
 
 type monthTotalResponse struct {
@@ -35,11 +82,15 @@ type monthlyAnalyticsResponse struct {
 }
 
 // @Summary     Spend and income per calendar month
-// @Description Every month in the window is present, including the empty ones. Money is minor units as strings.
+// @Description Every month in the window is present, including the empty ones. Money is minor units as strings. Filters apply at entry level: OR within a dimension, AND across dimensions.
 // @Tags        analytics
 // @Produce     json
 // @Param       from query string false "window start, RFC3339 or date"
 // @Param       to query string false "window end"
+// @Param       account_ref query string false "account refs, comma-separated"
+// @Param       category_ref query string false "category refs, comma-separated"
+// @Param       payee_ref query string false "payee refs, comma-separated"
+// @Param       source query string false "entry sources, comma-separated"
 // @Success     200 {object} monthlyAnalyticsResponse
 // @Failure     401 {object} httpx.ErrorBody
 // @Failure     403 {object} httpx.ErrorBody
@@ -50,19 +101,19 @@ func (s *Server) MonthlyAnalytics(w http.ResponseWriter, r *http.Request) {
 	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.Analytics.Months")
 	defer endSpan()
 
-	query, ok := bindQueryOrFail[analyticsRangeQuery](w, r)
+	query, ok := bindQueryOrFail[analyticsFilterQuery](w, r)
 	if !ok {
 		return
 	}
 
-	from, to, err := analyticsWindow(query, s.location)
+	filter, from, to, err := analyticsFilterOf(query, s.location)
 	if err != nil {
 		httpx.WriteError(w, http.StatusUnprocessableEntity, codeInvalidInput, err.Error())
 
 		return
 	}
 
-	totals, err := s.deps.Analytics.MonthlyTotals(ctx, from, to)
+	totals, err := s.deps.Analytics.MonthlyTotals(ctx, filter)
 	if err != nil {
 		s.writeClassified(ctx, w, err)
 
@@ -120,8 +171,8 @@ func analyticsWindow(query analyticsRangeQuery, loc *time.Location) (time.Time, 
 }
 
 type categoryAnalyticsQuery struct {
-	From   string `query:"from"   validate:"omitempty,momentstr"`
-	To     string `query:"to"     validate:"omitempty,momentstr"`
+	analyticsFilterQuery
+
 	Kind   string `query:"kind"   validate:"omitempty,oneof=expense income"`
 	Rollup string `query:"rollup" validate:"omitempty,oneof=parent"`
 	Bucket string `query:"bucket" validate:"omitempty,oneof=month"`
@@ -136,10 +187,11 @@ type categoryTotalResponse struct {
 }
 
 type categoryAnalyticsResponse struct {
-	From       string                  `format:"date"     json:"from"`
-	To         string                  `format:"date"     json:"to"`
-	Kind       string                  `json:"kind"`
-	Categories []categoryTotalResponse `json:"categories"`
+	From               string                  `format:"date"                        json:"from"`
+	To                 string                  `format:"date"                        json:"to"`
+	Kind               string                  `json:"kind"`
+	Categories         []categoryTotalResponse `json:"categories"`
+	PreviousCategories []categoryTotalResponse `json:"previous_categories,omitempty"`
 }
 
 type categoryMonthResponse struct {
@@ -162,14 +214,19 @@ type bucketedCategoryAnalyticsResponse struct {
 }
 
 // @Summary     Spend per category for a range
-// @Description `rollup=parent` rolls a child category into its parent. `bucket=month` answers `bucketedCategoryAnalyticsResponse` instead, one series per category.
+// @Description `rollup=parent` rolls a child category into its parent. `bucket=month` answers `bucketedCategoryAnalyticsResponse` instead, one series per category. `compare=previous` adds the same totals for the window before.
 // @Tags        analytics
 // @Produce     json
 // @Param       from query string false "window start"
 // @Param       to query string false "window end"
+// @Param       account_ref query string false "account refs, comma-separated"
+// @Param       category_ref query string false "category refs, comma-separated"
+// @Param       payee_ref query string false "payee refs, comma-separated"
+// @Param       source query string false "entry sources, comma-separated"
 // @Param       kind query string false "expense or income"
 // @Param       rollup query string false "parent to roll children up"
 // @Param       bucket query string false "month for a per-month series"
+// @Param       compare query string false "previous to add the prior window"
 // @Success     200 {object} categoryAnalyticsResponse
 // @Failure     401 {object} httpx.ErrorBody
 // @Failure     403 {object} httpx.ErrorBody
@@ -185,7 +242,7 @@ func (s *Server) CategoryAnalytics(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	from, to, err := analyticsWindow(analyticsRangeQuery{From: query.From, To: query.To}, s.location)
+	filter, from, to, err := analyticsFilterOf(query.analyticsFilterQuery, s.location)
 	if err != nil {
 		httpx.WriteError(w, http.StatusUnprocessableEntity, codeInvalidInput, err.Error())
 
@@ -204,7 +261,7 @@ func (s *Server) CategoryAnalytics(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if query.Bucket == "month" {
-		s.writeCategoryMonths(ctx, w, from, to, kind)
+		s.writeCategoryMonths(ctx, w, filter, from, to, kind)
 
 		return
 	}
@@ -214,7 +271,7 @@ func (s *Server) CategoryAnalytics(w http.ResponseWriter, r *http.Request) {
 		categories = s.deps.Analytics.CategoryTotalsByRoot
 	}
 
-	totals, err := categories(ctx, from, to, kind)
+	totals, err := categories(ctx, filter, kind)
 	if err != nil {
 		s.writeClassified(ctx, w, err)
 
@@ -225,11 +282,30 @@ func (s *Server) CategoryAnalytics(w http.ResponseWriter, r *http.Request) {
 		From:       from.Format(constant.DateLayout),
 		To:         to.Format(constant.DateLayout),
 		Kind:       kind,
-		Categories: make([]categoryTotalResponse, 0, len(totals)),
+		Categories: categoryTotalRows(totals),
 	}
 
+	if query.Compare == analyticsComparePrevious {
+		previousFrom, previousTo := analyticsPreviousWindow(from, to)
+		previous := filter.InWindow(previousFrom, previousTo)
+
+		previousTotals, previousErr := categories(ctx, previous, kind)
+		if previousErr != nil {
+			s.writeClassified(ctx, w, previousErr)
+
+			return
+		}
+
+		out.PreviousCategories = categoryTotalRows(previousTotals)
+	}
+
+	httpx.WriteJSON(w, http.StatusOK, out)
+}
+
+func categoryTotalRows(totals []entity.CategoryTotal) []categoryTotalResponse {
+	rows := make([]categoryTotalResponse, 0, len(totals))
 	for _, total := range totals {
-		out.Categories = append(out.Categories, categoryTotalResponse{
+		rows = append(rows, categoryTotalResponse{
 			AccountRef:      total.AccountRef,
 			AccountName:     total.AccountName,
 			AmountMinor:     strconv.FormatInt(total.AmountMinor, 10),
@@ -238,16 +314,17 @@ func (s *Server) CategoryAnalytics(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
-	httpx.WriteJSON(w, http.StatusOK, out)
+	return rows
 }
 
 func (s *Server) writeCategoryMonths(
 	ctx context.Context,
 	w http.ResponseWriter,
+	filter entity.AnalyticsFilter,
 	from, to time.Time,
 	kind string,
 ) {
-	totals, err := s.deps.Analytics.CategoryTotalsByMonth(ctx, from, to, kind)
+	totals, err := s.deps.Analytics.CategoryTotalsByMonth(ctx, filter, kind)
 	if err != nil {
 		s.writeClassified(ctx, w, err)
 
@@ -294,12 +371,15 @@ type payeeTotalResponse struct {
 }
 
 type accountFlowResponse struct {
-	AccountRef   string `json:"account_ref"   pattern:"^[0-9a-f]{32}$"`
-	AccountName  string `json:"account_name"`
-	Kind         string `json:"kind"`
-	InflowMinor  string `json:"inflow_minor"  pattern:"^[+-]?[0-9]+$"`
-	OutflowMinor string `json:"outflow_minor" pattern:"^[+-]?[0-9]+$"`
-	NetMinor     string `json:"net_minor"     pattern:"^[+-]?[0-9]+$"`
+	AccountRef           string `json:"account_ref"                      pattern:"^[0-9a-f]{32}$"`
+	AccountName          string `json:"account_name"`
+	Kind                 string `json:"kind"`
+	InflowMinor          string `json:"inflow_minor"                     pattern:"^[+-]?[0-9]+$"`
+	OutflowMinor         string `json:"outflow_minor"                    pattern:"^[+-]?[0-9]+$"`
+	NetMinor             string `json:"net_minor"                        pattern:"^[+-]?[0-9]+$"`
+	PreviousInflowMinor  string `json:"previous_inflow_minor,omitempty"  pattern:"^[+-]?[0-9]+$"`
+	PreviousOutflowMinor string `json:"previous_outflow_minor,omitempty" pattern:"^[+-]?[0-9]+$"`
+	PreviousNetMinor     string `json:"previous_net_minor,omitempty"     pattern:"^[+-]?[0-9]+$"`
 }
 
 type analyticsStatsResponse struct {
@@ -317,8 +397,9 @@ type analyticsOverviewResponse struct {
 	Accounts   []accountFlowResponse   `json:"accounts"`
 	Stats      analyticsStatsResponse  `json:"stats"`
 
-	IncomeCategories []categoryTotalResponse `json:"income_categories"`
-	IncomePayees     []payeeTotalResponse    `json:"income_payees"`
+	IncomeCategories []categoryTotalResponse      `json:"income_categories"`
+	IncomePayees     []payeeTotalResponse         `json:"income_payees"`
+	Previous         *analyticsComparisonResponse `json:"previous,omitempty"`
 }
 
 // overviewBlocks is what the five reads hand the builder: one per question, no request in sight.

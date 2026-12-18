@@ -169,6 +169,19 @@ function contrast(a: string, b: string): number {
 }
 
 describe('theme tokens', () => {
+  it.each(paletteIDs)('%s defines six distinct, readable chart colours', (id) => {
+    const block = paletteBlock(id)
+    const surface = resolveValue(block, '--app-surface')
+    const names = ['1', '2', '3', '4', '5', 'other']
+    const colours = names.map((name) => resolveValue(block, `--ref-chart-${name}`))
+
+    expect(new Set(colours).size).toBe(names.length)
+
+    for (const colour of colours) {
+      expect(contrast(colour, surface)).toBeGreaterThanOrEqual(3)
+    }
+  })
+
   it.each(paletteIDs)('%s defines every semantic token', (id) => {
     const block = paletteBlock(id)
     const missing = requiredSemanticTokens

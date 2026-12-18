@@ -189,8 +189,15 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        thing it is never is a close that leaves the ledger),
                        `/ledger/{ref}` (plain-language summary + Money movement grouped
                        by accounts/categories + History, with raw refs/postings/fx columns folded
-                       under Technical details), `/analytics`,
-                      and `/manage` (the index plus everything it owns: `/manage/accounts` (+
+                       under Technical details), `/analytics` (one URL-backed scope over range/
+                       custom dates, account/category/payee/source filters and compare-previous
+                       drives seven reports — Overview, Cash flow, Spending, Income, Payees,
+                       Accounts and Habits — with a desktop inline filter panel and mobile bottom
+                       sheet, lazy Recharts trends using the analytics feature tokens; entity
+                       analytics pages keep only a subtle Back header CTA, then a toolbar of
+                       range pills + Compare matching general analytics, then a tab strip with a
+                       one-sentence hint per variation over the same report family),
+                       `/manage` (the index plus everything it owns: `/manage/accounts` (+
                       `/new`, `/{ref}`, `/{ref}/edit`: asset, liability, equity; the create/edit
                       forms carry the shared Appearance picker — preset icon, local icon upload,
                       curated or arbitrary hex color; a wide two-pane dialog on a desk, an

@@ -1,0 +1,40 @@
+{
+  "flows": [
+    {
+      "account_name": "Cash",
+      "account_ref": "<ref>",
+      "inflow_minor": "100000",
+      "kind": "asset",
+      "net_minor": "65000",
+      "outflow_minor": "35000"
+    },
+    {
+      "account_name": "Savings",
+      "account_ref": "<ref>",
+      "inflow_minor": "20000",
+      "kind": "asset",
+      "net_minor": "20000",
+      "outflow_minor": "0"
+    }
+  ],
+  "from": "2026-01-01",
+  "net_worth": [
+    {
+      "assets_minor": "90000",
+      "liabilities_minor": "0",
+      "month": "2026-01",
+      "net_worth_minor": "90000"
+    },
+    {
+      "assets_minor": "85000",
+      "liabilities_minor": "0",
+      "month": "2026-02",
+      "net_worth_minor": "85000"
+    }
+  ],
+  "to": "2026-02-28",
+  "transfers": {
+    "amount_minor": "20000",
+    "entries": 1
+  }
+}

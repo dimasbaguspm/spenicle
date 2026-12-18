@@ -513,9 +513,12 @@ because the provider redirects a browser there; the signed `state` is its capabi
 | POST | `/api/intake/messages/{ref}/capture` | root only | turn a stored mail into a capture now |
 | GET | `/api/settings` | `settings:read` | the in-app settings |
 | GET | `/api/meta` | `settings:read` + collection reads | shell bootstrap |
-| GET | `/api/analytics/months` | `analytics:read` | spend and income per month |
-| GET | `/api/analytics/categories` | `analytics:read` | spend per category |
-| GET | `/api/analytics/overview` | `analytics:read` | months, categories, payees, money accounts and stats in one read |
+| GET | `/api/analytics/months` | `analytics:read` | spend and income per month, filtered by entry dimensions |
+| GET | `/api/analytics/categories` | `analytics:read` | spend per category, filtered, with optional prior window |
+| GET | `/api/analytics/overview` | `analytics:read` | months, categories, payees, money accounts, stats and optional prior window in one read |
+| GET | `/api/analytics/payees` | `analytics:read` | payees ranked with spend, income, frequency, average and optional prior window |
+| GET | `/api/analytics/accounts` | `analytics:read` | filtered account flows, transfers and net-worth series |
+| GET | `/api/analytics/habits` | `analytics:read` | weekday/day rhythm, source mix, recurring split and largest expenses |
 | GET | `/api/analytics/focus` | `analytics:read` | one payee or account, month by month |
 | POST | `/api/analytics/custom` | `analytics:write` | save a named query |
 | PATCH | `/api/analytics/custom/{ref}` | `analytics:write` | edit a saved query |
@@ -1007,9 +1010,20 @@ sequenceDiagram
 
 Derived, never stored: `{ "from":"YYYY-MM-DD", "to":"YYYY-MM-DD",
 "months":[{"month":"YYYY-MM","spend_minor":"...","income_minor":"...","net_minor":"..."}] }`.
-`from` and `to` are optional; the default is the trailing 12 months ending today in UTC.
-There is no statement-balance input, four-way diff or adjustment body: those belong to a
-planned month report, not to this route.
+`from` and `to` are optional; the default is the trailing 12 months ending today in the
+configured `APP_TIMEZONE`. There is no statement-balance input, four-way diff or adjustment
+body: those belong to a planned month report, not to this route.
+
+Every analytics aggregate accepts the same optional entry filters — comma-separated
+`account_ref`, `category_ref`, `payee_ref` and `source` — applied at entry level (OR inside
+one dimension, AND across dimensions), with reversed entries and their reversals excluded.
+`overview`, `categories`, `payees` and `accounts` also accept `compare=previous`, which
+runs the prior window of equal calendar-day length ending the day before `from`. The newer
+reports are `GET /api/analytics/payees` (counterparty ranking and prior fields),
+`GET /api/analytics/accounts` (flow rows, transfer entries and month-end net-worth points)
+and `GET /api/analytics/habits` (weekday Monday=0..Sunday=6 buckets, day-of-month 1..31
+buckets, source totals, recurring split, top expenses and integer average expense). All are
+derived at read time from postings and live entries; none is materialised or cached.
 
 ```mermaid
 sequenceDiagram
@@ -1017,9 +1031,9 @@ sequenceDiagram
     participant UI as Client
     participant API as Analytics handler
     participant DB as SQLite
-    UI->>API: GET analytics months with optional from and to
-    API->>API: require scope analytics:read and resolve the window
-    API->>DB: SUM postings per month in the window
+    UI->>API: GET analytics months with optional from, to and entry filters
+    API->>API: require scope analytics:read, resolve window and refs
+    API->>DB: SUM postings per month over live filtered entries
     API-->>UI: 200 from, to and months
 ```
 

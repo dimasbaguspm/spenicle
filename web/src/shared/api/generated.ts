@@ -68,6 +68,26 @@ export interface paths {
     patch: operations['patchApiAccountsByRef']
     trace?: never
   }
+  '/api/analytics/accounts': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Account flows, transfers and a net-worth series
+     * @description Flows narrow to the selected money accounts. Net worth is the asset-and-liability balance series for those accounts, ignoring category, payee and source filters; transfers are entries moving between two money accounts. compare=previous adds prior-window flows.
+     */
+    get: operations['getApiAnalyticsAccounts']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/analytics/categories': {
     parameters: {
       query?: never
@@ -77,7 +97,7 @@ export interface paths {
     }
     /**
      * Spend per category for a range
-     * @description `rollup=parent` rolls a child category into its parent. `bucket=month` answers `bucketedCategoryAnalyticsResponse` instead, one series per category.
+     * @description `rollup=parent` rolls a child category into its parent. `bucket=month` answers `bucketedCategoryAnalyticsResponse` instead, one series per category. `compare=previous` adds the same totals for the window before.
      */
     get: operations['getApiAnalyticsCategories']
     put?: never
@@ -152,6 +172,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/analytics/habits': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Spending habits: weekdays, days, sources, recurring share and outliers
+     * @description Weekday buckets run Monday=0 through Sunday=6; day buckets run 1 through 31. Sources and the recurring split count live entries in the same filtered scope; largest lists the biggest expense entries and the average is over every expense entry in scope.
+     */
+    get: operations['getApiAnalyticsHabits']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/analytics/months': {
     parameters: {
       query?: never
@@ -161,7 +201,7 @@ export interface paths {
     }
     /**
      * Spend and income per calendar month
-     * @description Every month in the window is present, including the empty ones. Money is minor units as strings.
+     * @description Every month in the window is present, including the empty ones. Money is minor units as strings. Filters apply at entry level: OR within a dimension, AND across dimensions.
      */
     get: operations['getApiAnalyticsMonths']
     put?: never
@@ -181,9 +221,29 @@ export interface paths {
     }
     /**
      * The whole brief in one read
-     * @description Twelve months in one round trip: the month series, the category roots and payees on both sides of the ledger, the money accounts and two stats. Every part is also readable route by route; this is the one call the screen makes.
+     * @description Twelve months in one round trip: the month series, the category roots and payees on both sides of the ledger, the money accounts and two stats. Every part is also readable route by route; this is the one call the screen makes. Filters apply at entry level; compare=previous adds the prior window's summary.
      */
     get: operations['getApiAnalyticsOverview']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/analytics/payees': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Payees ranked with spend, income and frequency
+     * @description One row per payee in the filtered scope, named and unnamed. Filters apply at entry level; compare=previous adds the prior window's spend and income per payee.
+     */
+    get: operations['getApiAnalyticsPayees']
     put?: never
     post?: never
     delete?: never
@@ -1357,6 +1417,15 @@ export interface components {
       limit?: number
       next_cursor?: string
     }
+    accountAnalyticsResponse: {
+      flows?: components['schemas']['accountFlowResponse'][]
+      /** Format: date */
+      from?: string
+      net_worth?: components['schemas']['netWorthPointResponse'][]
+      /** Format: date */
+      to?: string
+      transfers?: components['schemas']['accountTransfersResponse']
+    }
     accountCreateRequest: {
       currency?: string
       kind: string
@@ -1381,6 +1450,9 @@ export interface components {
       kind?: string
       net_minor?: string
       outflow_minor?: string
+      previous_inflow_minor?: string
+      previous_net_minor?: string
+      previous_outflow_minor?: string
     }
     accountPatchRequest: {
       archived?: boolean
@@ -1407,6 +1479,20 @@ export interface components {
       name?: string
       ref?: string
     }
+    accountTransfersResponse: {
+      amount_minor?: string
+      entries?: number
+    }
+    analyticsComparisonResponse: {
+      entries?: number
+      /** Format: date */
+      from?: string
+      income_minor?: string
+      net_minor?: string
+      spend_minor?: string
+      /** Format: date */
+      to?: string
+    }
     analyticsOverviewResponse: {
       accounts?: components['schemas']['accountFlowResponse'][]
       categories?: components['schemas']['categoryTotalResponse'][]
@@ -1416,6 +1502,7 @@ export interface components {
       income_payees?: components['schemas']['payeeTotalResponse'][]
       months?: components['schemas']['monthTotalResponse'][]
       payees?: components['schemas']['payeeTotalResponse'][]
+      previous?: components['schemas']['analyticsComparisonResponse']
       stats?: components['schemas']['analyticsStatsResponse']
       /** Format: date */
       to?: string
@@ -1499,6 +1586,7 @@ export interface components {
       /** Format: date */
       from?: string
       kind?: string
+      previous_categories?: components['schemas']['categoryTotalResponse'][]
       /** Format: date */
       to?: string
     }
@@ -1659,6 +1747,34 @@ export interface components {
       net_minor?: string
       ref?: string
       spend_minor?: string
+    }
+    habitAnalyticsResponse: {
+      average_expense_minor?: string
+      days?: components['schemas']['habitDayResponse'][]
+      /** Format: date */
+      from?: string
+      largest?: components['schemas']['topExpenseResponse'][]
+      recurring?: components['schemas']['recurringSplitResponse']
+      sources?: components['schemas']['habitSourceResponse'][]
+      /** Format: date */
+      to?: string
+      weekdays?: components['schemas']['habitWeekdayResponse'][]
+    }
+    habitDayResponse: {
+      day?: number
+      entries?: number
+      spend_minor?: string
+    }
+    habitSourceResponse: {
+      entries?: number
+      income_minor?: string
+      source?: string
+      spend_minor?: string
+    }
+    habitWeekdayResponse: {
+      entries?: number
+      spend_minor?: string
+      weekday?: number
     }
     healthResponse: {
       status?: string
@@ -1840,6 +1956,12 @@ export interface components {
       /** Format: date */
       to?: string
     }
+    netWorthPointResponse: {
+      assets_minor?: string
+      liabilities_minor?: string
+      month?: string
+      net_worth_minor?: string
+    }
     notificationActionResponse: {
       enabled?: boolean
       kind?: string
@@ -1865,6 +1987,13 @@ export interface components {
       timezone?: string
       token?: components['schemas']['tokenIssuedResponse']
     }
+    payeeAnalyticsResponse: {
+      /** Format: date */
+      from?: string
+      payees?: components['schemas']['payeeInsightResponse'][]
+      /** Format: date */
+      to?: string
+    }
     payeeCreateRequest: {
       default_account_ref?: string
       default_category_ref?: string
@@ -1874,6 +2003,21 @@ export interface components {
       lng_e6?: number
       metadata?: Record<string, never>
       name: string
+    }
+    payeeInsightResponse: {
+      average_spend_minor?: string
+      /** Format: date */
+      first_occurred_on?: string
+      income_entries?: number
+      income_minor?: string
+      /** Format: date */
+      last_occurred_on?: string
+      payee_name?: string
+      payee_ref?: string
+      previous_income_minor?: string
+      previous_spend_minor?: string
+      spend_entries?: number
+      spend_minor?: string
     }
     payeePatchRequest: {
       archived?: boolean
@@ -2028,6 +2172,12 @@ export interface components {
       state?: string
       total_minor?: string
     }
+    recurringSplitResponse: {
+      entries?: number
+      other_entries?: number
+      other_spend_minor?: string
+      spend_minor?: string
+    }
     ruleCreateRequest: {
       category_ref: string
       field: string
@@ -2137,6 +2287,17 @@ export interface components {
       account_name?: string
       account_ref?: string
       amount_minor?: string
+    }
+    topExpenseResponse: {
+      amount_minor?: string
+      category_name?: string
+      category_ref?: string
+      entry_ref?: string
+      /** Format: date */
+      occurred_on?: string
+      payee_name?: string
+      payee_ref?: string
+      source?: string
     }
     watchRequest: {
       enabled?: boolean
@@ -2447,6 +2608,77 @@ export interface operations {
       }
     }
   }
+  getApiAnalyticsAccounts: {
+    parameters: {
+      query?: {
+        /** @description window start, RFC3339 or date */
+        from?: string
+        /** @description window end */
+        to?: string
+        /** @description account refs, comma-separated */
+        account_ref?: string
+        /** @description category refs, comma-separated */
+        category_ref?: string
+        /** @description payee refs, comma-separated */
+        payee_ref?: string
+        /** @description entry sources, comma-separated */
+        source?: string
+        /** @description previous to add prior-window flows */
+        compare?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['accountAnalyticsResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
   getApiAnalyticsCategories: {
     parameters: {
       query?: {
@@ -2454,12 +2686,22 @@ export interface operations {
         from?: string
         /** @description window end */
         to?: string
+        /** @description account refs, comma-separated */
+        account_ref?: string
+        /** @description category refs, comma-separated */
+        category_ref?: string
+        /** @description payee refs, comma-separated */
+        payee_ref?: string
+        /** @description entry sources, comma-separated */
+        source?: string
         /** @description expense or income */
         kind?: string
         /** @description parent to roll children up */
         rollup?: string
         /** @description month for a per-month series */
         bucket?: string
+        /** @description previous to add the prior window */
+        compare?: string
       }
       header?: never
       path?: never
@@ -2784,6 +3026,75 @@ export interface operations {
       }
     }
   }
+  getApiAnalyticsHabits: {
+    parameters: {
+      query?: {
+        /** @description window start, RFC3339 or date */
+        from?: string
+        /** @description window end */
+        to?: string
+        /** @description account refs, comma-separated */
+        account_ref?: string
+        /** @description category refs, comma-separated */
+        category_ref?: string
+        /** @description payee refs, comma-separated */
+        payee_ref?: string
+        /** @description entry sources, comma-separated */
+        source?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['habitAnalyticsResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
   getApiAnalyticsMonths: {
     parameters: {
       query?: {
@@ -2791,6 +3102,14 @@ export interface operations {
         from?: string
         /** @description window end */
         to?: string
+        /** @description account refs, comma-separated */
+        account_ref?: string
+        /** @description category refs, comma-separated */
+        category_ref?: string
+        /** @description payee refs, comma-separated */
+        payee_ref?: string
+        /** @description entry sources, comma-separated */
+        source?: string
       }
       header?: never
       path?: never
@@ -2852,6 +3171,16 @@ export interface operations {
         from?: string
         /** @description window end */
         to?: string
+        /** @description account refs, comma-separated */
+        account_ref?: string
+        /** @description category refs, comma-separated */
+        category_ref?: string
+        /** @description payee refs, comma-separated */
+        payee_ref?: string
+        /** @description entry sources, comma-separated */
+        source?: string
+        /** @description previous to add the prior window summary */
+        compare?: string
       }
       header?: never
       path?: never
@@ -2866,6 +3195,77 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['analyticsOverviewResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  getApiAnalyticsPayees: {
+    parameters: {
+      query?: {
+        /** @description window start, RFC3339 or date */
+        from?: string
+        /** @description window end */
+        to?: string
+        /** @description account refs, comma-separated */
+        account_ref?: string
+        /** @description category refs, comma-separated */
+        category_ref?: string
+        /** @description payee refs, comma-separated */
+        payee_ref?: string
+        /** @description entry sources, comma-separated */
+        source?: string
+        /** @description previous to add the prior window */
+        compare?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['payeeAnalyticsResponse']
         }
       }
       /** @description Unauthorized */

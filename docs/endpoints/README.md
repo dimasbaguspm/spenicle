@@ -60,9 +60,12 @@ by hand, and change the page here when you change the block.
 | `PATCH` | `/api/imports/{ref}/rows/{index}` | edit, accept or skip one drafted row | [`PATCH_api_imports_rows.md`](./PATCH_api_imports_rows.md) |
 | `PATCH` | `/api/imports/{ref}` | commit the draft or reject it, one body action | [`PATCH_api_imports_ref.md`](./PATCH_api_imports_ref.md) |
 | `GET` | `/api/imports/{ref}/events` | the append-only log of one batch | [`GET_api_imports_ref_events.md`](./GET_api_imports_ref_events.md) |
-| `GET` | `/api/analytics/months` | spend and income per calendar month | [`GET_api_analytics_months.md`](./GET_api_analytics_months.md) |
-| `GET` | `/api/analytics/categories` | spend per category for a range, optional parent roll-up | [`GET_api_analytics_categories.md`](./GET_api_analytics_categories.md) |
-| `GET` | `/api/analytics/overview` | the whole brief in one read: months, roots, payees, money accounts, stats | [`GET_api_analytics_overview.md`](./GET_api_analytics_overview.md) |
+| `GET` | `/api/analytics/months` | spend and income per calendar month, filtered by entry dimensions | [`GET_api_analytics_months.md`](./GET_api_analytics_months.md) |
+| `GET` | `/api/analytics/categories` | spend per category for a range, filtered, with optional parent roll-up or prior window | [`GET_api_analytics_categories.md`](./GET_api_analytics_categories.md) |
+| `GET` | `/api/analytics/overview` | the whole brief in one filtered read: months, roots, payees, money accounts, stats, prior window | [`GET_api_analytics_overview.md`](./GET_api_analytics_overview.md) |
+| `GET` | `/api/analytics/payees` | payees ranked with spend, income, frequency, average ticket and prior window | [`GET_api_analytics_payees.md`](./GET_api_analytics_payees.md) |
+| `GET` | `/api/analytics/accounts` | filtered account flows, transfer split and net-worth series | [`GET_api_analytics_accounts.md`](./GET_api_analytics_accounts.md) |
+| `GET` | `/api/analytics/habits` | weekday/day rhythm, source mix, recurring share and largest expenses | [`GET_api_analytics_habits.md`](./GET_api_analytics_habits.md) |
 | `POST` | `/api/analytics/custom` | save a named analytics view | [`POST_api_analytics_custom.md`](./POST_api_analytics_custom.md) |
 | `PATCH` | `/api/analytics/custom/{ref}` | rename or re-chart a saved view | [`PATCH_api_analytics_custom_ref.md`](./PATCH_api_analytics_custom_ref.md) |
 | `GET` | `/api/analytics/custom/{ref}` | run a saved view over a window | [`GET_api_analytics_custom_ref.md`](./GET_api_analytics_custom_ref.md) |

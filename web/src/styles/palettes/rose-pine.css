@@ -19,6 +19,12 @@
   --ref-warning: #f6c177;
   --ref-info: #9ccfd8;
   --ref-danger: #eb6f92;
+  --ref-chart-1: #ebbcba;
+  --ref-chart-2: #c4a7e7;
+  --ref-chart-3: #9ccfd8;
+  --ref-chart-4: #f6c177;
+  --ref-chart-5: #eb6f92;
+  --ref-chart-other: #6e6a86;
   --ref-selection: #403d52;
   --ref-overlay: rgb(20 18 29 / 0.72);
   --ref-shadow-sm: 0 4px 12px -6px rgb(0 0 0 / 0.8);
@@ -76,6 +82,12 @@
   --app-warning: var(--ref-warning);
   --app-info: var(--ref-info);
   --app-danger: var(--ref-danger);
+  --app-chart-1: var(--ref-chart-1);
+  --app-chart-2: var(--ref-chart-2);
+  --app-chart-3: var(--ref-chart-3);
+  --app-chart-4: var(--ref-chart-4);
+  --app-chart-5: var(--ref-chart-5);
+  --app-chart-other: var(--ref-chart-other);
   --app-selection: var(--ref-selection);
   --app-overlay: var(--ref-overlay);
   --app-shadow-sm: var(--ref-shadow-sm);

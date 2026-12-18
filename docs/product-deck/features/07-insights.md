@@ -1,7 +1,7 @@
 # F7 — How did the month go
 
-**Status** partial — duplicate saved-view `409` is covered by UAT; default windows follow `APP_TIMEZONE` · **Client** home screen, month bars, category pie, saved views
-**Routes** `GET /api/dashboard` · `GET /api/analytics/months` · `GET /api/analytics/categories` · `POST /api/analytics/custom` · `GET /api/analytics/custom/{ref}` · `PATCH /api/analytics/custom/{ref}`
+**Status** shipped — `/analytics` is a seven-report workspace over one URL-backed filter scope; dashboard, entity focus reports and saved-view routes remain · **Client** analytics workspace, home screen, entity analytics, saved views
+**Routes** `GET /api/dashboard` · `GET /api/analytics/months` · `GET /api/analytics/categories` · `GET /api/analytics/overview` · `GET /api/analytics/payees` · `GET /api/analytics/accounts` · `GET /api/analytics/habits` · `GET /api/analytics/focus` · `POST /api/analytics/custom` · `GET /api/analytics/custom/{ref}` · `PATCH /api/analytics/custom/{ref}`
 
 ## 1. The job the user has
 
@@ -69,17 +69,74 @@ A saved view stores **what to ask**, not SQL: `namespace` is `months` or `catego
 `chart` is `bar`, `line` or `pie`. A `categories` view always asks for `expense`; an income
 pie needs a namespace the API does not have yet.
 
+### 2.4 The analytics workspace
+
+`/analytics` carries one scope in the URL: a range preset (`10y|12m|6m|3m|1m`) or custom
+`from`/`to`, multi-select `account`, `category`, `payee` and `source`, a `compare=previous`
+switch and the selected `report`. OR inside one dimension, AND across dimensions, applied
+at entry level; reversed entries and their reversals stay excluded. Changing a filter keeps
+the current report, and a deep link from an entity's analytics page carries its scope and
+window into the workspace.
+
+Seven reports share the same toolbar and visual system, with a scrollable tab strip and
+responsive layouts:
+
+| report | answers | panels |
+| --- | --- | --- |
+| Overview | what did this scope leave? | hero net + kept/short, in/out/average, period deltas, diverging cash flow, category and payee rankings, account flows |
+| Cash flow | is money moving in a healthier direction? | in/out/net/savings-rate stats, diverging month bars, cumulative net line, best/tightest month, latest-12 ledger |
+| Spending | where did it go and what changed? | total/average/top/active-months stats, category ranking, Bars/Lines month-by-month chart (stacked all-category bars with legend/tooltip; lines for top 5 + Other in six per-palette distinct colours, no category selection), biggest changes vs prior window, largest expenses |
+| Income | where did it come from? | total/average/top/months-with-income stats, income category ranking, Bars/Lines month-by-month chart, top payers, changes vs prior window |
+| Payees | who takes the money? | total/top/most-frequent/average-ticket stats, selectable payee league with entries/average/prior change, category mix for the selected payee |
+| Accounts | where does money sit and move? | net worth/assets/liabilities/movement stats, asset/liability/net-worth line series, transfer volume and count, full account flow list with prior net |
+| Habits | what repeats? | typical expense/recurring/busiest weekday/biggest expense stats, weekday bars, day-of-month heatmap, source mix, recurring ratio band, largest expenses against typical |
+
+The comparison period is the prior window of equal calendar-day length ending the day
+before `from`. The URL's `compare=previous` is passed to the API as `compare=previous`;
+overview, category totals, payee insights and account flows carry the prior figures needed
+for deltas.
+
+### 2.5 The entity analytics pages
+
+`/manage/payees/$ref/analytics`, `/manage/accounts/$ref/analytics` and
+`/manage/categories/$ref/analytics` answer for one fixed entity instead of the whole ledger.
+The header keeps the entity breadcrumb/title plus a scope-specific subtitle and only the
+subtle Back CTA; a toolbar below mirrors general analytics minus filters with range pills
+(`12M|24M|36M|60M`, URL values `12m|24m|36m|60m`) and one Compare toggle. A scrollable
+`EntityTabs` strip and a one-line hint below it name each variation's question:
+
+| scope | tabs |
+| --- | --- |
+| payee | Overview · Cash flow · Spending · Income · Habits |
+| account | Overview · Cash flow · Spending · Income · Payees · Balance & flows · Habits |
+| category | Overview · Cash flow · Spending or Income (by category kind) · Payees · Habits |
+
+Every tab reuses the workspace report component and visual system with its query pinned to
+the entity's `account_ref`, `category_ref` or `payee_ref` (and `compare=previous` when the
+toggle is on). That gives entity pages the diverging cash-flow bars, cumulative net line,
+stacked all-category months, largest expenses, movers, payee league/category mix, account
+balance/net-worth trend, flow list, weekday bars, day heatmap, source mix and recurring
+ratio — without one generic four-figure page standing in for every entity. The old
+`GET /api/analytics/focus` route remains available for compatibility; the tabbed UI reads the
+shared filtered endpoints.
+
 ## 3. Backend, end to end
 
 ```
-GET /api/dashboard?from&to      Handler.Dashboard.Get → Settings.Load (base currency)
+GET /api/dashboard?from&to       Handler.Dashboard.Get → Settings.Load (base currency)
                               + MonthlyTotals (window) + CaptureCount (window)
                               + CategoryTotals (window, top category)
-GET /api/analytics/months     Handler.Analytics.Months → MonthlyTotals
-GET /api/analytics/categories Handler.Analytics.Categories → CategoryTotals(kind)
-POST /api/analytics/custom    Handler.Analytics.CreateCustom → CreateCustomQuery
+GET /api/analytics/months      Handler.Analytics.Months → MonthlyTotals(filter)
+GET /api/analytics/categories  Handler.Analytics.Categories → CategoryTotals(kind, filter)
+                              → CategoryTotalsByRoot | CategoryTotalsByMonth; optional previous
+GET /api/analytics/overview    Handler.Analytics.Overview → seven filtered reads + optional previous summary
+GET /api/analytics/payees      Handler.Analytics.Payees → PayeeInsights(filter) + optional previous rows
+GET /api/analytics/accounts    Handler.Analytics.Accounts → AccountReport(flows, transfers, net worth)
+GET /api/analytics/habits      Handler.Analytics.Habits → HabitReport(weekdays, days, sources, largest, average)
+GET /api/analytics/focus       Handler.Analytics.Focus → FocusMonths(ref, window)
+POST /api/analytics/custom     Handler.Analytics.CreateCustom → CreateCustomQuery
 GET  /api/analytics/custom/{r} Handler.Analytics.RunCustom → CustomQueryByRef
-                              → MonthlyTotals | CategoryTotals
+                               → MonthlyTotals | CategoryTotals
 PATCH/api/analytics/custom/{r} Handler.Analytics.PatchCustom → UpdateCustomQuery
 ```
 
@@ -112,6 +169,16 @@ PATCH/api/analytics/custom/{r} Handler.Analytics.PatchCustom → UpdateCustomQue
 7. Every figure is derived from postings at read time — no stored total, no nightly job.
 8. `categories?rollup=parent` is opt-in; without it, a parent reports only its own
    postings.
+9. Shared filters apply at entry level: OR within one dimension, AND across dimensions, and
+   reversed entries plus their reversals stay excluded from every report. Account flows and
+   category breakdowns agree with the filtered month series.
+10. `compare=previous` compares the equal-length calendar-day window ending the day before
+    `from`; prior fields are absent when the flag is not sent.
+11. Accounts' net-worth series follows the window and `account_ref` only; category, payee
+    and source filters do not change balances. Transfers are live entries between two money
+    accounts with no expense/income leg.
+12. Habits buckets are fixed (Monday=0 through Sunday=6; days 1–31), zero-filled, and the
+    average expense rounds half away from zero over every positive expense entry in scope.
 
 ### Risks
 
@@ -123,6 +190,8 @@ PATCH/api/analytics/custom/{r} Handler.Analytics.PatchCustom → UpdateCustomQue
 | an unbounded range is allowed | `?from=1970-01-01` is a full scan | the client should always send an explicit window; the default is already the useful one |
 | `categories` views cannot be income | a user saving an income pie gets expenses | `GET /api/analytics/categories?kind=income` works; the **saved** view cannot carry `kind` yet ([F9](./09-gaps-and-next.md)) |
 | parent roll-up can double-count | a parent with its own postings plus children | `?rollup=parent` is opt-in on `categories`; the flat view still reports each account alone |
+| entry-level filters widen a category or account slice | selecting Food on a split Food+Transport entry counts the whole entry, and an account filter narrows flows to selected accounts only | documented as entry-level scope; account flows narrow to selected accounts while category/payee breakdowns describe the whole in-scope entry |
+| net worth looks filtered when only category/payee/source is selected | balances do not change when a counterparty filter changes | the accounts response and screen note that net worth ignores category/payee/source filters; only window and `account_ref` narrow it |
 
 ### Rollout
 
@@ -131,7 +200,10 @@ PATCH/api/analytics/custom/{r} Handler.Analytics.PatchCustom → UpdateCustomQue
 2. **Then the two namespaces**, each with a window the client controls.
 3. **Saved views last.** They are a convenience over routes that already work, and they
    are the only place where a name collision is possible.
-4. Rollback: hide the chart screens; the dashboard and the ledger are independent of them
+4. **The workspace.** Shared filters and comparison first, then overview, cash flow,
+   spending, income, payees, accounts and habits, each reading the same filtered scope; the
+   entity analytics page links into it with the entity preselected.
+5. Rollback: hide the chart screens; the dashboard and the ledger are independent of them
    and no route here writes anything except a saved view.
 
 ## 5. Acceptance criteria
@@ -190,6 +262,29 @@ Scenario: A report window is validated
   When I send a GET to "/api/analytics/months?from=2026-13-01"
   Then the response status is 422
   And the error code is "invalid_request"
+
+Scenario: Filters and comparison narrow every analytics block
+  Given a manual expense of "10000" in "2026-01" and a manual expense of "15000" in "2026-02"
+  And a shared expense of "5000" in "2026-02"
+  When I send a GET to "/api/analytics/overview?from=2026-02-01&to=2026-02-28&source=manual&compare=previous"
+  Then the response status is 200
+  And the month series spends "15000" and previous spends "10000"
+  And the stats count one entry and the source filter excludes the shared row
+  When I send a GET to "/api/analytics/categories?from=2026-02-01&to=2026-02-28&source=manual&compare=previous"
+  Then the current category spends "15000" and previous_categories spends "10000"
+
+Scenario: Account report separates transfers and builds net worth
+  Given an opening income and a transfer between two asset accounts
+  When I send a GET to "/api/analytics/accounts?from=2026-01-01&to=2026-02-28"
+  Then transfers carries one entry worth "20000"
+  And net_worth carries one point per month with assets, liabilities and net worth as strings
+
+Scenario: Habit report buckets weekdays, days, sources and outliers
+  When I send a GET to "/api/analytics/habits?from=2026-01-01&to=2026-01-31"
+  Then weekdays carries seven slots with Monday first and 31 day slots
+  And sources carries spend, income and distinct entry counts
+  And recurring splits the recurring source from every other source
+  And largest lists the biggest expenses with average_expense_minor rounded half away from zero
 ```
 
 ## 6. What this page does not promise
@@ -199,5 +294,8 @@ Scenario: A report window is validated
   `categories` has opt-in `rollup=parent`.
 - No caching, no materialised rollups, no incremental refresh.
 - `categories` saved views are always expense; `months` saved views always carry all
-  four fields.
+  four fields. The workspace does not show the saved-view shelf.
 - No `DELETE` of a saved view.
+- Filters are entry-level, not posting-level: a split entry selected by one leg counts
+  whole. `bucket=month` ignores `compare`; the client asks totals separately when it needs
+  prior category rows. Net worth ignores category, payee and source filters.

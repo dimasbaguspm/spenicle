@@ -120,7 +120,7 @@ func requireCategoryMonths(
 		}
 	}
 
-	totals, err := store.CategoryTotalsByMonth(ctx, from, to, "expense")
+	totals, err := store.CategoryTotalsByMonth(ctx, analyticsWindow(from, to), "expense")
 	if err != nil {
 		t.Fatalf("category months: %v", err)
 	}

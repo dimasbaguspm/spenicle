@@ -83,8 +83,10 @@ func TestPayeeTotalsGroupByWhoWasPaid(t *testing.T) {
 	}
 
 	totals, err := fixture.store.PayeeTotals(t.Context(),
-		time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
-		time.Date(2026, 2, 28, 0, 0, 0, 0, time.UTC), "expense")
+		analyticsWindow(
+			time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
+			time.Date(2026, 2, 28, 0, 0, 0, 0, time.UTC),
+		), "expense")
 	if err != nil {
 		t.Fatalf("payee totals: %v", err)
 	}
@@ -127,7 +129,7 @@ func TestPayeeTotalsReadTheIncomeSide(t *testing.T) {
 	from := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	to := time.Date(2026, 1, 31, 0, 0, 0, 0, time.UTC)
 
-	income, err := fixture.store.PayeeTotals(t.Context(), from, to, "income")
+	income, err := fixture.store.PayeeTotals(t.Context(), analyticsWindow(from, to), "income")
 	if err != nil {
 		t.Fatalf("income payee totals: %v", err)
 	}
@@ -136,7 +138,7 @@ func TestPayeeTotalsReadTheIncomeSide(t *testing.T) {
 		t.Fatalf("income payees = %v, want the salary with its credit side", income)
 	}
 
-	spend, err := fixture.store.PayeeTotals(t.Context(), from, to, "expense")
+	spend, err := fixture.store.PayeeTotals(t.Context(), analyticsWindow(from, to), "expense")
 	if err != nil {
 		t.Fatalf("expense payee totals: %v", err)
 	}
@@ -156,8 +158,10 @@ func TestAccountFlowsSplitInFromOut(t *testing.T) {
 	fixture.post(t, february, 100_000, "income", "")
 
 	flows, err := fixture.store.AccountFlows(t.Context(),
-		time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
-		time.Date(2026, 2, 28, 0, 0, 0, 0, time.UTC))
+		analyticsWindow(
+			time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
+			time.Date(2026, 2, 28, 0, 0, 0, 0, time.UTC),
+		))
 	if err != nil {
 		t.Fatalf("account flows: %v", err)
 	}
@@ -190,8 +194,10 @@ func TestLedgerStatsCountEntriesAndNameTheBusiestDay(t *testing.T) {
 	}
 
 	stats, err := fixture.store.LedgerStats(t.Context(),
-		time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
-		time.Date(2026, 2, 28, 0, 0, 0, 0, time.UTC))
+		analyticsWindow(
+			time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
+			time.Date(2026, 2, 28, 0, 0, 0, 0, time.UTC),
+		))
 	if err != nil {
 		t.Fatalf("ledger stats: %v", err)
 	}
@@ -209,8 +215,10 @@ func TestLedgerStatsOnAnEmptyWindow(t *testing.T) {
 	fixture := newOverviewFixture(t)
 
 	stats, err := fixture.store.LedgerStats(t.Context(),
-		time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC),
-		time.Date(2026, 3, 31, 0, 0, 0, 0, time.UTC))
+		analyticsWindow(
+			time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC),
+			time.Date(2026, 3, 31, 0, 0, 0, 0, time.UTC),
+		))
 	if err != nil {
 		t.Fatalf("ledger stats: %v", err)
 	}

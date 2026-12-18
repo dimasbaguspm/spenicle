@@ -11,15 +11,38 @@ import { AccountFlows } from './account-flows'
 import { YearFlowLazy } from './year-flow-lazy'
 import { MoneyRanks } from './money-ranks'
 import { categoryRanks, monthlyFlow, overviewFigures, payeeRanks } from '../model/overview'
+import { changeShare, percentLabel, totalMonths } from '../model/reports'
 
 export function Brief({ overview, scale }: { overview: AnalyticsOverview; scale: MoneyScale }) {
   const { t } = useTranslation()
   const figures = overviewFigures(overview, scale)
+  const totals = totalMonths(overview.months)
+  const previous = overview.previous
+  const delta = (current: string, before: string | undefined): string | undefined => {
+    if (before === undefined) {
+      return undefined
+    }
+
+    const share = changeShare(current, before)
+
+    return share === null
+      ? t('analytics.noPrior')
+      : t('analytics.vsPrevious', { value: percentLabel(share) })
+  }
+  const netShare = previous === undefined ? null : changeShare(totals.net, previous.net_minor)
 
   const cells = [
-    { label: t('analytics.brief.moneyIn'), value: figures.received },
-    { label: t('analytics.brief.moneyOut'), value: figures.spent },
-    { label: t('analytics.brief.averageMonth'), value: figures.averageMonth },
+    {
+      label: t('analytics.brief.moneyIn'),
+      value: figures.received,
+      delta: delta(totals.income, previous?.income_minor),
+    },
+    {
+      label: t('analytics.brief.moneyOut'),
+      value: figures.spent,
+      delta: delta(totals.spend, previous?.spend_minor),
+    },
+    { label: t('analytics.brief.averageMonth'), value: figures.averageMonth, delta: undefined },
   ]
 
   return (
@@ -53,11 +76,25 @@ export function Brief({ overview, scale }: { overview: AnalyticsOverview; scale:
               : t('analytics.brief.keptShare', { share: figures.keptShare })}
             {t('analytics.brief.entries', { count: figures.entries })}
           </Text>
+          {previous === undefined ? null : (
+            <Text as="p" tone="caption" className="text-text-faint">
+              {netShare === null
+                ? t('analytics.noPrior')
+                : t('analytics.vsPrevious', { value: percentLabel(netShare) })}
+            </Text>
+          )}
         </div>
 
         <Facts className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-3">
           {cells.map((cell) => (
-            <Fact key={cell.label} label={cell.label} value={cell.value} />
+            <Fact key={cell.label} label={cell.label}>
+              <span className="flex flex-col gap-0.5">
+                <span>{cell.value}</span>
+                {cell.delta === undefined ? null : (
+                  <span className="text-text-faint text-[0.6875rem]">{cell.delta}</span>
+                )}
+              </span>
+            </Fact>
           ))}
         </Facts>
       </Panel>

@@ -7,7 +7,9 @@
 The whole brief, once: the month series, the category roots and payees on **both** sides of the
 ledger, the money accounts and two stats, in one response and one round trip. Every block is also readable route by
 route — `/api/analytics/months` and `/api/analytics/categories` still answer — but a screen
-that draws all five should not make four calls to draw one page.
+that draws all five should not make four calls to draw one page. The same shared filters as
+the rest of the family narrow every block, and `compare=previous` adds the prior window's
+four-figure summary for the header deltas.
 
 ## Upstream
 
@@ -16,8 +18,12 @@ wants the shape of the ledger without walking entries.
 
 ## Downstream
 
-Seven reads over the same window, each one grouped query over `postings` joined to `entries`
-and `accounts`, with reversed entries and reversals excluded from all of them:
+Seven reads over the same filtered window, each one grouped query over `postings` joined to `entries`
+and `accounts`, with reversed entries and reversals excluded from all of them. Filters apply
+at entry level: OR within `account_ref`, `category_ref`, `payee_ref` or `source`, AND across
+dimensions. With `compare=previous`, `MonthlyTotals` and `LedgerStats` run again over the
+window of the same number of calendar days ending the day before `from`, and their totals
+become the optional `previous` block. The regular reads are:
 
 - `Repository.Sqlite.MonthlyTotals` — spend and income per calendar month, zero-filled.
 - `Repository.Sqlite.CategoryTotalsByRoot` — expense rolled up to the top-most ancestor.
@@ -38,6 +44,11 @@ and `accounts`, with reversed entries and reversals excluded from all of them:
 | --- | --- | --- | --- |
 | `from` | string | no | `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM` (`:SS`, or full RFC3339), read in `APP_TIMEZONE`; defaults to the first of the month 11 months before `to` |
 | `to` | string | no | the same shapes, read in `APP_TIMEZONE`; defaults to today *there* |
+| `account_ref` | string | no | comma-separated account refs; includes entries touching one, narrows `accounts` to named money accounts |
+| `category_ref` | string | no | comma-separated category refs; includes entries with a matching category leg |
+| `payee_ref` | string | no | comma-separated payee refs |
+| `source` | string | no | comma-separated entry sources |
+| `compare` | string | no | `previous` adds the prior-window summary as `previous` |
 
 ## Body
 
@@ -61,6 +72,13 @@ None.
  "income_payees":[{"payee_ref":"<32 hex>","payee_name":"Employer","amount_minor":"50000"}]}
 ```
 
+With `compare=previous` the body also carries `previous`:
+
+```json
+{"previous":{"from":"2026-01-04","to":"2026-01-31","spend_minor":"10000",
+             "income_minor":"0","net_minor":"-10000","entries":1}}
+```
+
 Every amount is minor units as a string. `months` carries every calendar month in the
 window, empty ones included, because a chart needs a slot per month. `categories` is ordered
 by amount descending and drops the categories that net to zero; `payees` is ordered the same
@@ -71,13 +89,16 @@ of the ledger, and their amounts are **magnitudes**: income postings are credits
 returns them negative and the handler negates them, because "received 50,000" is what a person
 means. `/api/analytics/categories?kind=income` still answers the raw credit sign — this route is
 the one that spells it out. `busiest_on` and `busiest_spend_minor` are omitted when nothing was spent in the
-window; `entries` is `0` then, not omitted.
+window; `entries` is `0` then, not omitted. `previous` is omitted unless `compare=previous`
+was sent; its `from`/`to` echo the prior window, and its amounts are strings like every
+other figure.
 
 ## Errors
 
-- `422 invalid_request` — a malformed `from` or `to`, or a `from` after `to`. The message
-  names the parameter, because the shapes are validated by the same rule the rest of the
-  analytics family uses.
+- `422 invalid_request` — a malformed `from` or `to`, a `from` after `to`, a malformed ref
+  list, an unknown source in the list, or an unknown `compare` value. The message names the
+  parameter, because the shapes are validated by the same rule the rest of the analytics
+  family uses.
 - `500 internal_error` — one of the five reads failed; the cause is logged, never sent.
 
 ## Limitations
@@ -90,7 +111,10 @@ moves the answer immediately.
 `categories` and `income_categories` are rolled up to the top-most ancestor; the per-child and
 per-month shapes stay on `/api/analytics/categories`.
 `accounts` is `asset` and `liability` only, so `equity` postings — opening balances — do not
-appear in the flow.
+appear in the flow. Filters apply at entry level, so a split entry selected by one category
+contributes all of its postings to the brief. The compare window is counted in calendar days,
+not calendar months. The richer account balance series, transfer split and habits report
+live on `/api/analytics/accounts` and `/api/analytics/habits`.
 
 ## Sequence
 
@@ -100,13 +124,15 @@ sequenceDiagram
     participant C as Client
     participant H as Analytics handler
     participant DB as SQLite
-    C->>H: GET /api/analytics/overview?from&to
-    H->>H: default the window (the 12 months ending with to)
-    H->>DB: MonthlyTotals(from, to)
-    H->>DB: CategoryTotalsByRoot(from, to, expense)
-    H->>DB: PayeeTotals(from, to)
-    H->>DB: AccountFlows(from, to)
-    H->>DB: LedgerStats(from, to)
-    DB-->>H: five result sets
-    H-->>C: 200 {from, to, months[], categories[], payees[], accounts[], stats}
+    C->>H: GET /api/analytics/overview?from&to&filters&compare
+    H->>H: default window, validate filters, build AnalyticsFilter
+    H->>DB: MonthlyTotals(filter)
+    H->>DB: CategoryTotalsByRoot(filter, expense) and (filter, income)
+    H->>DB: PayeeTotals(filter, expense) and (filter, income)
+    H->>DB: AccountFlows(filter), LedgerStats(filter)
+    opt compare=previous
+        H->>DB: MonthlyTotals(prior) and LedgerStats(prior)
+    end
+    DB-->>H: result sets
+    H-->>C: 200 {from, to, months[], categories[], payees[], accounts[], stats, income_categories[], income_payees[], previous?}
 ```
