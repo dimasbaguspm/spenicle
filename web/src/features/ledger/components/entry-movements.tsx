@@ -70,10 +70,17 @@ export function EntryMovements({
     | undefined
 }) {
   const { t } = useTranslation()
+  const drawerId =
+    mode === 'account'
+      ? `account-${view.value.account ?? ''}`
+      : mode === 'category'
+        ? `category-${view.value.account ?? ''}`
+        : `payee-${view.value.payee ?? ''}`
 
   return (
     <div className="relative min-w-0 space-y-4">
       <EntryFilterBar
+        drawerId={drawerId}
         value={view.value}
         onApply={view.onApply}
         onClear={view.onClear}

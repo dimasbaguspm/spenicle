@@ -157,6 +157,14 @@
   animation: ui-backdrop-in var(--app-motion-fast) var(--app-ease-standard) both;
 }
 
+.ui-drawer-backdrop[data-state='open'] {
+  animation: ui-backdrop-in var(--app-motion-fast) var(--app-ease-standard) both;
+}
+
+.ui-drawer-backdrop[data-state='closed'] {
+  animation: ui-backdrop-out var(--app-motion-fast) var(--app-ease-standard) both;
+}
+
 .ui-dialog-panel {
   animation: ui-dialog-in var(--app-motion-base) var(--app-ease-spring) both;
 }
@@ -166,8 +174,32 @@
   animation: ui-popup-in var(--app-motion-fast) var(--app-ease-spring) both;
 }
 
-.ui-drawer-rail-panel {
+.ui-drawer-panel-right {
+  box-shadow: var(--ui-panel-shadow);
+}
+
+.ui-drawer-panel-bottom[data-state='open'] {
+  animation: ui-drawer-in-bottom var(--app-motion-base) var(--app-ease-spring) both;
+}
+
+.ui-drawer-panel-bottom[data-state='closed'] {
+  animation: ui-drawer-out-bottom var(--app-motion-fast) var(--app-ease-standard) both;
+}
+
+.ui-drawer-panel-right[data-state='open'] {
+  animation: ui-drawer-in-right var(--app-motion-base) var(--app-ease-spring) both;
+}
+
+.ui-drawer-panel-right[data-state='closed'] {
+  animation: ui-drawer-out-right var(--app-motion-fast) var(--app-ease-standard) both;
+}
+
+.ui-drawer-rail-panel[data-state='open'] {
   animation: ui-rail-in var(--app-motion-base) var(--app-ease-spring) both;
+}
+
+.ui-drawer-rail-panel[data-state='closed'] {
+  animation: ui-rail-out var(--app-motion-fast) var(--app-ease-standard) both;
 }
 
 .ui-menu-item {

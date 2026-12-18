@@ -62,7 +62,6 @@ export function AppearanceDialogs({
       onOpenChange={onOpenChange}
       label={t('appearance.dialogTitle')}
       side="bottom"
-      closeOnContentClick={false}
       trigger={<span className="hidden" />}
     >
       <div className="flex flex-col gap-4">

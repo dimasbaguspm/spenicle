@@ -8,46 +8,29 @@ import { cn } from '@/shared/lib/cn'
 
 import { useDebounced } from './use-debounced'
 
-type QueryFormProps<Schema extends FieldValues> = {
+type QueryFormOptions<Schema extends FieldValues> = {
   /** the filter as the URL currently carries it; the draft starts here */
   values: Schema
   /** called with the draft: on every change when `live`, on submit when not */
   onApply: (values: Schema) => void
-  onClear?: (() => void) | undefined
   /** a rail applies as it changes; a sheet waits for its Apply */
   live?: boolean
   /** drops empty fields, so the URL never carries `?from=` */
   normalize?: ((values: Schema) => Schema) | undefined
-  submitLabel?: string | undefined
-  className?: string | undefined
   /** milliseconds of quiet before a live form writes; typing a date should cost one request */
   delay?: number | undefined
-  children: ReactNode
 }
 
-/**
- * A form whose value is a query, not a record: the same provider and the same `*Field` bindings as
- * `Form`, but no submission contract to the API. A live one (the desktop rail) writes each change
- * straight to the URL; a staged one (the phone's sheet) keeps a draft until Apply.
- *
- * The parent keys this by the URL, so a filter that changes from the outside remounts a fresh draft
- * instead of fighting an effect.
- */
-export function QueryForm<Schema extends FieldValues>({
+/** The draft lifecycle shared by the inline filter form and the drawer form. */
+export function useQueryForm<Schema extends FieldValues>({
   values,
   onApply,
-  onClear,
   live = false,
   normalize,
-  submitLabel,
-  className,
   delay = 300,
-  children,
-}: QueryFormProps<Schema>) {
-  const { t } = useTranslation()
+}: QueryFormOptions<Schema>) {
   const form = useForm<Schema>({ defaultValues: values as DefaultValues<Schema> })
   const [draft, setDraft] = useState(values)
-
   const tidy = (next: Schema): Schema => (normalize === undefined ? next : normalize(next))
 
   // the draft is the form's own value, read through one subscription: a staged form never
@@ -76,6 +59,42 @@ export function QueryForm<Schema extends FieldValues>({
     live,
   )
 
+  const submit = () => {
+    onApply(tidy(form.getValues()))
+  }
+
+  return { form, submit }
+}
+
+type QueryFormProps<Schema extends FieldValues> = QueryFormOptions<Schema> & {
+  onClear?: (() => void) | undefined
+  submitLabel?: string | undefined
+  className?: string | undefined
+  children: ReactNode
+}
+
+/**
+ * A form whose value is a query, not a record: the same provider and the same `*Field` bindings as
+ * `Form`, but no submission contract to the API. A live one writes each change straight to the
+ * URL; a staged one keeps a draft until Apply.
+ *
+ * The parent keys this by the URL, so a filter that changes from the outside remounts a fresh draft
+ * instead of fighting an effect.
+ */
+export function QueryForm<Schema extends FieldValues>({
+  values,
+  onApply,
+  onClear,
+  live = false,
+  normalize,
+  submitLabel,
+  className,
+  delay = 300,
+  children,
+}: QueryFormProps<Schema>) {
+  const { t } = useTranslation()
+  const { form, submit } = useQueryForm({ values, onApply, live, normalize, delay })
+
   return (
     <FormProvider {...form}>
       <form
@@ -83,7 +102,7 @@ export function QueryForm<Schema extends FieldValues>({
         className={cn('space-y-4', className)}
         onSubmit={(event) => {
           event.preventDefault()
-          onApply(tidy(form.getValues()))
+          submit()
         }}
       >
         {children}

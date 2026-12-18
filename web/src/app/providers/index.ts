@@ -5,4 +5,5 @@ export { BalanceVisibilityProvider, useBalanceVisibility } from './balance-visib
 export { LocaleProvider, useLocale } from './locale-provider'
 export { CommandPaletteHost } from './command-palette'
 export { CrashGuard } from './crash-guard'
+export { DrawerRouterProvider, useDrawerRouter, useDrawerSlot } from './drawer-router'
 export { StatusProvider } from './status-provider'

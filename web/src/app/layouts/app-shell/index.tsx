@@ -1,7 +1,7 @@
 import { useRouterState } from '@tanstack/react-router'
 
 import { RouteFocus } from '@/app/layouts/app-shell/route-focus'
-
+import { DrawerRouterProvider } from '@/app/providers'
 import { PrivateShell } from '@/app/layouts/private-shell'
 import { UpdatePrompt } from '@/app/layouts/update-prompt'
 import { PublicShell } from '@/app/layouts/public-shell'
@@ -18,10 +18,10 @@ export function AppShell() {
   const signedIn = hasSession() && !openPaths.has(path)
 
   return (
-    <>
+    <DrawerRouterProvider>
       <RouteFocus />
       {signedIn ? <PrivateShell /> : <PublicShell />}
       <UpdatePrompt />
-    </>
+    </DrawerRouterProvider>
   )
 }

@@ -3,18 +3,19 @@ import { Search, SlidersHorizontal } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useDrawerRouter, useDrawerSlot } from '@/app/providers'
 import type { Account, Payee } from '@/shared/api/types'
 import { Button } from '@/shared/ui/primitives/button'
-import { Panel } from '@/shared/ui/primitives/panel'
 import { Text } from '@/shared/ui/primitives/text'
-import { QueryForm } from '@/shared/ui/primitives/form'
+import { QueryDrawer } from '@/shared/ui/primitives/form'
 import { useDebounced } from '@/shared/ui/primitives/form/use-debounced'
 import { control } from '@/shared/ui/primitives/control'
+import { drawerPanelId } from '@/shared/ui/primitives/drawer'
 import { cn } from '@/shared/lib/cn'
 
 import { EntryFilterChips } from './entry-filter-chips'
 import { EntryViewSwitch } from './entry-view-switch'
-import { EntryFilterSheet, FilterFields } from './entry-filters'
+import { FilterFields } from './entry-filters'
 import { entryDraft, filterCount, type EntrySearch } from '../model/filters'
 import type { LedgerView } from '../model/view'
 
@@ -44,6 +45,8 @@ function rangeOf(preset: Preset, now: Dayjs): { from: string; to: string } {
 }
 
 type EntryFilterBarProps = {
+  /** which screen or pinned entity this drawer belongs to, e.g. `ledger` or `account-<ref>` */
+  drawerId: string
   value: EntrySearch
   onApply: (next: EntrySearch) => void
   onClear: () => void
@@ -55,8 +58,9 @@ type EntryFilterBarProps = {
   onViewChange?: ((view: LedgerView) => void) | undefined
 }
 
-/** The full-width filter toolbar: search, date shortcuts, active chips and a disclosure for the rest. */
+/** The full-width filter toolbar: search, date shortcuts, active chips and the filter drawer. */
 export function EntryFilterBar({
+  drawerId,
   value,
   onApply,
   onClear,
@@ -68,10 +72,11 @@ export function EntryFilterBar({
   onViewChange,
 }: EntryFilterBarProps) {
   const { t } = useTranslation()
-  const [open, setOpen] = useState(false)
+  const { isOpen, openDrawer, closeDrawer } = useDrawerRouter()
   const [needle, setNeedle] = useState(value.q ?? '')
   const [syncedQ, setSyncedQ] = useState(value.q ?? '')
   const active = filterCount(value, hidden)
+  const opened = isOpen('entry-filters', drawerId)
   const now = dayjs()
 
   if ((value.q ?? '') !== syncedQ) {
@@ -92,6 +97,27 @@ export function EntryFilterBar({
     },
     300,
   )
+
+  useDrawerSlot({
+    kind: 'entry-filters',
+    drawerId,
+    render: (controls) => (
+      <QueryDrawer
+        open={controls.open}
+        onOpenChange={controls.onOpenChange}
+        label={t('entry.filters.title')}
+        values={value}
+        onApply={onApply}
+        onClear={onClear}
+        clearDisabled={active === 0}
+        normalize={entryDraft}
+        submitLabel={t('common.apply')}
+        finalFocusEl={controls.finalFocusEl}
+      >
+        <FilterFields accounts={accounts} payees={payees} hidden={hidden} />
+      </QueryDrawer>
+    ),
+  })
 
   const countLabel =
     total === 0 ? t('entry.filters.none') : t('entry.filters.rows', { count: total })
@@ -154,60 +180,32 @@ export function EntryFilterBar({
             <EntryViewSwitch value={view} onChange={onViewChange} />
           )}
 
-          <div className="hidden lg:block">
-            <Button
-              type="button"
-              tone="quiet"
-              size="sm"
-              className="gap-2"
-              aria-expanded={open}
-              onClick={() => {
-                setOpen((current) => !current)
-              }}
-            >
-              <SlidersHorizontal className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
-              {t('entry.filters.title')}
-              {active === 0 ? null : (
-                <span className="bg-accent text-on-accent rounded-full px-1.5 py-0.5 text-[0.625rem] leading-none font-semibold">
-                  {active}
-                </span>
-              )}
-            </Button>
-          </div>
-
-          <div className="lg:hidden">
-            <EntryFilterSheet
-              value={value}
-              onApply={onApply}
-              onClear={onClear}
-              accounts={accounts}
-              payees={payees}
-              hidden={hidden}
-            />
-          </div>
+          <Button
+            type="button"
+            tone="quiet"
+            size="sm"
+            className="gap-2"
+            aria-haspopup="dialog"
+            aria-expanded={opened}
+            aria-controls={opened ? drawerPanelId : undefined}
+            onClick={() => {
+              if (opened) {
+                closeDrawer()
+              } else {
+                openDrawer('entry-filters', drawerId)
+              }
+            }}
+          >
+            <SlidersHorizontal className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
+            {t('entry.filters.title')}
+            {active === 0 ? null : (
+              <span className="bg-accent text-on-accent rounded-full px-1.5 py-0.5 text-[0.625rem] leading-none font-semibold">
+                {active}
+              </span>
+            )}
+          </Button>
         </div>
       </div>
-
-      {open ? (
-        <Panel className="p-4">
-          <QueryForm<EntrySearch>
-            key={JSON.stringify(value)}
-            values={value}
-            onApply={(next) => {
-              onApply(next)
-              setOpen(false)
-            }}
-            onClear={() => {
-              onClear()
-              setOpen(false)
-            }}
-            normalize={entryDraft}
-            submitLabel={t('common.apply')}
-          >
-            <FilterFields accounts={accounts} payees={payees} hidden={hidden} wide />
-          </QueryForm>
-        </Panel>
-      ) : null}
 
       <EntryFilterChips
         value={value}

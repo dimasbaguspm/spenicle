@@ -1,13 +1,11 @@
 import { GitCompareArrows, SlidersHorizontal } from 'lucide-react'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useDrawerRouter, useDrawerSlot } from '@/app/providers'
 import { useMeta } from '@/shared/hooks/use-meta'
 import { Button } from '@/shared/ui/primitives/button'
-import { Drawer } from '@/shared/ui/primitives/drawer'
-import { QueryForm } from '@/shared/ui/primitives/form'
-import { Panel } from '@/shared/ui/primitives/panel'
-import { useDesktop } from '@/shared/ui/primitives/breakpoint'
+import { QueryDrawer } from '@/shared/ui/primitives/form'
+import { drawerPanelId } from '@/shared/ui/primitives/drawer'
 import { cn } from '@/shared/lib/cn'
 
 import { AnalyticsFilterChips } from './analytics-chips'
@@ -58,13 +56,13 @@ export function AnalyticsToolbar({
 }) {
   const { t } = useTranslation()
   const meta = useMeta()
-  const desktop = useDesktop()
-  const [open, setOpen] = useState(false)
+  const { isOpen, openDrawer, closeDrawer } = useDrawerRouter()
   const accounts = meta.data?.accounts ?? []
   const payees = meta.data?.payees ?? []
   const active = analyticsFilterCount(value)
   const custom = value.from !== undefined || value.to !== undefined
   const compare = value.compare === 'previous'
+  const opened = isOpen('analytics-filters', 'analytics')
 
   const tidy = (next: AnalyticsSearch): AnalyticsSearch =>
     analyticsDraft({
@@ -84,50 +82,48 @@ export function AnalyticsToolbar({
     )
   }
 
+  useDrawerSlot({
+    kind: 'analytics-filters',
+    drawerId: 'analytics',
+    render: (controls) => (
+      <QueryDrawer
+        open={controls.open}
+        onOpenChange={controls.onOpenChange}
+        label={t('entry.filters.title')}
+        values={value}
+        onApply={onChange}
+        onClear={clearFilters}
+        clearDisabled={active === 0}
+        normalize={tidy}
+        submitLabel={t('common.apply')}
+        finalFocusEl={controls.finalFocusEl}
+      >
+        <AnalyticsFilterFields accounts={accounts} payees={payees} />
+      </QueryDrawer>
+    ),
+  })
+
   const trigger = (
     <Button
       type="button"
       tone="quiet"
       size="sm"
-      className="w-full gap-2 lg:w-auto"
-      aria-expanded={desktop ? open : undefined}
-      onClick={
-        desktop
-          ? () => {
-              setOpen((current) => !current)
-            }
-          : undefined
-      }
+      className="gap-2"
+      aria-haspopup="dialog"
+      aria-expanded={opened}
+      aria-controls={opened ? drawerPanelId : undefined}
+      onClick={() => {
+        if (opened) {
+          closeDrawer()
+        } else {
+          openDrawer('analytics-filters', 'analytics')
+        }
+      }}
     >
       <SlidersHorizontal className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
       {t('entry.filters.title')}
       <FilterBadge count={active} />
     </Button>
-  )
-
-  const form = (close?: () => void) => (
-    <QueryForm<AnalyticsSearch>
-      key={JSON.stringify(value)}
-      values={value}
-      normalize={tidy}
-      submitLabel={t('common.apply')}
-      onApply={(next) => {
-        onChange(tidy(next))
-        close?.()
-        if (desktop) {
-          setOpen(false)
-        }
-      }}
-      onClear={() => {
-        clearFilters()
-        close?.()
-        if (desktop) {
-          setOpen(false)
-        }
-      }}
-    >
-      <AnalyticsFilterFields accounts={accounts} payees={payees} />
-    </QueryForm>
   )
 
   return (
@@ -186,24 +182,9 @@ export function AnalyticsToolbar({
             {t('analytics.compare')}
           </Button>
 
-          {desktop ? (
-            trigger
-          ) : (
-            <div className="flex-1">
-              <Drawer
-                label={t('entry.filters.title')}
-                side="bottom"
-                closeOnContentClick={false}
-                trigger={trigger}
-              >
-                {(close) => form(close)}
-              </Drawer>
-            </div>
-          )}
+          <div className="flex-1 lg:flex-none">{trigger}</div>
         </div>
       </div>
-
-      {desktop && open ? <Panel className="p-4">{form()}</Panel> : null}
 
       <AnalyticsFilterChips
         value={value}

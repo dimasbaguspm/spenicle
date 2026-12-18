@@ -155,9 +155,10 @@ One abstraction, four parts, and every list shares it:
   to the controls.
 
 The toolbar keeps search, quick date presets and active chips full-width; its search applies after
-a 300 ms pause, while the desktop **Filters** disclosure and the phone sheet keep a draft and stamp
-it with Apply. The permanent 20% rail is gone, so the entries list gets the full width. Because the
-state is the URL, a narrowed view is a link:
+a 300 ms pause, while the shared **Filters** `QueryDrawer` keeps a draft and stamps it with Apply.
+On a desk it is a right slide-over; below `lg` it is a bottom sheet; both come from the same URL
+state, so Back closes it and a copied link reopens the drawer. The permanent 20% rail is gone, so
+the entries list gets the full width. Because the state is the URL, a narrowed view is a link:
 
 | URL                                     | means                                                   |
 | --------------------------------------- | ------------------------------------------------------- |
@@ -168,6 +169,26 @@ state is the URL, a narrowed view is a link:
 
 The route validates the search (`validateSearch: entrySearch`), so an unknown or empty param is
 dropped rather than sent, and `/manage/accounts/$ref` pins `account_ref` to the account in the path.
+
+### Drawers are routes
+
+`shared/lib/drawer-router.ts` owns the contract: `drawer` names a registered drawer
+(`entry-filters` or `analytics-filters`) and `drawerId` names its screen or pinned entity (`ledger`,
+`analytics`, `account-<ref>`, `category-<ref>`, `payee-<ref>`); there is no payload. Each route's
+validator composes `withDrawerSearch`, so drawer params travel beside the filter fields instead of
+being stripped. `app/providers/drawer-router.tsx` exposes `useDrawerRouter` (open/close),
+`useDrawerSlot` (the mounted screen registers its drawer content) and `DrawerRouterHost` (renders
+the registered drawer). Opening pushes one history entry so Back closes it; applying a filter
+replaces it without a duplicate, and malformed drawer params are stripped with a replace.
+
+`QueryDrawer` (`shared/ui/primitives/form/query-drawer.tsx`) builds the filter form on `Drawer`:
+a pinned header with title and Close, a scrolling single-column body and a pinned Clear/Apply
+footer. `Drawer` supports `left | bottom | right`; on `lg+` a filter drawer is a right slide-over,
+below `lg` a bottom sheet. Its entrance/exit animation is `data-state`-driven (transform and
+opacity only, palette motion tokens, removed under `prefers-reduced-motion`); `ids={{ content }}`
+keeps Ark's focus trap, Escape, backdrop dismissal and focus return working, with the first field
+focused on a desk and Close kept as the phone's initial control. `SheetLayer` keeps pickers inside
+a bottom sheet as anchored lists rather than stacking a second sheet.
 
 `reversed` is the one param with a default that is not "absent": the entries list asks for live entries
 (`reversed=false`) unless the URL says otherwise, so the list reads as the ledger rather than as the
@@ -203,8 +224,8 @@ open it, and the header's Search button is the same control for a pointer.
 A window is one field, not two: `DateRangePickerField` puts the two native date inputs under a
 single `When` label, joined by the word between them, and writes the `from` and `to` names the query
 already carries. `EntryFilterBar` is the shared full-width toolbar on `/ledger` and account/category
-detail pages: search, quick date presets, active chips, a desktop **Filters** disclosure and the
-phone sheet; both panels reuse `FilterFields`, grouped as When / Where / State / Advanced.
+detail pages: search, quick date presets, active chips and the filter drawer, which reuses
+`FilterFields` grouped as When / Where / State / Advanced.
 
 An account and a category are both accounts on the wire, so the filter keeps them apart and the
 query joins them: `account_ref=a,b,c` means "touching any of these", never "all of them", because
@@ -227,8 +248,8 @@ question "what did I spend last month" is answerable on any of them: the route p
 about (`account` or `payee`), the rest is the shared filter toolbar, sheet and chips. One presentational
 component draws them (`features/ledger/components/entry-movements.tsx`) and one hook feeds it
 (`hooks/use-entry-movements.ts`) — a module may not reach for a hook, which is why the read lives
-outside the module. `BreakpointTablet` and `BreakpointDesktop` are the two named halves of `lg`:
-the desktop Filters panel and the phone sheet are never both rendered.
+outside the module. `BreakpointTablet` and `BreakpointDesktop` are the two named halves of `lg`;
+the filter drawer itself lets `QueryDrawer` pick right slide-over or bottom sheet from `useDesktop`.
 
 ## Four pages per thing you keep
 
@@ -579,12 +600,12 @@ the event log under it is `GET /api/imports/{ref}/events`: `uploaded`, the row v
 `ReportTabs` and one report component chosen by `?report=overview|cashflow|spending|income|payees|accounts|habits`
 (default `overview`). The toolbar owns the shared scope, all in the URL: `range=10y|12m|6m|3m|1m`
 (or custom `from`/`to`), multi-select `account`, `category`, `payee` and `source`, and
-`compare=previous`. On a desk the Filters button opens an inline panel; on a phone it opens the same
-`AnalyticsFilterFields` form in a bottom `Drawer`, so the two presentations share one `QueryForm`,
-one draft normalizer (`analyticsDraft`) and one active-chip strip (`AnalyticsFilterChips`). Range
-pills are scrollable on a phone, Compare is an `aria-pressed` toggle, and changing any filter keeps
-the selected report. `features/analytics/model/filters.ts` is the one reader/writer between URL
-text and the API query.
+`compare=previous`. The Filters button opens the same `QueryDrawer` on both sizes — a right
+slide-over on a desk, a bottom sheet on a phone (`?drawer=analytics-filters&drawerId=analytics`) —
+sharing one `QueryForm`, one draft normalizer (`analyticsDraft`) and one active-chip strip
+(`AnalyticsFilterChips`). Range pills are scrollable on a phone, Compare is an `aria-pressed`
+toggle, and changing any filter keeps the selected report. `features/analytics/model/filters.ts`
+is the one reader/writer between URL text and the API query.
 
 Every report reads the same filtered live entries (reversals excluded) through a small family of
 hooks in `features/analytics/queries.ts`:
