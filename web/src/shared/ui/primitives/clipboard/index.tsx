@@ -1,5 +1,6 @@
 import { Clipboard as ArkClipboard } from '@ark-ui/react/clipboard'
 import { ClipboardCheck, Copy } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import { Text } from '@/shared/ui/primitives/text'
 
@@ -15,6 +16,8 @@ type ClipboardProps = {
  * label and the trigger button.
  */
 export function Clipboard({ value, label, compact = false }: ClipboardProps) {
+  const { t } = useTranslation()
+
   return (
     <ArkClipboard.Root value={value} className="inline-flex items-center gap-2">
       {label === undefined ? null : (
@@ -35,12 +38,12 @@ export function Clipboard({ value, label, compact = false }: ClipboardProps) {
           copied={
             <>
               <ClipboardCheck className="size-4" aria-hidden="true" strokeWidth={1.75} />
-              <span className="sr-only">Copied</span>
+              <span className="sr-only">{t('common.copied')}</span>
             </>
           }
         >
           <Copy className="size-4" aria-hidden="true" strokeWidth={1.75} />
-          <span className="sr-only">Copy</span>
+          <span className="sr-only">{t('common.copy')}</span>
         </ArkClipboard.Indicator>
       </ArkClipboard.Trigger>
     </ArkClipboard.Root>

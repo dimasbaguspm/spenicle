@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next'
+
 import type { Session } from '@/shared/api/types'
 import { DateFormat, formatDate } from '@/shared/lib/date'
 
@@ -13,9 +15,9 @@ export type SessionRow = {
 }
 
 /** A user agent is not a device name, so the browser and the platform are pulled out of it. */
-function deviceOf(agent: string | undefined): string {
+function deviceOf(agent: string | undefined, t: TFunction): string {
   if (agent === undefined || agent === '') {
-    return 'An unnamed client'
+    return t('access.sessionDetail.unnamedClient')
   }
 
   const browser = /Firefox\//.test(agent)
@@ -27,8 +29,8 @@ function deviceOf(agent: string | undefined): string {
         : /Safari\//.test(agent)
           ? 'Safari'
           : /Spenicle|curl|Go-http-client/.test(agent)
-            ? 'A script'
-            : 'A browser'
+            ? t('access.sessionDetail.scriptClient')
+            : t('access.sessionDetail.browserClient')
   const platform = /iPhone|iPad/.test(agent)
     ? 'iOS'
     : /Android/.test(agent)
@@ -41,13 +43,13 @@ function deviceOf(agent: string | undefined): string {
             ? 'Linux'
             : ''
 
-  return platform === '' ? browser : `${browser} on ${platform}`
+  return platform === '' ? browser : t('access.sessionDetail.onPlatform', { browser, platform })
 }
 
-export function sessionRow(session: Session): SessionRow {
+export function sessionRow(session: Session, t: TFunction): SessionRow {
   return {
     ref: session.ref ?? '',
-    device: deviceOf(session.user_agent),
+    device: deviceOf(session.user_agent, t),
     opened: formatDate(session.created_at, DateFormat.Timestamp),
     lastUsed: formatDate(session.last_used_at, DateFormat.Timestamp),
     expires: formatDate(session.expires_at, DateFormat.Timestamp),

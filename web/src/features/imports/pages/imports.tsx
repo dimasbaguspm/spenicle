@@ -92,9 +92,7 @@ export function ImportsPage() {
                 ) : undefined
               }
             >
-              {needle === ''
-                ? 'A statement is a CSV with the columns occurred_on, amount_minor and description. It lands as a draft, and nothing posts until you say so.'
-                : t('import.list.noMatch')}
+              {needle === '' ? t('import.list.emptyBody') : t('import.list.noMatch')}
             </EmptyState>
           )}
         </Panel>

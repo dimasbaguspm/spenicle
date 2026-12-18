@@ -268,8 +268,12 @@ way — a cursor at a time, `Load more` under the last row, still there while th
 The cursor rides in the envelope's `meta` (`meta.next_cursor`), which is the one field a full page
 omits; `Paged<…>` in `api/types.ts` is where that shape is spelled once. Each has a search box in
 front of it (`?query=` on `/api/accounts` and `/api/payees`); the term is local state today, not a
-URL parameter, so a filtered list cannot be linked yet. `/manage` is the index over Accounts,
-Categories, Payees, Captures and Exports, and the desk header carries one tab for it.
+URL parameter, so a filtered list cannot be linked yet. `/manage` is the calm four-panel index:
+Money setup (Accounts, Categories, Payees, Exchange rates), Routine (Recurring plans, Category
+rules), Inbox & files (Review queue, Mailbox, Statement imports, Exports), and Security (Devices
+& access). Each panel heading is a plain title — no group icon or subtitle — while every row is
+icon-led with a short caption and a live count where there is one; desktop shows two columns and
+mobile stacks a single column. The desk header carries one tab for Manage.
 
 The entry detail leads with a plain-language summary: payee/note, amount, status badges, recorded
 source and readable links for reversal/replacement instead of truncated hashes. **Money movement**

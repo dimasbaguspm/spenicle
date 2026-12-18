@@ -178,7 +178,7 @@ export function MailMessagesLayout() {
                   <Field label={t('message.filtersFrom')}>
                     <TextInput
                       aria-label={t('message.filtersFrom')}
-                      placeholder="receipts@shop.example"
+                      placeholder={t('message.fromPlaceholder')}
                       value={fromText}
                       onChange={(event) => {
                         const value = event.target.value

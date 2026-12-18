@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Panel } from '@/shared/ui/primitives/panel'
 import { Text } from '@/shared/ui/primitives/text'
@@ -28,12 +29,13 @@ export function CredentialJournal({
   renderError: (error: unknown) => string | undefined
   reading: string
 }) {
+  const { t } = useTranslation()
   const activity = useActivity({ limit: 100, actor_ref: actorRef })
   const meta = useMeta()
 
   const rows = useMemo(
-    () => (activity.data?.audit ?? []).map((row) => activityRow(row, meta.data?.accounts ?? [])),
-    [activity.data, meta.data],
+    () => (activity.data?.audit ?? []).map((row) => activityRow(row, meta.data?.accounts ?? [], t)),
+    [activity.data, meta.data, t],
   )
 
   return (

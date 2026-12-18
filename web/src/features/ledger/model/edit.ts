@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next'
+
 import type { Account, Entry, Payee } from '@/shared/api/types'
 import { accountIndex, isCategoryKind, isMoneyKind } from '@/shared/lib/account'
 import type { EntryFormValues } from '@/shared/lib/entry-form'
@@ -30,11 +32,13 @@ export function editDraft({
   accounts,
   payees,
   scale,
+  t,
 }: {
   entry: Entry | undefined
   accounts: readonly Account[]
   payees: readonly Payee[]
   scale: MoneyScale
+  t: TFunction
 }): EditDraft {
   const index = accountIndex(accounts)
   const postings = entry?.postings ?? []
@@ -91,7 +95,7 @@ export function editDraft({
       )
       .map((account) => ({ label: account.name, value: account.ref })),
     payeeOptions: [
-      { label: 'No payee', value: '' },
+      { label: t('entry.composeForm.noPayee'), value: '' },
       ...payees.map((payee) => ({ label: payee.name, value: payee.ref })),
     ],
   }

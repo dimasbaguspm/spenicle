@@ -29,7 +29,7 @@ export function AccessSessionDetailPage() {
   const revoke = useRevokeSession()
 
   const session = (sessions.data ?? []).find((held) => held.ref === ref)
-  const row = session === undefined ? undefined : sessionRow(session)
+  const row = session === undefined ? undefined : sessionRow(session, t)
   const copy = useSessionDetailCopy(row?.device ?? t('access.sessions'))
 
   return (
@@ -100,7 +100,11 @@ export function AccessSessionDetailPage() {
                 />
                 <Fact
                   label={t('access.sessionDetail.state')}
-                  value={row?.isRevoked === true ? 'signed out' : 'signed in'}
+                  value={t(
+                    row?.isRevoked === true
+                      ? 'access.sessionsPage.signedOut'
+                      : 'access.sessionsPage.signedIn',
+                  )}
                   layout="inline"
                 />
               </Facts>

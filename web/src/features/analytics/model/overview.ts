@@ -167,18 +167,18 @@ export function categoryRanks(overview: AnalyticsOverview): RankRow[] {
 }
 
 /** The same ranking by counterparty: who was paid, and who paid you. */
-export function payeeRanks(overview: AnalyticsOverview): RankRow[] {
+export function payeeRanks(overview: AnalyticsOverview, unnamed: string): RankRow[] {
   return rank([
     ...overview.payees.map((row, index) => ({
       key: row.payee_ref ?? `unnamed-spend-${String(index)}`,
-      name: row.payee_name ?? 'Nobody in particular',
+      name: row.payee_name ?? unnamed,
       amount: row.amount_minor,
       sign: -1,
       ref: row.payee_ref,
     })),
     ...overview.income_payees.map((row, index) => ({
       key: row.payee_ref ?? `unnamed-income-${String(index)}`,
-      name: row.payee_name ?? 'Nobody in particular',
+      name: row.payee_name ?? unnamed,
       amount: row.amount_minor,
       sign: 1,
       ref: row.payee_ref,

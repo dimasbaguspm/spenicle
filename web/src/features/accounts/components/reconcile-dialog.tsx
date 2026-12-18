@@ -78,7 +78,7 @@ export function ReconcileDialog({
                 hidden={hidden}
               />
             </Text>
-            <span className="text-text-faint px-2 text-xs">to</span>
+            <span className="text-text-faint px-2 text-xs">{t('common.rangeSeparator')}</span>
             <Text as="span" tone="figure" className="text-success text-sm">
               <BalanceValue
                 value={formatMoney(reconciledAfter.toString(), scale.units).toDisplay()}

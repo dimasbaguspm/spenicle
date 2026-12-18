@@ -6,7 +6,16 @@ import { Panel } from '@/shared/ui/primitives/panel'
 import { Text } from '@/shared/ui/primitives/text'
 import type { MoneyScale } from '@/shared/lib/money'
 import { absent } from '@/shared/lib/text'
-import { accountName, type AccountIndex } from '@/shared/lib/account'
+import { accountKindLabel, accountName, type AccountIndex } from '@/shared/lib/account'
+
+const sourceKeys: Record<string, string> = {
+  manual: 'entry.source.typed',
+  share: 'entry.source.shared',
+  email: 'entry.source.mail',
+  statement: 'entry.source.statement',
+  recurring: 'entry.source.schedule',
+  adjustment: 'entry.source.correction',
+}
 
 /** The folded audit view: raw refs, posting columns and exchange-rate source stay one click away. */
 export function EntryTechnicalDetails({
@@ -20,6 +29,8 @@ export function EntryTechnicalDetails({
 }) {
   const { t } = useTranslation()
   const postings = entry.postings ?? []
+  const sourceKey = sourceKeys[entry.source ?? '']
+  const source = sourceKey === undefined ? (entry.source ?? absent) : t(sourceKey as never)
 
   return (
     <Panel>
@@ -45,28 +56,32 @@ export function EntryTechnicalDetails({
             <dt className="text-text-faint">{t('entry.detail.entryRef')}</dt>
             <dd className="text-text-muted font-mono break-all">{entry.ref}</dd>
             <dt className="text-text-faint">{t('entry.detail.source')}</dt>
-            <dd className="text-text-muted font-mono">{entry.source ?? absent}</dd>
+            <dd className="text-text-muted font-mono">{source}</dd>
             {entry.reversal_of_ref === undefined || entry.reversal_of_ref === '' ? null : (
               <>
-                <dt className="text-text-faint">reversal_of_ref</dt>
+                <dt className="text-text-faint">{t('entry.detail.reversalOf')}</dt>
                 <dd className="text-text-muted font-mono break-all">{entry.reversal_of_ref}</dd>
               </>
             )}
             {entry.reversed_by_ref === undefined || entry.reversed_by_ref === '' ? null : (
               <>
-                <dt className="text-text-faint">reversed_by_ref</dt>
+                <dt className="text-text-faint">{t('entry.detail.reversedBy')}</dt>
                 <dd className="text-text-muted font-mono break-all">{entry.reversed_by_ref}</dd>
               </>
             )}
             {entry.recurring_rule_ref === undefined || entry.recurring_rule_ref === '' ? null : (
               <>
-                <dt className="text-text-faint">recurring_rule_ref</dt>
+                <dt className="text-text-faint">{t('entry.detail.recurringPlan')}</dt>
                 <dd className="text-text-muted font-mono break-all">{entry.recurring_rule_ref}</dd>
               </>
             )}
-            <dt className="text-text-faint">currency</dt>
+            <dt className="text-text-faint">{t('entry.detail.currency')}</dt>
             <dd className="text-text-muted font-mono">
-              {entry.currency} · base {scale.currency} ({scale.units} minor units)
+              {t('entry.detail.currencyLine', {
+                currency: entry.currency,
+                base: scale.currency,
+                units: scale.units,
+              })}
             </dd>
           </dl>
 
@@ -78,12 +93,16 @@ export function EntryTechnicalDetails({
               <table className="w-full min-w-[34rem] border-collapse text-left font-mono text-[0.6875rem]">
                 <thead>
                   <tr className="text-text-faint">
-                    <th className="py-1.5 pr-3 font-medium">account_ref / name</th>
-                    <th className="py-1.5 pr-3 font-medium">kind</th>
-                    <th className="py-1.5 pr-3 text-right font-medium">amount_minor</th>
-                    <th className="py-1.5 pr-3 text-right font-medium">base_amount_minor</th>
-                    <th className="py-1.5 pr-3 font-medium">fx_rate</th>
-                    <th className="py-1.5 font-medium">fx_source</th>
+                    <th className="py-1.5 pr-3 font-medium">{t('entry.detail.accountColumn')}</th>
+                    <th className="py-1.5 pr-3 font-medium">{t('entry.detail.kindColumn')}</th>
+                    <th className="py-1.5 pr-3 text-right font-medium">
+                      {t('entry.detail.amountColumn')}
+                    </th>
+                    <th className="py-1.5 pr-3 text-right font-medium">
+                      {t('entry.detail.baseAmountColumn')}
+                    </th>
+                    <th className="py-1.5 pr-3 font-medium">{t('entry.detail.rateColumn')}</th>
+                    <th className="py-1.5 font-medium">{t('entry.detail.rateSourceColumn')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -99,7 +118,7 @@ export function EntryTechnicalDetails({
                           <span className="text-text block">{accountName(account)}</span>
                           <span className="text-text-faint block">{posting.account_ref}</span>
                         </td>
-                        <td className="py-2 pr-3">{account?.kind ?? absent}</td>
+                        <td className="py-2 pr-3">{accountKindLabel(account?.kind, t)}</td>
                         <td className="py-2 pr-3 text-right">{posting.amount_minor}</td>
                         <td className="py-2 pr-3 text-right">
                           {posting.base_amount_minor ?? absent}

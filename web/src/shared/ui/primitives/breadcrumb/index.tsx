@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { Fragment } from 'react'
+import { useTranslation } from 'react-i18next'
 
 type Crumb = {
   label: string
@@ -11,8 +12,10 @@ type Crumb = {
  * never a link; the ones before it are the trail back.
  */
 export function Breadcrumb({ items }: { items: readonly Crumb[] }) {
+  const { t } = useTranslation()
+
   return (
-    <nav aria-label="Breadcrumb">
+    <nav aria-label={t('common.breadcrumb')}>
       <ol className="text-text-faint flex flex-wrap items-center gap-2 text-[0.6875rem] tracking-[0.14em] uppercase">
         {items.map((item, index) => (
           <Fragment key={`${item.label}-${String(index)}`}>

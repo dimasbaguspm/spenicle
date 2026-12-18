@@ -39,7 +39,7 @@ export function QueryForm<Schema extends FieldValues>({
   onClear,
   live = false,
   normalize,
-  submitLabel = 'Apply',
+  submitLabel,
   className,
   delay = 300,
   children,
@@ -102,7 +102,7 @@ export function QueryForm<Schema extends FieldValues>({
               </Button>
             )}
             <Button type="submit" size="md" block>
-              {submitLabel}
+              {submitLabel ?? t('common.apply')}
             </Button>
           </div>
         )}

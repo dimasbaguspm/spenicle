@@ -13,7 +13,7 @@ import { Panel, PanelBody } from '@/shared/ui/primitives/panel'
 import { useApiError } from '@/shared/hooks/use-api-error'
 import { useMoney } from '@/shared/hooks/use-money'
 import { clearDraft, readDraft } from '@/shared/lib/draft'
-import { isCategoryKind, isMoneyKind } from '@/shared/lib/account'
+import { accountKindLabel, isCategoryKind, isMoneyKind } from '@/shared/lib/account'
 import {
   emptyEntryForm,
   entryPostings,
@@ -49,7 +49,10 @@ export function ManualEntry({
   // the account carries its kind: "Savings (asset)" says more than "Savings"
   const accountOptions = accounts
     .filter((account) => isMoneyKind(account.kind) && !account.archived)
-    .map((account) => ({ label: `${account.name} (${account.kind})`, value: account.ref }))
+    .map((account) => ({
+      label: `${account.name} (${accountKindLabel(account.kind, t)})`,
+      value: account.ref,
+    }))
 
   if (!ready) {
     return (

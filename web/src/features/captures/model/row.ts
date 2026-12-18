@@ -69,6 +69,8 @@ export function captureRow(
     : capture.extraction_error !== undefined && capture.extraction_error !== ''
       ? t('capture.list.notRead')
       : ''
+  const kindLabel = captureKindLabel(kind, t)
+
   return {
     ref: capture.ref,
     title:
@@ -76,7 +78,9 @@ export function captureRow(
         ? merchant
         : firstLine(raw) !== ''
           ? firstLine(raw)
-          : t('capture.row.untitled', { kind: kind === '' ? 'capture' : kind }),
+          : t('capture.row.untitled', {
+              kind: kindLabel === absent ? t('capture.timeline.capture') : kindLabel,
+            }),
     figure,
     preview: merchant === '' ? '' : firstLine(raw),
     when: formatDate(capture.received_at, DateFormat.Day),

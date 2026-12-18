@@ -139,7 +139,15 @@ function PlaygroundBody({ accounts }: { accounts: readonly Account[] }) {
             {answer.data.why}
           </Text>
           <Text as="p" tone="caption" className="text-text-faint">
-            {answer.data.tier === 'none' ? t('rule.playground.nothingMatched') : answer.data.tier}
+            {answer.data.tier === 'none'
+              ? t('rule.playground.nothingMatched')
+              : answer.data.tier === 'payee_default'
+                ? t('rule.playground.tierPayee')
+                : answer.data.tier === 'rule_exact'
+                  ? t('rule.playground.tierRuleExact')
+                  : answer.data.tier === 'rule_contains'
+                    ? t('rule.playground.tierRuleContains')
+                    : answer.data.tier}
             {answer.data.rule_ref === undefined
               ? ''
               : t('rule.playground.rule', { ref: answer.data.rule_ref.slice(0, 8) })}

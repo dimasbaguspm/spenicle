@@ -2,6 +2,7 @@ import { Drawer as ArkDrawer } from '@ark-ui/react/drawer'
 import { Portal } from '@ark-ui/react/portal'
 import { X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/shared/lib/cn'
 
 import { Button } from '@/shared/ui/primitives/button'
@@ -47,6 +48,7 @@ export function Drawer({
   onOpenChange,
   children,
 }: DrawerProps) {
+  const { t } = useTranslation()
   const [internalOpen, setInternalOpen] = useState(false)
   const shown = open ?? internalOpen
   const update = (next: boolean) => {
@@ -90,7 +92,7 @@ export function Drawer({
                 <span className="font-display text-text text-xl font-semibold">{label}</span>
               </ArkDrawer.Title>
               <ArkDrawer.CloseTrigger asChild>
-                <Button tone="ghost" size="sm" aria-label="Close">
+                <Button tone="ghost" size="sm" aria-label={t('common.close')}>
                   <X className="size-4" aria-hidden="true" strokeWidth={1.75} />
                 </Button>
               </ArkDrawer.CloseTrigger>

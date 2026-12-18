@@ -85,18 +85,16 @@ export function UpdatePrompt() {
       <div className="flex items-start justify-between gap-4">
         <div className="space-y-1">
           <Text as="p" tone="section">
-            {needRefresh ? 'A new version is ready' : 'The server was updated'}
+            {t(needRefresh ? 'shell.updateReady' : 'shell.updateServer')}
           </Text>
           <Text as="p" tone="caption" className="text-text-muted">
-            {needRefresh
-              ? 'This page is running an older build. Reload to pick up the new one.'
-              : 'This tab is older than the build the server is running now. Reload to catch up.'}
+            {t(needRefresh ? 'shell.updateReadyBody' : 'shell.updateServerBody')}
           </Text>
         </div>
         <Button
           tone="ghost"
           size="sm"
-          aria-label="Dismiss"
+          aria-label={t('common.dismiss')}
           onClick={() => {
             setNeedRefresh(false)
             setServerMoved(false)

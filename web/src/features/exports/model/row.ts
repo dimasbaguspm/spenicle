@@ -36,6 +36,42 @@ const tones: Record<string, string> = {
   expired: 'text-text-faint',
 }
 
+const statusKeys: Record<string, string> = {
+  queued: 'export.status.queued',
+  running: 'export.status.running',
+  ready: 'export.status.ready',
+  failed: 'export.status.failed',
+  expired: 'export.status.expired',
+}
+
+const eventKeys: Record<string, string> = {
+  queued: 'export.event.queued',
+  resumed: 'export.event.resumed',
+  started: 'export.event.started',
+  completed: 'export.event.completed',
+  failed: 'export.event.failed',
+  downloaded: 'export.event.downloaded',
+  expired: 'export.event.expired',
+  swept: 'export.event.swept',
+}
+
+export function exportStatusLabel(status: string | undefined, t: TFunction): string {
+  if (status === undefined || status === '') return absent
+  const key = statusKeys[status]
+  return key === undefined ? status : t(key as never)
+}
+
+export function exportEventLabel(kind: string, t: TFunction): string {
+  const key = eventKeys[kind]
+  return key === undefined ? kind : t(key as never)
+}
+
+export function exportActorLabel(actor: string | undefined, t: TFunction): string {
+  if (actor === 'worker') return t('settings.activity.actors.worker')
+  if (actor === 'user') return t('settings.activity.actors.you')
+  return actor ?? absent
+}
+
 /** the two formats the API renders; a word it adds later is shown as it came */
 const words: Record<string, string> = {
   json: 'JSON',
@@ -99,7 +135,7 @@ export function exportRow(job: ExportLike, t: TFunction): ExportRow {
   return {
     ref: job.ref,
     format,
-    status: status === '' ? absent : status,
+    status: exportStatusLabel(status, t),
     label: labelOf(format, t),
     window: windowOf(job, t),
     size: sizeOf(job.bytes),

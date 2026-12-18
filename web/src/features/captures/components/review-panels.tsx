@@ -9,6 +9,7 @@ import { cn } from '@/shared/lib/cn'
 
 import type { Draft } from '../model/draft'
 import { captureStatus } from '../model/status'
+import { captureKindLabel } from '../model/row'
 
 /** What the instance knows about the row itself: status, refs and the rail that read it. */
 export function CaptureDetails({ capture }: { capture: Capture | undefined }) {
@@ -18,7 +19,10 @@ export function CaptureDetails({ capture }: { capture: Capture | undefined }) {
       label: t('capture.details.status'),
       value: capture?.status === undefined ? '' : captureStatus(capture.status, t).label,
     },
-    { label: t('capture.details.kind'), value: capture?.kind ?? '' },
+    {
+      label: t('capture.details.kind'),
+      value: capture?.kind === undefined ? '' : captureKindLabel(capture.kind, t).toLowerCase(),
+    },
     { label: t('capture.details.ref'), value: capture?.ref ?? '', copy: true, mono: true },
     {
       label: t('capture.details.arrived'),

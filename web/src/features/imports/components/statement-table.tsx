@@ -95,7 +95,7 @@ export function StatementTable({
                     onToggle(row)
                   }}
                 >
-                  {row.status === 'accepted' ? t('import.table.skip') : t('import.table.accept')}
+                  {row.accepted ? t('import.table.skip') : t('import.table.accept')}
                 </button>
               ) : null}
             </span>

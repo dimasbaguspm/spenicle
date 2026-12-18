@@ -124,8 +124,11 @@ export function AccessTokensPage() {
           </div>
           <Text as="p" tone="caption" className="text-text-faint">
             {narrowed || state !== '' || used !== ''
-              ? `${String(shown.length)} of ${String(rows.length)} tokens`
-              : `${String(rows.length)} ${rows.length === 1 ? 'token' : 'tokens'}, ${String(live)} still live`}
+              ? t('access.tokensPage.summaryNarrowed', {
+                  shown: shown.length,
+                  total: rows.length,
+                })
+              : t('access.tokensPage.summaryOpen', { count: rows.length, live })}
           </Text>
         </div>
       </div>

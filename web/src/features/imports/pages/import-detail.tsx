@@ -14,7 +14,7 @@ import { useMoney } from '@/shared/hooks/use-money'
 import { DateFormat, formatDate } from '@/shared/lib/date'
 import { absent } from '@/shared/lib/text'
 import { StatementTable } from '../components/statement-table'
-import { statementRow } from '../model/row'
+import { importActorLabel, importEventLabel, importStatusLabel, statementRow } from '../model/row'
 import { useImportFailureCopy, useImportJobCopy } from '../copy'
 
 /**
@@ -66,7 +66,7 @@ export function ImportReviewPage() {
           />
 
           <Facts className="text-text-muted mt-4 grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
-            <Fact label={t('import.detail.status')} value={detail?.status ?? absent} />
+            <Fact label={t('import.detail.status')} value={importStatusLabel(detail?.status, t)} />
             <Fact
               label={t('import.detail.rows')}
               value={detail?.rows_total === undefined ? absent : String(detail.rows_total)}
@@ -78,8 +78,12 @@ export function ImportReviewPage() {
                 detail?.committed_at === undefined
                   ? detail?.rejected_at === undefined
                     ? absent
-                    : `rejected ${formatDate(detail.rejected_at, DateFormat.Timestamp)}`
-                  : `committed ${formatDate(detail.committed_at, DateFormat.Timestamp)}`
+                    : t('import.detail.rejectedAt', {
+                        date: formatDate(detail.rejected_at, DateFormat.Timestamp),
+                      })
+                  : t('import.detail.committedAt', {
+                      date: formatDate(detail.committed_at, DateFormat.Timestamp),
+                    })
               }
             />
             <Fact
@@ -165,11 +169,16 @@ export function ImportReviewPage() {
                   className="flex items-center justify-between gap-3 py-2.5 text-sm"
                 >
                   <span className="text-text">
-                    {event.kind}
-                    {event.row_index === undefined ? '' : ` row ${String(event.row_index)}`}
+                    {event.row_index === undefined
+                      ? importEventLabel(event.kind, t)
+                      : t('import.detail.eventRow', {
+                          kind: importEventLabel(event.kind, t),
+                          index: event.row_index,
+                        })}
                   </span>
                   <Text as="span" tone="caption" className="text-text-faint">
-                    {event.actor} - {formatDate(event.at, DateFormat.Timestamp)}
+                    {importActorLabel(event.actor, t)} -{' '}
+                    {formatDate(event.at, DateFormat.Timestamp)}
                   </Text>
                 </ListItem>
               ))}

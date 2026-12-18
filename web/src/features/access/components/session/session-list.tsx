@@ -25,7 +25,7 @@ export function SessionList({
   return (
     <List variant="divided">
       {sessions.map((session) => {
-        const row = sessionRow(session)
+        const row = sessionRow(session, t)
 
         return (
           <ListItem
@@ -41,13 +41,16 @@ export function SessionList({
               </Link>
               <span className="text-text-faint block text-[0.6875rem]">
                 {row.isRevoked
-                  ? `signed out, opened ${row.opened}`
-                  : `last used ${row.lastUsed}, expires ${row.expires}`}
+                  ? t('access.sessionsPage.rowSignedOut', { date: row.opened })
+                  : t('access.sessionsPage.rowActive', {
+                      used: row.lastUsed,
+                      expires: row.expires,
+                    })}
               </span>
             </span>
             {row.isRevoked ? (
               <span className="text-text-faint text-[0.6875rem] tracking-[0.12em] uppercase">
-                revoked
+                {t('access.tokensPage.revoked')}
               </span>
             ) : (
               <Button

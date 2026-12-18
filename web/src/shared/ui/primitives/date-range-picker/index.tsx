@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next'
+
 import { DateInput } from '@/shared/ui/primitives/date-input'
 import { Text } from '@/shared/ui/primitives/text'
 
@@ -18,11 +20,13 @@ export function DateRangePicker({
   onFromChange: (day: string) => void
   onToChange: (day: string) => void
 }) {
+  const { t } = useTranslation()
+
   return (
     <div className="flex flex-col gap-2">
       <DateInput
         value={from}
-        aria-label="From"
+        aria-label={t('common.from')}
         onChange={(event) => {
           onFromChange(event.target.value)
         }}
@@ -31,14 +35,14 @@ export function DateRangePicker({
       <div aria-hidden="true" className="flex items-center gap-2">
         <span className="bg-border h-px flex-1" />
         <Text as="span" tone="caption" className="text-text-faint">
-          to
+          {t('common.rangeSeparator')}
         </Text>
         <span className="bg-border h-px flex-1" />
       </div>
 
       <DateInput
         value={to}
-        aria-label="To"
+        aria-label={t('common.to')}
         onChange={(event) => {
           onToChange(event.target.value)
         }}

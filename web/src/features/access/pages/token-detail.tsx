@@ -14,6 +14,7 @@ import { deeplink } from '@/shared/lib/deeplink'
 import { CredentialJournal } from '@/features/audit'
 import { useTokenDetailCopy } from '../copy'
 import { tokenRow } from '../model/token/row'
+import { tokenScopeLabel } from '../model/token/scope'
 
 /**
  * One token: the scopes it holds, when it was minted, when it last opened anything, and the journal
@@ -78,7 +79,9 @@ export function AccessTokenDetailPage() {
                 <Fact
                   label={t('access.tokenDetail.scopes')}
                   value={
-                    (token.scopes ?? []).length === 0 ? 'none' : (token.scopes ?? []).join(', ')
+                    (token.scopes ?? []).length === 0
+                      ? t('access.tokenDetail.scopeNone')
+                      : (token.scopes ?? []).map((scope) => tokenScopeLabel(scope, t)).join(', ')
                   }
                   layout="inline"
                   mono
@@ -96,7 +99,11 @@ export function AccessTokenDetailPage() {
                 />
                 <Fact
                   label={t('access.tokenDetail.state')}
-                  value={row?.isRevoked === true ? 'revoked' : 'live'}
+                  value={t(
+                    row?.isRevoked === true
+                      ? 'access.tokensPage.revoked'
+                      : 'access.tokensPage.active',
+                  )}
                   layout="inline"
                 />
               </Facts>
@@ -127,9 +134,7 @@ export function AccessTokenDetailPage() {
               {t('credential.whatItWrote')}
             </Text>
             <Text as="p" tone="caption" className="text-text-faint">
-              Every state change is journaled with the credential that made it. Reading is not:
-              usage stamps are not journaled, so a token that only ever fetched the register leaves
-              this empty.
+              {t('credential.journalNote')}
             </Text>
             <CredentialJournal
               actorRef={ref}

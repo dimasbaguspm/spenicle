@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 
 import { List, ListItem } from '@/shared/ui/primitives/list'
 import { Text } from '@/shared/ui/primitives/text'
@@ -13,12 +14,14 @@ import type { RecurringRow } from '../model/row'
  * because a schedule is edited deliberately and never by a stray click in a list.
  */
 export function RecurringList({ rows }: { rows: readonly RecurringRow[] }) {
+  const { t } = useTranslation()
+
   return (
     <>
       <div className="text-text-faint border-border hidden items-center gap-3 border-t px-6 py-2.5 text-[0.5625rem] tracking-[0.16em] uppercase sm:flex">
-        <span className="min-w-0 flex-1">Rule</span>
-        <span className="w-28 shrink-0">Next due</span>
-        <span className="w-28 shrink-0 text-right">Amount</span>
+        <span className="min-w-0 flex-1">{t('recurring.list.ruleColumn')}</span>
+        <span className="w-28 shrink-0">{t('recurring.list.nextDueColumn')}</span>
+        <span className="w-28 shrink-0 text-right">{t('recurring.form.amount')}</span>
         <span className="w-24 shrink-0" />
       </div>
 

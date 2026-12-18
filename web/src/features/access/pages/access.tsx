@@ -29,13 +29,13 @@ export function AccessPage() {
       to: deeplink.accessSessions(),
       label: t('access.sessions'),
       caption: t('access.index.sessionsCaption'),
-      count: sessions.isSuccess ? `${String(live.length)} live` : '',
+      count: sessions.isSuccess ? t('access.index.liveCount', { count: live.length }) : '',
     },
     {
       to: deeplink.accessTokens(),
       label: t('access.tokens'),
       caption: t('access.index.tokensCaption'),
-      count: tokens.isSuccess ? `${String(liveTokens.length)} live` : '',
+      count: tokens.isSuccess ? t('access.index.liveCount', { count: liveTokens.length }) : '',
     },
   ] as const
 

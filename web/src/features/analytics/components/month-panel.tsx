@@ -84,7 +84,7 @@ export function MonthPanel({
 
         <div className="space-y-1">
           <Text as="p" tone="caption" className="text-text-faint">
-            Net
+            {t('dashboard.net')}
           </Text>
           <Text
             as="p"

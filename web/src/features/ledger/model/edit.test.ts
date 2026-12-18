@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
+import { i18n } from '@/shared/i18n'
 import type { Account, Entry, Posting } from '@/shared/api/types'
 
 import { editDraft } from './edit'
 
 const scale = { currency: 'IDR', units: 0 }
+const t = i18n.getFixedT('en')
 
 const accounts = [
   { ref: 'cash', name: 'Cash', kind: 'asset', currency: 'IDR' },
@@ -59,7 +61,7 @@ describe('editDraft', () => {
     ]
 
     const wrong = cases.filter((tc) => {
-      const draft = editDraft({ entry: entry(tc.postings), accounts, payees: [], scale })
+      const draft = editDraft({ entry: entry(tc.postings), accounts, payees: [], scale, t })
       const lines = (draft.values?.lines ?? []).map((line) => `${line.categoryRef}:${line.amount}`)
 
       return draft.editable !== tc.editable || JSON.stringify(lines) !== JSON.stringify(tc.lines)
@@ -74,12 +76,14 @@ describe('editDraft', () => {
       accounts,
       payees: [],
       scale,
+      t,
     })
     const income = editDraft({
       entry: entry([posting('groceries', '-60000'), posting('cash', '60000')]),
       accounts,
       payees: [],
       scale,
+      t,
     })
 
     expect([expense.incoming, income.incoming]).toStrictEqual([false, true])

@@ -197,7 +197,12 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        analytics pages keep only a subtle Back header CTA, then a toolbar of
                        range pills + Compare matching general analytics, then a tab strip with a
                        one-sentence hint per variation over the same report family),
-                       `/manage` (the index plus everything it owns: `/manage/accounts` (+
+                       `/manage` (the four-panel icon-led index with live counts and one-line row
+                      captions; panel headers are plain titles with no group icon or subtitle:
+                      Money setup — Accounts, Categories, Payees, Exchange rates; Routine —
+                      Recurring plans, Category rules; Inbox & files — Review queue, Mailbox,
+                      Statement imports, Exports; Security — Devices & access; two columns on
+                      desktop and one stack on phones, and it owns `/manage/accounts` (+
                       `/new`, `/{ref}`, `/{ref}/edit`: asset, liability, equity; the create/edit
                       forms carry the shared Appearance picker — preset icon, local icon upload,
                       curated or arbitrary hex color; a wide two-pane dialog on a desk, an
@@ -247,7 +252,7 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       drawn card each — both are preferences this browser keeps and the ledger
                       never hears about), `/settings/notifications` (enable or disable this browser, a live
                       OS-style preview in the active palette, a test notification button, and the two
-                      action switches — capture ready to review and new entry posted — both off by
+                      action switches — item ready to review and new entry saved — both off by
                       default; push presentation follows the device palette and locale), and `/settings/password` (rotating it signs every device out, so the
                       screen hands back a way in)). An eye toggle in the desktop shell header and on
                       the mobile Dashboard/Accounts/Account-detail headers stores
@@ -261,10 +266,15 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       screen, `/welcome`, this appearance screen, the entries list, one entry, the
                       compose form with its three intakes, the capture queue, and everything under
                       Manage — accounts, categories, payees, recurring, rules, imports, exports,
-                      access and the mailbox, Analytics, Settings and the first-run tour. A failure
-                      is a sentence too: every screen asks `useApiError` for one, and the API's own
-                      `message` is never rendered. What stays English is the slogan, the wordmark and
-                      the preset names. The map is
+                      access and the mailbox, Analytics, Settings and the first-run tour. Feature
+                      labels, option lists, statuses, event names, activity sentences, onboarding
+                      groups, the update prompt, the mobile intake menu and shared primitive labels
+                      all read from the catalogs rather than local English. Both catalogs use
+                      plain, human wording with no internal jargon and positive prompts that
+                      explain what each screen does. A failure is a sentence too: every screen asks
+                      `useApiError` for one, and the API's own `message` is never rendered. What
+                      stays English is the slogan, the wordmark, the preset row names and technical
+                      data such as currency codes and format names (JSON, CSV). The map is
                       [`docs/plan/i18n.md`](./docs/plan/i18n.md). The shell has
                        two shapes on one centered `max-w-7xl` column: header, main and footer share
                        `px-4 sm:px-8` gutters with the atmosphere filling the viewport behind them

@@ -83,7 +83,11 @@ export function EntryDetailPage() {
               </Text>
             </div>
             <EntryTimeline
-              rows={timelineRows([...(audit.data?.audit ?? []), ...(scan.data?.audit ?? [])], ref)}
+              rows={timelineRows(
+                [...(audit.data?.audit ?? []), ...(scan.data?.audit ?? [])],
+                ref,
+                t,
+              )}
             />
           </Panel>
         </>

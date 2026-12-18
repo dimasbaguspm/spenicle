@@ -73,8 +73,8 @@ export function ActivityPage() {
   })
 
   const rows = useMemo(
-    () => (activity.data?.audit ?? []).map((row) => activityRow(row, meta.data?.accounts ?? [])),
-    [activity.data, meta.data],
+    () => (activity.data?.audit ?? []).map((row) => activityRow(row, meta.data?.accounts ?? [], t)),
+    [activity.data, meta.data, t],
   )
 
   const shown = useMemo(() => rows.filter((row) => activityMatches(row, search)), [rows, search])
@@ -133,13 +133,15 @@ export function ActivityPage() {
         {searching ? (
           <Text as="p" tone="caption" className="text-text-faint">
             {shown.length === rows.length
-              ? `All ${String(rows.length)} lines match.`
-              : `${String(shown.length)} of ${String(rows.length)} lines match.`}
+              ? t('settings.activity.searchAll', { count: rows.length })
+              : t('settings.activity.searchSome', {
+                  shown: shown.length,
+                  total: rows.length,
+                })}
           </Text>
         ) : rows.length < windowSize ? null : (
           <Text as="p" tone="caption" className="text-text-faint">
-            The newest {String(windowSize)} lines. Narrow it by kind, action or actor to read
-            further back.
+            {t('settings.activity.windowNote', { count: windowSize })}
           </Text>
         )}
       </div>
@@ -157,7 +159,7 @@ export function ActivityPage() {
               {activity.isPending
                 ? t('settings.activity.loading')
                 : searching
-                  ? `Nothing matches “${search.trim()}”.`
+                  ? t('settings.activity.nothingQuery', { query: search.trim() })
                   : t('settings.activity.empty')}
             </Text>
           </PanelBody>

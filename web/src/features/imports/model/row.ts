@@ -45,6 +45,7 @@ export type StatementRow = {
   amount: string
   out: boolean
   status: string
+  accepted: boolean
   tone: string
   clash: string
   clashRef?: string | undefined
@@ -63,6 +64,55 @@ const tones: Record<string, string> = {
   committing: 'text-info',
   committed: 'text-success',
   rejected: 'text-danger',
+}
+
+const statusKeys: Record<string, string> = {
+  draft: 'import.status.draft',
+  committing: 'import.status.committing',
+  committed: 'import.status.committed',
+  rejected: 'import.status.rejected',
+}
+
+const rowStatusKeys: Record<string, string> = {
+  pending: 'import.status.pending',
+  accepted: 'import.status.accepted',
+  skipped: 'import.status.skipped',
+}
+
+const eventKeys: Record<string, string> = {
+  uploaded: 'import.event.uploaded',
+  resumed: 'import.event.resumed',
+  conflict_refused: 'import.event.conflictRefused',
+  row_edited: 'import.event.rowEdited',
+  row_accepted: 'import.event.rowAccepted',
+  row_skipped: 'import.event.rowSkipped',
+  committing: 'import.event.committing',
+  committed: 'import.event.committed',
+  rejected: 'import.event.rejected',
+  expired: 'import.event.expired',
+}
+
+export function importStatusLabel(status: string | undefined, t: TFunction): string {
+  if (status === undefined || status === '') return absent
+  const key = statusKeys[status]
+  return key === undefined ? status : t(key as never)
+}
+
+export function importRowStatusLabel(status: string | undefined, t: TFunction): string {
+  if (status === undefined || status === '') return absent
+  const key = rowStatusKeys[status]
+  return key === undefined ? status : t(key as never)
+}
+
+export function importEventLabel(kind: string, t: TFunction): string {
+  const key = eventKeys[kind]
+  return key === undefined ? kind : t(key as never)
+}
+
+export function importActorLabel(actor: string | undefined, t: TFunction): string {
+  if (actor === 'worker') return t('settings.activity.actors.worker')
+  if (actor === 'user') return t('settings.activity.actors.you')
+  return actor ?? absent
 }
 
 type ClashKey =
@@ -95,7 +145,7 @@ export function batchRow(batch: BatchLike, t: TFunction): BatchRow {
     caption: [count, batch.currency ?? '', formatDate(batch.created_at, DateFormat.Timestamp)]
       .filter((part) => part !== absent && part !== '')
       .join(' - '),
-    status: status === '' ? absent : status,
+    status: importStatusLabel(status, t),
     tone: tones[status] ?? muted,
     open: status === 'draft' || status === 'committing',
   }
@@ -120,7 +170,8 @@ export function statementRow(
     description: row.description === undefined || row.description === '' ? absent : row.description,
     amount: amount.toDisplay(),
     out: amount.sign() < 0,
-    status: row.status ?? absent,
+    status: importRowStatusLabel(row.status, t),
+    accepted: row.status === 'accepted',
     tone: tones[row.status ?? ''] ?? muted,
     clash:
       clashKeys[row.clash_kind ?? ''] === undefined

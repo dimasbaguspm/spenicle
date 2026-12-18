@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 
 import { List, ListItem } from '@/shared/ui/primitives/list'
 import { Text } from '@/shared/ui/primitives/text'
@@ -13,12 +14,14 @@ import type { RuleRow } from '../model/row'
  * retired is worth as much as the rule.
  */
 export function RuleList({ rows }: { rows: readonly RuleRow[] }) {
+  const { t } = useTranslation()
+
   return (
     <>
       <div className="text-text-faint border-border hidden items-center gap-3 border-t px-6 py-2.5 text-[0.5625rem] tracking-[0.16em] uppercase sm:flex">
-        <span className="min-w-0 flex-1">Pattern</span>
-        <span className="w-40 shrink-0">Matches</span>
-        <span className="w-40 shrink-0">Category</span>
+        <span className="min-w-0 flex-1">{t('rule.list.patternColumn')}</span>
+        <span className="w-40 shrink-0">{t('rule.list.matchesColumn')}</span>
+        <span className="w-40 shrink-0">{t('rule.form.category')}</span>
         <span className="w-24 shrink-0" />
       </div>
 
@@ -54,7 +57,7 @@ export function RuleList({ rows }: { rows: readonly RuleRow[] }) {
               <span className="flex shrink-0 items-center justify-end">
                 {row.archived ? (
                   <Text as="span" tone="caption" className="text-text-faint">
-                    archived
+                    {t('status.archived')}
                   </Text>
                 ) : null}
               </span>

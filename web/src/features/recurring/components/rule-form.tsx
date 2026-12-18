@@ -94,7 +94,7 @@ export function RecurringFields({
   const income = accounts.find((account) => account.ref === categoryRef)?.kind === 'income'
 
   const categoryOptions = [
-    { label: 'No category', value: '' },
+    { label: t('recurring.form.noCategory'), value: '' },
     ...categories.map((account) => ({ label: account.name, value: account.ref })),
   ]
 

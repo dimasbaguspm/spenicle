@@ -11,7 +11,12 @@ import { formatMoney, sumMinor, type MoneyScale } from '@/shared/lib/money'
 
 import { resolveAppearance, AppearanceTile } from '@/features/appearance'
 
-import { categoryGroups, moneyGroups, type AccountScope } from '@/shared/lib/account'
+import {
+  accountKindLabel,
+  categoryGroups,
+  moneyGroups,
+  type AccountScope,
+} from '@/shared/lib/account'
 
 /** One screen per scope: a money row and a category row do not open the same page. */
 const detailPath = {
@@ -104,7 +109,7 @@ export function AccountBalances({
                     </span>
                     <span className="hidden min-w-0 sm:block">
                       <span className="text-text-muted border-border inline-block max-w-full truncate rounded-full border px-2 py-0.5 text-[0.625rem] tracking-[0.12em] uppercase">
-                        {account.kind}
+                        {accountKindLabel(account.kind, t)}
                       </span>
                     </span>
                     <Text as="span" tone="figure" className="text-right">

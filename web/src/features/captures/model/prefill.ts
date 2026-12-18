@@ -1,7 +1,7 @@
 import type { TFunction } from 'i18next'
 
 import type { Account, Payee } from '@/shared/api/types'
-import { isCategoryKind, isMoneyKind } from '@/shared/lib/account'
+import { accountKindLabel, isCategoryKind, isMoneyKind } from '@/shared/lib/account'
 import { emptyEntryForm, type EntryFormValues } from '@/shared/lib/entry-form'
 import { formatMoney } from '@/shared/lib/money'
 
@@ -242,14 +242,17 @@ export function draftFacts(
 }
 
 /** The categories and accounts a draft may pick from, and the income account its kind implies. */
-export function draftChoices(accounts: readonly Account[]) {
+export function draftChoices(accounts: readonly Account[], t: TFunction) {
   return {
     categoryOptions: accounts
       .filter((account) => isCategoryKind(account.kind) && !account.archived)
       .map((account) => ({ label: account.name, value: account.ref })),
     accountOptions: accounts
       .filter((account) => isMoneyKind(account.kind) && !account.archived)
-      .map((account) => ({ label: `${account.name} (${account.kind})`, value: account.ref })),
+      .map((account) => ({
+        label: `${account.name} (${accountKindLabel(account.kind, t)})`,
+        value: account.ref,
+      })),
     incomeRef: accounts.find((account) => account.kind === 'income')?.ref,
   }
 }

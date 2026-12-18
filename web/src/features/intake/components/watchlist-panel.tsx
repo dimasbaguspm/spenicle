@@ -143,7 +143,9 @@ export function WatchlistPanel({
               <Field label={t('intake.pattern')}>
                 <TextInput
                   aria-label={t('intake.pattern')}
-                  placeholder={kind === 'sender' ? 'bank.example' : 'invoice'}
+                  placeholder={t(
+                    kind === 'sender' ? 'intake.senderPlaceholder' : 'intake.subjectPlaceholder',
+                  )}
                   value={pattern}
                   disabled={full}
                   onChange={(event) => {
