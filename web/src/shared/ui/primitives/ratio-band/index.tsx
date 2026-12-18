@@ -26,10 +26,12 @@ export function RatioBand({
   segments,
   ariaLabel,
   className,
+  showLegend = true,
 }: {
   segments: readonly RatioSegment[]
   ariaLabel: string
   className?: string | undefined
+  showLegend?: boolean | undefined
 }) {
   const total = segments.reduce((sum, segment) => sum + segment.fraction, 0)
 
@@ -55,19 +57,24 @@ export function RatioBand({
             ))}
       </figure>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        {segments.map((segment) => (
-          <Text
-            as="span"
-            key={segment.key}
-            tone="caption"
-            className="text-text-muted flex items-center gap-1.5"
-          >
-            <span aria-hidden="true" className={cn('size-1.5 rounded-full', tones[segment.tone])} />
-            {segment.label}
-          </Text>
-        ))}
-      </div>
+      {showLegend ? (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          {segments.map((segment) => (
+            <Text
+              as="span"
+              key={segment.key}
+              tone="caption"
+              className="text-text-muted flex items-center gap-1.5"
+            >
+              <span
+                aria-hidden="true"
+                className={cn('size-1.5 rounded-full', tones[segment.tone])}
+              />
+              {segment.label}
+            </Text>
+          ))}
+        </div>
+      ) : null}
     </div>
   )
 }

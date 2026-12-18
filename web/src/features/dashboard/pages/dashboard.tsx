@@ -62,11 +62,11 @@ export function DashboardPage() {
   const copy = useDashboardCopy()
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <PageHeader
         {...copy}
         action={
-          <div className="flex items-center gap-2">
+          <div className="flex w-full items-center justify-end gap-2 sm:w-auto">
             <BalanceVisibilityToggle hidden={hidden} onToggle={toggle} className="lg:hidden" />
             <Link
               to="/ledger/new"
@@ -104,7 +104,7 @@ export function DashboardPage() {
             />
           )}
 
-          <div className="grid gap-6 sm:grid-cols-2">
+          <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6">
             <WaitingCapturesPanel rows={waitingRows} loading={waiting.isPending} />
             <CounterTile
               caption={

@@ -25,14 +25,14 @@ export function WaitingCapturesPanel({
   const { t } = useTranslation()
 
   return (
-    <Panel pad="md">
+    <Panel pad="none" className="min-w-0 p-4 sm:p-6">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 space-y-1">
           <Text as="p" tone="section">
             {t('dashboard.waiting')}
           </Text>
           {rows.length > 0 ? (
-            <Text as="p" tone="title" className="text-xl">
+            <Text as="p" tone="title" className="text-lg leading-snug sm:text-xl">
               {t('dashboard.waitingTitle')}
             </Text>
           ) : (

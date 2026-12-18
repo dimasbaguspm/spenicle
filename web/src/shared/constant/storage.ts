@@ -5,6 +5,8 @@
 export const storageKeys = {
   /** this browser's memory of the last sign-in answer; a `401` clears it */
   signedIn: 'spenicle.signed-in',
+  /** the ledger list layout this browser prefers */
+  ledgerView: 'spenicle.ledger-view',
   /** the colour palette this browser uses */
   palette: 'spenicle.palette',
   /** mask balance figures for a glance-safe screen */

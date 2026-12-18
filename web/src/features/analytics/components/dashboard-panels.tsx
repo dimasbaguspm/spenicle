@@ -17,17 +17,20 @@ export function AssetsPanel({ figure, currency }: { figure: string; currency: st
   const { hidden } = useBalanceVisibility()
 
   return (
-    <Panel className="flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
-      <div className="space-y-1">
+    <Panel className="flex min-w-0 flex-wrap items-end justify-between gap-x-4 gap-y-2 p-4 sm:p-6">
+      <div className="min-w-0 space-y-1">
         <Text as="p" tone="section">
           {t('dashboard.assets')}
         </Text>
-        <Text as="p" tone="figure" className="text-2xl">
+        <Text as="p" tone="figure" className="text-2xl leading-tight break-words">
           <BalanceValue value={figure} hidden={hidden} />
-          <span className="text-text-faint ml-2 text-sm">{currency}</span>
+          <span className="text-text-faint ml-1.5 text-xs sm:ml-2 sm:text-sm">{currency}</span>
         </Text>
       </div>
-      <Link {...deeplink.accounts()} className={cn(buttonStyles({ tone: 'ghost', size: 'sm' }))}>
+      <Link
+        {...deeplink.accounts()}
+        className={cn(buttonStyles({ tone: 'ghost', size: 'sm' }), 'shrink-0')}
+      >
         {t('dashboard.accounts')}
         <ArrowRight className="size-3.5" aria-hidden="true" strokeWidth={2} />
       </Link>
@@ -77,7 +80,7 @@ export function LatestPanel({ children, empty }: { children: React.ReactNode; em
 
   return (
     <Panel>
-      <div className="flex items-baseline justify-between gap-4 p-5 pb-0 sm:p-6 sm:pb-0">
+      <div className="flex items-baseline justify-between gap-4 p-4 pb-0 sm:p-6 sm:pb-0">
         <Text as="p" tone="section">
           {t('dashboard.latest')}
         </Text>
