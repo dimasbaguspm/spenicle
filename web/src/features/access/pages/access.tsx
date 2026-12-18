@@ -37,6 +37,12 @@ export function AccessPage() {
       caption: t('access.index.tokensCaption'),
       count: tokens.isSuccess ? t('access.index.liveCount', { count: liveTokens.length }) : '',
     },
+    {
+      to: deeplink.google(),
+      label: t('access.google'),
+      caption: t('access.index.googleCaption'),
+      count: '',
+    },
   ] as const
 
   return (

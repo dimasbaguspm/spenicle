@@ -20,7 +20,8 @@ type bootstrapResponse struct {
 	SchemaVersion     int      `json:"schema_version"`
 	WorkerLastRunAt   string   `format:"date-time"        json:"worker_last_run_at"`
 	// the upload ceiling this instance enforces, so a client can refuse a file before sending it
-	ArtifactMaxBytes int64 `json:"artifact_max_bytes" minimum:"0"`
+	ArtifactMaxBytes    int64 `json:"artifact_max_bytes" minimum:"0"`
+	GoogleSignInEnabled bool  `json:"google_signin_enabled"`
 }
 
 // @Summary     Public boot state: has onboarding finished?
@@ -76,16 +77,24 @@ func (s *Server) Bootstrap(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	googleStatus, err := s.deps.Connections.GoogleSignInStatus(ctx)
+	if err != nil {
+		s.writeClassified(ctx, w, err)
+
+		return
+	}
+
 	httpx.WriteJSON(w, http.StatusOK, bootstrapResponse{
-		SetupCompleted:    completed,
-		BaseCurrency:      settings.BaseCurrency,
-		Timezone:          settings.Timezone,
-		Currencies:        currencies,
-		ExtractionEnabled: extractionConfig.Enabled(),
-		Version:           s.deps.Version,
-		StartedAt:         s.deps.StartedAt.UTC().Format(constant.TimestampLayout),
-		SchemaVersion:     schemaVersion,
-		WorkerLastRunAt:   lastRun,
-		ArtifactMaxBytes:  s.deps.MaxArtifactBytes,
+		SetupCompleted:      completed,
+		BaseCurrency:        settings.BaseCurrency,
+		Timezone:            settings.Timezone,
+		Currencies:          currencies,
+		ExtractionEnabled:   extractionConfig.Enabled(),
+		Version:             s.deps.Version,
+		StartedAt:           s.deps.StartedAt.UTC().Format(constant.TimestampLayout),
+		SchemaVersion:       schemaVersion,
+		WorkerLastRunAt:     lastRun,
+		ArtifactMaxBytes:    s.deps.MaxArtifactBytes,
+		GoogleSignInEnabled: googleStatus.ClientConfigured && googleStatus.Linked,
 	})
 }

@@ -69,9 +69,14 @@ func (c *Client) Authorize(params connections.AuthorizeParams) string {
 		"response_type":          {"code"},
 		"scope":                  {strings.Join(params.Scopes, " ")},
 		"state":                  {params.State},
-		"access_type":            {"offline"},
-		"prompt":                 {"consent"},
 		"include_granted_scopes": {"true"},
+	}
+
+	if params.Login {
+		query.Set("prompt", "select_account")
+	} else {
+		query.Set("access_type", "offline")
+		query.Set("prompt", "consent")
 	}
 
 	return c.authorize + "?" + query.Encode()

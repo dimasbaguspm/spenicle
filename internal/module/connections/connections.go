@@ -17,14 +17,40 @@ var (
 	ErrReauthRequired = errors.New("the provider grant needs re-authorisation")
 	ErrNotConnected   = errors.New("no provider connection is stored")
 	ErrProviderFailed = errors.New("the provider refused the request")
+	ErrSignInFailed   = errors.New("google sign-in could not be completed")
 )
 
+//nolint:interfacebloat // one provider contract keeps all Google connection methods together
 type Contract interface {
 	Status(ctx context.Context) (entity.Connection, bool, error)
 	Start(ctx context.Context, in StartInput) (Authorization, error)
 	Complete(ctx context.Context, in CompleteInput) (entity.Connection, error)
 	Token(ctx context.Context) (string, error)
 	Revoke(ctx context.Context) (entity.Connection, error)
+	ClientConfigured(ctx context.Context) (bool, error)
+	SaveClient(ctx context.Context, clientID, clientSecret string) error
+	StartMailbox(ctx context.Context, redirectURL string) (Authorization, error)
+	StartGoogleSignIn(ctx context.Context, purpose, redirectURL string) (Authorization, error)
+	CompleteGoogleSignIn(ctx context.Context, in SignInCompleteInput) (Grant, error)
+	GoogleSignInStatus(ctx context.Context) (GoogleSignInStatus, error)
+	GoogleSignInMatches(ctx context.Context, sub string) (bool, error)
+	SaveGoogleSignIn(ctx context.Context, grant Grant) (GoogleSignInStatus, error)
+	ClearGoogleSignIn(ctx context.Context) (GoogleSignInStatus, error)
+}
+
+type SignInCompleteInput struct {
+	Code        string
+	State       string
+	StateCookie string
+	Purpose     string
+	RedirectURL string
+}
+
+type GoogleSignInStatus struct {
+	ClientConfigured bool
+	Linked           bool
+	Email            string
+	LinkedAt         string
 }
 
 // StartInput is the OAuth client a household registers with the provider. The tags
@@ -60,6 +86,7 @@ type AuthorizeParams struct {
 	RedirectURL string
 	State       string
 	Scopes      []string
+	Login       bool
 }
 
 type ExchangeParams struct {

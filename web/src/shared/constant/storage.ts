@@ -11,6 +11,8 @@ export const storageKeys = {
   palette: 'spenicle.palette',
   /** the typography pair this browser uses */
   font: 'spenicle.font',
+  /** the owner's display name for the signed-out greeting, cosmetic only */
+  ownerName: 'spenicle.owner-name',
   /** mask balance figures for a glance-safe screen */
   balancesHidden: 'spenicle.balances-hidden',
   /** a pinned language, or nothing at all when the device's own tag decides */

@@ -271,8 +271,8 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       `/manage/rates` (read-only exchange-rate explorer: URL state for day, search,
                       sort, direct/inverse view and pinned currencies; the sheet-day chips live in
                       a filter drawer; a quick converter uses `GET /api/rates`; no write route),
-                      `/manage/mail` (the Google grant in a connect dialog, the
-                      watchlist as switchable rows with an add-watch dialog, and Poll now with the run
+                      `/manage/mail` (a compact Google connection card linking to Access → Google,
+                      the watchlist as switchable rows with an add-watch dialog, and Poll now with the run
                       summary), `/manage/mail/messages` (the inbox: a search and status tabs plus
                       from/since filters in the URL, a compact list with a reader beside it on a desk
                       that keeps its scroll while a message is selected, and cursor Load more) and
@@ -578,6 +578,16 @@ with `POST /api/sessions/{ref}/revoke` is how the others are ended.
 Three routes are public and read no credential at all — `/healthz`, `/api/bootstrap` and
 the Google callback — which is why the shell can tell a fresh instance from a sign-in
 screen before it holds anything.
+
+Google sign-in is additive and off by default: the root password always works, `/api/auth/sign-in` is
+unchanged, and the login screen shows Continue with Google only when a sealed shared Google OAuth
+client and a linked owner Google subject (`settings.google_signin`, never returned) both exist.
+`/api/bootstrap` publishes only the boolean `google_signin_enabled`; `/manage/access/google` is
+root-only and reuses the Gmail client credentials with a second redirect URI. Login/link OAuth state
+is signed with `APP_SECRET`, bound to a short-lived HttpOnly `spenicle_google_state` cookie, and the
+callback matches the stored Google `sub` (no email-only auto-link); a successful login issues the
+same session row/cookie via `Module.Auth.Issue`, so rotation revokes Google sessions too. Mailbox
+grants stay in the separate `connections` row, and `/manage/mail` links to the unified Google page.
 
 An instance claimed by an older build keeps its password: `settings.MigratePassword`
 reads the hash out of the sealed settings blob and rewrites that row without it, then

@@ -430,6 +430,9 @@
           "extraction_enabled": {
             "type": "boolean"
           },
+          "google_signin_enabled": {
+            "type": "boolean"
+          },
           "schema_version": {
             "type": "integer"
           },
@@ -1102,6 +1105,54 @@
           },
           "spend_minor": {
             "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "googleClientRequest": {
+        "properties": {
+          "client_id": {
+            "maxLength": 200,
+            "minLength": 8,
+            "type": "string"
+          },
+          "client_secret": {
+            "maxLength": 200,
+            "minLength": 8,
+            "type": "string"
+          }
+        },
+        "required": [
+          "client_id",
+          "client_secret"
+        ],
+        "type": "object"
+      },
+      "googleRedirectRequest": {
+        "properties": {
+          "redirect_url": {
+            "maxLength": 500,
+            "type": "string"
+          }
+        },
+        "required": [
+          "redirect_url"
+        ],
+        "type": "object"
+      },
+      "googleStatusResponse": {
+        "properties": {
+          "client_configured": {
+            "type": "boolean"
+          },
+          "signin_email": {
+            "type": "string"
+          },
+          "signin_linked": {
+            "type": "boolean"
+          },
+          "signin_linked_at": {
             "type": "string"
           }
         },
@@ -4716,6 +4767,214 @@
         "x-spenicle-scope": "audit:read"
       }
     },
+    "/api/auth/google": {
+      "delete": {
+        "description": "Root only. Clears the linked Google account while the instance password remains the master credential.",
+        "operationId": "deleteApiAuthGoogle",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/googleStatusResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Unlink Google sign-in from the owner",
+        "tags": [
+          "google"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
+      },
+      "get": {
+        "description": "Public. Redirects the browser to Google when the instance has a configured client and linked owner Google account; otherwise returns to the login screen with a safe error code.",
+        "operationId": "getApiAuthGoogle",
+        "responses": {
+          "302": {
+            "description": "Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [],
+        "summary": "Start Sign in with Google",
+        "tags": [
+          "auth"
+        ],
+        "x-spenicle-group": "public",
+        "x-spenicle-scope": ""
+      }
+    },
+    "/api/auth/google/callback": {
+      "get": {
+        "description": "Public callback for Google. Verifies the browser-bound state cookie, exchanges the code, requires the linked Google subject for login, and redirects to the app with a session cookie or a safe error code.",
+        "operationId": "getApiAuthGoogleCallback",
+        "parameters": [
+          {
+            "description": "Google authorization code",
+            "in": "query",
+            "name": "code",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Google OAuth state",
+            "in": "query",
+            "name": "state",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Google OAuth error",
+            "in": "query",
+            "name": "error",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [],
+        "summary": "Finish Sign in with Google or Google link",
+        "tags": [
+          "auth"
+        ],
+        "x-spenicle-group": "public",
+        "x-spenicle-scope": ""
+      }
+    },
+    "/api/auth/google/link": {
+      "post": {
+        "description": "Root only. Uses the stored Google client and answers a Google authorize URL with a browser-bound state cookie; the callback links the Google subject to this owner.",
+        "operationId": "postApiAuthGoogleLink",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/connectionStartResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Start linking the owner Google account for sign-in",
+        "tags": [
+          "google"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
+      }
+    },
     "/api/auth/sign-in": {
       "post": {
         "description": "The only route that mints a session. The credential is returned in an `spenicle_session` cookie — HttpOnly, `SameSite=Lax`, `Secure` when the request arrived over TLS — and never in the body, so no script can read it. The password is not stored. Repeating the call signs this device in twice; each call is its own session row.",
@@ -5820,6 +6079,88 @@
         "summary": "Store OAuth client credentials and start authorisation",
         "tags": [
           "connections"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
+      }
+    },
+    "/api/connections/google/authorize": {
+      "post": {
+        "description": "Root only. Uses the sealed Google client credentials and answers the Google authorize URL for the mailbox grant.",
+        "operationId": "postApiConnectionsGoogleAuthorize",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/googleRedirectRequest",
+                "description": "mailbox callback URL",
+                "summary": "body"
+              }
+            }
+          },
+          "description": "mailbox callback URL",
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/connectionStartResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Start Gmail reading with the stored Google OAuth client",
+        "tags": [
+          "google"
         ],
         "x-spenicle-group": "root",
         "x-spenicle-scope": ""
@@ -7175,6 +7516,147 @@
         ],
         "x-spenicle-group": "scoped",
         "x-spenicle-scope": "exports:read"
+      }
+    },
+    "/api/google": {
+      "get": {
+        "description": "Root only. Reports whether the shared Google OAuth client is configured and whether an owner Google account is linked for sign-in; never returns the client secret or Google subject.",
+        "operationId": "getApiGoogle",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/googleStatusResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Google OAuth client and sign-in link status",
+        "tags": [
+          "google"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
+      }
+    },
+    "/api/google/client": {
+      "post": {
+        "description": "Root only. Seals the client id and secret used by both Gmail reading and Google sign-in; the secret is never echoed back.",
+        "operationId": "postApiGoogleClient",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/googleClientRequest",
+                "description": "Google OAuth client credentials",
+                "summary": "body"
+              }
+            }
+          },
+          "description": "Google OAuth client credentials",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/googleStatusResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Save the shared Google OAuth client credentials",
+        "tags": [
+          "google"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
       }
     },
     "/api/icons": {
