@@ -25,13 +25,13 @@ export function CounterTile({
   target: TileTarget
 }) {
   return (
-    <Panel pad="md">
+    <Panel pad="none" className="min-w-0 p-4 sm:p-6">
       <Link {...target} className="group flex items-baseline justify-between gap-4">
         <span className="space-y-1">
           <Text as="p" tone="section">
             {caption}
           </Text>
-          <Text as="p" tone="figure" className="text-2xl">
+          <Text as="p" tone="figure" className="text-xl leading-snug break-words sm:text-2xl">
             {figure}
           </Text>
           <Text as="p" tone="muted">

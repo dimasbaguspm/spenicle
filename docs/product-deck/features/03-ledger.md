@@ -63,9 +63,13 @@ Filters, all optional: `from`, `to`, `account_ref` (list), `payee_ref` (list), `
 bounds are base-currency and an income of 18 000 matches the same window as a spend.
 `reversed` treats a correction as one pair: the entry it replaced carries `reversed_at`, the
 replacement carries `reversal_of_ref`, and the flag answers for both halves at once. `false`
-is the live ledger, `true` is the pairs alone, absent is everything; the register sends
+is the live ledger, `true` is the pairs alone, absent is everything; the entries list sends
 `false` by default, so a corrected entry disappears with its replacement instead of leaving
 one half behind — the Reversals filter is one click away, and its chip names what is shown.
+The `/ledger` entries list offers three device-local views in its toolbar — List (month-grouped
+comfortable rows), Compact (one-line dense rows) and Cards (responsive card feed) — sharing the URL
+filters, pagination, empty states and split expansion; account, category and payee registers stay
+the fixed balance/reconcile table.
 
 ### 2.3 Correct it — three actions, one at a time
 

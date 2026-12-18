@@ -1,0 +1,174 @@
+import { Link } from '@tanstack/react-router'
+import { ChevronDown } from 'lucide-react'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import type { Entry } from '@/shared/api/types'
+import { Icon } from '@/shared/ui/primitives/icon'
+import { List, ListItem } from '@/shared/ui/primitives/list'
+import { Text } from '@/shared/ui/primitives/text'
+import { Time } from '@/shared/ui/primitives/time'
+import { cn } from '@/shared/lib/cn'
+import { deeplink } from '@/shared/lib/deeplink'
+import { formatMoney, type MoneyScale } from '@/shared/lib/money'
+import { kindIcon, type AccountIndex } from '@/shared/lib/account'
+
+import { EntryAmount } from './entry-amount'
+import { EntrySource } from './entry-source'
+import { EntrySplitLines } from './entry-split-lines'
+import { ReconciledMark } from '@/shared/ui/primitives/reconcile-box'
+import { monthGroups } from '../model/month-groups'
+import { useLocale } from '@/app/providers'
+import { entryLines, entryRow } from '../model/row'
+
+/** The dense view: one line per entry, month chapters and expandable splits kept. */
+export function EntryCompactList({
+  entries,
+  accounts,
+  scale,
+}: {
+  entries: readonly Entry[]
+  accounts: AccountIndex
+  scale: MoneyScale
+}) {
+  const { t } = useTranslation()
+  const { language } = useLocale()
+  const groups = monthGroups(
+    entries.map((entry) => entryRow(entry, accounts, scale)),
+    language,
+  )
+  const byRef = new Map(entries.map((entry) => [entry.ref, entry]))
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set())
+
+  const toggle = (ref: string) => {
+    setOpen((current) => {
+      const next = new Set(current)
+
+      if (next.has(ref)) {
+        next.delete(ref)
+      } else {
+        next.add(ref)
+      }
+
+      return next
+    })
+  }
+
+  return (
+    <>
+      <div className="text-text-faint border-border hidden items-center gap-3 border-t py-2.5 pr-4 pl-8 text-[0.5625rem] font-medium tracking-[0.16em] uppercase sm:flex sm:pr-6">
+        <span className="w-[5.5rem] shrink-0">{t('entry.register.when')}</span>
+        <span className="min-w-0 flex-1">{t('entry.register.what')}</span>
+        <span className="w-32 shrink-0">{t('entry.register.category')}</span>
+        <span className="w-28 shrink-0 text-right">
+          {t('entry.register.amount', { currency: scale.currency })}
+        </span>
+      </div>
+      {groups.map((group) => (
+        <section key={group.key} aria-label={group.label}>
+          <div className="border-border bg-surface/95 sticky top-0 z-20 flex items-baseline justify-between gap-3 border-y px-4 py-2 backdrop-blur-sm sm:px-6 lg:top-[var(--desk-sticky-offset)]">
+            <Text as="p" tone="caption" decoration="uppercase" className="text-text-muted">
+              {group.label}
+            </Text>
+            <div className="flex items-baseline gap-2">
+              <Text as="span" tone="caption" className="text-text-faint hidden sm:inline">
+                {t('entry.register.count', { count: group.count })}
+              </Text>
+              <Text as="span" tone="caption" className="text-text-faint">
+                {t('entry.register.net')}
+              </Text>
+              <Text
+                as="span"
+                tone="figure"
+                className={cn('text-sm', group.total < 0n ? 'text-text' : 'text-success')}
+              >
+                {formatMoney(group.total.toString(), scale.units).toDisplay()}
+              </Text>
+            </div>
+          </div>
+          <List variant="divided" className="stagger border-t-0">
+            {group.rows.map((row) => {
+              const entry = byRef.get(row.ref)
+              const lines = entry === undefined ? [] : entryLines(entry, accounts, scale)
+              const expandable = lines.length > 1
+              const shown = open.has(row.ref)
+
+              return (
+                <ListItem key={row.ref}>
+                  <div className="relative flex items-stretch">
+                    {row.outgoing ? null : (
+                      <span
+                        aria-hidden="true"
+                        className="bg-success/70 absolute inset-y-1.5 left-0 w-[2px] rounded-full"
+                      />
+                    )}
+                    <span className="flex w-7 shrink-0 items-center justify-center">
+                      {expandable ? (
+                        <button
+                          type="button"
+                          aria-expanded={shown}
+                          aria-label={
+                            shown
+                              ? t('entry.register.hideLines')
+                              : t('entry.register.showLines', { count: lines.length })
+                          }
+                          title={
+                            shown
+                              ? t('entry.register.hideLines')
+                              : t('entry.register.showLines', { count: lines.length })
+                          }
+                          onClick={() => {
+                            toggle(row.ref)
+                          }}
+                          className={cn(
+                            'hover:bg-surface-raised focus-visible:bg-surface-raised flex size-7 items-center justify-center rounded-md transition-colors',
+                            shown ? 'text-text' : 'text-text-faint hover:text-text',
+                          )}
+                        >
+                          <ChevronDown
+                            className={cn('size-3.5 transition-transform', !shown && '-rotate-90')}
+                            aria-hidden="true"
+                            strokeWidth={2}
+                          />
+                        </button>
+                      ) : null}
+                    </span>
+                    <Link
+                      {...deeplink.entry(row.ref)}
+                      className="hover:bg-surface-raised/60 focus-visible:bg-surface-raised/60 group grid min-w-0 flex-1 grid-cols-[5.5rem_minmax(0,1fr)_auto] items-center gap-x-3 py-2 pr-4 text-[0.8125rem] transition-colors sm:grid-cols-[5.5rem_minmax(0,1fr)_8rem_7rem] sm:pr-6"
+                    >
+                      <Text
+                        as="span"
+                        tone="figure"
+                        className="text-text-faint text-[0.6875rem] leading-4"
+                      >
+                        <Time dateTime={row.iso} title={row.iso}>
+                          {row.day}
+                        </Time>
+                      </Text>
+                      <span className="text-text flex min-w-0 items-center gap-1.5">
+                        <Icon as={kindIcon(row.kind)} size="xs" variant="muted" />
+                        <span className="min-w-0 truncate">{row.title}</span>
+                        {row.source === 'manual' ? null : <EntrySource source={row.source} />}
+                        {row.isReconciled ? <ReconciledMark /> : null}
+                      </span>
+                      <span className="hidden min-w-0 sm:block">
+                        {row.category === '' ? null : (
+                          <span className="bg-surface-raised text-text-muted inline-block max-w-full truncate rounded-md px-2 py-0.5 text-[0.6875rem]">
+                            {row.category}
+                          </span>
+                        )}
+                      </span>
+                      <EntryAmount row={row} className="text-right" />
+                    </Link>
+                  </div>
+                  {shown ? <EntrySplitLines lines={lines} /> : null}
+                </ListItem>
+              )
+            })}
+          </List>
+        </section>
+      ))}
+    </>
+  )
+}

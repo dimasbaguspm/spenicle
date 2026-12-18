@@ -15,15 +15,18 @@ import { usePayees } from '@/features/payees'
 import { useFilterQuery } from '@/shared/hooks/use-filter-query'
 import { EntryFilterBar } from '../components/ledger-filter-bar'
 import { EntryRegister } from '../components/entry-register'
+import { EntryCompactList } from '../components/entry-compact-list'
+import { EntryCardList } from '../components/entry-card-list'
 import { accountIndex } from '@/shared/lib/account'
 import { entryFilterSpec } from '../model/filters'
+import { useLedgerView } from '../use-ledger-view'
 import { useLedgerCopy } from '../copy'
 
 const listLimit = 100
 
 /**
- * The register: a filter rail on a wide screen, a filter sheet on a phone, and the list in
- * between. The filter itself is the `entryFilterSpec` over the URL, so this screen never spells a
+ * The entries list: a filter toolbar on every screen, a filter sheet on a phone, and the
+ * chosen list view below. The filter itself is the `entryFilterSpec` over the URL, so this screen never spells a
  * query param and a narrowed view is a link.
  */
 export function LedgerPage() {
@@ -35,6 +38,7 @@ export function LedgerPage() {
   const meta = useMeta()
   const payees = usePayees()
   const money = useMoney()
+  const { view, setView } = useLedgerView()
 
   const filters = useFilterQuery({
     search,
@@ -64,6 +68,8 @@ export function LedgerPage() {
           accounts={accounts}
           payees={payeeRows}
           total={rows.length}
+          view={view}
+          onViewChange={setView}
         />
 
         {entries.error === null ? null : (
@@ -81,8 +87,12 @@ export function LedgerPage() {
             </EmptyState>
           ) : null}
 
-          {rows.length === 0 ? null : (
+          {rows.length === 0 ? null : view === 'register' ? (
             <EntryRegister entries={rows} accounts={index} scale={money.scale} />
+          ) : view === 'compact' ? (
+            <EntryCompactList entries={rows} accounts={index} scale={money.scale} />
+          ) : (
+            <EntryCardList entries={rows} accounts={index} scale={money.scale} />
           )}
 
           {entries.hasNextPage ? (

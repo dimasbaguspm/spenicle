@@ -50,8 +50,10 @@ capture is not an entry, and approving one is the only thing that touches your b
   yours. Balances come from the postings, never from a number someone typed.
 - **Nothing is deleted.** A mistake is reversed: a mirror entry cancels it, both stay in the
   history, and the totals stop counting it.
-- **Your own accounts, categories and payees**, each with a register and an archive. Two rows that
-  turned out to be one can be merged, and the history follows.
+- **Your own accounts, categories and payees**, each with an entries view and an archive. Two rows
+  that turned out to be one can be merged, and the history follows.
+- **Three ways to read your entries.** Switch the entries list between a month-grouped list, a
+  compact scan view and a card feed; the choice stays on your device while filters stay shareable.
 - **A payee can remember where it is.** You save the spot while standing in it, and the entry form
   offers that payee when you are nearby.
 - **Recurring bills**, including a total split across occurrences. The worker stages a capture on

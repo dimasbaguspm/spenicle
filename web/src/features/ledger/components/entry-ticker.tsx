@@ -29,16 +29,16 @@ export function EntryTicker({
         <ListItem key={row.ref}>
           <Link
             {...deeplink.entry(row.ref)}
-            className="hover:bg-surface-raised/60 flex items-center gap-4 px-5 py-3 text-sm transition-colors sm:px-6"
+            className="hover:bg-surface-raised/60 flex items-center gap-3 px-4 py-2.5 text-sm transition-colors sm:gap-4 sm:px-6 sm:py-3"
           >
-            <Text as="span" tone="figure" className="text-text-muted w-16 shrink-0 text-xs">
+            <Text as="span" tone="figure" className="text-text-muted w-14 shrink-0 text-xs sm:w-16">
               {row.day}
             </Text>
             <span className="text-text flex min-w-0 flex-1 items-center gap-1.5">
               <Icon as={kindIcon(row.kind)} size="xs" variant="muted" />
-              <span className="min-w-0 truncate">{row.title}</span>
+              <span className="min-w-0 truncate text-[0.8125rem] sm:text-sm">{row.title}</span>
             </span>
-            <EntryAmount row={row} className="shrink-0 text-xs" />
+            <EntryAmount row={row} className="shrink-0 text-[0.8125rem] sm:text-xs" />
           </Link>
         </ListItem>
       ))}

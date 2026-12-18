@@ -105,16 +105,18 @@ the two columns have room; the wordmark lives in its footer and is not repeated 
 ## The dashboard — one call, four readings
 
 `/dashboard` reads `GET /api/dashboard` once. The plate at the top is this month: net as the big
-figure, spent and received beside it, and six months of spend as bars to the right of the divider.
-Under it, two cards that are links rather than statistics — captures waiting for review, and the
-biggest category of the window (which opens that category). The register's own ticker closes the
-page with the last six entries.
+figure, spent and received as two labelled tiles with their share of the month, and the six-month
+cash flow as bars to the right of the divider. Under it, two cards that are links rather than
+statistics — captures waiting for review, and the biggest category of the window (which opens that
+category). The latest-entries ticker closes the page with the last six entries.
 
 The month plate also draws its out-against-in as one band (`shared/ui/primitives/ratio-band`):
-two lengths and a percentage legend, because a proportion is read faster as a length than as two
-numbers. An empty instance is the one plate a new user judges the product by, so it wears a drawn
-mark and one way onward (`shared/ui/primitives/empty`, five brass line glyphs) rather than a grey
-sentence.
+two lengths read faster than two numbers, and the tile labels carry the percentages on a phone so
+the old duplicate legend is gone. On a phone the chart folds behind a **Show six-month chart**
+control with a visible In/Out legend; the summary, waiting captures and latest entries come first
+so the screen reads in the order a person opens it. An empty instance is the one plate a new user
+judges the product by, so it wears a drawn mark and one way onward
+(`shared/ui/primitives/empty`, five brass line glyphs) rather than a grey sentence.
 
 ## Hiding balances
 
@@ -144,7 +146,7 @@ One abstraction, four parts, and every list shares it:
 
 The toolbar keeps search, quick date presets and active chips full-width; its search applies after
 a 300 ms pause, while the desktop **Filters** disclosure and the phone sheet keep a draft and stamp
-it with Apply. The permanent 20% rail is gone, so the register gets the full width. Because the
+it with Apply. The permanent 20% rail is gone, so the entries list gets the full width. Because the
 state is the URL, a narrowed view is a link:
 
 | URL                                     | means                                                   |
@@ -157,19 +159,28 @@ state is the URL, a narrowed view is a link:
 The route validates the search (`validateSearch: entrySearch`), so an unknown or empty param is
 dropped rather than sent, and `/manage/accounts/$ref` pins `account_ref` to the account in the path.
 
-`reversed` is the one param with a default that is not "absent": the register asks for live entries
+`reversed` is the one param with a default that is not "absent": the entries list asks for live entries
 (`reversed=false`) unless the URL says otherwise, so the list reads as the ledger rather than as the
 ledger plus every pair a correction already replaced. `reversed=true` shows only those pairs and
 `reversed=all` shows both — three answers, one control, and the chip names whichever is on.
 
-## The register is read a month at a time
+## The entries list — three views, read a month at a time
 
-`EntryRegister` groups its rows by calendar month (`features/ledger/model/month-groups.ts`) and each group
-carries a sticky bar: the month, its row count and its explicitly labelled **Net**. Rows put the
-payee/note first with the amount on the right; the second line carries the account path, category
-and only the human-readable status badges (non-manual source label, Reconciled). The rows are the
-same data — derivation, not a second request — and the bar turns a long list into chapters with a
-verdict each.
+The navigation label is **Entries** (Indonesian **Entri**); `/ledger` keeps its route. A compact
+segmented switch beside the row count picks the device-local layout (`spenicle.ledger-view`), so
+changing a view never touches the URL filter and every view reads the same `EntryRow` data:
+
+- **List** (`EntryRegister`, default) — comfortable rows, Expandable split lines, account path,
+  category chip and status badges; month groups carry a sticky count and **Net**.
+- **Compact** (`EntryCompactList`) — dense one-line rows with the same month chapters, filters,
+  paging and split expansion; best for scanning a long ledger.
+- **Cards** (`EntryCardList`) — a responsive 1/2/3-column card feed with title, date, account path,
+  category, badges, amount and inline split expansion; best on a phone or for browsing.
+
+All three keep the filters, active chips, loading/empty states and **Load more** identical. The
+account/category/payee registers stay their fixed table because they also need running balances
+and reconcile ticks. `monthGroups` in `features/ledger/model/month-groups.ts` still draws the month
+chapters: the month, its row count and its explicitly labelled **Net**.
 
 ## ⌘K
 
@@ -237,11 +248,11 @@ moved — a category is a purpose, not a balance, so neither side wears a minus 
 and an income total read as a positive amount. `shared/lib/account.ts` holds the split (`moneyGroups`, `categoryGroups`,
 `accountScope`), `AccountBalances` takes the scope and draws whichever groups it names, and each
 screen keeps its own create, detail and edit route so a category URL never reads `/accounts/`.
-`/accounts/$ref` carries the register's filters; `/categories/$ref` is lighter, since a category
+`/accounts/$ref` carries the entries list's filters; `/categories/$ref` is lighter, since a category
 has one useful question: what got filed here. On any detail page the dimension the page _is_ —
 the account, the category, the payee — is not offered as a filter: the toolbar hides that control and
 the chip row does not show it, because the page already answers it and a pinned ref is not something
-to dismiss. `entryFilterSpec` still carries the pin, so the query is the same one the register
+to dismiss. `entryFilterSpec` still carries the pin, so the query is the same one the entries list
 speaks.
 
 Payees are the third list: `/payees`, `/payees/new`, `/payees/$ref`, `/payees/$ref/edit`. A payee
@@ -249,7 +260,7 @@ is a name plus two optional defaults (`default_account_ref`, `default_category_r
 sends a ref only when one was picked, which is also how a patch leaves the other default alone.
 `features/payees/model/row.ts` resolves both refs to words once per page instead of once per row.
 
-The three lists share the register's row: an uppercase column strip, the same grid, the same hover,
+The three lists share the entries row: an uppercase column strip, the same grid, the same hover,
 so a page of accounts, categories or payees reads like a page of entries. Their search field sits
 above the rows and scrolls with them: it is the list's own control, not a second bar under the
 chrome, so only the captures queue keeps a pinned filter. Every list pages the same
@@ -743,7 +754,7 @@ structure.
 - **Radii are small on purpose** (6px controls, 8px plates): lacquer and brass read as
   expensive, a pill-shaped SaaS card does not.
 - **Mobile first for hit targets.** Controls are 44px tall and 16px text under `sm` (the moment
-  an iOS field focuses at 12px the page zooms); the register row reflows to two lines instead
+  an iOS field focuses at 12px the page zooms); the entries row reflows to two lines instead
   of truncating a name to five characters.
 - **Motion is one pixel.** A press moves a button down by 1px; `prefers-reduced-motion` kills
   every transition.
@@ -798,4 +809,4 @@ src/
 
 Capture approval, statement import review, exports and offline capture queueing. Each is a
 screen over an endpoint that already exists; the router and the typed client do not change
-to add them. Overview, register, accounts, categories, payees, analytics and settings are live.
+to add them. Overview, entries, accounts, categories, payees, analytics and settings are live.

@@ -82,7 +82,7 @@ export const id: IdCatalogue = {
   },
   nav: {
     sections: 'Bagian',
-    register: 'Catatan',
+    register: 'Entri',
     analytics: 'Analitik',
     manage: 'Kelola',
     settings: 'Pengaturan',
@@ -205,6 +205,12 @@ export const id: IdCatalogue = {
       title: 'Semua yang sudah kamu catat',
       subtitle: 'Setiap entri, terbaru dulu. Cari atau saring untuk mempersempit.',
       newEntry: 'Entri baru',
+    },
+    views: {
+      label: 'Tampilan',
+      register: 'Tampilan daftar',
+      compact: 'Tampilan ringkas',
+      cards: 'Tampilan kartu',
     },
     compose: {
       title: 'Catat sesuatu',
@@ -560,7 +566,7 @@ export const id: IdCatalogue = {
         'Setiap kolom yang bisa dijawab rail sudah terisi. Konfirmasi menulis entrinya, dan hanya persetujuan yang melakukannya.',
       settledSection: 'Selesai',
       postedNothing: 'Tidak ada yang dicatat; persetujuan satu-satunya yang menulis entri.',
-      postedEntry: 'Entrinya sudah dicatat, dan ada di catatan.',
+      postedEntry: 'Entrinya sudah dicatat, dan tersimpan di buku besar.',
       whatHappened: 'Apa yang terjadi',
       related: 'Terkait',
       wroteEntry: 'Entri yang ditulisnya',
@@ -712,7 +718,7 @@ export const id: IdCatalogue = {
       emptyQueue: 'Tidak ada yang perlu ditinjau',
       nothingMatches: 'Tidak ada yang cocok',
       captureOne: 'Tangkap satu',
-      openRegister: 'Buka catatan',
+      openRegister: 'Buka entri',
       noMatch:
         'Tidak ada capture yang membawa teks atau ref itu. Hapus pencariannya untuk melihat seluruh antrean.',
       allSettled:
@@ -1409,7 +1415,7 @@ export const id: IdCatalogue = {
     newEntry: 'Entri baru',
     waiting: 'Menunggu kamu',
     capturesToReview: 'capture untuk ditinjau',
-    waitingTitle: 'Capture yang menunggu keputusan',
+    waitingTitle: 'Tangkapan untuk ditinjau',
     nothingWaiting: 'Tidak ada yang menunggu',
     nothingWaitingBody:
       'Struk, kalimat yang diketik, atau surel yang diteruskan mendarat di sini untuk diputuskan.',
@@ -1425,9 +1431,9 @@ export const id: IdCatalogue = {
     emptyBody:
       'Catat hal berikutnya yang kamu bayar. Ia butuh nominal, kategori dan akun asalnya, lalu angka di layar ini terisi sendiri.',
     latest: 'Entri terbaru',
-    register: 'Catatan',
+    register: 'Semua entri',
     windowEmpty: 'Tidak ada apa pun di rentang ini',
-    windowEmptyBody: 'Catatan tidak punya entri pada hari yang sedang ditampilkan layar ini.',
+    windowEmptyBody: 'Tidak ada entri pada hari yang sedang ditampilkan layar ini.',
     assets: 'Aset, sepanjang waktu',
     accounts: 'Akun',
     thisMonth: 'Bulan ini',
@@ -1437,6 +1443,8 @@ export const id: IdCatalogue = {
     inShare: 'Masuk {{share}}',
     ratio: 'Uang keluar {{out}} dari bulan ini, uang masuk {{in}}',
     sixMonths: 'Enam bulan dalam uang',
+    showSixMonths: 'Tampilkan grafik enam bulan',
+    hideSixMonths: 'Sembunyikan grafik enam bulan',
     analytics: 'Analitik',
   },
   analytics: {

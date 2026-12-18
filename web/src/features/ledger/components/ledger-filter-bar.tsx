@@ -13,8 +13,10 @@ import { control } from '@/shared/ui/primitives/control'
 import { cn } from '@/shared/lib/cn'
 
 import { EntryFilterChips } from './entry-filter-chips'
+import { EntryViewSwitch } from './entry-view-switch'
 import { EntryFilterSheet, FilterFields } from './entry-filters'
 import { entryDraft, filterCount, type EntrySearch } from '../model/filters'
+import type { LedgerView } from '../model/view'
 
 const none: readonly (keyof EntrySearch)[] = []
 const presets = ['thisMonth', 'lastMonth', 'threeMonths', 'thisYear'] as const
@@ -49,6 +51,8 @@ type EntryFilterBarProps = {
   payees: readonly Payee[]
   hidden?: readonly (keyof EntrySearch)[] | undefined
   total: number
+  view?: LedgerView | undefined
+  onViewChange?: ((view: LedgerView) => void) | undefined
 }
 
 /** The full-width filter toolbar: search, date shortcuts, active chips and a disclosure for the rest. */
@@ -60,6 +64,8 @@ export function EntryFilterBar({
   payees,
   hidden = none,
   total,
+  view,
+  onViewChange,
 }: EntryFilterBarProps) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
@@ -143,6 +149,10 @@ export function EntryFilterBar({
             {countLabel}
             {active === 0 ? '' : `, ${t('entry.filters.on', { count: active })}`}
           </Text>
+
+          {view === undefined || onViewChange === undefined ? null : (
+            <EntryViewSwitch value={view} onChange={onViewChange} />
+          )}
 
           <div className="hidden lg:block">
             <Button

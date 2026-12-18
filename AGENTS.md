@@ -154,7 +154,10 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        is the whole switch. Screens: `/` sign in, `/setup` the claim
                        wizard (the password the boot printed, then the owner's own, the base
                        currency and one optional opening account),
-                       `/dashboard`, `/ledger` (+ `/ledger/new`: one form and three intakes —
+                       `/dashboard` (the month summary first; on phones the six-month chart folds
+                       behind a disclosure and the reading order stays summary, waiting captures,
+                       latest entries), `/ledger` (the entries list, with device-local List, Compact
+                       and Card views beside the filter toolbar) (+ `/ledger/new`: one form and three intakes —
                        type it, snap it, say it — behind `?mode=`. The typed form is a list of
                        lines against one payment: a coffee is one row, a receipt that covered
                        groceries and parking is two, and the total is their sum rather than a
@@ -248,7 +251,7 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       `web/src/shared/i18n` as two catalogs the client swaps with no request: the third card
                       under the language cards is how a reader picks one, and a screen is translated
                       when the slice that owns it lands — the shell, the claim wizard, the sign-in
-                      screen, `/welcome`, this appearance screen, the register, one entry, the
+                      screen, `/welcome`, this appearance screen, the entries list, one entry, the
                       compose form with its three intakes, the capture queue, and everything under
                       Manage — accounts, categories, payees, recurring, rules, imports, exports,
                       access and the mailbox, Analytics, Settings and the first-run tour. A failure
@@ -260,11 +263,11 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        `px-4 sm:px-8` gutters with the atmosphere filling the viewport behind them
                        (reading-heavy screens cap their own inner column). From `lg` a floating rounded-2xl glass header sits 10px below the
                        top edge (translucent `surface-sunken`, border/70, backdrop blur/saturation,
-                       panel shadow, sticky) with Register, Analytics and Manage on the left and
+                       panel shadow, sticky) with Entries, Analytics and Manage on the left and
                        Settings plus Log out on the right — the section a subpage belongs to carries
                        the accent, in the word and in the hairline under it, because "Manage, then
                        accounts" is one place — below `lg` no header at all, and a five-slot bottom
-                       bar in matching glass: register, analytics, a new entry in the middle —
+                       bar in matching glass: entries, analytics, a new entry in the middle —
                        a plus that spreads four things into a square around it: the three intakes and
                        the search that jumps anywhere, staggered with animejs, inert while shut, and
                        standing over the bar rather than dimming it (the other four slots keep

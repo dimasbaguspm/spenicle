@@ -21,7 +21,7 @@ import { useNewTokenCopy } from '../copy'
 const scopeSays: Record<string, string> = {
   '*': 'access.newToken.star',
   admin: 'access.newToken.admin',
-  'entries:read': 'the register, and one entry',
+  'entries:read': 'read entries, and view one entry',
   'entries:write': 'post, correct and tick an entry off',
   'accounts:read': 'accounts, categories and their balances',
   'accounts:write': 'create, rename and archive one',
