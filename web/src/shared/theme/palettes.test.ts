@@ -1,9 +1,12 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 
 import { defaultPalette, isPaletteId, palettes } from './palettes'
 
 describe('palettes', () => {
-  it('publishes the eight presets in a stable order', () => {
+  it('publishes the twelve presets in a stable order', () => {
     expect(palettes.map((palette) => palette.id)).toStrictEqual([
       'spenicle',
       'dracula',
@@ -13,6 +16,10 @@ describe('palettes', () => {
       'solarized',
       'rose-pine',
       'tokyo-night',
+      'kanagawa',
+      'everforest',
+      'monokai',
+      'ayu',
     ])
     expect(defaultPalette).toBe('spenicle')
   })
@@ -22,5 +29,15 @@ describe('palettes', () => {
     expect(isPaletteId('gruvbox')).toBe(true)
     expect(isPaletteId('unknown')).toBe(false)
     expect(isPaletteId(null)).toBe(false)
+  })
+
+  it('gives every palette its own atmosphere scene and pre-paint allowlist entry', () => {
+    const html = readFileSync(join(process.cwd(), 'index.html'), 'utf8')
+
+    expect(new Set(palettes.map((palette) => palette.scene)).size).toBe(palettes.length)
+
+    for (const palette of palettes) {
+      expect(html).toContain(`'${palette.id}'`)
+    }
   })
 })

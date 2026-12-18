@@ -21,8 +21,8 @@ export default defineConfig({
         description: 'Log what you spent in two seconds; organize it later.',
         start_url: '/',
         display: 'standalone',
-        background_color: '#0a0908',
-        theme_color: '#121110',
+        background_color: '#15120f',
+        theme_color: '#15120f',
         icons: [
           { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },

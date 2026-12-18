@@ -251,6 +251,7 @@ func (s *Service) SendTest(ctx context.Context, sessionRef string) (int, error) 
 	}
 
 	message := entity.NotificationMessage{
+		Kind:  constant.NotificationKindTest,
 		Title: "Spenicle",
 		Body:  "Notifications are working on this device.",
 		URL:   "/settings/notifications",

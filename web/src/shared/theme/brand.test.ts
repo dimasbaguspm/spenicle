@@ -3,6 +3,8 @@ import { join } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
+import { palettes } from './palettes'
+
 const publicDir = join(process.cwd(), 'public')
 
 const pngSize = (file: string): readonly [number, number] => {
@@ -18,9 +20,9 @@ describe('brand assets', () => {
 
     expect(svg).toContain('viewBox="0 0 1024 1024"')
     expect(svg).not.toContain('<rect')
-    expect(svg).toContain('stroke="#c14f56"')
-    expect(svg).toContain('stroke="#dfbe78"')
-    expect(svg).toContain('stroke="#ebe5d8"')
+    expect(svg).toContain('stroke="#c04a50"')
+    expect(svg).toContain('stroke="#e0c078"')
+    expect(svg).toContain('stroke="#ece6d8"')
     expect(svg).toContain('rotate(180 512 512)')
     expect(svg).toContain('cx="512" cy="512"')
     expect(svg.match(/stroke-width="64\.6"/g)).toHaveLength(3)
@@ -37,5 +39,45 @@ describe('brand assets', () => {
 
   it.each(sizes)('%s is %ix%i', (file, width, height) => {
     expect(pngSize(file)).toEqual([width, height])
+  })
+
+  it.each(palettes.map((palette) => palette.id))(
+    '%s has its own palette icon set and manifest',
+    (id) => {
+      const dir = join(publicDir, 'palettes', id)
+      const favicon = readFileSync(join(dir, 'favicon.svg'), 'utf8')
+      const manifest = JSON.parse(readFileSync(join(dir, 'manifest.webmanifest'), 'utf8')) as {
+        icons: { src: string }[]
+      }
+
+      expect(favicon).toContain('viewBox="0 0 1024 1024"')
+      expect(favicon).not.toContain('<rect')
+      expect(manifest.icons.map((icon) => icon.src)).toStrictEqual([
+        `/palettes/${id}/icon-192.png`,
+        `/palettes/${id}/icon-512.png`,
+        `/palettes/${id}/icon-maskable-512.png`,
+      ])
+
+      for (const [file, width, height] of [
+        ['icon-192.png', 192, 192],
+        ['icon-512.png', 512, 512],
+        ['icon-maskable-512.png', 512, 512],
+        ['apple-touch-icon.png', 180, 180],
+        ['badge-96.png', 96, 96],
+      ] as const) {
+        const bytes = readFileSync(join(dir, file))
+        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+
+        expect([view.getUint32(16, false), view.getUint32(20, false)]).toEqual([width, height])
+      }
+    },
+  )
+
+  it('gives every palette a distinct icon colourway', () => {
+    const favicons = palettes.map((palette) =>
+      readFileSync(join(publicDir, 'palettes', palette.id, 'favicon.svg'), 'utf8'),
+    )
+
+    expect(new Set(favicons).size).toBe(palettes.length)
   })
 })

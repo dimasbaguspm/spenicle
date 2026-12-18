@@ -49,10 +49,14 @@ Future actions register another kind in the same registry and screen without a m
 - Triggers enqueue in the same write path once the action preference is on: a capture reaching
   `pending` enqueues `capture_ready:<capture_ref>`, and a direct or approved entry enqueues
   `entry_posted:<entry_ref>` (statement import rows are skipped to avoid a push per row).
-- Payloads are small JSON `{title, body, url, tag, actions}`: capture-ready shows the
+- Payloads are small JSON `{kind, title, body, url, tag, actions}`: capture-ready shows the
   amount/merchant from the draft or raw snippet and offers `Review` / `Draft`; entry-posted
-  shows amount, payee/note, category and account and offers `View` / `Edit`. Deep links never
-  mutate the ledger; Safari/iOS ignores action buttons and tap opens the default URL.
+  shows amount, payee/note, category and account and offers `View` / `Edit`. The service worker
+  uses `kind` for `en`/`id` title and action localisation, reads the device palette from
+  IndexedDB for the matching icon and badge, and adds the notification timestamp. Deep links
+  never mutate the ledger; Safari/iOS ignores action buttons and tap opens the default URL.
+- `/settings/notifications` previews the notification in the current palette and animates its
+  entrance with anime.js; action rows describe when each one fires.
 - Outbox rows are queued per subscription with a unique `(dedupe_key, subscription_ref)` key.
   Worker tick: claim due rows, send, retry 429/5xx/network with capped backoff, revoke on 404/410,
   mark sent, expire rows past `expires_at`, prune terminal rows after 7 days.

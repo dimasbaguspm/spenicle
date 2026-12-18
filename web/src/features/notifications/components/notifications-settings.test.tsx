@@ -10,6 +10,10 @@ vi.mock('@/shared/ui/primitives/page-header', () => ({
   PageHeader: ({ title }: { title: string }) => <h1>{title}</h1>,
 }))
 
+vi.mock('@/app/providers', () => ({
+  usePalette: () => ({ palette: 'spenicle', setPalette: vi.fn<() => void>() }),
+}))
+
 describe('NotificationSettings', () => {
   it('keeps the off screen to a master switch and the action list', () => {
     render(

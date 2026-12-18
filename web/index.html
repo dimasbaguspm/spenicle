@@ -22,10 +22,18 @@
           'solarized',
           'rose-pine',
           'tokyo-night',
+          'kanagawa',
+          'everforest',
+          'monokai',
+          'ayu',
         ].includes(stored)
           ? stored
           : 'spenicle'
         document.documentElement.dataset.palette = palette
+        var favicon = document.querySelector('link[rel="icon"]')
+        if (favicon) favicon.href = '/palettes/' + palette + '/favicon.svg'
+        var touch = document.querySelector('link[rel="apple-touch-icon"]')
+        if (touch) touch.href = '/palettes/' + palette + '/apple-touch-icon.png'
       } catch {
         document.documentElement.dataset.palette = 'spenicle'
       }

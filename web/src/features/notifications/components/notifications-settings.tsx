@@ -8,6 +8,7 @@ import { Panel, PanelBody } from '@/shared/ui/primitives/panel'
 import { SwitchInput } from '@/shared/ui/primitives/switch-input'
 import { Text } from '@/shared/ui/primitives/text'
 import type { PushSupport } from '../model/push'
+import { NotificationPreview } from './notification-preview'
 
 export function useNotificationsCopy() {
   const { t } = useTranslation()
@@ -134,6 +135,10 @@ export function NotificationSettings({
               />
             </div>
 
+            <div className="py-4">
+              <NotificationPreview />
+            </div>
+
             {active ? (
               <div className="flex flex-wrap items-center justify-between gap-3 py-4">
                 <Text as="p" tone="caption" className="text-text-muted">
@@ -181,9 +186,17 @@ export function NotificationSettings({
                           key={item.kind}
                           className="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0"
                         >
-                          <Text as="span" tone="body">
-                            {label}
-                          </Text>
+                          <span className="min-w-0 space-y-0.5">
+                            <Text as="span" tone="body" className="block">
+                              {label}
+                            </Text>
+                            <Text as="span" tone="caption" className="text-text-muted block">
+                              {t(
+                                `settings.notifications.actions.descriptions.${item.kind}` as never,
+                                { defaultValue: '' },
+                              )}
+                            </Text>
+                          </span>
                           <SwitchInput
                             checked={item.enabled}
                             disabled={pendingKind === item.kind}

@@ -12,6 +12,10 @@ const paletteIDs = [
   'solarized',
   'rose-pine',
   'tokyo-night',
+  'kanagawa',
+  'everforest',
+  'monokai',
+  'ayu',
 ] as const
 const requiredSemanticTokens = [
   'surface',

@@ -2,6 +2,8 @@ import { flushSync } from 'react-dom'
 
 import { storageKeys } from '@/shared/constant/storage'
 import { defaultPalette, isPaletteId, type PaletteId } from '@/shared/theme/palettes'
+import { applyPaletteAssets } from '@/shared/theme/palette-assets'
+import { postToServiceWorker } from '@/shared/lib/sw-bridge'
 
 import {
   createContext,
@@ -44,6 +46,8 @@ export function PaletteProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.dataset.palette = palette
+    applyPaletteAssets(palette)
+    postToServiceWorker({ type: 'SET_PALETTE', palette })
   }, [palette])
 
   const setPalette = useCallback((next: PaletteId) => {

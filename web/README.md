@@ -11,13 +11,14 @@ make web-check   # typecheck + lint + format check + the test harness — the ga
 make web-types   # regenerate src/shared/api/generated.ts from ../openapi.json
 ```
 
-Seven runtime dependencies beyond React, each earning its place: **Ark UI** (behaviour — focus
+Runtime dependencies beyond React, each earning its place: **Ark UI** (behaviour — focus
 trap, listbox, calendar, dismissable layers), **TanStack Router/Query** (typed routes, cache),
 **react-hook-form** + **Effect Schema** (field state, one parse that is both validation and
 type), **radash** (the debounce in `DebounceForm`, plus the odd `group`/`pick`), **lucide-react**
-(the only icon source), **openapi-fetch** + **tailwind-merge**/`clsx`, and **dayjs** (the one
-date parser behind `lib/date.ts`). Nothing else gets added without a reason stronger than
-convenience.
+(the only icon source), **openapi-fetch** + **tailwind-merge**/`clsx`, **dayjs** (the one date
+parser behind `lib/date.ts`), **animejs** (micro-motion, the intake FAB and notification
+preview), and **three** (the lazy-loaded palette atmosphere canvas; it is not in the initial
+bundle). Nothing else gets added without a reason stronger than convenience.
 
 ## Toolchain
 
@@ -31,19 +32,22 @@ convenience.
 
 ## Brand assets
 
-`web/public/favicon.svg` is the one canonical Spenicle mark: a transparent `1024×1024`
-canvas carrying the red `#c14f56` open hexagon, the gold `#dfbe78` and beige
-`#ebe5d8` interlocked ribbons (the same rounded ribbon path, rotated `180 512 512`),
-and the centred gold dot. The app tab, README, and `site/` header all load that file.
-Inside the app, `app/layouts/brand` renders the same paths with the palette tokens
-`stroke-primary`, `stroke-accent`, `stroke-text` and `fill-accent`, so the mark follows
-the selected palette instead of carrying fixed colours.
+`web/public/favicon.svg` is the canonical transparent Spenicle mark: a `1024×1024`
+canvas carrying the primary-coloured open hexagon, the accent and text-coloured
+interlocked ribbons (the same rounded ribbon path, rotated `180 512 512`), and the
+centred accent dot. The root fallback and README load that file; `site/` loads the same
+public file.
 
-The PNGs beside it are the same geometry rendered transparent for the manifest and
-service worker: `icon-192.png` and `icon-512.png` are the app icons,
-`apple-touch-icon.png` is the touch icon, `icon-maskable-512.png` keeps the mark inside
-the 80% safe zone, and `badge-96.png` is the mark on transparency. Keep no background
-tile, equal stroke widths across the three ribbons, the two inner ribbons rotationally
+Each palette also owns a complete transparent icon set under
+`web/public/palettes/<id>/`: `favicon.svg`, `icon-192.png`, `icon-512.png`,
+`icon-maskable-512.png` (mark inside the 80% safe zone), `apple-touch-icon.png`,
+`badge-96.png`, and `manifest.webmanifest` with that palette's `theme_color`. The paths
+use the palette's `--ref-primary`, `--ref-accent` and `--ref-text` values. Inside the app,
+`app/layouts/brand` renders the same paths with the current palette tokens
+`stroke-primary`, `stroke-accent`, `stroke-text` and `fill-accent`; `PaletteProvider`
+swaps the favicon, Apple touch icon and manifest links, and the pre-paint script in
+`index.html` sets the initial tab icons before React mounts. Keep no background tile,
+equal stroke widths across the three ribbons, the two inner ribbons rotationally
 identical, and the dot at `512,512`.
 
 ## Feature slices — one shape per feature
@@ -654,21 +658,46 @@ A palette is one file under `src/styles/palettes/` plus one entry in
 - **Solarized** (warm tide and sunlit teal)
 - **Rosé Pine** (dusty petals, pine and gold)
 - **Tokyo Night** (neon indigo and city rain)
+- **Kanagawa Wave** (indigo tides and lantern gold)
+- **Everforest** (mossy greens and warm amber)
+- **Monokai Pro** (charcoal, lemon and electric coral)
+- **Ayu Mirage** (dusk slate with amber and sky)
 
 Each palette also carries its own motion and ornament character (`--app-motion-*`,
 `--app-ease-*`, `--app-ornament-*`, `--app-shadow-panel|hover|press|button`), so the same
 components feel grounded in Spenicle, luminous in Dracula, soft in Catppuccin and crisp in
-Gruvbox. `ShellAtmosphere` paints the low-opacity palette pattern and glow behind the shell;
-`Panel`, `PalettePreview`, dialogs, drawers, menus, toasts, buttons, navigation and charts consume
-the component tokens and shared animation recipes in `styles/ornaments.css` + `styles/motion.css`.
-Everything non-essential honours `prefers-reduced-motion`.
+Gruvbox. `ShellAtmosphere` paints the low-opacity palette pattern and glow fallback behind the
+shell, then lazily imports `app/layouts/atmosphere/engine.ts` to draw that palette's signature
+three.js scene on a transparent canvas: Spenicle embers, Dracula sparks and violet mist,
+Catppuccin bokeh and stars, Gruvbox grain and scan sweep, Nord aurora and snow, Solarized rain
+and sun, Rosé Pine petals and mist, Tokyo Night neon rain and city bokeh, Kanagawa waves,
+Everforest fireflies and leaves, Monokai prism sweep, Ayu dusk fog and stars. Scene order lives
+in `atmosphere/scenes.ts`; colours are read from the live CSS tokens and stay on the brand
+mark's `primary`/`accent`/`text` trio, the opacity is kept soft and the motion slow. The engine
+pauses on hidden tabs, caps DPR, and leaves the still CSS layer alone under
+`prefers-reduced-motion` or when WebGL is unavailable. `Panel`, `PalettePreview`, dialogs, drawers, menus, toasts, buttons,
+navigation and charts consume the component tokens and shared animation recipes in
+`styles/ornaments.css` + `styles/motion.css`.
 
 Each palette passes the contrast and token-completeness contract in `src/styles/tokens.test.ts`.
 `PaletteProvider` (`src/app/providers/palette-provider.tsx`) stores the choice in
-`localStorage['spenicle.palette']`, paints `data-palette` on the root element, uses the View
-Transitions API for a palette switch when available, and `index.html` runs the same pre-paint rule
-so nothing flashes. The Appearance screen picks the palette with cards drawn from the real tokens
-via `PalettePreview`; language is its own settings screen at `/settings/language`.
+`localStorage['spenicle.palette']`, paints `data-palette` on the root element, swaps the
+per-palette icon links and manifest (`palette-assets.ts`), tells the service worker through
+`sw-bridge.ts`, uses the View Transitions API for a palette switch when available, and
+`index.html` runs the same pre-paint rule so nothing flashes. The Appearance screen picks the
+palette with cards drawn from the real tokens via `PalettePreview`; language is its own settings
+screen at `/settings/language`.
+
+## Notifications
+
+`/settings/notifications` keeps the device master switch, test send and per-action switches, and
+shows a live OS-style preview card painted in the active palette; its entrance uses anime.js
+(reduced motion leaves it still) and each action explains when it fires. The service worker
+(`src/sw.ts`, with helpers in `src/sw-copy.ts` and `src/sw-push.ts`) reads the device palette and
+locale from IndexedDB, shows notifications with that palette's icon and badge, adds a timestamp,
+renotifies on a reused tag, and localises known `kind` titles and action labels for `en`/`id`.
+`PaletteProvider` and `LocaleProvider` push preference changes to the worker over
+`postMessage`; the server payload's `kind` is optional so older messages still render.
 
 ### Two faces, two jobs
 
@@ -741,7 +770,7 @@ splitting for scale, never `Number()` on an amount and never `toFixed()`). `Mone
 ```
 src/
   app/router/        typed route groups, lazy pages, search validators, landing guard
-  app/layouts/       AppShell, private/public shells, Gate, footer, theme toggle, update prompt
+  app/layouts/       AppShell, private/public shells, Gate, footer, atmosphere, update prompt
   app/providers/     App, Auth, Locale, Palette, Status, CrashGuard, command palette
   features/<name>/   api.ts + queries.ts + model/ + components/ + pages/ + copy.ts + index.ts
   shared/api/        client.ts, error.ts, unwrap.ts, types.ts, generated.ts, query.ts, optimistic.ts
@@ -752,7 +781,7 @@ src/
   shared/constant/   typed paths and storage keys
   shared/test/       vitest setup
   main.tsx           composition root
-  sw.ts              service worker (Workbox precache + Push handling)
+  sw.ts              service worker (Workbox precache + Push handling), sw-copy/sw-push
   styles/            layers: index.css, tokens.css, palettes/*.css, base.css, motion.css
 ```
 

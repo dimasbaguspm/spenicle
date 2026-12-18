@@ -1,0 +1,99 @@
+/* Kanagawa Wave — indigo tides and lantern gold. */
+[data-palette='kanagawa'] {
+  --ref-surface: #1f1f28;
+  --ref-surface-raised: #2a2a37;
+  --ref-surface-sunken: #16161d;
+  --ref-border: #363646;
+  --ref-border-strong: #54546d;
+  --ref-text: #dcd7ba;
+  --ref-text-muted: #c8c093;
+  --ref-text-faint: #a6a69c;
+  --ref-primary: #7e9cd8;
+  --ref-primary-hover: #9ab5e8;
+  --ref-primary-soft: #2d3f5e;
+  --ref-on-primary: #16161d;
+  --ref-accent: #e6c384;
+  --ref-accent-soft: #5c4b2e;
+  --ref-on-accent: #16161d;
+  --ref-success: #98bb6c;
+  --ref-warning: #ffa066;
+  --ref-info: #7fb4ca;
+  --ref-danger: #e46876;
+  --ref-selection: #3f4b6e;
+  --ref-overlay: rgb(22 22 29 / 0.72);
+  --ref-shadow-sm: 0 4px 12px -6px rgb(0 0 0 / 0.8);
+  --ref-shadow-md: 0 20px 44px -24px rgb(10 10 16 / 0.9), 0 0 0 1px rgb(126 156 216 / 0.1);
+  --ref-shadow-sheet: 0 -8px 24px -18px rgb(0 0 0 / 0.6);
+  --ref-shadow-rail: 18px 0 40px -24px rgb(0 0 0 / 0.95);
+  --ref-shadow-panel: 0 1px 0 rgb(220 215 186 / 0.04), 0 18px 44px -34px rgb(10 10 16 / 0.88);
+  --ref-shadow-hover: 0 2px 0 rgb(220 215 186 / 0.05), 0 26px 52px -30px rgb(10 10 16 / 0.92);
+  --ref-shadow-press: inset 0 1px 2px rgb(0 0 0 / 0.35);
+  --ref-shadow-button: 0 6px 18px -12px rgb(126 156 216 / 0.45);
+  --ref-picker-filter: invert(78%) sepia(28%) saturate(560%) hue-rotate(348deg) brightness(96%);
+  --ref-ornament-pattern:
+    repeating-radial-gradient(
+      ellipse at 50% 112%,
+      transparent 0 42px,
+      rgb(126 156 216 / 0.05) 42px 44px
+    ),
+    radial-gradient(ellipse at 20% 18%, rgb(126 156 216 / 0.15), transparent 38%),
+    radial-gradient(ellipse at 82% 76%, rgb(230 195 132 / 0.12), transparent 40%);
+  --ref-ornament-pattern-size: auto, auto, auto;
+  --ref-ornament-panel: linear-gradient(
+      90deg,
+      transparent 4%,
+      rgb(126 156 216 / 0.45) 48%,
+      rgb(230 195 132 / 0.42) 54%,
+      transparent 96%
+    )
+    top / 100% 1px no-repeat;
+  --ref-ornament-glow: rgb(230 195 132 / 0.22);
+  --ref-motion-fast: 150ms;
+  --ref-motion-base: 230ms;
+  --ref-motion-slow: 340ms;
+  --ref-motion-ambient: 11s;
+  --ref-ease-standard: cubic-bezier(0.22, 0.7, 0.3, 1);
+  --ref-ease-spring: cubic-bezier(0.3, 1.4, 0.6, 1);
+
+  color-scheme: dark;
+  --app-surface: var(--ref-surface);
+  --app-surface-raised: var(--ref-surface-raised);
+  --app-surface-sunken: var(--ref-surface-sunken);
+  --app-border: var(--ref-border);
+  --app-border-strong: var(--ref-border-strong);
+  --app-text: var(--ref-text);
+  --app-text-muted: var(--ref-text-muted);
+  --app-text-faint: var(--ref-text-faint);
+  --app-primary: var(--ref-primary);
+  --app-primary-hover: var(--ref-primary-hover);
+  --app-primary-soft: var(--ref-primary-soft);
+  --app-on-primary: var(--ref-on-primary);
+  --app-accent: var(--ref-accent);
+  --app-accent-soft: var(--ref-accent-soft);
+  --app-on-accent: var(--ref-on-accent);
+  --app-success: var(--ref-success);
+  --app-warning: var(--ref-warning);
+  --app-info: var(--ref-info);
+  --app-danger: var(--ref-danger);
+  --app-selection: var(--ref-selection);
+  --app-overlay: var(--ref-overlay);
+  --app-shadow-sm: var(--ref-shadow-sm);
+  --app-shadow-md: var(--ref-shadow-md);
+  --app-shadow-sheet: var(--ref-shadow-sheet);
+  --app-shadow-rail: var(--ref-shadow-rail);
+  --app-shadow-panel: var(--ref-shadow-panel);
+  --app-shadow-hover: var(--ref-shadow-hover);
+  --app-shadow-press: var(--ref-shadow-press);
+  --app-shadow-button: var(--ref-shadow-button);
+  --app-picker-filter: var(--ref-picker-filter);
+  --app-ornament-pattern: var(--ref-ornament-pattern);
+  --app-ornament-pattern-size: var(--ref-ornament-pattern-size);
+  --app-ornament-panel: var(--ref-ornament-panel);
+  --app-ornament-glow: var(--ref-ornament-glow);
+  --app-motion-fast: var(--ref-motion-fast);
+  --app-motion-base: var(--ref-motion-base);
+  --app-motion-slow: var(--ref-motion-slow);
+  --app-motion-ambient: var(--ref-motion-ambient);
+  --app-ease-standard: var(--ref-ease-standard);
+  --app-ease-spring: var(--ref-ease-spring);
+}

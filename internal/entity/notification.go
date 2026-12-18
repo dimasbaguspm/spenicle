@@ -45,6 +45,7 @@ type NotificationAction struct {
 }
 
 type NotificationMessage struct {
+	Kind    string               `json:"kind,omitempty"    validate:"omitempty,max=40"`
 	Title   string               `json:"title"             validate:"required,max=120"`
 	Body    string               `json:"body,omitempty"    validate:"max=500"`
 	URL     string               `json:"url,omitempty"     validate:"omitempty,startswith=/,max=500"`

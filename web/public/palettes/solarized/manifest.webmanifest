@@ -1,0 +1,27 @@
+{
+  "name": "Spenicle",
+  "short_name": "Spenicle",
+  "description": "Log what you spent in two seconds; organize it later.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#001f27",
+  "theme_color": "#001f27",
+  "icons": [
+    {
+      "src": "/palettes/solarized/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/palettes/solarized/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/palettes/solarized/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
