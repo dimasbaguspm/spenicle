@@ -92,4 +92,21 @@ describe('FontProvider', () => {
 
     expect(api().font).toBe('spenicle')
   })
+
+  it('follows another tab font change and reset', () => {
+    const api = renderFont()
+
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent('storage', { key: 'spenicle.font', newValue: 'journal' }),
+      )
+    })
+    expect(api().font).toBe('journal')
+    expect(document.documentElement.dataset.font).toBe('journal')
+
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: 'spenicle.font', newValue: null }))
+    })
+    expect(api().font).toBe('spenicle')
+  })
 })

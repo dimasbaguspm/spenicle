@@ -1,14 +1,7 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from 'react'
 
 import { storageKeys } from '@/shared/constant/storage'
+import { useBroadcastStorage } from '@/shared/hooks/use-broadcast-storage'
 import { defaultFont, isFontId, type FontId } from '@/shared/theme/fonts'
 
 type FontState = {
@@ -17,12 +10,6 @@ type FontState = {
 }
 
 const fontKey = storageKeys.font
-
-function storedFont(): FontId {
-  const value = window.localStorage.getItem(fontKey)
-
-  return isFontId(value) ? value : defaultFont
-}
 
 const FontContext = createContext<FontState | undefined>(undefined)
 
@@ -38,17 +25,23 @@ export function useFont(): FontState {
 
 /** The typography pair is one device-local choice; `index.html` paints the same rule before paint. */
 export function FontProvider({ children }: { children: ReactNode }) {
-  const [font, setFontState] = useState<FontId>(storedFont)
+  const [font, setFontState] = useBroadcastStorage<FontId>(
+    fontKey,
+    (raw) => (isFontId(raw) ? raw : defaultFont),
+    (value) => value,
+  )
 
   useEffect(() => {
     document.documentElement.dataset.font = font
   }, [font])
 
-  const setFont = useCallback((next: FontId) => {
-    window.localStorage.setItem(fontKey, next)
-    setFontState(next)
-    document.documentElement.dataset.font = next
-  }, [])
+  const setFont = useCallback(
+    (next: FontId) => {
+      setFontState(next)
+      document.documentElement.dataset.font = next
+    },
+    [setFontState],
+  )
 
   const value = useMemo(() => ({ font, setFont }), [font, setFont])
 

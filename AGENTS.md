@@ -388,7 +388,12 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        and a static root `web/public/manifest.webmanifest`; `index.html` swaps the
                        same links including manifest before first paint, `PaletteProvider` keeps
                        them swapped and tells the service worker the palette (and `LocaleProvider`
-                       the language) so push icons and text follow the device, and appearance adds
+                       the language) so push icons and text follow the device; every browser-local
+                       preference uses `useBroadcastStorage` (`shared/hooks/use-broadcast-storage.ts`),
+                       which writes localStorage, broadcasts the key and raw value, keeps a
+                       `storage` event fallback and applies remote values, so palette, font,
+                       language, dashboard privacy, ledger view and rate favourites changed in
+                       one tab apply in all other open tabs immediately, and appearance adds
                        an installed-only note when an iPhone/iPad icon needs remove-and-readd;
                        `Brand` draws the mark with palette tokens; the same
                        tokens drive panels, popups, buttons, navigation, toasts, charts and empty

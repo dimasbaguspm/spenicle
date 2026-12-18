@@ -1,6 +1,8 @@
 import { storageKeys } from '@/shared/constant/storage'
 
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import { useBroadcastStorage } from '@/shared/hooks/use-broadcast-storage'
+
+import { createContext, useCallback, useContext, useMemo, type ReactNode } from 'react'
 
 type BalanceVisibilityState = {
   hidden: boolean
@@ -8,10 +10,6 @@ type BalanceVisibilityState = {
 }
 
 const storageKey = storageKeys.balancesHidden
-
-function storedHidden(): boolean {
-  return window.localStorage.getItem(storageKey) === 'yes'
-}
 
 const BalanceVisibilityContext = createContext<BalanceVisibilityState | undefined>(undefined)
 
@@ -27,21 +25,15 @@ export function useBalanceVisibility(): BalanceVisibilityState {
 
 /** Dashboard privacy is a per-browser glance preference: defaults to visible, never reaches the ledger. */
 export function BalanceVisibilityProvider({ children }: { children: ReactNode }) {
-  const [hidden, setHidden] = useState(storedHidden)
+  const [hidden, setHidden] = useBroadcastStorage<boolean>(
+    storageKey,
+    (raw) => raw === 'yes',
+    (value) => (value ? 'yes' : null),
+  )
 
   const toggle = useCallback(() => {
-    setHidden((current) => {
-      const next = !current
-
-      if (next) {
-        window.localStorage.setItem(storageKey, 'yes')
-      } else {
-        window.localStorage.removeItem(storageKey)
-      }
-
-      return next
-    })
-  }, [])
+    setHidden((current) => !current)
+  }, [setHidden])
 
   const value = useMemo(() => ({ hidden, toggle }), [hidden, toggle])
 
