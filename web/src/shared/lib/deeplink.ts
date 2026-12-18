@@ -62,6 +62,7 @@ export const deeplink = {
   newToken: () => ({ to: paths.accessTokenNew }) as const,
   accessToken: (ref: string) => ({ to: paths.accessToken, params: { ref } }) as const,
   accessSession: (ref: string) => ({ to: paths.accessSession, params: { ref } }) as const,
+  google: () => ({ to: paths.accessGoogle }) as const,
   activity: () => ({ to: paths.activity }) as const,
   appearance: () => ({ to: paths.appearance }) as const,
   language: () => ({ to: paths.language }) as const,

@@ -1,30 +1,23 @@
-import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
-import { Mail } from 'lucide-react'
+import { ExternalLink, Mail } from 'lucide-react'
 
-import type { ConnectionStart, IntakeConfig, IntakeResult } from '@/shared/api/types'
+import type { IntakeConfig, IntakeResult } from '@/shared/api/types'
 import { buttonStyles } from '@/shared/ui/primitives/button'
 import { PageHeader } from '@/shared/ui/primitives/page-header'
+import { Panel } from '@/shared/ui/primitives/panel'
+import { Text } from '@/shared/ui/primitives/text'
 import { useOptionalApiError } from '@/shared/hooks/use-api-error'
-import {
-  useConnection,
-  useIntakeConfig,
-  usePatchIntakeConfig,
-  useRevokeConnection,
-  useRunIntake,
-  useStartConnection,
-} from '../queries'
+import { useConnection, useIntakeConfig, usePatchIntakeConfig, useRunIntake } from '../queries'
 import { deeplink } from '@/shared/lib/deeplink'
 import { cn } from '@/shared/lib/cn'
-import { GoogleGrantPanel } from '../components/google-grant-panel'
 import { WatchlistPanel, type WatchRow } from '../components/watchlist-panel'
 import { useMailboxCopy } from '../copy'
 
 /**
- * The mailbox as one place: the Google grant, the watchlist it searches for, and the poll that
- * turns a watched mail into a capture. Reading what arrived lives one link away under Messages.
+ * The mailbox: the watchlist it searches for and the poll that turns a watched mail into a
+ * capture. Google OAuth setup and the Gmail grant live together under Manage → Access → Google.
  */
 export function MailboxPage() {
   const { t } = useTranslation()
@@ -32,19 +25,12 @@ export function MailboxPage() {
   const optionalError = useOptionalApiError()
   const connection = useConnection()
   const config = useIntakeConfig()
-  const start = useStartConnection()
-  const revoke = useRevokeConnection()
   const patch = usePatchIntakeConfig()
   const run = useRunIntake()
-
-  const [clientId, setClientId] = useState('')
-  const [clientSecret, setClientSecret] = useState('')
-  const [authorize, setAuthorize] = useState<ConnectionStart>()
 
   const connected = connection.data?.status === 'active'
   const watches = watchlistOf(config.data)
   const enabled = config.data?.enabled ?? false
-  const redirectUrl = `${window.location.origin}/api/connections/google/callback`
 
   const save = (next: { enabled: boolean; watchlist: WatchRow[] }) => {
     patch.mutate(next)
@@ -67,41 +53,27 @@ export function MailboxPage() {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <aside className="min-w-0 space-y-6 lg:order-2">
-          <GoogleGrantPanel
-            connection={connection.data}
-            loading={connection.isPending}
-            clientID={clientId}
-            clientSecret={clientSecret}
-            redirectURL={redirectUrl}
-            authorizeURL={authorize?.authorize_url}
-            pending={{ start: start.isPending, revoke: revoke.isPending }}
-            errors={{
-              load: optionalError(connection.error),
-              start: optionalError(start.error),
-              revoke: optionalError(revoke.error),
-            }}
-            onClientID={setClientId}
-            onClientSecret={setClientSecret}
-            onStart={() => {
-              start.mutate(
-                {
-                  client_id: clientId,
-                  client_secret: clientSecret,
-                  redirect_url: redirectUrl,
-                },
-                {
-                  onSuccess: (answer) => {
-                    setAuthorize(answer)
-                  },
-                },
-              )
-            }}
-            onRevoke={() => {
-              if (connection.data?.ref !== undefined) {
-                revoke.mutate(connection.data.ref)
-              }
-            }}
-          />
+          <Panel>
+            <section className="space-y-4 p-5 sm:p-6">
+              <div className="space-y-1">
+                <Text as="p" tone="section">
+                  {t('intake.google')}
+                </Text>
+                <Text as="p" tone="caption" className="text-text-muted">
+                  {connection.data?.status === 'active'
+                    ? t('intake.connectedAs', { account: connection.data.account ?? '' })
+                    : t('intake.disconnected')}
+                </Text>
+              </div>
+              <Link
+                {...deeplink.google()}
+                className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}
+              >
+                <ExternalLink className="size-3.5" aria-hidden="true" strokeWidth={2} />
+                {t('intake.manageGoogle')}
+              </Link>
+            </section>
+          </Panel>
         </aside>
 
         <div className="min-w-0 lg:order-1">

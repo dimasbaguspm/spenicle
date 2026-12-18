@@ -9,6 +9,7 @@
     "USD"
   ],
   "extraction_enabled": false,
+  "google_signin_enabled": false,
   "schema_version": 8,
   "setup_completed": true,
   "started_at": "<timestamp>",

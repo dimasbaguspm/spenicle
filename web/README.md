@@ -106,8 +106,12 @@ boundary; TanStack owns requests, cache and invalidation.
 
 ## The two gates — sign in and claim
 
-`/` and `/setup` are the only screens a visitor without a credential can open. Sign-in stays
-`app/layouts/gate`: the statement on the left (what this screen is), the plate that answers it on
+`/` and `/setup` are the only screens a visitor without a credential can open. The sign-in
+title greets by the instance timezone (`Good morning, Kath` from the locally remembered display
+name, or `Good morning` on a fresh browser — never a public bootstrap field). When a Google
+OAuth client is configured and the owner has linked one, the same plate shows **Continue with
+Google** above an `or use your password` divider; Google failures return to `/` with a localized
+inline error and the password form always remains. Sign-in stays `app/layouts/gate`: the statement on the left (what this screen is), the plate that answers it on
 the right; below `lg` the statement shrinks to a heading and the plate is the page. The public shell
 is as wide as the outer column allows; the wordmark lives in its footer and is not repeated inside
 the gate. The public shell, gate, claim wizard and first-run tour all use the same `layoutWidth`
@@ -599,22 +603,21 @@ money came from. The row says `Every month on day 28`; pause and resume send
 are immutable after creation. A rule never posts an entry: when it comes due the worker queues a
 capture and `/manage/captures` is where it becomes one.
 
-## Mailbox — the password is the key
+## Google and Mailbox — one Google setup, separate jobs
 
-`/manage/mail` is the only screen whose every route is root-only: `GET /api/connections`,
-`POST /api/connections/google`, the revoke, `GET`/`PATCH /api/intake`, `POST /api/intake/run` and
-`GET /api/intake/messages`. A scoped token answers `403`, so the page opens with one password field
-and passes that credential per request (`api/connections.ts`, `api/intake.ts` take it as an
-argument, the way `createToken` does). Nothing is stored: leave the field and the panels go with it.
+`/manage/access/google` owns everything Google, root-only: one shared Google OAuth client
+(`GET /api/google`, `POST /api/google/client`, secret sealed and never returned), two copyable
+redirect URIs (`<origin>/api/auth/google/callback` and `<origin>/api/connections/google/callback`),
+**Sign in with Google** (`POST /api/auth/google/link`, `DELETE /api/auth/google`, public
+`GET /api/auth/google` and its callback with a browser-bound state cookie and subject matching —
+the root password stays the master credential), and **Mailbox reading** (`POST
+/api/connections/google/authorize`, revoke, status from `GET /api/connections`). The page is one
+client panel above a responsive two-column sign-in/mailbox grid on a desk and one stack on a phone.
 
-The screen is three panels in the order the wiring has to happen. **Google mailbox**: the client id,
-the secret and the redirect URL (`<origin>/api/connections/google/callback`) are posted once and the
-answer is the authorise URL to follow; once a grant exists the panel says who it belongs to and
-offers Revoke. **Polling**: `enabled` and the sender allowlist, saved in one `PATCH`; an empty
-list means every sender. Poll now runs the same call the worker makes and prints
-`created / skipped / unchanged / failed`. **Seen**: `GET /api/intake/messages`, one line per mail
-reference with its status, the capture it became, and Re-read, which asks the provider for that mail
-again.
+`/manage/mail` stays about mail: a compact Google connection card links to Access → Google, while
+the main panel keeps the **Polling** switch, sender watchlist (`PATCH /api/intake`, workers queue
+captures and never post) and Poll now showing `indexed / captured / skipped / failed / unchanged`.
+`/manage/mail/messages` is the inbox reader.
 
 ## Rules — a suggestion with a reason
 

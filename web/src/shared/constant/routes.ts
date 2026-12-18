@@ -54,6 +54,7 @@ export const paths = {
   message: '/manage/mail/messages/$ref',
   access: '/manage/access',
   accessSessions: '/manage/access/session',
+  accessGoogle: '/manage/access/google',
   accessTokens: '/manage/access/token',
   accessTokenNew: '/manage/access/token/new',
   accessToken: '/manage/access/token/$ref',

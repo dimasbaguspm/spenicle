@@ -1,17 +1,20 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
-import { useState } from 'react'
+import { cn } from '@/shared/lib/cn'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { isApiError } from '@/shared/api/error'
 import { Gate } from '@/app/layouts'
-import { Button } from '@/shared/ui/primitives/button'
+import { Button, buttonStyles } from '@/shared/ui/primitives/button'
 import { Field } from '@/shared/ui/primitives/field'
 import { PasswordInput } from '@/shared/ui/primitives/password-input'
 import { Facts, Fact } from '@/shared/ui/primitives/facts'
 import { Text } from '@/shared/ui/primitives/text'
 import { useApiError } from '@/shared/hooks/use-api-error'
 import { useSignIn } from '../queries'
+import { greetingKey, greetingPeriod } from '../model/greeting'
+import { rememberedOwnerName } from '@/shared/lib/owner-name'
 import { useApp, useAuth } from '@/app/providers'
 
 /**
@@ -25,6 +28,23 @@ export function LoginPage() {
   const { bootstrap } = useApp()
   const auth = useAuth()
   const [password, setPassword] = useState('')
+  const [now, setNow] = useState(() => new Date())
+  const [name] = useState(() => rememberedOwnerName())
+  const googleError = useMemo(() => new URLSearchParams(window.location.search).get('google'), [])
+  const period = greetingPeriod(now, bootstrap.timezone)
+
+  useEffect(() => {
+    const tick = () => {
+      setNow(new Date())
+    }
+    const interval = window.setInterval(tick, 60_000)
+    window.addEventListener('focus', tick)
+
+    return () => {
+      window.clearInterval(interval)
+      window.removeEventListener('focus', tick)
+    }
+  }, [])
 
   const signIn = useSignIn()
 
@@ -47,7 +67,7 @@ export function LoginPage() {
 
   return (
     <Gate
-      title={t('auth.signIn.title')}
+      title={t(greetingKey(period, name !== '') as never, { name })}
       description={t('auth.signIn.description')}
       aside={
         <Facts className="text-text-muted hidden max-w-xs grid-cols-2 gap-3 text-xs sm:grid">
@@ -56,8 +76,35 @@ export function LoginPage() {
         </Facts>
       }
     >
+      {bootstrap.google_signin_enabled ? (
+        <div className="space-y-4">
+          <a
+            href="/api/auth/google"
+            className={cn(buttonStyles({ tone: 'quiet', size: 'lg', block: true }))}
+          >
+            <span className="font-sans font-semibold" aria-hidden="true">
+              G
+            </span>
+            {t('auth.signIn.google')}
+          </a>
+          <div className="flex items-center gap-3">
+            <span className="bg-border h-px flex-1" />
+            <Text as="span" tone="caption" className="text-text-faint">
+              {t('auth.signIn.orPassword')}
+            </Text>
+            <span className="bg-border h-px flex-1" />
+          </div>
+        </div>
+      ) : null}
+
+      {googleError === 'unlinked' || googleError === 'denied' || googleError === 'failed' ? (
+        <Text as="p" tone="caption" className="text-danger mt-4" role="alert">
+          {t(`auth.signIn.googleErrors.${googleError}` as never)}
+        </Text>
+      ) : null}
+
       <form
-        className="space-y-5"
+        className="mt-5 space-y-5"
         onSubmit={(event) => {
           event.preventDefault()
           submit(password.trim())

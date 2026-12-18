@@ -12,6 +12,8 @@ import { MoneyProvider } from '@/app/providers/money-provider'
 import { Button } from '@/shared/ui/primitives/button'
 import { cn } from '@/shared/lib/cn'
 import { openPalette } from '@/shared/lib/palette'
+import { useMeta } from '@/shared/hooks/use-meta'
+import { rememberOwnerName } from '@/shared/lib/owner-name'
 import { layoutWidth } from '@/app/layouts/width'
 
 /** The four screens the desk nav carries; everything else is one click from Manage. */
@@ -49,6 +51,15 @@ const thumbItem = 'flex items-center justify-center py-4'
  * below `lg` a slim top row carries the brand and search, and a five-slot thumb bar does the rest.
  */
 export function PrivateShell() {
+  const meta = useMeta()
+  const ownerName = meta.data?.settings.name
+
+  useEffect(() => {
+    if (ownerName !== undefined) {
+      rememberOwnerName(ownerName)
+    }
+  }, [ownerName])
+
   return (
     <MoneyProvider>
       <div className="relative flex min-h-dvh flex-col [--bottom-bar:3.5rem] [--gutter:1rem] sm:[--gutter:2rem] lg:[--bottom-bar:0px]">

@@ -88,3 +88,17 @@ export function useSessionDetailCopy(device: string) {
     subtitle: t('access.sessionDetail.subtitle'),
   }
 }
+
+export function useGoogleCopy() {
+  const { t } = useTranslation()
+
+  return {
+    items: [
+      { label: t('manage.crumb'), to: '/manage' },
+      { label: t('access.crumb'), to: '/manage/access' },
+      { label: t('google.crumb') },
+    ],
+    title: t('google.title'),
+    subtitle: t('google.subtitle'),
+  }
+}

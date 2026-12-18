@@ -323,6 +323,7 @@ var errorMappings = []errorMapping{ //nolint:gochecknoglobals // read-only table
 	{connections.ErrReauthRequired, http.StatusConflict, "reauth_required"},
 	{connections.ErrClientMissing, http.StatusUnprocessableEntity, codeInvalidInput},
 	{connections.ErrNotConnected, http.StatusNotFound, "not_found"},
+	{connections.ErrSignInFailed, http.StatusUnprocessableEntity, codeInvalidInput},
 	{intake.ErrNotConfigured, http.StatusConflict, "intake_disabled"},
 	{intake.ErrNoWatchlist, http.StatusUnprocessableEntity, "no_watchlist"},
 	{intake.ErrNothingToCapture, http.StatusUnprocessableEntity, "nothing_to_capture"},

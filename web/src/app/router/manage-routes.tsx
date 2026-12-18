@@ -27,6 +27,7 @@ const loadActivity = () => import('@/features/audit/pages/activity')
 const loadAppearance = () => import('@/features/settings/pages/appearance')
 const loadLanguage = () => import('@/features/settings/pages/language')
 const loadFont = () => import('@/features/settings/pages/font')
+const loadGoogle = () => import('@/features/access/pages/google')
 const loadNotifications = () => import('@/features/notifications/pages/notifications')
 const loadPassword = () => import('@/features/auth/pages/password')
 const loadReading = () => import('@/features/settings/pages/reading')
@@ -188,6 +189,12 @@ const languageRoute = createRoute({
   component: lazyRouteComponent(loadLanguage, 'LanguagePage'),
 })
 
+const googleRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/access/google',
+  component: lazyRouteComponent(loadGoogle, 'GooglePage'),
+})
+
 const fontRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/manage/font',
@@ -238,6 +245,7 @@ export const manageRoutes = [
   activityRoute,
   appearanceRoute,
   languageRoute,
+  googleRoute,
   fontRoute,
   notificationsRoute,
   passwordRoute,

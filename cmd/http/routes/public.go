@@ -17,5 +17,7 @@ func PublicRoutes(api *handlers.Server) []Route {
 		public(http.MethodGet, "/api/connections/google/callback", api.CompleteConnection),
 		public(http.MethodPost, "/api/auth/sign-in", api.SignIn),
 		public(http.MethodPost, "/api/auth/sign-out", api.SignOut),
+		public(http.MethodGet, "/api/auth/google", api.StartGoogleSignIn),
+		public(http.MethodGet, "/api/auth/google/callback", api.CompleteGoogleSignIn),
 	}
 }

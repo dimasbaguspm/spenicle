@@ -2,7 +2,9 @@ package connections
 
 import (
 	"context"
+	"crypto/rand"
 	"crypto/subtle"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -258,6 +260,224 @@ func (s *Service) Revoke(ctx context.Context) (entity.Connection, error) {
 	return revoked, nil
 }
 
+func (s *Service) ClientConfigured(ctx context.Context) (bool, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Connections.ClientConfigured")
+	defer endSpan()
+
+	_, err := s.loadClient(ctx)
+	if errors.Is(err, ErrClientMissing) {
+		return false, nil
+	}
+
+	return err == nil, err
+}
+
+type clientInput struct {
+	ClientID     string `validate:"required,min=8,max=200"`
+	ClientSecret string `validate:"required,min=8,max=200"`
+}
+
+func (s *Service) SaveClient(ctx context.Context, clientID, clientSecret string) error {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Connections.SaveClient")
+	defer endSpan()
+
+	in := clientInput{ClientID: strings.TrimSpace(clientID), ClientSecret: strings.TrimSpace(clientSecret)}
+	if err := validating.Struct(in); err != nil {
+		return fmt.Errorf("%w: %w", ErrClientMissing, err)
+	}
+
+	redirect := ""
+	if existing, loadErr := s.loadClient(ctx); loadErr == nil {
+		redirect = existing.RedirectURL
+	}
+
+	return s.storeClient(ctx, clientRecord{
+		ClientID: in.ClientID, ClientSecret: in.ClientSecret, RedirectURL: redirect,
+	})
+}
+
+func (s *Service) StartMailbox(ctx context.Context, redirectURL string) (Authorization, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Connections.StartMailbox")
+	defer endSpan()
+
+	client, err := s.loadClient(ctx)
+	if err != nil {
+		return Authorization{}, err
+	}
+
+	redirect := strings.TrimSpace(redirectURL)
+	if redirect == "" {
+		return Authorization{}, fmt.Errorf("%w: redirect_url is required", ErrClientMissing)
+	}
+
+	client.RedirectURL = redirect
+	if err := s.storeClient(ctx, client); err != nil {
+		return Authorization{}, err
+	}
+
+	state := s.signState(s.clock.Now())
+
+	return Authorization{
+		State: state,
+		AuthorizeURL: s.authorizer.Authorize(AuthorizeParams{
+			ClientID:    client.ClientID,
+			RedirectURL: redirect,
+			State:       state,
+			Scopes:      s.authorizer.Scopes(),
+		}),
+	}, nil
+}
+
+func (s *Service) StartGoogleSignIn(
+	ctx context.Context,
+	purpose, redirectURL string,
+) (Authorization, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Connections.StartGoogleSignIn")
+	defer endSpan()
+
+	if purpose != "login" && purpose != "link" {
+		return Authorization{}, fmt.Errorf("%w: unknown purpose", ErrSignInFailed)
+	}
+
+	client, err := s.loadClient(ctx)
+	if err != nil {
+		return Authorization{}, err
+	}
+
+	state, err := s.signGoogleState(purpose, s.clock.Now())
+	if err != nil {
+		return Authorization{}, err
+	}
+
+	return Authorization{
+		State: state,
+		AuthorizeURL: s.authorizer.Authorize(AuthorizeParams{
+			ClientID:    client.ClientID,
+			RedirectURL: strings.TrimSpace(redirectURL),
+			State:       state,
+			Scopes:      []string{"openid", "email", "profile"},
+			Login:       true,
+		}),
+	}, nil
+}
+
+func (s *Service) CompleteGoogleSignIn(
+	ctx context.Context,
+	in SignInCompleteInput,
+) (Grant, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Connections.CompleteGoogleSignIn")
+	defer endSpan()
+
+	if !s.validGoogleState(in.State, in.Purpose, in.StateCookie, s.clock.Now()) {
+		return Grant{}, ErrStateInvalid
+	}
+
+	client, err := s.loadClient(ctx)
+	if err != nil {
+		return Grant{}, err
+	}
+
+	grant, err := s.authorizer.Exchange(ctx, ExchangeParams{
+		ClientID:     client.ClientID,
+		ClientSecret: client.ClientSecret,
+		RedirectURL:  strings.TrimSpace(in.RedirectURL),
+		Code:         in.Code,
+	})
+	if err != nil {
+		return Grant{}, err
+	}
+
+	if grant.Sub == "" {
+		return Grant{}, fmt.Errorf("%w: google returned no subject", ErrSignInFailed)
+	}
+
+	return grant, nil
+}
+
+type signInRecord struct {
+	Sub      string `json:"sub,omitempty"`
+	Email    string `json:"email,omitempty"`
+	LinkedAt string `json:"linked_at,omitempty"`
+}
+
+func (s *Service) GoogleSignInStatus(ctx context.Context) (GoogleSignInStatus, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Connections.GoogleSignInStatus")
+	defer endSpan()
+
+	configured, err := s.ClientConfigured(ctx)
+	if err != nil {
+		return GoogleSignInStatus{}, err
+	}
+
+	record, err := s.loadSignIn(ctx)
+	if err != nil {
+		return GoogleSignInStatus{}, err
+	}
+
+	return GoogleSignInStatus{
+		ClientConfigured: configured,
+		Linked:           record.Sub != "",
+		Email:            record.Email,
+		LinkedAt:         record.LinkedAt,
+	}, nil
+}
+
+func (s *Service) GoogleSignInMatches(ctx context.Context, sub string) (bool, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Connections.GoogleSignInMatches")
+	defer endSpan()
+
+	record, err := s.loadSignIn(ctx)
+	if err != nil {
+		return false, err
+	}
+
+	return record.Sub != "" && subtle.ConstantTimeCompare([]byte(record.Sub), []byte(sub)) == 1, nil
+}
+
+func (s *Service) SaveGoogleSignIn(ctx context.Context, grant Grant) (GoogleSignInStatus, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Connections.SaveGoogleSignIn")
+	defer endSpan()
+
+	if grant.Sub == "" {
+		return GoogleSignInStatus{}, fmt.Errorf("%w: no google subject", ErrSignInFailed)
+	}
+
+	//nolint:gosec // G117: sealed before storage, never logged
+	encoded, err := json.Marshal(signInRecord{
+		Sub: grant.Sub, Email: grant.Account, LinkedAt: s.clock.Now().Format(constant.TimestampLayout),
+	})
+	if err != nil {
+		return GoogleSignInStatus{}, fmt.Errorf("encode google sign-in: %w", err)
+	}
+
+	sealed, err := s.sealer.Seal(ctx, encoded)
+	if err != nil {
+		return GoogleSignInStatus{}, fmt.Errorf("seal google sign-in: %w", err)
+	}
+
+	if err := s.settings.SetSetting(ctx, constant.SettingGoogleSignIn, sealed); err != nil {
+		return GoogleSignInStatus{}, fmt.Errorf("store google sign-in: %w", err)
+	}
+
+	return s.GoogleSignInStatus(ctx)
+}
+
+func (s *Service) ClearGoogleSignIn(ctx context.Context) (GoogleSignInStatus, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Connections.ClearGoogleSignIn")
+	defer endSpan()
+
+	sealed, err := s.sealer.Seal(ctx, []byte("{}"))
+	if err != nil {
+		return GoogleSignInStatus{}, fmt.Errorf("seal google sign-in: %w", err)
+	}
+
+	if err := s.settings.SetSetting(ctx, constant.SettingGoogleSignIn, sealed); err != nil {
+		return GoogleSignInStatus{}, fmt.Errorf("clear google sign-in: %w", err)
+	}
+
+	return s.GoogleSignInStatus(ctx)
+}
+
 func (s *Service) markReauth(ctx context.Context, connection entity.Connection, at time.Time) {
 	connection.Status = constant.ConnectionStatusReauthRequired
 	connection.UpdatedAt = at
@@ -368,4 +588,90 @@ func union(existing, added []string) []string {
 	}
 
 	return out
+}
+
+const signInNonceBytes = 16
+
+func newSignInNonce() (string, error) {
+	buf := make([]byte, signInNonceBytes)
+	if _, err := rand.Read(buf); err != nil {
+		return "", fmt.Errorf("sign-in nonce: %w", err)
+	}
+
+	return hex.EncodeToString(buf), nil
+}
+
+func (s *Service) signGoogleState(purpose string, now time.Time) (string, error) {
+	nonce, err := newSignInNonce()
+	if err != nil {
+		return "", fmt.Errorf("sign-in nonce: %w", err)
+	}
+
+	stamp := strconv.FormatInt(now.Unix(), 10)
+	mac := s.sealer.Digest("google-signin-state:" + purpose + ":" + stamp + ":" + nonce)
+
+	return purpose + "." + stamp + "." + nonce + "." + mac, nil
+}
+
+func (s *Service) validGoogleState(state, purpose, cookie string, now time.Time) bool {
+	if subtle.ConstantTimeCompare([]byte(state), []byte(cookie)) != 1 {
+		return false
+	}
+
+	parts := strings.Split(state, ".")
+	if len(parts) != 4 || parts[0] != purpose {
+		return false
+	}
+
+	want := s.sealer.Digest("google-signin-state:" + parts[0] + ":" + parts[1] + ":" + parts[2])
+	if subtle.ConstantTimeCompare([]byte(parts[3]), []byte(want)) != 1 {
+		return false
+	}
+
+	stamp, err := strconv.ParseInt(parts[1], 10, 64)
+	if err != nil {
+		return false
+	}
+
+	issued := time.Unix(stamp, 0).UTC()
+
+	return now.Sub(issued) <= stateTTL && now.Sub(issued) >= -stateTTL
+}
+
+func (s *Service) storeClient(ctx context.Context, client clientRecord) error {
+	//nolint:gosec // G117: the envelope is sealed before it is stored and never logged
+	stored, err := json.Marshal(client)
+	if err != nil {
+		return fmt.Errorf("encode client: %w", err)
+	}
+
+	sealed, err := s.sealer.Seal(ctx, stored)
+	if err != nil {
+		return fmt.Errorf("seal client: %w", err)
+	}
+
+	if err := s.settings.SetSetting(ctx, constant.SettingGoogleClient, sealed); err != nil {
+		return fmt.Errorf("store client: %w", err)
+	}
+
+	return nil
+}
+
+func (s *Service) loadSignIn(ctx context.Context) (signInRecord, error) {
+	sealed, found, err := s.settings.Setting(ctx, constant.SettingGoogleSignIn)
+	if err != nil || !found {
+		return signInRecord{}, err
+	}
+
+	plain, err := s.sealer.Open(ctx, sealed)
+	if err != nil {
+		return signInRecord{}, fmt.Errorf("open google sign-in: %w", err)
+	}
+
+	var record signInRecord
+	if err := json.Unmarshal(plain, &record); err != nil {
+		return signInRecord{}, fmt.Errorf("decode google sign-in: %w", err)
+	}
+
+	return record, nil
 }
