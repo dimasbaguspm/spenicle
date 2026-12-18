@@ -233,7 +233,7 @@ only when the palette opens. `shared/ui/primitives/command-palette` is the list 
 none of them — every row is a key the provider resolves, so the palette opens a screen, an account,
 a payee or an entry without importing a route. `⌘K` and `Ctrl+K` both open it (the desktop trigger
 shows the platform-correct shortcut), and the shell provides a visible Search button in the
-desktop header and in the slim phone top row; the plus menu keeps its own Search tile.
+desktop header and in the slim phone top row; the plus menu carries only the three intakes.
 
 The palette is top-anchored and follows the active palette tokens plus its ornament hairline. A
 single search field filters and ranks over label, hint and group (case- and accent-folded,
@@ -440,7 +440,11 @@ reviewed before it can post. The answer lives in the URL (`?mode=manual|photo|vo
 `&capture=<ref>` it opens straight on the manual composer as the capture's review step (described
 under the capture screens below). A desk opens the form and keeps the three intakes in a rail
 beside it; a phone has no room for both, so it asks first, with cards big enough for a thumb, and
-the chosen intake replaces the question.
+the chosen intake replaces the question. **Snap it** and **Say it** (and the hand-off progress
+stage) are a fixed plate filling the viewport edge to edge above the thumb bar on every screen,
+hiding the page heading, gutters and desk rail. On `/ledger/new` the phone thumb bar rises to
+`z-60` above the stage's `z-50`, its open-menu backdrop `z-55`, so the intake FAB and its three
+tiles always sit on top of the intake screen.
 
 The dictated line is `readOnly`: the recogniser writes it and the keyboard does not, so what is
 queued is what was said. A photo needs no note — the picture is the note — and the three cards are
@@ -603,6 +607,19 @@ money came from. The row says `Every month on day 28`; pause and resume send
 are immutable after creation. A rule never posts an entry: when it comes due the worker queues a
 capture and `/manage/captures` is where it becomes one.
 
+## Databases — separate ledgers, one login
+
+`/manage/databases` is root-only and lists `default` plus every named database with the active
+marker. **Create and switch** posts `POST /api/databases` with a 2–32 lowercase alphanumeric name
+and a base currency from the bootstrap catalogue, then switches into the new database; **Switch**
+posts `POST /api/databases/switch`. Switching sets the HttpOnly `spenicle_db` cookie, opens a fresh
+session in the target database, revokes the old database's session and reloads to `/dashboard`.
+Each name lives under `./data/databases/<name>/` with its own SQLite file, artifacts, exports,
+imports, icons, settings, ledger and worker loop; `default` stays the original `./data` tree. The
+owner password and name are shared (copied on create, synced on password change, setup and rename);
+API tokens and Google settings remain per database, and every open tab shares the active-database
+cookie. There is no delete or rename in this slice.
+
 ## Google and Mailbox — one Google setup, separate jobs
 
 `/manage/access/google` owns everything Google, root-only: one shared Google OAuth client
@@ -610,7 +627,9 @@ capture and `/manage/captures` is where it becomes one.
 redirect URIs (`<origin>/api/auth/google/callback` and `<origin>/api/connections/google/callback`),
 **Sign in with Google** (`POST /api/auth/google/link`, `DELETE /api/auth/google`, public
 `GET /api/auth/google` and its callback with a browser-bound state cookie and subject matching —
-the root password stays the master credential), and **Mailbox reading** (`POST
+a successful login issues the session cookie and redirects to `/?google=signed-in`, which the SPA
+consumes before the router guard marks its local session memory; the root password stays the master
+credential), and **Mailbox reading** (`POST
 /api/connections/google/authorize`, revoke, status from `GET /api/connections`). The page is one
 client panel above a responsive two-column sign-in/mailbox grid on a desk and one stack on a phone.
 

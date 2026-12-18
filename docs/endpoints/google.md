@@ -15,8 +15,11 @@ Root-only management routes (`GET /api/google`, `POST /api/google/client`,
 - `GET /api/auth/google` redirects to Google with `openid email profile` and `prompt=select_account`
   when configured and linked; otherwise `302 /?google=unlinked`. The callback validates a signed
   state bound to the HttpOnly `spenicle_google_state` cookie, verifies the current owner session for
-  linking, and issues the ordinary session cookie for login. Failures redirect to
-  `/?google=denied|unlinked|failed`. The password route remains the master credential.
+  linking, and issues the ordinary session cookie for login, then redirects to
+  `/?google=signed-in`; the SPA consumes that marker before the route guard and records its local
+  session memory (the cookie itself stays HttpOnly). Link success redirects to
+  `/manage/access/google?google=linked`. Failures redirect to `/?google=denied|unlinked|failed`.
+  The password route remains the master credential.
 - `GET /api/bootstrap` carries `google_signin_enabled` only (no identity).
 - Existing mailbox routes remain: `GET /api/connections`, `POST /api/connections/google` (legacy
   credentials form), `POST /api/connections/{ref}/revoke`, and the public Gmail callback.

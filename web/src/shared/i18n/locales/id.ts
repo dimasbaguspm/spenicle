@@ -1123,6 +1123,33 @@ export const id: IdCatalogue = {
       notificationsCaption: 'Pengingat lembut di perangkat ini.',
       activity: 'Aktivitas',
       activityCaption: 'Setiap perubahan, berurutan.',
+      databases: 'Basis data',
+      databasesCaption: 'Buku terpisah, satu login.',
+    },
+  },
+  databases: {
+    crumb: 'Basis data',
+    title: 'Basis data',
+    subtitle:
+      'Simpan buku terpisah dalam satu aplikasi. Setiap basis data punya akun, entri, pengaturan, berkas, dan pekerja latar sendiri — kata sandimu berlaku untuk semuanya.',
+    defaultName: 'Bawaan',
+    list: {
+      title: 'Basis datamu',
+      current: 'Aktif',
+      switch: 'Pindah',
+      switching: 'Memindahkan…',
+      note: 'Memindah mengubah basis data aktif untuk peramban ini. Tab lain berbagi pilihan yang sama.',
+      loading: 'Memuat basis data…',
+    },
+    create: {
+      title: 'Buat basis data',
+      body: 'Mulai dengan buku kosong dan akun bawaan sendiri. Kata sandi dan namamu tetap sama.',
+      name: 'Nama',
+      namePlaceholder: 'usaha',
+      nameHint: '2–32 huruf kecil atau angka. Tanpa spasi atau tanda hubung.',
+      currency: 'Mata uang utama',
+      submit: 'Buat dan pindah',
+      creating: 'Membuat…',
     },
   },
   account: {
@@ -2640,6 +2667,7 @@ export const id: IdCatalogue = {
     no_subscription: 'Perangkat ini belum disiapkan untuk notifikasi.',
     rate_limited: 'Tunggu sebentar sebelum mengirim uji lagi.',
     snaptojson_key_invalid: 'Masukkan kunci API SnapToJSON untuk menyalakan pembacaan struk.',
+    database_exists: 'Basis data dengan nama itu sudah ada.',
   },
   rates: {
     eyebrow: 'Lembar',

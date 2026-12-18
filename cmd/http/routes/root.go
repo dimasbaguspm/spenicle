@@ -11,6 +11,9 @@ import (
 func RootRoutes(api *handlers.Server) []Route {
 	return []Route{
 		root(http.MethodPost, "/api/setup", api.Setup),
+		root(http.MethodGet, "/api/databases", api.GetDatabases),
+		root(http.MethodPost, "/api/databases", api.CreateDatabase),
+		root(http.MethodPost, "/api/databases/switch", api.SwitchDatabase),
 		root(http.MethodPost, "/api/password", api.ChangePassword),
 		root(http.MethodPatch, "/api/settings", api.PatchSettings),
 		root(http.MethodGet, "/api/settings/snaptojson", api.GetSnapToJSON),

@@ -31,6 +31,7 @@ const loadGoogle = () => import('@/features/access/pages/google')
 const loadNotifications = () => import('@/features/notifications/pages/notifications')
 const loadPassword = () => import('@/features/auth/pages/password')
 const loadReading = () => import('@/features/settings/pages/reading')
+const loadDatabases = () => import('@/features/databases')
 
 const capturesRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -219,6 +220,12 @@ const readingRoute = createRoute({
   component: lazyRouteComponent(loadReading, 'ReadingPage'),
 })
 
+const databasesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/databases',
+  component: lazyRouteComponent(loadDatabases, 'DatabasesPage'),
+})
+
 export const manageRoutes = [
   capturesRoute.addChildren([
     capturesIndexRoute,
@@ -250,4 +257,5 @@ export const manageRoutes = [
   notificationsRoute,
   passwordRoute,
   readingRoute,
+  databasesRoute,
 ] as const

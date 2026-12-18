@@ -27,6 +27,38 @@ func New(store repository.System, sealer seal.Sealer, clock TimeSource) *Service
 
 var _ Contract = (*Service)(nil)
 
+// Initialize writes the settings row and setup marker for a new database that joins an instance
+// whose owner already exists; the base currency and timezone are fixed from the moment it opens.
+func (s *Service) Initialize(ctx context.Context, settings entity.Settings) error {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Settings.Initialize")
+	defer endSpan()
+
+	if err := settings.Validate(); err != nil {
+		return err
+	}
+
+	sealed, err := s.encode(ctx, settings)
+	if err != nil {
+		return err
+	}
+
+	created, err := s.store.CreateSetting(ctx, constant.SettingAppSettings, sealed)
+	if err != nil {
+		return fmt.Errorf("store settings: %w", err)
+	}
+
+	if !created {
+		return nil
+	}
+
+	if err := s.store.SetSetting(ctx, constant.SettingSetupCompletedAt,
+		s.clock.Now().UTC().Format(constant.TimestampLayout)); err != nil {
+		return fmt.Errorf("store setup marker: %w", err)
+	}
+
+	return nil
+}
+
 func (s *Service) Load(ctx context.Context) (entity.Settings, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Settings.Load")
 	defer endSpan()

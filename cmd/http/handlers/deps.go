@@ -41,6 +41,7 @@ type Deps struct {
 	Auth             auth.Owner
 	Sessions         auth.Sessions
 	Connections      connections.Contract
+	Databases        DatabaseStore
 	Intake           intake.Contract
 	Notifications    notifications.Contract
 	ArtifactFiles    repository.ArtifactFiles

@@ -225,7 +225,7 @@ func (s *Server) StartGoogleSignIn(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary     Finish Sign in with Google or Google link
-// @Description Public callback for Google. Verifies the browser-bound state cookie, exchanges the code, requires the linked Google subject for login, and redirects to the app with a session cookie or a safe error code.
+// @Description Public callback for Google. Verifies the browser-bound state cookie, exchanges the code, requires the linked Google subject for login, sets the session cookie and redirects to `/?google=signed-in` (which the SPA consumes before its route guard) or a safe error code.
 // @Tags        auth
 // @Param       code query string false "Google authorization code"
 // @Param       state query string false "Google OAuth state"
@@ -328,7 +328,9 @@ func (s *Server) finishGoogleLogin(
 	}
 
 	setSessionCookie(w, r, credential)
-	http.Redirect(w, r, "/dashboard", http.StatusFound)
+	// the session cookie is HttpOnly, so the client learns of the server's answer from the URL
+	// and keeps its own local memory before the route guard runs
+	http.Redirect(w, r, "/?google=signed-in", http.StatusFound)
 }
 
 func (s *Server) googleLinkSession(ctx context.Context, r *http.Request) bool {

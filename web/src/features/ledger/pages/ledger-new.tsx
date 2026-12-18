@@ -63,8 +63,8 @@ function NewEntryComposer({ mode }: { mode: Mode }) {
   const [sent, setSent] = useState<Handoff>()
 
   const active: Mode = mode === 'choose' && desktop ? 'manual' : mode
-  // a phone hands the screen to the lens and the microphone; a desk keeps its header and its rail
-  const immersive = !desktop && (active === 'photo' || active === 'voice')
+  // the lens and the microphone own the whole viewport on every screen; header and rail step out
+  const immersive = active === 'photo' || active === 'voice'
   const maxBytes = app.bootstrap.artifact_max_bytes ?? 0
   const extractionEnabled = settings.data?.extraction_enabled === true
 
@@ -165,19 +165,21 @@ function NewEntryComposer({ mode }: { mode: Mode }) {
           ) : null}
         </div>
 
-        <BreakpointDesktop>
-          <div className="space-y-2">
-            <Text
-              as="p"
-              tone="caption"
-              decoration="uppercase"
-              className="text-text-faint tracking-[0.14em]"
-            >
-              {t('credential.anotherWay')}
-            </Text>
-            <IntakeChooser active={active} onPick={pick} />
-          </div>
-        </BreakpointDesktop>
+        {immersive ? null : (
+          <BreakpointDesktop>
+            <div className="space-y-2">
+              <Text
+                as="p"
+                tone="caption"
+                decoration="uppercase"
+                className="text-text-faint tracking-[0.14em]"
+              >
+                {t('credential.anotherWay')}
+              </Text>
+              <IntakeChooser active={active} onPick={pick} />
+            </div>
+          </BreakpointDesktop>
+        )}
       </div>
     </div>
   )

@@ -1140,6 +1140,33 @@ export const en = {
       notificationsCaption: 'Gentle reminders on this device.',
       activity: 'Activity',
       activityCaption: 'Every change, in order.',
+      databases: 'Databases',
+      databasesCaption: 'Separate ledgers, one login.',
+    },
+  },
+  databases: {
+    crumb: 'Databases',
+    title: 'Databases',
+    subtitle:
+      'Keep separate ledgers in one app. Each database has its own accounts, entries, settings, files and background worker — your password signs into all of them.',
+    defaultName: 'Default',
+    list: {
+      title: 'Your databases',
+      current: 'Active',
+      switch: 'Switch',
+      switching: 'Switching…',
+      note: 'Switching changes the active database for this browser. Other open tabs share it.',
+      loading: 'Loading databases…',
+    },
+    create: {
+      title: 'Create a database',
+      body: 'Starts with its own empty ledger and default accounts. Your password and name stay the same.',
+      name: 'Name',
+      namePlaceholder: 'business',
+      nameHint: '2–32 lowercase letters or numbers. No spaces or dashes.',
+      currency: 'Base currency',
+      submit: 'Create and switch',
+      creating: 'Creating…',
     },
   },
   account: {
@@ -2654,6 +2681,7 @@ export const en = {
     no_subscription: 'This device is not set up for notifications.',
     rate_limited: 'Give it a moment, then try another test.',
     snaptojson_key_invalid: 'Enter a SnapToJSON API key to turn receipt reading on.',
+    database_exists: 'A database with that name already exists.',
   },
   rates: {
     eyebrow: 'Sheet',

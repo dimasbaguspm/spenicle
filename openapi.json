@@ -713,6 +713,23 @@
         },
         "type": "object"
       },
+      "createDatabaseRequest": {
+        "properties": {
+          "base_currency": {
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 32,
+            "minLength": 2,
+            "type": "string"
+          }
+        },
+        "required": [
+          "base_currency",
+          "name"
+        ],
+        "type": "object"
+      },
       "currencyResponse": {
         "properties": {
           "code": {
@@ -867,6 +884,34 @@
           },
           "top_category": {
             "$ref": "#/components/schemas/topCategoryResponse"
+          }
+        },
+        "type": "object"
+      },
+      "databaseItemResponse": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "name": {
+            "pattern": "^[a-z0-9]{2,32}$",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "databasesResponse": {
+        "properties": {
+          "active": {
+            "pattern": "^[a-z0-9]{2,32}$",
+            "type": "string"
+          },
+          "databases": {
+            "items": {
+              "$ref": "#/components/schemas/databaseItemResponse"
+            },
+            "type": "array",
+            "uniqueItems": false
           }
         },
         "type": "object"
@@ -2808,6 +2853,19 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "switchDatabaseRequest": {
+        "properties": {
+          "name": {
+            "maxLength": 32,
+            "minLength": 2,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
         "type": "object"
       },
       "testNotificationResponse": {
@@ -4854,7 +4912,7 @@
     },
     "/api/auth/google/callback": {
       "get": {
-        "description": "Public callback for Google. Verifies the browser-bound state cookie, exchanges the code, requires the linked Google subject for login, and redirects to the app with a session cookie or a safe error code.",
+        "description": "Public callback for Google. Verifies the browser-bound state cookie, exchanges the code, requires the linked Google subject for login, sets the session cookie and redirects to `/?google=signed-in` (which the SPA consumes before its route guard) or a safe error code.",
         "operationId": "getApiAuthGoogleCallback",
         "parameters": [
           {
@@ -6398,6 +6456,247 @@
         ],
         "x-spenicle-group": "scoped",
         "x-spenicle-scope": "dashboard:read"
+      }
+    },
+    "/api/databases": {
+      "get": {
+        "description": "Root only. The default database is the existing data tree; named databases live under ./data/databases/\u003cname\u003e. Every named database has its own ledger, settings, files and worker, while the owner password and name are shared across all of them.",
+        "operationId": "getApiDatabases",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/databasesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "List the databases in this instance and the active one",
+        "tags": [
+          "databases"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
+      },
+      "post": {
+        "description": "Root only. Creates an independent data tree with its own ledger, settings, files and worker, inheriting the instance owner credentials and using the selected base currency. The new database is not active until switched to.",
+        "operationId": "postApiDatabases",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/createDatabaseRequest",
+                "description": "database name and base currency",
+                "summary": "body"
+              }
+            }
+          },
+          "description": "database name and base currency",
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/databasesResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "database_exists"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Create a named database",
+        "tags": [
+          "databases"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
+      }
+    },
+    "/api/databases/switch": {
+      "post": {
+        "description": "Root only. Sets the spenicle_db cookie to a database this instance knows. Switching opens a fresh session inside the target database and revokes the old database's session, so the browser stays signed in with the shared owner password.",
+        "operationId": "postApiDatabasesSwitch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/switchDatabaseRequest",
+                "description": "database name",
+                "summary": "body"
+              }
+            }
+          },
+          "description": "database name",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/databasesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Switch the active database for this browser",
+        "tags": [
+          "databases"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
       }
     },
     "/api/entries": {

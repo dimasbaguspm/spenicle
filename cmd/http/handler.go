@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"sync"
 
 	"github.com/dimasbaguspm/spenicle/cmd/http/handlers"
 	"github.com/dimasbaguspm/spenicle/cmd/http/middlewares"
@@ -28,14 +29,77 @@ type server struct {
 	web      *webAssets
 }
 
-// Handler composes the graph from the process and answers the handler to serve.
-func Handler(_ context.Context, process *config.Process) (http.Handler, error) {
-	deps, err := BuildDeps(process)
+// Handler composes one HTTP surface per database and routes a request to the database named by
+// the spenicle_db cookie, falling back to the default database.
+func Handler(ctx context.Context, manager *config.Manager) (http.Handler, error) {
+	router := &databaseRouter{
+		manager:  manager,
+		logger:   manager.DefaultProcess().Logger,
+		handlers: map[string]http.Handler{},
+	}
+
+	if _, err := router.handler(ctx, config.DefaultDatabase); err != nil {
+		return nil, err
+	}
+
+	return router, nil
+}
+
+type databaseRouter struct {
+	manager  *config.Manager
+	logger   *logging.Logger
+	mu       sync.RWMutex
+	handlers map[string]http.Handler
+}
+
+func (d *databaseRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	requested := ""
+	if cookie, err := r.Cookie(handlers.DatabaseCookieName); err == nil {
+		requested = cookie.Value
+	}
+
+	handler, err := d.handler(r.Context(), d.manager.Resolve(requested))
+	if err != nil {
+		d.logger.Error(r.Context(), "database handler", slog.Any("error", err))
+		httpx.WriteServerError(w, "internal error", httpx.RequestID(r.Context()))
+
+		return
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+func (d *databaseRouter) handler(ctx context.Context, slug string) (http.Handler, error) {
+	d.mu.RLock()
+	handler, found := d.handlers[slug]
+	d.mu.RUnlock()
+
+	if found {
+		return handler, nil
+	}
+
+	process, err := d.manager.Process(ctx, slug)
 	if err != nil {
 		return nil, err
 	}
 
-	return New(deps), nil
+	deps, err := BuildDeps(process, d.manager)
+	if err != nil {
+		return nil, err
+	}
+
+	built := New(deps)
+
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	if existing, ok := d.handlers[slug]; ok {
+		return existing, nil
+	}
+
+	d.handlers[slug] = built
+
+	return built, nil
 }
 
 // New is the whole HTTP surface in one readable chain: recover, observe, log,

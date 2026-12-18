@@ -64,4 +64,5 @@ export const paths = {
   language: '/manage/language',
   notifications: '/manage/notifications',
   password: '/manage/password',
+  databases: '/manage/databases',
 } as const
