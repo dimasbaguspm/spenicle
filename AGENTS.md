@@ -154,9 +154,10 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        is the whole switch. Screens: `/` sign in, `/setup` the claim
                        wizard (the password the boot printed, then the owner's own, the base
                        currency and one optional opening account; focused public-shell frame with
-                       the same brand and horizontal progress header as `/welcome`, a centered
-                       `max-w-2xl` panel, and starting-point account cards that fit desktop and
-                       phone),
+                       the same brand and horizontal progress header as `/welcome` in the shared
+                       `max-w-7xl` outer column, no nested max-width panel · the step panel stretches
+                       across it, fields use responsive two-column grids and only prose stays
+                       narrow; starting-point account cards stretch on desktop and stack on phone),
                        `/welcome` (the focused post-claim tour in the public shell: URL-backed
                        `?step=capture|world|start` stops; Basics teaches Account / Category /
                        Payee / Entry with an Expense / Income / Transfer example switch; Capture
@@ -214,8 +215,10 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        that is a right slide-over on a desk and a bottom sheet on a phone, lazy Recharts trends
                        using the analytics feature tokens; entity
                        analytics pages keep only a subtle Back header CTA, then a toolbar of
-                       range pills + Compare matching general analytics, then a tab strip with a
-                       one-sentence hint per variation over the same report family),
+                       range pills + Compare matching general analytics (compare is URL state,
+                       shows the current and previous date windows in `ComparisonStrip`, and is
+                       disabled on Habits because that report has no prior-period read), then a tab
+                       strip with a one-sentence hint per variation over the same report family),
                        `/manage` (the four-panel icon-led index with live counts and one-line row
                       captions; panel headers are plain titles with no group icon or subtitle:
                       Money setup — Accounts, Categories, Payees, Exchange rates; Routine —
@@ -223,10 +226,11 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       Statement imports, Exports; Security — Devices & access; two columns on
                       desktop and one stack on phones, and it owns `/manage/accounts` (+
                       `/new`, `/{ref}`, `/{ref}/edit`: asset, liability, equity; the create/edit
-                      forms carry the shared Appearance picker — preset icon, local icon upload,
-                      curated or arbitrary hex color; a wide two-pane dialog on a desk, an
-                      icon-then-color bottom-sheet wizard on a phone — and tiles render in lists,
-                      headers and account/category pickers),
+                      forms carry the shared Appearance picker — Lucide presets plus an original
+                      twelve-piece green-frog Pepe meme reaction pack bundled as SVGs, local icon
+                      upload, fetch from a public image URL, curated or arbitrary hex color; a
+                      wide two-pane dialog on a desk, an icon-then-color bottom-sheet wizard on a
+                      phone — and tiles render in lists, headers and account/category pickers),
                       `/manage/categories` (the same four routes, for expense and income accounts:
                       a category is an account, not a table, with the same Appearance picker and
                       tiles), `/manage/payees` (the same four: a name, optional default account and
@@ -240,7 +244,11 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       category detail stacks its kind eyebrow with the figure, and both keep
                       Analytics and Edit inline plus an overflow menu),
                       `/manage/recurring`
-                      (the same four: a schedule, pausable on its detail page), `/manage/rules`
+                      (the same four: list with search + All/Active/Paused/Ended counts, card rows
+                      on phones and a desktop table; grouped new/edit form with live split and
+                      occurrence preview; edit shows payee/account/category read-only because the
+                      API will not move them and patches amount/total/cadence/next due; detail
+                      pauses/resumes), `/manage/rules`
                       (the same four, plus a playground dialog over `suggest`), `/manage/captures`
                       (the review desk: a queue beside the reader pane on a desk and one screen at
                       a time on a phone, URL-backed `needs | reading | settled | all` tabs plus
@@ -260,7 +268,10 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       next pass without a restart),
                       `/manage/imports` (+ `/new`, and `/{ref}` to review a statement's
                       draft), `/manage/exports` (+ `/new`, and `/{ref}` for one job and its events),
-                      `/manage/rates`, `/manage/mail` (the Google grant in a connect dialog, the
+                      `/manage/rates` (read-only exchange-rate explorer: URL state for day, search,
+                      sort, direct/inverse view and pinned currencies; the sheet-day chips live in
+                      a filter drawer; a quick converter uses `GET /api/rates`; no write route),
+                      `/manage/mail` (the Google grant in a connect dialog, the
                       watchlist as switchable rows with an add-watch dialog, and Poll now with the run
                       summary), `/manage/mail/messages` (the inbox: a search and status tabs plus
                       from/since filters in the URL, a compact list with a reader beside it on a desk
@@ -277,9 +288,11 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       journal already records the token's or the session's ref as `actor_ref`; the
                       list narrows on the server by `status` and `used` and on the client by name,
                       preview or scope)), and the flat preferences screens: `/manage/activity` (the
-                      instance-wide journal, each line a link to the row that changed, the newest 200
-                      with a search over what each line says and filters for kind, action and
-                      actor), `/manage/appearance` (palette: Spenicle,
+                      instance-wide journal as an explorer: URL-backed search, view Timeline/Table,
+                      grouping by day/kind/actor, date/kind/action/actor filters in the shared
+                      drawer, four summary facts, a stacked day chart with click-to-filter, a
+                      day-grouped timeline with entity icons and linked refs, cursor Load more;
+                      loaded-window stats stated plainly), `/manage/appearance` (palette: Spenicle,
                       Dracula, Catppuccin, Gruvbox, Nord, Solarized, Rosé Pine, Tokyo Night,
                       Kanagawa Wave, Everforest, Monokai Pro or Ayu Mirage, each a complete look
                       with its own live atmosphere and icon set, picked from cards drawn with the
@@ -316,14 +329,17 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       stays English is the slogan, the wordmark, the preset row names and technical
                       data such as currency codes and format names (JSON, CSV). The map is
                       [`docs/plan/i18n.md`](./docs/plan/i18n.md). The shell has
-                       two shapes on one centered `max-w-7xl` column: header, main and footer share
-                       `px-4 sm:px-8` gutters with the atmosphere filling the viewport behind them
-                       (reading-heavy screens cap their own inner column). From `lg` a floating rounded-2xl
-                       header sits 10px below the top edge (translucent `surface-sunken`, border/70,
-                       panel shadow, sticky, no backdrop blur so the live scene stays cheap) with Home,
-                       Entries, Analytics and Manage on the left and the command palette on the
-                       right — the section a subpage belongs to carries the accent, in the word and
-                       in the hairline under it, because "Manage, then accounts" is one place. Below
+                       every shell, wizard, gate and footer uses one `layoutWidth` contract
+                       (`mx-auto w-full max-w-7xl px-4 sm:px-8`): header, main and footer share the
+                       gutters with the atmosphere filling the viewport behind them; public/setup/
+                       onboarding no longer nest a narrower frame, and only prose stays `max-w-prose`.
+                       From `lg` a floating rounded-2xl header sits 10px below the top edge
+                       (translucent `surface-sunken`, border/70, panel shadow, sticky, no backdrop
+                       blur so the live scene stays cheap) as a `grid-cols-[1fr_auto_1fr]`: Home,
+                       Entries, Analytics and Manage on the left, the Brand centred in its auto
+                       column with flex centering, and the command palette right-aligned — the
+                       section a subpage belongs to carries the accent, in the word and in the
+                       hairline under it, because "Manage, then accounts" is one place. Below
                        `lg` a slim static top row carries `Brand` and a Search button (the palette is
                        also one of the plus menu's tiles), and a five-slot bottom bar in solid
                        `surface-sunken` carries home, entries, a new entry in the middle — a plus
@@ -1012,7 +1028,9 @@ layer-qualified (`Repository.Sqlite.InsertEntry`) and opened directly with
   keeps its `appearance` block there (`icon` preset, uploaded `icon_ref`, or hex `color`), while the
   API preserves any other JSON object up to 16 KiB verbatim. Uploaded icons live outside the
   database under `./data/icons/<sha[0:2]>/<sha>`, served by `POST /api/icons` and
-  `GET /api/icons/{ref}` (root only, PNG/WebP/SVG/GIF, 256 KiB cap, sanitized SVG checks);
+  `GET /api/icons/{ref}` (root only, PNG/WebP/SVG/GIF, 256 KiB cap, sanitized SVG checks;
+  `POST` also accepts a `url` field for a one-time public http(s) fetch that refuses private,
+  loopback, link-local, CGNAT and reserved addresses after DNS resolution);
   `icon` on accounts remains as a legacy opaque field. `0008` adds `push_subscriptions` (sealed
   endpoint/keys, tied to `sessions.ref`, revoked with the session or password change),
   `notification_preferences` (generic `kind`/`enabled`; the two registered actions default off, no rows seeded) and

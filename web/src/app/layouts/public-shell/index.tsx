@@ -1,5 +1,6 @@
 import { Outlet } from '@tanstack/react-router'
 
+import { layoutWidth } from '@/app/layouts/width'
 import { ShellAtmosphere } from '@/app/layouts/atmosphere'
 import { ShellFooter } from '@/app/layouts/footer'
 
@@ -14,12 +15,12 @@ export function PublicShell() {
       <ShellAtmosphere />
       <main
         id="content"
-        className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-4 py-10"
+        className={`relative z-10 flex flex-1 flex-col justify-center py-10 ${layoutWidth}`}
       >
         <Outlet />
       </main>
 
-      <ShellFooter className="relative z-10" width="max-w-5xl" source />
+      <ShellFooter className="relative z-10" source />
     </div>
   )
 }

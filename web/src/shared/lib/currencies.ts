@@ -44,10 +44,17 @@ export type ClaimCurrency = (typeof claimCurrencies)[number]
  * shown as the code alone rather than as `undefined`: a currency chosen once is not worth a crash.
  */
 export function currencyLabel(code: string, language: string): string {
+  const name = currencyName(code, language)
+
+  return name === code ? code : `${code} — ${name}`
+}
+
+/** The localized currency name alone, or the code when the browser has no name for it. */
+export function currencyName(code: string, language: string): string {
   try {
     const name = new Intl.DisplayNames([language], { type: 'currency' }).of(code)
 
-    return name === undefined || name === code ? code : `${code} — ${name}`
+    return name === undefined || name === code ? code : name
   } catch {
     return code
   }

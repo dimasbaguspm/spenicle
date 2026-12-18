@@ -723,7 +723,7 @@ export interface paths {
     put?: never
     /**
      * Upload a small icon for an account, category or payee
-     * @description PNG, WebP, GIF or sanitized SVG, capped by the instance's icon limit; stored locally and content-addressed.
+     * @description PNG, WebP, GIF or sanitized SVG from a multipart file or a public http(s) URL, capped by the instance's icon limit; stored locally and content-addressed.
      */
     post: operations['postApiIcons']
     delete?: never
@@ -5139,7 +5139,9 @@ export interface operations {
            * Format: binary
            * @description icon image
            */
-          file: string
+          file?: string
+          /** @description public http(s) URL to fetch the icon from */
+          url?: string
         }
       }
     }

@@ -35,7 +35,7 @@ export function AnalyticsPage() {
     <div className="space-y-4 sm:space-y-6">
       <PageHeader {...copy} />
 
-      <AnalyticsToolbar value={search} onChange={apply} />
+      <AnalyticsToolbar value={search} onChange={apply} compareDisabled={report === 'habits'} />
 
       <ReportTabs
         value={report}

@@ -2,6 +2,8 @@ import { Search } from 'lucide-react'
 import { memo } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { Button } from '@/shared/ui/primitives/button'
+import { Field } from '@/shared/ui/primitives/field'
 import { SegmentGroup } from '@/shared/ui/primitives/segment-group'
 import { Text } from '@/shared/ui/primitives/text'
 import { TextInput } from '@/shared/ui/primitives/text-input'
@@ -9,7 +11,7 @@ import { cn } from '@/shared/lib/cn'
 
 import { iconGroups, iconPresets } from '../model/catalog'
 
-export type IconTab = 'preset' | 'upload'
+export type IconTab = 'preset' | 'upload' | 'url'
 
 export /**
  * The icon panel is memoized so dragging the native color picker only repaints the preview and
@@ -22,11 +24,17 @@ const IconPicker = memo(function IconPicker({
   query,
   file,
   fileError,
+  url,
+  urlError,
+  urlBusy,
+  urlFetched,
   showHeading,
   onTab,
   onQuery,
   onPickIcon,
   onPickFile,
+  onUrl,
+  onFetchUrl,
 }: {
   icon: string
   iconHash: string
@@ -34,11 +42,17 @@ const IconPicker = memo(function IconPicker({
   query: string
   file?: File | undefined
   fileError?: string | undefined
+  url: string
+  urlError?: string | undefined
+  urlBusy: boolean
+  urlFetched: boolean
   showHeading: boolean
   onTab: (next: IconTab) => void
   onQuery: (next: string) => void
   onPickIcon: (key: string) => void
   onPickFile: (picked: File | undefined) => void
+  onUrl: (next: string) => void
+  onFetchUrl: () => Promise<string | undefined>
 }) {
   const { t } = useTranslation()
   const needle = query.trim().toLowerCase()
@@ -47,12 +61,10 @@ const IconPicker = memo(function IconPicker({
       return true
     }
 
-    return (
-      preset.key.includes(needle) ||
-      String(t(`appearance.icons.${preset.key}` as never))
-        .toLowerCase()
-        .includes(needle)
-    )
+    return [preset.key, String(t(`appearance.icons.${preset.key}` as never)), preset.keywords ?? '']
+      .join(' ')
+      .toLowerCase()
+      .includes(needle)
   })
 
   return (
@@ -66,11 +78,12 @@ const IconPicker = memo(function IconPicker({
         block
         value={tab}
         onValueChange={(next) => {
-          onTab(next === 'upload' ? 'upload' : 'preset')
+          onTab(next === 'upload' ? 'upload' : next === 'url' ? 'url' : 'preset')
         }}
         options={[
           { value: 'preset', label: t('appearance.presets') },
           { value: 'upload', label: t('appearance.uploadTab') },
+          { value: 'url', label: t('appearance.urlTab') },
         ]}
       />
 
@@ -128,7 +141,22 @@ const IconPicker = memo(function IconPicker({
                             onPickIcon(preset.key)
                           }}
                         >
-                          <preset.Icon className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                          {preset.src === undefined ? (
+                            preset.Icon === undefined ? null : (
+                              <preset.Icon
+                                className="size-4"
+                                strokeWidth={1.75}
+                                aria-hidden="true"
+                              />
+                            )
+                          ) : (
+                            <img
+                              src={preset.src}
+                              alt=""
+                              loading="lazy"
+                              className="size-6 object-contain"
+                            />
+                          )}
                         </button>
                       )
                     })}
@@ -143,7 +171,7 @@ const IconPicker = memo(function IconPicker({
             ) : null}
           </div>
         </div>
-      ) : (
+      ) : tab === 'upload' ? (
         <div className="space-y-2 pt-1">
           <label className="border-border bg-surface-sunken/40 hover:border-border-strong flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed px-4 py-5 text-center transition-colors">
             <input
@@ -169,7 +197,50 @@ const IconPicker = memo(function IconPicker({
             </Text>
           )}
         </div>
-      )}
+      ) : null}
+      {tab === 'url' ? (
+        <div className="space-y-2 pt-1">
+          <Field label={t('appearance.urlLabel')}>
+            <TextInput
+              value={url}
+              placeholder={t('appearance.urlPlaceholder')}
+              inputMode="url"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              onChange={(event) => {
+                onUrl(event.target.value)
+              }}
+            />
+          </Field>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              tone="quiet"
+              size="sm"
+              loading={urlBusy}
+              disabled={url.trim() === ''}
+              onClick={() => {
+                void onFetchUrl()
+              }}
+            >
+              {t('appearance.urlFetch')}
+            </Button>
+            {urlFetched ? (
+              <Text as="p" tone="caption" className="text-text-muted">
+                {t('appearance.urlFetched')}
+              </Text>
+            ) : null}
+          </div>
+          <Text as="p" tone="caption" className="text-text-faint">
+            {t('appearance.urlHint')}
+          </Text>
+          {urlError === undefined ? null : (
+            <Text as="p" tone="caption" className="text-danger" role="alert">
+              {urlError}
+            </Text>
+          )}
+        </div>
+      ) : null}
     </div>
   )
 })

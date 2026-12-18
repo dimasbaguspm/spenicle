@@ -33,7 +33,7 @@ export function WizardFrame({
   const last = index === wizardSteps.length - 1
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 py-2 sm:gap-6 sm:py-4">
+    <div className="flex w-full flex-col gap-5 py-2 sm:gap-6 sm:py-4">
       <WizardHeader
         kicker={t('onboarding.kicker')}
         progress={t('onboarding.progress', { index: index + 1, total: wizardSteps.length })}

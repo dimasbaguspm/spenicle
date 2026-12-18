@@ -4,19 +4,15 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
 
 import { PageHeader } from '@/shared/ui/primitives/page-header'
-import { Panel, PanelBody, PanelHead } from '@/shared/ui/primitives/panel'
+import { Panel, PanelBody } from '@/shared/ui/primitives/panel'
 import { Text } from '@/shared/ui/primitives/text'
 import { Form } from '@/shared/ui/primitives/form'
 import { useCreateRecurring } from '../queries'
 import { useMeta } from '@/shared/hooks/use-meta'
 import { useMoney } from '@/shared/hooks/use-money'
 import { DateFormat, formatDate } from '@/shared/lib/date'
-import {
-  RecurringFields,
-  recurringBody,
-  recurringResolver,
-  type RecurringFormValues,
-} from '../components/rule-form'
+import { RecurringFields } from '../components/rule-form'
+import { recurringBody, recurringResolver } from '../model/form'
 import { useNewRecurringCopy } from '../copy'
 
 /**
@@ -33,6 +29,7 @@ export function NewRecurringPage() {
   const money = useMoney()
   const create = useCreateRecurring()
   const [today] = useState(() => formatDate(new Date(), DateFormat.Iso))
+  const [invalid, setInvalid] = useState(false)
 
   const accounts = meta.data?.accounts ?? []
   const payees = meta.data?.payees ?? []
@@ -43,11 +40,8 @@ export function NewRecurringPage() {
 
       <Panel>
         <PanelBody>
-          <PanelHead eyebrow={t('recurring.form.eyebrow')} />
-
           {meta.isSuccess ? (
-            <Form<RecurringFormValues>
-              className="mt-4"
+            <Form
               defaultValues={{
                 payeeRef:
                   carried.payee === undefined || carried.payee === ''
@@ -69,9 +63,11 @@ export function NewRecurringPage() {
                 const body = recurringBody(values, money.scale.currency, money.scale.units)
 
                 if (body === undefined) {
+                  setInvalid(true)
                   return
                 }
 
+                setInvalid(false)
                 create.mutate(body, {
                   onSuccess: async (rule) => {
                     await navigate({ to: '/manage/recurring/$ref', params: { ref: rule.ref } })
@@ -84,11 +80,16 @@ export function NewRecurringPage() {
               )}
             </Form>
           ) : (
-            <Text as="p" tone="muted" className="mt-3">
+            <Text as="p" tone="muted">
               {t('credential.loadingPayees')}
             </Text>
           )}
 
+          {invalid ? (
+            <Text as="p" tone="caption" className="text-danger pt-3" role="alert">
+              {t('recurring.form.invalidCost')}
+            </Text>
+          ) : null}
           {create.error === null ? null : (
             <Text as="p" tone="caption" className="text-danger pt-3" role="alert">
               {optionalError(create.error)}

@@ -2,9 +2,11 @@ package handlers
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -38,11 +40,12 @@ var (
 )
 
 // @Summary     Upload a small icon for an account, category or payee
-// @Description PNG, WebP, GIF or sanitized SVG, capped by the instance's icon limit; stored locally and content-addressed.
+// @Description PNG, WebP, GIF or sanitized SVG from a multipart file or a public http(s) URL, capped by the instance's icon limit; stored locally and content-addressed.
 // @Tags        icons
 // @Accept      mpfd
 // @Produce     json
-// @Param       file formData file true "icon image"
+// @Param       file formData file false "icon image"
+// @Param       url formData string false "public http(s) URL to fetch the icon from"
 // @Success     201 {object} iconResponse
 // @Failure     401 {object} httpx.ErrorBody
 // @Failure     422 {object} httpx.ErrorBody
@@ -52,12 +55,10 @@ func (s *Server) UploadIcon(w http.ResponseWriter, r *http.Request) {
 	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.Icons.Upload")
 	defer endSpan()
 
-	limit := s.deps.MaxIconBytes
-	if limit <= 0 {
-		limit = defaultIconMaxBytes
-	}
-
+	limit := s.iconLimit()
 	r.Body = http.MaxBytesReader(w, r.Body, limit+captureEnvelopeSlack)
+
+	//nolint:gosec // the request body is capped by MaxBytesReader above
 	if err := r.ParseMultipartForm(iconFormMemory); err != nil {
 		httpx.WriteError(w, http.StatusUnprocessableEntity, codeInvalidInput,
 			"icon upload could not be read")
@@ -65,31 +66,15 @@ func (s *Server) UploadIcon(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	file, _, err := r.FormFile("file")
-	if err != nil {
-		httpx.WriteError(w, http.StatusUnprocessableEntity, codeInvalidInput, "icon needs a file part")
-
-		return
-	}
-
-	defer func() { _ = file.Close() }()
-
-	data, err := io.ReadAll(io.LimitReader(file, limit+1))
+	data, problem, err := s.iconUploadBytes(ctx, r, limit)
 	if err != nil {
 		s.InternalError(ctx, w, err)
 
 		return
 	}
 
-	if len(data) == 0 {
-		httpx.WriteError(w, http.StatusUnprocessableEntity, codeInvalidInput, "icon file is empty")
-
-		return
-	}
-
-	if int64(len(data)) > limit {
-		httpx.WriteError(w, http.StatusUnprocessableEntity, codeInvalidInput,
-			"icon is larger than the instance limit")
+	if problem != "" {
+		httpx.WriteError(w, http.StatusUnprocessableEntity, codeInvalidInput, problem)
 
 		return
 	}
@@ -114,6 +99,89 @@ func (s *Server) UploadIcon(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusCreated, iconResponse{
 		Hash: hash, ContentType: contentType, Bytes: int64(len(data)),
 	})
+}
+
+func (s *Server) iconLimit() int64 {
+	if s.deps.MaxIconBytes <= 0 {
+		return defaultIconMaxBytes
+	}
+
+	return s.deps.MaxIconBytes
+}
+
+func (s *Server) iconUploadBytes(
+	ctx context.Context,
+	r *http.Request,
+	limit int64,
+) ([]byte, string, error) {
+	if rawURL := strings.TrimSpace(r.FormValue("url")); rawURL != "" {
+		data, err := fetchIconBytes(ctx, iconHTTPClient, rawURL, limit)
+		if err != nil {
+			return nil, iconFetchMessage(err), nil
+		}
+
+		return data, "", nil
+	}
+
+	data, err := readUploadedIcon(r, limit)
+	if err != nil {
+		if errors.Is(err, errIconMissing) || errors.Is(err, errIconEmpty) ||
+			errors.Is(err, errIconTooLarge) {
+			return nil, iconUploadMessage(err), nil
+		}
+
+		return nil, "", err
+	}
+
+	return data, "", nil
+}
+
+func readUploadedIcon(r *http.Request, limit int64) ([]byte, error) {
+	file, _, err := r.FormFile("file")
+	if err != nil {
+		return nil, errIconMissing
+	}
+
+	defer func() { _ = file.Close() }()
+
+	data, err := io.ReadAll(io.LimitReader(file, limit+1))
+	if err != nil {
+		return nil, fmt.Errorf("read icon: %w", err)
+	}
+
+	if len(data) == 0 {
+		return nil, errIconEmpty
+	}
+
+	if int64(len(data)) > limit {
+		return nil, errIconTooLarge
+	}
+
+	return data, nil
+}
+
+func iconUploadMessage(err error) string {
+	switch {
+	case errors.Is(err, errIconMissing):
+		return "icon needs a file part or url field"
+	case errors.Is(err, errIconEmpty):
+		return "icon file is empty"
+	case errors.Is(err, errIconTooLarge):
+		return "icon is larger than the instance limit"
+	default:
+		return "icon upload could not be read"
+	}
+}
+
+func iconFetchMessage(err error) string {
+	switch {
+	case errors.Is(err, errIconURLInvalid):
+		return "icon url must be a full http or https URL"
+	case errors.Is(err, errIconTooLarge):
+		return "icon is larger than the instance limit"
+	default:
+		return "icon url could not be fetched"
+	}
 }
 
 // @Summary     Read an uploaded icon by its content hash

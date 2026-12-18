@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/ui/primitives/button'
 import { cn } from '@/shared/lib/cn'
 
+import { ComparisonStrip } from './comparison-strip'
+
 export type EntityRange = '12m' | '24m' | '36m' | '60m'
 
 type ShortKey =
@@ -58,58 +60,83 @@ export function entityMonths(range: EntityRange): number {
 export function EntityToolbar({
   range,
   compare,
+  from,
+  to,
+  compareDisabled = false,
   onRange,
   onCompare,
 }: {
   range: EntityRange
   compare: boolean
+  from: string
+  to: string
+  compareDisabled?: boolean | undefined
   onRange: (next: EntityRange) => void
   onCompare: (next: boolean) => void
 }) {
   const { t } = useTranslation()
+  const activeCompare = compare && !compareDisabled
 
   return (
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-      <div className="tab-strip -mx-4 flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0 sm:pb-0">
-        {ranges.map((option) => {
-          const selected = range === option.value
+    <div className="space-y-3">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="tab-strip -mx-4 flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0 sm:pb-0">
+          {ranges.map((option) => {
+            const selected = range === option.value
 
-          return (
-            <Button
-              key={option.value}
-              type="button"
-              tone={selected ? 'quiet' : 'ghost'}
-              size="sm"
-              className={cn('h-8 shrink-0 px-2.5 text-xs', selected && 'border-accent text-accent')}
-              aria-pressed={selected}
-              aria-label={t(option.labelKey)}
-              title={t(option.labelKey)}
-              onClick={() => {
-                onRange(option.value)
-              }}
-            >
-              {t(option.shortKey)}
-            </Button>
-          )
-        })}
+            return (
+              <Button
+                key={option.value}
+                type="button"
+                tone={selected ? 'quiet' : 'ghost'}
+                size="sm"
+                className={cn(
+                  'h-8 shrink-0 px-2.5 text-xs',
+                  selected && 'border-accent text-accent',
+                )}
+                aria-pressed={selected}
+                aria-label={t(option.labelKey)}
+                title={t(option.labelKey)}
+                onClick={() => {
+                  onRange(option.value)
+                }}
+              >
+                {t(option.shortKey)}
+              </Button>
+            )
+          })}
+        </div>
+
+        <div className="flex shrink-0 items-center gap-2">
+          <Button
+            type="button"
+            tone={activeCompare ? 'quiet' : 'ghost'}
+            size="sm"
+            aria-pressed={activeCompare}
+            aria-label={
+              compareDisabled
+                ? t('analytics.compareUnavailable')
+                : activeCompare
+                  ? t('analytics.compareOnAria')
+                  : t('analytics.compareAria')
+            }
+            title={compareDisabled ? t('analytics.compareUnavailable') : undefined}
+            leadingIcon={GitCompareArrows}
+            disabled={compareDisabled}
+            className={cn(
+              'min-w-0 flex-1 lg:flex-none',
+              activeCompare && 'border-accent text-accent',
+            )}
+            onClick={() => {
+              onCompare(!compare)
+            }}
+          >
+            {activeCompare ? t('analytics.compareOn') : t('analytics.compare')}
+          </Button>
+        </div>
       </div>
 
-      <div className="flex shrink-0 items-center gap-2">
-        <Button
-          type="button"
-          tone={compare ? 'quiet' : 'ghost'}
-          size="sm"
-          aria-pressed={compare}
-          aria-label={t('analytics.compareAria')}
-          leadingIcon={GitCompareArrows}
-          className={cn('min-w-0 flex-1 lg:flex-none', compare && 'border-accent text-accent')}
-          onClick={() => {
-            onCompare(!compare)
-          }}
-        >
-          {t('analytics.compare')}
-        </Button>
-      </div>
+      {activeCompare ? <ComparisonStrip from={from} to={to} /> : null}
     </div>
   )
 }

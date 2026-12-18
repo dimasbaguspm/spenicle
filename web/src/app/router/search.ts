@@ -3,6 +3,8 @@ import { captureSearch as parseCaptureSearch, type CaptureSearch } from '@/featu
 import { messageSearch as parseMessageSearch, type MessageSearch } from '@/features/intake'
 import { entrySearch as parseEntrySearch, type EntrySearch } from '@/features/ledger'
 import { wizardSearch as parseWizardSearch, type WizardSearch } from '@/features/onboarding'
+import { ratesSearch as parseRatesSearch, type RatesSearch } from '@/features/rates'
+import { activitySearch as parseActivitySearch } from '@/features/audit'
 import { withDrawerSearch } from '@/shared/lib/drawer-router'
 import { listSearch } from '@/shared/lib/list-query'
 
@@ -11,18 +13,32 @@ export const captureSearch = withDrawerSearch(parseCaptureSearch)
 export const entrySearch = withDrawerSearch(parseEntrySearch)
 export const messageSearch = withDrawerSearch(parseMessageSearch)
 export const welcomeSearch = parseWizardSearch
+export const ratesSearch = withDrawerSearch(parseRatesSearch)
+export const activitySearch = withDrawerSearch(parseActivitySearch)
 export { listSearch }
-export type { AnalyticsSearch, CaptureSearch, EntrySearch, MessageSearch, WizardSearch }
+export type {
+  AnalyticsSearch,
+  CaptureSearch,
+  EntrySearch,
+  MessageSearch,
+  RatesSearch,
+  WizardSearch,
+}
+export type { ActivitySearch } from '@/features/audit'
 
 export const entityRanges = ['12m', '24m', '36m', '60m'] as const
 
 export type EntityRange = (typeof entityRanges)[number]
 
 export const entityRangeSearch = withDrawerSearch(
-  (raw: Record<string, unknown>): { range?: EntityRange } => {
+  (raw: Record<string, unknown>): { range?: EntityRange; compare?: 'previous' } => {
     const range = entityRanges.find((value) => value === raw.range)
+    const compare = raw.compare === 'previous' ? ('previous' as const) : undefined
 
-    return range === undefined ? {} : { range }
+    return {
+      ...(range === undefined ? {} : { range }),
+      ...(compare === undefined ? {} : { compare }),
+    }
   },
 )
 
