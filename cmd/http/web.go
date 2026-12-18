@@ -63,7 +63,14 @@ func (w *webAssets) serve(rw http.ResponseWriter, r *http.Request, name string) 
 		return false
 	}
 
-	if contentType := mime.TypeByExtension(path.Ext(name)); contentType != "" {
+	ext := path.Ext(name)
+	contentType := mime.TypeByExtension(ext)
+
+	if ext == ".webmanifest" {
+		contentType = "application/manifest+json"
+	}
+
+	if contentType != "" {
 		rw.Header().Set("Content-Type", contentType)
 	}
 

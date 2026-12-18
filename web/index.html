@@ -6,6 +6,7 @@
     <meta name="color-scheme" content="dark" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <title>Spenicle</title>
     <script>
@@ -34,6 +35,8 @@
         if (favicon) favicon.href = '/palettes/' + palette + '/favicon.svg'
         var touch = document.querySelector('link[rel="apple-touch-icon"]')
         if (touch) touch.href = '/palettes/' + palette + '/apple-touch-icon.png'
+        var manifest = document.querySelector('link[rel="manifest"]')
+        if (manifest) manifest.href = '/palettes/' + palette + '/manifest.webmanifest'
       } catch {
         document.documentElement.dataset.palette = 'spenicle'
       }

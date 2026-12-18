@@ -2138,6 +2138,8 @@ export const en = {
       title: 'Palette',
       subtitle: 'The colours this browser uses.',
       caption: 'Twelve complete looks: warm, neon, pastel, retro, frost and more.',
+      homeIconNote:
+        'Home-screen icon updates as your browser refreshes the app. On iPhone or iPad, remove and re-add it from Share to refresh the icon now.',
     },
     language: {
       crumb: 'Language',
