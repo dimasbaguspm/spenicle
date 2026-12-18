@@ -282,8 +282,9 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       actor), `/manage/appearance` (palette: Spenicle,
                       Dracula, Catppuccin, Gruvbox, Nord, Solarized, Rosé Pine, Tokyo Night,
                       Kanagawa Wave, Everforest, Monokai Pro or Ayu Mirage, each a complete look
-                      with its own atmosphere and icon set, picked from cards drawn with the real
-                      tokens), `/manage/language` (the language: `en`, `id` or the device's own tag,
+                      with its own live atmosphere and icon set, picked from cards drawn with the
+                      real tokens in a compact two-column grid on phones with swatch dots, a
+                      selected check badge and captions hidden below `sm`), `/manage/language` (the language: `en`, `id` or the device's own tag,
                       one drawn card each — both are preferences this browser keeps and the ledger
                       never hears about), `/manage/notifications` (enable or disable this browser, a
                       live OS-style preview in the active palette, a test notification button, and
@@ -349,8 +350,13 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        device-local choice on `data-palette`, each preset a complete fixed look
                        with its own motion, ornament, glow and elevation tokens
                        (`--app-motion-*`, `--app-ornament-*`) plus a unique lazy-loaded three.js
-                       atmosphere scene (CSS pattern/aura fallback, paused on hidden tabs, still
-                       under `prefers-reduced-motion`) and a palette-specific icon set and manifest
+                       atmosphere scene driven by `shader-common.ts`/`shader-scenes.ts` shared
+                       primitives (orbit rings, starfall, rain, ripples, fog, two-colour aura
+                       blends) with square grids measured on the shorter screen edge so portrait
+                       phones stay equally rich, lower DPR and 30 fps cap on touch, paused on
+                       hidden tabs, still under `prefers-reduced-motion`; the CSS fallback has
+                       three drifting/blending aura orbs and mobile-sized positions; a
+                       palette-specific icon set and manifest
                        under `web/public/palettes/<id>/` — transparent favicon and notification
                        badge, opaque installed icons (`icon-192`, `icon-512`, `icon-maskable-512`,
                        `apple-touch-icon`) filled with `--ref-surface-sunken` matching the

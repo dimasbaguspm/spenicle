@@ -14,6 +14,7 @@
 }
 
 .palette-card {
+  position: relative;
   box-shadow: var(--ui-panel-shadow);
   transition:
     transform var(--app-motion-base) var(--app-ease-spring),
@@ -22,13 +23,18 @@
     background-color var(--app-motion-fast) var(--app-ease-standard);
 }
 
-.palette-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--ui-panel-hover-shadow);
+@media (hover: hover) {
+  .palette-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--ui-panel-hover-shadow);
+  }
 }
 
 .palette-card:has(input:checked) {
-  box-shadow: var(--ui-panel-hover-shadow);
+  box-shadow:
+    var(--ui-panel-hover-shadow),
+    0 0 0 1px color-mix(in srgb, var(--app-accent) 45%, transparent),
+    0 0 22px -8px var(--app-ornament-glow);
 }
 
 .palette-card:active {
@@ -37,10 +43,27 @@
 
 .palette-preview {
   position: relative;
+  overflow: hidden;
   background-color: var(--app-surface);
   background-image: var(--app-ornament-pattern);
   background-size: var(--app-ornament-pattern-size);
   background-repeat: no-repeat;
+  animation: ui-preview-pattern calc(var(--app-motion-ambient) + 4s) ease-in-out infinite alternate;
+}
+
+.palette-preview::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 25%,
+    color-mix(in srgb, var(--app-accent) 18%, transparent) 50%,
+    transparent 75%
+  );
+  transform: translateX(-120%);
+  animation: ui-preview-sheen calc(var(--app-motion-ambient) * 1.8) ease-in-out infinite;
 }
 
 .palette-preview::after {
@@ -51,9 +74,33 @@
   background: var(--app-ornament-panel);
 }
 
+.palette-card:has(input:checked) .palette-preview {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--app-accent) 55%, transparent);
+}
+
 .palette-preview-dot {
   box-shadow: 0 0 10px var(--app-ornament-glow);
   animation: ui-pulse var(--app-motion-ambient) var(--app-ease-standard) infinite;
+}
+
+@keyframes ui-preview-pattern {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 8px 6px;
+  }
+}
+
+@keyframes ui-preview-sheen {
+  0%,
+  55% {
+    transform: translateX(-120%);
+  }
+  85%,
+  100% {
+    transform: translateX(120%);
+  }
 }
 
 .shell-atmosphere {
@@ -80,32 +127,67 @@
   width: 100%;
   height: 100%;
   display: block;
-  opacity: 0.62;
+  opacity: 0.68;
 }
 
 .shell-atmosphere-orb {
+  --aura-blur: 24px;
+
   position: absolute;
   border-radius: 9999px;
-  background: radial-gradient(circle, var(--app-ornament-glow), transparent 68%);
-  filter: blur(22px);
+  pointer-events: none;
+  filter: blur(var(--aura-blur));
 }
 
 .shell-atmosphere-orb-a {
-  top: -20%;
-  right: -8%;
-  width: min(68vw, 56rem);
+  top: -18%;
+  right: -10%;
+  width: min(72vw, 56rem);
   aspect-ratio: 1;
-  animation: ui-aura-drift-a var(--app-motion-ambient) var(--app-ease-standard) infinite alternate;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--app-primary) 42%, transparent),
+    color-mix(in srgb, var(--app-accent) 20%, transparent) 46%,
+    transparent 72%
+  );
+  animation:
+    ui-aura-drift-a var(--app-motion-ambient) var(--app-ease-standard) infinite alternate,
+    ui-aura-pulse-a calc(var(--app-motion-ambient) * 0.72) var(--app-ease-standard) infinite
+      alternate;
 }
 
 .shell-atmosphere-orb-b {
-  bottom: -24%;
-  left: -12%;
-  width: min(56vw, 44rem);
+  bottom: -22%;
+  left: -14%;
+  width: min(60vw, 44rem);
   aspect-ratio: 1;
-  opacity: 0.55;
-  animation: ui-aura-drift-b var(--app-motion-ambient) var(--app-ease-standard) infinite
-    alternate-reverse;
+  opacity: 0.58;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--app-accent) 40%, transparent),
+    color-mix(in srgb, var(--app-primary) 22%, transparent) 48%,
+    transparent 72%
+  );
+  animation:
+    ui-aura-drift-b var(--app-motion-ambient) var(--app-ease-standard) infinite alternate-reverse,
+    ui-aura-pulse-b calc(var(--app-motion-ambient) * 0.82) var(--app-ease-standard) infinite
+      alternate;
+}
+
+.shell-atmosphere-orb-c {
+  top: 36%;
+  left: 50%;
+  width: min(58vw, 39rem);
+  aspect-ratio: 1;
+  opacity: 0.42;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--app-primary) 28%, transparent),
+    color-mix(in srgb, var(--app-accent) 28%, transparent) 44%,
+    transparent 70%
+  );
+  animation: ui-aura-drift-c calc(var(--app-motion-ambient) * 1.2) var(--app-ease-standard) infinite
+    alternate;
 }
 
 .shell-atmosphere::after {
@@ -113,7 +195,44 @@
   position: absolute;
   inset: 0;
   opacity: 0.55;
-  background: radial-gradient(ellipse at 12% 92%, var(--app-ornament-glow), transparent 46%);
+  background:
+    radial-gradient(ellipse at 12% 92%, var(--app-ornament-glow), transparent 46%),
+    radial-gradient(
+      ellipse at 84% 10%,
+      color-mix(in srgb, var(--app-accent) 18%, transparent),
+      transparent 42%
+    );
+}
+
+@media (max-width: 40rem) {
+  .shell-atmosphere::before {
+    inset: -16px 0 0 -16px;
+  }
+
+  .shell-atmosphere-canvas {
+    opacity: 0.78;
+  }
+
+  .shell-atmosphere-orb {
+    --aura-blur: 20px;
+  }
+
+  .shell-atmosphere-orb-a {
+    top: -12%;
+    right: -18%;
+    width: min(92vw, 26rem);
+  }
+
+  .shell-atmosphere-orb-b {
+    bottom: -14%;
+    left: -18%;
+    width: min(84vw, 22rem);
+  }
+
+  .shell-atmosphere-orb-c {
+    top: 40%;
+    width: min(78vw, 20rem);
+  }
 }
 
 .ui-title {
@@ -135,7 +254,25 @@
 }
 
 .ui-button-primary {
+  background-image: linear-gradient(
+    115deg,
+    transparent 30%,
+    color-mix(in srgb, var(--app-on-primary) 16%, transparent) 50%,
+    transparent 70%
+  );
+  background-size: 220% 100%;
+  background-position: 120% 0;
   box-shadow: var(--ui-button-shadow);
+  transition:
+    background-position var(--app-motion-slow) var(--app-ease-standard),
+    background-color var(--app-motion-fast) var(--app-ease-standard),
+    box-shadow var(--app-motion-base) var(--app-ease-standard);
+}
+
+@media (hover: hover) {
+  .ui-button-primary:hover {
+    background-position: -20% 0;
+  }
 }
 
 .ui-button-primary:active {

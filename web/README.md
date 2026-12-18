@@ -786,18 +786,20 @@ A palette is one file under `src/styles/palettes/` plus one entry in
 Each palette also carries its own motion and ornament character (`--app-motion-*`,
 `--app-ease-*`, `--app-ornament-*`, `--app-shadow-panel|hover|press|button`), so the same
 components feel grounded in Spenicle, luminous in Dracula, soft in Catppuccin and crisp in
-Gruvbox. `ShellAtmosphere` paints the low-opacity palette pattern and glow fallback behind the
-shell, then lazily imports `app/layouts/atmosphere/engine.ts` to draw that palette's signature
-three.js scene on a transparent canvas: Spenicle embers, Dracula sparks and violet mist,
-Catppuccin bokeh and stars, Gruvbox grain and scan sweep, Nord aurora and snow, Solarized rain
-and sun, Rosé Pine petals and mist, Tokyo Night neon rain and city bokeh, Kanagawa waves,
-Everforest fireflies and leaves, Monokai prism sweep, Ayu dusk fog and stars. Scene order lives
-in `atmosphere/scenes.ts`; colours are read from the live CSS tokens and stay on the brand
-mark's `primary`/`accent`/`text` trio, the opacity is kept soft and the motion slow. The engine
-pauses on hidden tabs, caps DPR, and leaves the still CSS layer alone under
-`prefers-reduced-motion` or when WebGL is unavailable. `Panel`, `PalettePreview`, dialogs, drawers, menus, toasts, buttons,
-navigation and charts consume the component tokens and shared animation recipes in
-`styles/ornaments.css` + `styles/motion.css`.
+Gruvbox. `ShellAtmosphere` paints the low-opacity palette pattern and three drifting/blending
+aura orbs behind the shell, then lazily imports `app/layouts/atmosphere/engine.ts` to draw that
+palette's live three.js scene on a transparent canvas. `shader-common.ts` supplies aspect-correct
+square grids measured on the shorter screen edge, orbit dots, starfall, motes and aura blending;
+`shader-scenes.ts` paints Spenicle ember orbits, Dracula sparks and violet mist, Catppuccin
+pastel bokeh, Gruvbox grain and scan sweep, Nord aurora and snow, Solarized diagonal rain and
+ripples, Rosé Pine petals and mist, Tokyo Night neon rain and city bokeh, Kanagawa waves and
+lantern sparks, Everforest fireflies and leaves, Monokai rotating prism, and Ayu fog and
+starfall. Scene order lives in `atmosphere/scenes.ts`; colours come from the live CSS tokens
+(`primary`, `accent`, `text`) and stay soft. The engine uses a shorter-edge portrait composition,
+lower DPR and a 30 fps cap on coarse pointers, pauses on hidden tabs, and leaves the still CSS
+layer alone under `prefers-reduced-motion` or when WebGL is unavailable. `Panel`, `PalettePreview`,
+dialogs, drawers, menus, toasts, buttons, navigation and charts consume the component tokens and
+shared animation recipes in `styles/ornaments.css` + `styles/motion.css`.
 
 Each palette passes the contrast and token-completeness contract in `src/styles/tokens.test.ts`.
 `PaletteProvider` (`src/app/providers/palette-provider.tsx`) stores the choice in
@@ -805,9 +807,12 @@ Each palette passes the contrast and token-completeness contract in `src/styles/
 per-palette icon links and manifest (`palette-assets.ts`), tells the service worker through
 `sw-bridge.ts`, uses the View Transitions API for a palette switch when available, and
 `index.html` runs the same pre-paint rule including the manifest link so nothing flashes. The
-Appearance screen picks the palette with cards drawn from the real tokens via `PalettePreview`
-and adds a small installed-only note about refreshing the home-screen icon; language is its own
-screen at `/manage/language`.
+Appearance screen picks the palette with cards drawn from the real tokens via `PalettePreview`:
+a compact two-column grid on phones with swatch dots and a check badge, captions hidden below
+`sm`, and the full description restored on larger screens. The selected card lifts with a
+palette-tinted glow and the previews carry a subtle moving sheen/pattern; a small installed-only
+note about refreshing the home-screen icon shows from `sm` up; language is its own screen at
+`/manage/language`.
 
 ## Notifications
 
