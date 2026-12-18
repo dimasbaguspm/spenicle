@@ -1,4 +1,5 @@
 import { commonGlsl } from './shader-common'
+import { extraScenesGlsl } from './shader-scenes-extra'
 import { scenesGlsl } from './shader-scenes'
 
 export const vertexShader = /* glsl */ `
@@ -21,6 +22,7 @@ uniform vec3 uAccent;
 uniform vec3 uText;
 
 ${commonGlsl}
+${extraScenesGlsl}
 ${scenesGlsl}
 
 void main() {

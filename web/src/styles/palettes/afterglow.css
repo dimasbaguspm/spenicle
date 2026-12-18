@@ -1,0 +1,117 @@
+/* Afterglow — plum dusk, burnt coral horizon and dusty gold. */
+[data-palette='afterglow'] {
+  --ref-surface: #211821;
+  --ref-surface-raised: #2c202c;
+  --ref-surface-sunken: #171017;
+  --ref-border: #453346;
+  --ref-border-strong: #644a66;
+  --ref-text: #f5e7e0;
+  --ref-text-muted: #d0b6ba;
+  --ref-text-faint: #b29aa3;
+  --ref-primary: #e0795c;
+  --ref-primary-hover: #f0957b;
+  --ref-primary-soft: #4c2a26;
+  --ref-on-primary: #1d0c08;
+  --ref-accent: #e0b06a;
+  --ref-accent-soft: #4a3824;
+  --ref-on-accent: #1a1208;
+  --ref-success: #a2c49a;
+  --ref-warning: #e0b06a;
+  --ref-info: #9bb7d8;
+  --ref-danger: #e99d9d;
+  --ref-chart-1: #e0795c;
+  --ref-chart-2: #e0b06a;
+  --ref-chart-3: #9bb7d8;
+  --ref-chart-4: #c38ba8;
+  --ref-chart-5: #a4b78e;
+  --ref-chart-other: #b29aa3;
+  --ref-selection: #55323c;
+  --ref-overlay: rgb(14 8 14 / 0.72);
+  --ref-shadow-sm: 0 4px 12px -6px rgb(0 0 0 / 0.8);
+  --ref-shadow-md:
+    0 20px 48px -26px rgb(12 6 12 / 0.92), 0 0 0 1px rgb(224 121 92 / 0.12),
+    0 0 32px -18px rgb(224 176 106 / 0.26);
+  --ref-shadow-sheet: 0 -8px 24px -18px rgb(0 0 0 / 0.6);
+  --ref-shadow-rail: 18px 0 40px -24px rgb(0 0 0 / 0.95);
+  --ref-shadow-panel: 0 0 0 1px rgb(224 121 92 / 0.09), 0 18px 46px -30px rgb(12 6 12 / 0.92);
+  --ref-shadow-hover:
+    0 0 0 1px rgb(224 176 106 / 0.18), 0 24px 52px -28px rgb(12 6 12 / 0.95),
+    0 0 28px -14px rgb(224 121 92 / 0.32);
+  --ref-shadow-press: inset 0 1px 2px rgb(12 6 12 / 0.7);
+  --ref-shadow-button: 0 8px 22px -14px rgb(224 121 92 / 0.42);
+  --ref-picker-filter: invert(82%) sepia(16%) saturate(520%) hue-rotate(310deg);
+  --ref-ornament-pattern:
+    linear-gradient(
+      180deg,
+      transparent 0 42%,
+      rgb(224 121 92 / 0.09) 48%,
+      rgb(224 176 106 / 0.06) 54%,
+      transparent 62%
+    ),
+    radial-gradient(ellipse at 74% 76%, rgb(224 121 92 / 0.16), transparent 44%),
+    radial-gradient(ellipse at 20% 14%, rgb(194 168 221 / 0.08), transparent 38%);
+  --ref-ornament-pattern-size: auto, auto, auto;
+  --ref-ornament-panel: linear-gradient(
+      90deg,
+      transparent 6%,
+      rgb(224 121 92 / 0.5) 46%,
+      rgb(224 176 106 / 0.46) 56%,
+      transparent 94%
+    )
+    top / 100% 1px no-repeat
+  --ref-ornament-glow: rgb(224 121 92 / 0.22);
+  --ref-motion-fast: 150ms;
+  --ref-motion-base: 230ms;
+  --ref-motion-slow: 350ms;
+  --ref-motion-ambient: 13s;
+  --ref-ease-standard: cubic-bezier(0.2, 0.65, 0.3, 1);
+  --ref-ease-spring: cubic-bezier(0.3, 1.35, 0.6, 1);
+
+  color-scheme: dark;
+  --app-surface: var(--ref-surface);
+  --app-surface-raised: var(--ref-surface-raised);
+  --app-surface-sunken: var(--ref-surface-sunken);
+  --app-border: var(--ref-border);
+  --app-border-strong: var(--ref-border-strong);
+  --app-text: var(--ref-text);
+  --app-text-muted: var(--ref-text-muted);
+  --app-text-faint: var(--ref-text-faint);
+  --app-primary: var(--ref-primary);
+  --app-primary-hover: var(--ref-primary-hover);
+  --app-primary-soft: var(--ref-primary-soft);
+  --app-on-primary: var(--ref-on-primary);
+  --app-accent: var(--ref-accent);
+  --app-accent-soft: var(--ref-accent-soft);
+  --app-on-accent: var(--ref-on-accent);
+  --app-success: var(--ref-success);
+  --app-warning: var(--ref-warning);
+  --app-info: var(--ref-info);
+  --app-danger: var(--ref-danger);
+  --app-chart-1: var(--ref-chart-1);
+  --app-chart-2: var(--ref-chart-2);
+  --app-chart-3: var(--ref-chart-3);
+  --app-chart-4: var(--ref-chart-4);
+  --app-chart-5: var(--ref-chart-5);
+  --app-chart-other: var(--ref-chart-other);
+  --app-selection: var(--ref-selection);
+  --app-overlay: var(--ref-overlay);
+  --app-shadow-sm: var(--ref-shadow-sm);
+  --app-shadow-md: var(--ref-shadow-md);
+  --app-shadow-sheet: var(--ref-shadow-sheet);
+  --app-shadow-rail: var(--ref-shadow-rail);
+  --app-shadow-panel: var(--ref-shadow-panel);
+  --app-shadow-hover: var(--ref-shadow-hover);
+  --app-shadow-press: var(--ref-shadow-press);
+  --app-shadow-button: var(--ref-shadow-button);
+  --app-picker-filter: var(--ref-picker-filter);
+  --app-ornament-pattern: var(--ref-ornament-pattern);
+  --app-ornament-pattern-size: var(--ref-ornament-pattern-size);
+  --app-ornament-panel: var(--ref-ornament-panel);
+  --app-ornament-glow: var(--ref-ornament-glow);
+  --app-motion-fast: var(--ref-motion-fast);
+  --app-motion-base: var(--ref-motion-base);
+  --app-motion-slow: var(--ref-motion-slow);
+  --app-motion-ambient: var(--ref-motion-ambient);
+  --app-ease-standard: var(--ref-ease-standard);
+  --app-ease-spring: var(--ref-ease-spring);
+}

@@ -26,6 +26,7 @@ const loadExportDetail = () => import('@/features/exports/pages/exports-detail')
 const loadActivity = () => import('@/features/audit/pages/activity')
 const loadAppearance = () => import('@/features/settings/pages/appearance')
 const loadLanguage = () => import('@/features/settings/pages/language')
+const loadFont = () => import('@/features/settings/pages/font')
 const loadNotifications = () => import('@/features/notifications/pages/notifications')
 const loadPassword = () => import('@/features/auth/pages/password')
 const loadReading = () => import('@/features/settings/pages/reading')
@@ -187,6 +188,12 @@ const languageRoute = createRoute({
   component: lazyRouteComponent(loadLanguage, 'LanguagePage'),
 })
 
+const fontRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/font',
+  component: lazyRouteComponent(loadFont, 'FontPage'),
+})
+
 const notificationsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/manage/notifications',
@@ -231,6 +238,7 @@ export const manageRoutes = [
   activityRoute,
   appearanceRoute,
   languageRoute,
+  fontRoute,
   notificationsRoute,
   passwordRoute,
   readingRoute,

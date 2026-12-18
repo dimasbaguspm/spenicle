@@ -1,0 +1,106 @@
+/* Snowfall — pale porcelain, ice blue and a quiet brass glint. */
+[data-palette='snowfall'] {
+  --ref-surface: #f6f9fc;
+  --ref-surface-raised: #ffffff;
+  --ref-surface-sunken: #e8eef5;
+  --ref-border: #c9d6e3;
+  --ref-border-strong: #9fb3c8;
+  --ref-text: #1c2a3a;
+  --ref-text-muted: #45586c;
+  --ref-text-faint: #5a6e82;
+  --ref-primary: #2f5f8f;
+  --ref-primary-hover: #244c74;
+  --ref-primary-soft: #d8e6f3;
+  --ref-on-primary: #ffffff;
+  --ref-accent: #875a18;
+  --ref-accent-soft: #f3e3c4;
+  --ref-on-accent: #fffaf0;
+  --ref-success: #1f6b4a;
+  --ref-warning: #875a18;
+  --ref-info: #2f5f8f;
+  --ref-danger: #a33b3b;
+  --ref-chart-1: #2f5f8f;
+  --ref-chart-2: #2a7f7a;
+  --ref-chart-3: #7a5a9e;
+  --ref-chart-4: #b05a2e;
+  --ref-chart-5: #5b7a3a;
+  --ref-chart-other: #5a6e82;
+  --ref-selection: #c7dcf0;
+  --ref-overlay: rgb(20 32 46 / 0.45);
+  --ref-shadow-sm: 0 4px 12px -6px rgb(30 50 70 / 0.18);
+  --ref-shadow-md: 0 20px 44px -24px rgb(30 50 70 / 0.22), 0 0 0 1px rgb(47 95 143 / 0.1);
+  --ref-shadow-sheet: 0 -8px 24px -18px rgb(30 50 70 / 0.18);
+  --ref-shadow-rail: 18px 0 40px -24px rgb(30 50 70 / 0.2);
+  --ref-shadow-panel: 0 1px 0 rgb(255 255 255 / 0.8), 0 18px 44px -34px rgb(30 50 70 / 0.22);
+  --ref-shadow-hover: 0 2px 0 rgb(255 255 255 / 0.8), 0 26px 52px -30px rgb(30 50 70 / 0.26);
+  --ref-shadow-press: inset 0 1px 2px rgb(30 50 70 / 0.18);
+  --ref-shadow-button: 0 6px 18px -12px rgb(30 50 70 / 0.35);
+  --ref-picker-filter: invert(24%) sepia(18%) saturate(520%) hue-rotate(175deg);
+  --ref-ornament-pattern:
+    radial-gradient(circle, rgb(47 95 143 / 0.13) 0 0.7px, transparent 1.2px),
+    radial-gradient(circle at 16% 18%, rgb(47 95 143 / 0.12), transparent 38%),
+    radial-gradient(circle at 84% 82%, rgb(135 90 24 / 0.08), transparent 42%);
+  --ref-ornament-pattern-size: 64px 64px, auto, auto;
+  --ref-ornament-panel: linear-gradient(
+      90deg,
+      transparent 6%,
+      rgb(47 95 143 / 0.38) 50%,
+      transparent 94%
+    )
+    top / 100% 1px no-repeat
+  --ref-ornament-glow: rgb(47 95 143 / 0.16);
+  --ref-motion-fast: 140ms;
+  --ref-motion-base: 220ms;
+  --ref-motion-slow: 340ms;
+  --ref-motion-ambient: 12s;
+  --ref-ease-standard: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ref-ease-spring: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  color-scheme: light;
+  --app-surface: var(--ref-surface);
+  --app-surface-raised: var(--ref-surface-raised);
+  --app-surface-sunken: var(--ref-surface-sunken);
+  --app-border: var(--ref-border);
+  --app-border-strong: var(--ref-border-strong);
+  --app-text: var(--ref-text);
+  --app-text-muted: var(--ref-text-muted);
+  --app-text-faint: var(--ref-text-faint);
+  --app-primary: var(--ref-primary);
+  --app-primary-hover: var(--ref-primary-hover);
+  --app-primary-soft: var(--ref-primary-soft);
+  --app-on-primary: var(--ref-on-primary);
+  --app-accent: var(--ref-accent);
+  --app-accent-soft: var(--ref-accent-soft);
+  --app-on-accent: var(--ref-on-accent);
+  --app-success: var(--ref-success);
+  --app-warning: var(--ref-warning);
+  --app-info: var(--ref-info);
+  --app-danger: var(--ref-danger);
+  --app-chart-1: var(--ref-chart-1);
+  --app-chart-2: var(--ref-chart-2);
+  --app-chart-3: var(--ref-chart-3);
+  --app-chart-4: var(--ref-chart-4);
+  --app-chart-5: var(--ref-chart-5);
+  --app-chart-other: var(--ref-chart-other);
+  --app-selection: var(--ref-selection);
+  --app-overlay: var(--ref-overlay);
+  --app-shadow-sm: var(--ref-shadow-sm);
+  --app-shadow-md: var(--ref-shadow-md);
+  --app-shadow-sheet: var(--ref-shadow-sheet);
+  --app-shadow-rail: var(--ref-shadow-rail);
+  --app-shadow-panel: var(--ref-shadow-panel);
+  --app-shadow-hover: var(--ref-shadow-hover);
+  --app-shadow-press: var(--ref-shadow-press);
+  --app-shadow-button: var(--ref-shadow-button);
+  --app-picker-filter: var(--ref-picker-filter);
+  --app-ornament-pattern: var(--ref-ornament-pattern);
+  --app-ornament-pattern-size: var(--ref-ornament-pattern-size);
+  --app-ornament-panel: var(--ref-ornament-panel);
+  --app-ornament-glow: var(--ref-ornament-glow);
+  --app-motion-fast: var(--ref-motion-fast);
+  --app-motion-base: var(--ref-motion-base);
+  --app-motion-slow: var(--ref-motion-slow);
+  --app-motion-ambient: var(--ref-motion-ambient);
+  --app-ease-standard: var(--ref-ease-standard);
+  --app-ease-spring: var(--ref-ease-spring);
+}

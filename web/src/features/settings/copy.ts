@@ -22,6 +22,16 @@ export function useLanguageCopy() {
   }
 }
 
+export function useFontCopy() {
+  const { t } = useTranslation()
+
+  return {
+    items: [{ label: t('manage.crumb'), to: '/manage' }, { label: t('settings.font.crumb') }],
+    title: t('settings.font.title'),
+    subtitle: t('settings.font.subtitle'),
+  }
+}
+
 export function useReadingCopy() {
   const { t } = useTranslation()
 

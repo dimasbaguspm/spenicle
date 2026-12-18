@@ -1,0 +1,107 @@
+/* Daybreak — warm cream, peach coral and first-light gold. */
+[data-palette='daybreak'] {
+  --ref-surface: #fff7ec;
+  --ref-surface-raised: #fffdf8;
+  --ref-surface-sunken: #f6e8d6;
+  --ref-border: #e2cbb0;
+  --ref-border-strong: #c2a47f;
+  --ref-text: #34212a;
+  --ref-text-muted: #64464e;
+  --ref-text-faint: #7b5c63;
+  --ref-primary: #ac4534;
+  --ref-primary-hover: #943a2b;
+  --ref-primary-soft: #f7d9cf;
+  --ref-on-primary: #fffaf2;
+  --ref-accent: #8a5a14;
+  --ref-accent-soft: #f2dfb9;
+  --ref-on-accent: #fffaf0;
+  --ref-success: #356b3f;
+  --ref-warning: #8a5a14;
+  --ref-info: #2f607f;
+  --ref-danger: #a33232;
+  --ref-chart-1: #ac4534;
+  --ref-chart-2: #2f607f;
+  --ref-chart-3: #8a5a14;
+  --ref-chart-4: #4f7a54;
+  --ref-chart-5: #7d4f7a;
+  --ref-chart-other: #7b5c63;
+  --ref-selection: #f2cdb6;
+  --ref-overlay: rgb(45 24 20 / 0.45);
+  --ref-shadow-sm: 0 4px 12px -6px rgb(90 50 30 / 0.18);
+  --ref-shadow-md: 0 22px 48px -26px rgb(90 50 30 / 0.24), 0 0 0 1px rgb(172 69 52 / 0.1);
+  --ref-shadow-sheet: 0 -8px 24px -18px rgb(90 50 30 / 0.18);
+  --ref-shadow-rail: 18px 0 40px -24px rgb(90 50 30 / 0.2);
+  --ref-shadow-panel: 0 1px 0 rgb(255 255 255 / 0.8), 0 18px 46px -32px rgb(90 50 30 / 0.24);
+  --ref-shadow-hover: 0 2px 0 rgb(255 255 255 / 0.8), 0 26px 52px -30px rgb(90 50 30 / 0.28);
+  --ref-shadow-press: inset 0 1px 2px rgb(90 50 30 / 0.18);
+  --ref-shadow-button: 0 6px 18px -12px rgb(90 50 30 / 0.35);
+  --ref-picker-filter: invert(22%) sepia(16%) saturate(650%) hue-rotate(340deg);
+  --ref-ornament-pattern:
+    radial-gradient(circle at 78% 18%, rgb(172 69 52 / 0.16), transparent 38%),
+    radial-gradient(circle at 12% 86%, rgb(138 90 20 / 0.09), transparent 42%),
+    repeating-linear-gradient(0deg, transparent 0 48px, rgb(172 69 52 / 0.05) 48px 49px);
+  --ref-ornament-pattern-size: auto, auto, auto;
+  --ref-ornament-panel: linear-gradient(
+      90deg,
+      transparent 8%,
+      rgb(172 69 52 / 0.42) 50%,
+      rgb(138 90 20 / 0.32) 54%,
+      transparent 94%
+    )
+    top / 100% 1px no-repeat
+  --ref-ornament-glow: rgb(172 69 52 / 0.18);
+  --ref-motion-fast: 140ms;
+  --ref-motion-base: 220ms;
+  --ref-motion-slow: 340ms;
+  --ref-motion-ambient: 15s;
+  --ref-ease-standard: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ref-ease-spring: cubic-bezier(0.2, 0.85, 0.25, 1);
+
+  color-scheme: light;
+  --app-surface: var(--ref-surface);
+  --app-surface-raised: var(--ref-surface-raised);
+  --app-surface-sunken: var(--ref-surface-sunken);
+  --app-border: var(--ref-border);
+  --app-border-strong: var(--ref-border-strong);
+  --app-text: var(--ref-text);
+  --app-text-muted: var(--ref-text-muted);
+  --app-text-faint: var(--ref-text-faint);
+  --app-primary: var(--ref-primary);
+  --app-primary-hover: var(--ref-primary-hover);
+  --app-primary-soft: var(--ref-primary-soft);
+  --app-on-primary: var(--ref-on-primary);
+  --app-accent: var(--ref-accent);
+  --app-accent-soft: var(--ref-accent-soft);
+  --app-on-accent: var(--ref-on-accent);
+  --app-success: var(--ref-success);
+  --app-warning: var(--ref-warning);
+  --app-info: var(--ref-info);
+  --app-danger: var(--ref-danger);
+  --app-chart-1: var(--ref-chart-1);
+  --app-chart-2: var(--ref-chart-2);
+  --app-chart-3: var(--ref-chart-3);
+  --app-chart-4: var(--ref-chart-4);
+  --app-chart-5: var(--ref-chart-5);
+  --app-chart-other: var(--ref-chart-other);
+  --app-selection: var(--ref-selection);
+  --app-overlay: var(--ref-overlay);
+  --app-shadow-sm: var(--ref-shadow-sm);
+  --app-shadow-md: var(--ref-shadow-md);
+  --app-shadow-sheet: var(--ref-shadow-sheet);
+  --app-shadow-rail: var(--ref-shadow-rail);
+  --app-shadow-panel: var(--ref-shadow-panel);
+  --app-shadow-hover: var(--ref-shadow-hover);
+  --app-shadow-press: var(--ref-shadow-press);
+  --app-shadow-button: var(--ref-shadow-button);
+  --app-picker-filter: var(--ref-picker-filter);
+  --app-ornament-pattern: var(--ref-ornament-pattern);
+  --app-ornament-pattern-size: var(--ref-ornament-pattern-size);
+  --app-ornament-panel: var(--ref-ornament-panel);
+  --app-ornament-glow: var(--ref-ornament-glow);
+  --app-motion-fast: var(--ref-motion-fast);
+  --app-motion-base: var(--ref-motion-base);
+  --app-motion-slow: var(--ref-motion-slow);
+  --app-motion-ambient: var(--ref-motion-ambient);
+  --app-ease-standard: var(--ref-ease-standard);
+  --app-ease-spring: var(--ref-ease-spring);
+}

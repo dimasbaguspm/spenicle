@@ -9,6 +9,8 @@ export const storageKeys = {
   ledgerView: 'spenicle.ledger-view',
   /** the colour palette this browser uses */
   palette: 'spenicle.palette',
+  /** the typography pair this browser uses */
+  font: 'spenicle.font',
   /** mask balance figures for a glance-safe screen */
   balancesHidden: 'spenicle.balances-hidden',
   /** a pinned language, or nothing at all when the device's own tag decides */

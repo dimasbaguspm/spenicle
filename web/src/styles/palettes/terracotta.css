@@ -1,0 +1,108 @@
+/* Terracotta — clay and loam, olive shade and sun-baked sand. */
+[data-palette='terracotta'] {
+  --ref-surface: #211a15;
+  --ref-surface-raised: #2b211b;
+  --ref-surface-sunken: #17120e;
+  --ref-border: #40342b;
+  --ref-border-strong: #5c4a3c;
+  --ref-text: #f1e5d5;
+  --ref-text-muted: #c9b6a0;
+  --ref-text-faint: #a8947e;
+  --ref-primary: #c66d4d;
+  --ref-primary-hover: #da8263;
+  --ref-primary-soft: #49271c;
+  --ref-on-primary: #1b0d08;
+  --ref-accent: #b8ad72;
+  --ref-accent-soft: #3f3a24;
+  --ref-on-accent: #141208;
+  --ref-success: #9bb887;
+  --ref-warning: #d9a45f;
+  --ref-info: #91a9c4;
+  --ref-danger: #e1948c;
+  --ref-chart-1: #c66d4d;
+  --ref-chart-2: #b8ad72;
+  --ref-chart-3: #91a9c4;
+  --ref-chart-4: #9bb887;
+  --ref-chart-5: #d9a45f;
+  --ref-chart-other: #a8947e;
+  --ref-selection: #53382c;
+  --ref-overlay: rgb(12 8 5 / 0.72);
+  --ref-shadow-sm: 0 4px 12px -6px rgb(0 0 0 / 0.8);
+  --ref-shadow-md: 0 20px 46px -26px rgb(10 6 3 / 0.92), 0 0 0 1px rgb(198 109 77 / 0.12);
+  --ref-shadow-sheet: 0 -8px 24px -18px rgb(0 0 0 / 0.6);
+  --ref-shadow-rail: 18px 0 40px -24px rgb(0 0 0 / 0.95);
+  --ref-shadow-panel: 0 0 0 1px rgb(198 109 77 / 0.09), 0 18px 46px -30px rgb(10 6 3 / 0.92);
+  --ref-shadow-hover:
+    0 0 0 1px rgb(184 173 114 / 0.18), 0 24px 52px -28px rgb(10 6 3 / 0.95),
+    0 0 28px -14px rgb(198 109 77 / 0.3);
+  --ref-shadow-press: inset 0 1px 2px rgb(10 6 3 / 0.7);
+  --ref-shadow-button: 0 8px 22px -14px rgb(198 109 77 / 0.42);
+  --ref-picker-filter: invert(80%) sepia(18%) saturate(520%) hue-rotate(355deg);
+  --ref-ornament-pattern:
+    repeating-linear-gradient(176deg, transparent 0 46px, rgb(198 109 77 / 0.055) 46px 48px),
+    radial-gradient(ellipse at 16% 18%, rgb(184 173 114 / 0.16), transparent 44%),
+    radial-gradient(circle, rgb(217 164 95 / 0.14) 0 0.75px, transparent 1.15px);
+  --ref-ornament-pattern-size: auto, auto, 46px 46px;
+  --ref-ornament-panel: linear-gradient(
+      90deg,
+      transparent 15%,
+      rgb(198 109 77 / 0.42) 50%,
+      transparent 85%
+    )
+    top / 100% 1px no-repeat
+  --ref-ornament-glow: rgb(198 109 77 / 0.2);
+  --ref-motion-fast: 160ms;
+  --ref-motion-base: 240ms;
+  --ref-motion-slow: 360ms;
+  --ref-motion-ambient: 14s;
+  --ref-ease-standard: cubic-bezier(0.25, 0.7, 0.3, 1);
+  --ref-ease-spring: cubic-bezier(0.24, 1.3, 0.5, 1);
+
+  color-scheme: dark;
+  --app-surface: var(--ref-surface);
+  --app-surface-raised: var(--ref-surface-raised);
+  --app-surface-sunken: var(--ref-surface-sunken);
+  --app-border: var(--ref-border);
+  --app-border-strong: var(--ref-border-strong);
+  --app-text: var(--ref-text);
+  --app-text-muted: var(--ref-text-muted);
+  --app-text-faint: var(--ref-text-faint);
+  --app-primary: var(--ref-primary);
+  --app-primary-hover: var(--ref-primary-hover);
+  --app-primary-soft: var(--ref-primary-soft);
+  --app-on-primary: var(--ref-on-primary);
+  --app-accent: var(--ref-accent);
+  --app-accent-soft: var(--ref-accent-soft);
+  --app-on-accent: var(--ref-on-accent);
+  --app-success: var(--ref-success);
+  --app-warning: var(--ref-warning);
+  --app-info: var(--ref-info);
+  --app-danger: var(--ref-danger);
+  --app-chart-1: var(--ref-chart-1);
+  --app-chart-2: var(--ref-chart-2);
+  --app-chart-3: var(--ref-chart-3);
+  --app-chart-4: var(--ref-chart-4);
+  --app-chart-5: var(--ref-chart-5);
+  --app-chart-other: var(--ref-chart-other);
+  --app-selection: var(--ref-selection);
+  --app-overlay: var(--ref-overlay);
+  --app-shadow-sm: var(--ref-shadow-sm);
+  --app-shadow-md: var(--ref-shadow-md);
+  --app-shadow-sheet: var(--ref-shadow-sheet);
+  --app-shadow-rail: var(--ref-shadow-rail);
+  --app-shadow-panel: var(--ref-shadow-panel);
+  --app-shadow-hover: var(--ref-shadow-hover);
+  --app-shadow-press: var(--ref-shadow-press);
+  --app-shadow-button: var(--ref-shadow-button);
+  --app-picker-filter: var(--ref-picker-filter);
+  --app-ornament-pattern: var(--ref-ornament-pattern);
+  --app-ornament-pattern-size: var(--ref-ornament-pattern-size);
+  --app-ornament-panel: var(--ref-ornament-panel);
+  --app-ornament-glow: var(--ref-ornament-glow);
+  --app-motion-fast: var(--ref-motion-fast);
+  --app-motion-base: var(--ref-motion-base);
+  --app-motion-slow: var(--ref-motion-slow);
+  --app-motion-ambient: var(--ref-motion-ambient);
+  --app-ease-standard: var(--ref-ease-standard);
+  --app-ease-spring: var(--ref-ease-spring);
+}
