@@ -38,17 +38,27 @@ interlocked ribbons (the same rounded ribbon path, rotated `180 512 512`), and t
 centred accent dot. The root fallback and README load that file; `site/` loads the same
 public file.
 
-Each palette also owns a complete transparent icon set under
-`web/public/palettes/<id>/`: `favicon.svg`, `icon-192.png`, `icon-512.png`,
-`icon-maskable-512.png` (mark inside the 80% safe zone), `apple-touch-icon.png`,
-`badge-96.png`, and `manifest.webmanifest` with that palette's `theme_color`. The paths
-use the palette's `--ref-primary`, `--ref-accent` and `--ref-text` values. Inside the app,
-`app/layouts/brand` renders the same paths with the current palette tokens
+Each palette also owns a complete icon set under `web/public/palettes/<id>/`:
+`favicon.svg` (transparent browser-tab mark), `badge-96.png` (transparent status-bar
+badge), and the installed-app icons — `icon-192.png`, `icon-512.png`,
+`icon-maskable-512.png` (mark inside the 80% safe zone), `apple-touch-icon.png` — as
+opaque RGB PNGs filled edge to edge with that palette's `--ref-surface-sunken`, matching
+the manifest `background_color` and `theme_color`. Each folder's
+`manifest.webmanifest` carries the same shared `id` and `scope` (`/`), so switching
+palettes keeps one installed app identity. The root `web/public/manifest.webmanifest`
+and root icon set are the Spenicle fallback; VitePWA's generated manifest is disabled so
+the root manifest is served statically as `application/manifest+json` with `no-cache` and
+precached like the palette manifests. The
+paths use the palette's `--ref-primary`, `--ref-accent` and `--ref-text` values. Inside
+the app, `app/layouts/brand` renders the same paths with the current palette tokens
 `stroke-primary`, `stroke-accent`, `stroke-text` and `fill-accent`; `PaletteProvider`
 swaps the favicon, Apple touch icon and manifest links, and the pre-paint script in
-`index.html` sets the initial tab icons before React mounts. Keep no background tile,
-equal stroke widths across the three ribbons, the two inner ribbons rotationally
-identical, and the dot at `512,512`.
+`index.html` sets the same links before React mounts. Installed home-screen icons follow
+the platform: Android/Chrome can refresh a WebAPK from the manifest on a later update
+check; iOS reads `apple-touch-icon` when the app is added, so the appearance screen shows
+an installed-only note to remove and re-add it after a palette change. Keep no background
+tile in the favicon, equal stroke widths across the three ribbons, the two inner ribbons
+rotationally identical, and the dot at `512,512`.
 
 ## Feature slices — one shape per feature
 
@@ -720,9 +730,10 @@ Each palette passes the contrast and token-completeness contract in `src/styles/
 `localStorage['spenicle.palette']`, paints `data-palette` on the root element, swaps the
 per-palette icon links and manifest (`palette-assets.ts`), tells the service worker through
 `sw-bridge.ts`, uses the View Transitions API for a palette switch when available, and
-`index.html` runs the same pre-paint rule so nothing flashes. The Appearance screen picks the
-palette with cards drawn from the real tokens via `PalettePreview`; language is its own settings
-screen at `/settings/language`.
+`index.html` runs the same pre-paint rule including the manifest link so nothing flashes. The
+Appearance screen picks the palette with cards drawn from the real tokens via `PalettePreview`
+and adds a small installed-only note about refreshing the home-screen icon; language is its own
+settings screen at `/settings/language`.
 
 ## Notifications
 

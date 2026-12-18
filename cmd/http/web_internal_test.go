@@ -22,6 +22,7 @@ func webAssetsFixture() fstest.MapFS {
 	return fstest.MapFS{
 		"index.html":             {Data: []byte("<!doctype html>shell")},
 		"sw.js":                  {Data: []byte("self.addEventListener('install')")},
+		"manifest.webmanifest":   {Data: []byte(`{"name":"Spenicle"}`)},
 		"assets/index-a1b2c3.js": {Data: []byte("console.log(1)")},
 	}
 }
@@ -55,6 +56,16 @@ func TestWebAssets(t *testing.T) {
 			body:       "console.log(1)",
 			cache:      "public, max-age=31536000, immutable",
 			contentTyp: "text/javascript; charset=utf-8",
+		},
+		{
+			name:       "the web manifest has its own media type",
+			method:     http.MethodGet,
+			path:       "/manifest.webmanifest",
+			handled:    true,
+			status:     http.StatusOK,
+			body:       `{"name":"Spenicle"}`,
+			cache:      "no-cache",
+			contentTyp: "application/manifest+json",
 		},
 		{
 			name:    "a missing asset is a 404, not the shell",

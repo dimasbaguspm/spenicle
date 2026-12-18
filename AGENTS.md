@@ -309,11 +309,17 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        with its own motion, ornament, glow and elevation tokens
                        (`--app-motion-*`, `--app-ornament-*`) plus a unique lazy-loaded three.js
                        atmosphere scene (CSS pattern/aura fallback, paused on hidden tabs, still
-                       under `prefers-reduced-motion`) and a palette-specific transparent icon set
-                       and manifest under `web/public/palettes/<id>/`; `PaletteProvider` swaps the
-                       favicon, Apple touch and manifest links and tells the service worker the
-                       palette (and `LocaleProvider` the language) so push icons and text follow
-                       the device, while `Brand` draws the mark with palette tokens; the same
+                       under `prefers-reduced-motion`) and a palette-specific icon set and manifest
+                       under `web/public/palettes/<id>/` — transparent favicon and notification
+                       badge, opaque installed icons (`icon-192`, `icon-512`, `icon-maskable-512`,
+                       `apple-touch-icon`) filled with `--ref-surface-sunken` matching the
+                       manifest `background_color`/`theme_color`, shared manifest `id`/`scope` `/`
+                       and a static root `web/public/manifest.webmanifest`; `index.html` swaps the
+                       same links including manifest before first paint, `PaletteProvider` keeps
+                       them swapped and tells the service worker the palette (and `LocaleProvider`
+                       the language) so push icons and text follow the device, and appearance adds
+                       an installed-only note when an iPhone/iPad icon needs remove-and-readd;
+                       `Brand` draws the mark with palette tokens; the same
                        tokens drive panels, popups, buttons, navigation, toasts, charts and empty
                        states, all guarded by `prefers-reduced-motion`; Spenicle is the default,
                        Catppuccin Mocha and Gruvbox Dark are canonical dark palettes, behind two

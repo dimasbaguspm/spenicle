@@ -2131,6 +2131,8 @@ export const id: IdCatalogue = {
       title: 'Palet',
       subtitle: 'Palet yang dipakai peramban ini.',
       caption: 'Dua belas tampilan lengkap: hangat, neon, pastel, retro, fajar dan lainnya.',
+      homeIconNote:
+        'Ikon layar utama diperbarui saat peramban menyegarkan aplikasi. Di iPhone atau iPad, hapus lalu tambahkan lagi lewat Bagikan untuk memperbarui ikonnya sekarang.',
     },
     language: {
       crumb: 'Bahasa',

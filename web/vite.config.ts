@@ -15,25 +15,7 @@ export default defineConfig({
       strategies: 'injectManifest',
       srcDir: 'src',
       filename: 'sw.ts',
-      manifest: {
-        name: 'Spenicle',
-        short_name: 'Spenicle',
-        description: 'Log what you spent in two seconds; organize it later.',
-        start_url: '/',
-        display: 'standalone',
-        background_color: '#15120f',
-        theme_color: '#15120f',
-        icons: [
-          { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
-          {
-            src: '/icon-maskable-512.png',
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'maskable',
-          },
-        ],
-      },
+      manifest: false,
       injectManifest: {
         // the shell is cached; /api is never cached, so no stale money
         globPatterns: [

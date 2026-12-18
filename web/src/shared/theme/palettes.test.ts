@@ -40,4 +40,15 @@ describe('palettes', () => {
       expect(html).toContain(`'${palette.id}'`)
     }
   })
+
+  it('carries the manifest link before the pre-paint palette swap', () => {
+    const html = readFileSync(join(process.cwd(), 'index.html'), 'utf8')
+    const manifest = html.indexOf('<link rel="manifest" href="/manifest.webmanifest" />')
+    const script = html.indexOf('<script>')
+
+    expect(manifest).toBeGreaterThan(-1)
+    expect(script).toBeGreaterThan(manifest)
+    expect(html).toContain('link[rel="manifest"]')
+    expect(html).toContain("'/palettes/' + palette + '/manifest.webmanifest'")
+  })
 })
