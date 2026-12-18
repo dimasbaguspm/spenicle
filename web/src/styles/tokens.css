@@ -198,4 +198,11 @@
   --feature-analytics-reference: var(--app-border-strong);
   --feature-analytics-series-income: var(--app-success);
   --feature-analytics-series-spend: var(--app-accent);
+  --feature-analytics-series-neutral: var(--app-text-faint);
+  --feature-analytics-category-1: var(--app-chart-1);
+  --feature-analytics-category-2: var(--app-chart-2);
+  --feature-analytics-category-3: var(--app-chart-3);
+  --feature-analytics-category-4: var(--app-chart-4);
+  --feature-analytics-category-5: var(--app-chart-5);
+  --feature-analytics-category-other: var(--app-chart-other);
 }

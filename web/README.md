@@ -279,13 +279,23 @@ humanized journal timeline; **Technical details** folds raw refs, posting legs, 
 `fx_rate`/`fx_source` columns one click away so transparency survives without making a user decode
 accounting vocabulary first.
 
-A payee, an account and a category each carry an **Analytics** action that opens its own page
-(`/manage/payees/$ref/analytics`, and the same for accounts and categories), where
-`GET /api/analytics/focus` answers that ref's months over the window the reader picks (`12m`, `24m`,
-`36m`, `60m`, in the URL): four figures, the same diverging `YearFlow` the whole-ledger screen draws — brass out, jade in — and one caption that states the change against the half of the window before
-this one. The breadcrumb reads `Manage / Payees / Analytics` and the title is the entity's own name,
-so the page is about the row, not about analytics. The whole-ledger screen keeps no focus parameter:
-a row's history is a page, not a mode.
+A payee, an account and a category each carry an **Analytics** action that opens its own tabbed
+page (`/manage/payees/$ref/analytics`, and the same for accounts and categories). The
+breadcrumb reads `Manage / Payees / Analytics`, the title is the entity's own name and the subtitle
+says what that kind of entity's money means; the header carries only one subtle **Back to the
+entity** CTA. Beneath it, `EntityToolbar` mirrors the general analytics toolbar minus its filters:
+range pills (`12M`, `24M`, `36M`, `60M`, URL values in the existing route search) on the left and
+one `Compare` toggle on the right, with the same `Button` styling and spacing as `/analytics`.
+`EntityTabs` renders a scrollable tab strip with a one-sentence hint under the active view so a
+reader knows what each variation answers: a payee offers Overview, Cash flow, Spending, Income and
+Habits; an account offers those plus Payees and Balance & flows; a category offers Overview, Cash
+flow, Spending or Income by its kind, Payees and Habits. Every tab reuses the same million-shape report family as the whole-ledger
+workspace — `OverviewReport`, `CashFlowReport`, `CategoryReport`, `MerchantsReport`,
+`AccountsReport`, `HabitsReport` — with the query fixed to the entity's filter (`account_ref`,
+`category_ref` or `payee_ref`), so charts, stacked all-category months, weekday bars, heatmap,
+balance trends, movers and largest-entry lists all narrow to this row. The old
+`GET /api/analytics/focus` route stays documented and backward compatible; the tabbed pages read the
+shared filtered report endpoints.
 
 `/manage/rates` lists what the instance knows about what money is worth: one row per pair of the
 stored ECB sheet, **read in the ledger's own base currency** rather than the EUR the sheet publishes
@@ -549,51 +559,62 @@ panel's two actions close the batch: `commit` posts the accepted rows (each with
 the event log under it is `GET /api/imports/{ref}/events`: `uploaded`, the row verdicts, one
 `committing` per chunk, then `committed` or `rejected`.
 
-## Analytics — a year in one read
+## Analytics — one scope, seven reports
 
-`/analytics` is one call: `GET /api/analytics/overview?from&to` answers the whole brief, so the page
-draws every block from one response. The window is picked from five — past 10 years, 12 months,
-6, 3, or 1 — and lives in the URL as `?range=10y|12m|6m|3m|1m`, so a window is a link. The picker
-carries no visible label: the value says "Past 12 months" and the action slot has no room for a word
-that repeats it, so the trigger keeps an `aria-label` instead. The bare
-route means twelve months; each window also names the screen ("A decade in view", "This month in
-view"), because a heading that says "A year" over ten years is a lie.
+`/analytics` is a workspace, not a single brief. `AnalyticsPage` composes `AnalyticsToolbar`,
+`ReportTabs` and one report component chosen by `?report=overview|cashflow|spending|income|payees|accounts|habits`
+(default `overview`). The toolbar owns the shared scope, all in the URL: `range=10y|12m|6m|3m|1m`
+(or custom `from`/`to`), multi-select `account`, `category`, `payee` and `source`, and
+`compare=previous`. On a desk the Filters button opens an inline panel; on a phone it opens the same
+`AnalyticsFilterFields` form in a bottom `Drawer`, so the two presentations share one `QueryForm`,
+one draft normalizer (`analyticsDraft`) and one active-chip strip (`AnalyticsFilterChips`). Range
+pills are scrollable on a phone, Compare is an `aria-pressed` toggle, and changing any filter keeps
+the selected report. `features/analytics/model/filters.ts` is the one reader/writer between URL
+text and the API query.
 
-The page reads top to bottom as four answers:
+Every report reads the same filtered live entries (reversals excluded) through a small family of
+hooks in `features/analytics/queries.ts`:
 
-- **What the year left.** One loud figure — kept, or short by — with the range and two captions
-  ("26% of it stayed", "459 entries") under it, and three numbers a person recognises beside it:
-  money in, money out, average month. `features/analytics/model/overview.ts` does the integer arithmetic;
-  only percentages and bar widths become floats.
-- **Cash in and out** (`year-flow.tsx`, also the dashboard's six-month card). A jade bar up for what
-  came in, a brass bar down for what went out, a hairline at zero, and the gap between the pair is
-  what the month kept. Two filled areas on one scale looked like a flat band once a salary dwarfed
-  the spend; a diverging pair reads the same whether the income is ten thousand or a hundred
-  million. The tooltip carries in, out and kept for the month. It is the same component on both
-  screens, fed by `flowFromMonths`, so a dashboard card and an analytics panel cannot drift.
-- **Where it went and came from**, and **who moved the money** (`money-ranks.tsx`). One ranking per
-  question, not one tile per side: expense rows grow left in brass, income rows grow right in jade,
-  and a single sorted list answers both directions without repeating itself upside down. It is a
-  list and not a chart because every row is also a way in — the name links to the category or the
-  payee — and a chart axis cannot hold a link a keyboard can reach. Each side is scaled to its own
-  largest row (one shared scale would draw a year of salary three times longer than a year of rent)
-  and the exact figure sits at the end of every row.
-- **Where the money sat** (`account-flows.tsx`). Per asset and liability account, ranked by
-  movement, capped at six with "N more accounts, net …".
+- **Overview** (`overview-report.tsx` → existing `Brief`) keeps the hero kept/short net, in/out/
+  average facts with prior-period deltas, diverging `YearFlow`, dual-sided `MoneyRanks` and
+  `AccountFlows` on one `GET /api/analytics/overview?from&to&filters&compare=previous`.
+- **Cash flow** (`cashflow-report.tsx`) reuses the overview read for four stats with deltas,
+  cash-in/out bars, a lazy `TrendChartLazy` cumulative-net line, best/tightest month and the latest
+  twelve months as a list.
+- **Spending** and **Income** (`category-report.tsx`, shared with `kind`) read
+  `GET /api/analytics/categories?bucket=month` for a category ranking and one lazy
+  month-by-month chart that shows every category at once — no row selection; the legend names
+  each segment and the tooltip lists every category plus the month total. A small **Bars / Lines**
+  `SegmentGroup` in the panel switches `CategoryMonthChartLazy` between stacked bars (all
+  categories, one hue scaled by opacity) and lines (`categoryLineSeries`: top five categories
+  plus Other, drawn from six per-palette `--feature-analytics-category-*` tokens chosen for
+  distinct human-spotable hues and at least 3:1 contrast against the surface). With Compare on
+  they add one totals read with `compare=previous` for the
+  movers panel. Spending adds largest expenses from `GET /api/analytics/habits`; Income adds top
+  payers from `GET /api/analytics/payees`. `categorySeriesRows`, `categoryMovers` and the money
+  formatting helpers live in `features/analytics/model/reports.ts` and stay in integer minor units
+  until formatting.
+- **Payees** (`merchants-report.tsx`) ranks `GET /api/analytics/payees` into a selectable league
+  with entries, average ticket and prior change, and reads the selected payee's category mix from
+  the filtered categories route.
+- **Accounts** (`accounts-report.tsx`) reads `GET /api/analytics/accounts`: four stats, a lazy
+  assets/liabilities/net-worth line chart with legend, transfer volume/count, and the full flow
+  list (`AccountFlowList`) with prior net when Compare is on. The panel states that net worth
+  follows accounts only.
+- **Habits** (`habits-report.tsx`, `habit-patterns.tsx`) reads `GET /api/analytics/habits`: four
+  stats, weekday bars, a 31-cell day-of-month heatmap, source mix with `EntrySource` marks, a
+  recurring-vs-one-off `RatioBand`, and the largest expenses against the typical expense.
 
-Every block tops out at ten rows (six for the accounts) and says how many it left behind, so a
-household with a hundred wallets, payees and categories still reads a brief; the register is one
-click away for the rest.
-
-The charts are **Recharts 3** (`BarChart` twice over: the diverging year, the diverging ranking),
-coloured with the feature tokens themselves (`fill="var(--feature-analytics-series-spend)"`), so a
-mode or palette switch redraws them without a second palette to keep in sync. Animations are off:
-a chart that moves when the data did not is noise.
-
-The per-window routes are still there for a client that wants one block — `/api/analytics/months`
-and `/api/analytics/categories` — and the SPA no longer calls them directly. The saved-view routes
-(`POST`/`PATCH`/`GET /api/analytics/custom…`) keep their pages in `docs/endpoints/`; the analytics
-screen no longer carries that shelf.
+Charts remain **Recharts 3**, lazy-loaded behind `YearFlowLazy` and `TrendChartLazy` so the library
+does not ride the first shell paint. Every series is painted with the feature tokens
+(`var(--feature-analytics-series-spend|income|neutral)`) and animations are off. Report tabs use
+icons plus short labels, tabs and table-like rows stay scrollable or stacked on a phone, and the
+seven report files stay under the 300-line client cap by keeping shared stats in `StatGrid`, chips
+in `AnalyticsFilterChips`, movers in `CategoryMovers`, and the habit visuals in `habit-patterns`.
+The per-window routes remain readable on their own (`/api/analytics/months`, `categories`,
+`overview`, `payees`, `accounts`, `habits`, `focus`); the saved-view routes
+(`POST`/`PATCH`/`GET /api/analytics/custom…`) keep their endpoint pages, and the workspace does not
+show that shelf.
 
 ## When the page is older than the server
 

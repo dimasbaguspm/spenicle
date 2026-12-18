@@ -1,0 +1,51 @@
+{
+  "accounts": [
+    {
+      "account_name": "Cash",
+      "account_ref": "<ref>",
+      "inflow_minor": "0",
+      "kind": "asset",
+      "net_minor": "-15000",
+      "outflow_minor": "15000"
+    }
+  ],
+  "categories": [
+    {
+      "account_name": "Unsorted",
+      "account_ref": "<ref>",
+      "amount_minor": "15000",
+      "first_occurred_on": "2026-02-05",
+      "last_occurred_on": "2026-02-05"
+    }
+  ],
+  "from": "2026-02-01",
+  "income_categories": [],
+  "income_payees": [],
+  "months": [
+    {
+      "income_minor": "0",
+      "month": "2026-02",
+      "net_minor": "-15000",
+      "spend_minor": "15000"
+    }
+  ],
+  "payees": [
+    {
+      "amount_minor": "15000"
+    }
+  ],
+  "previous": {
+    "entries": 1,
+    "from": "2026-01-04",
+    "income_minor": "0",
+    "net_minor": "-10000",
+    "spend_minor": "10000",
+    "to": "2026-01-31"
+  },
+  "stats": {
+    "busiest_on": "2026-02-05",
+    "busiest_spend_minor": "15000",
+    "entries": 1
+  },
+  "to": "2026-02-28"
+}

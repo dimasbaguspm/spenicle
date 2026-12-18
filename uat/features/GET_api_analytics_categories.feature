@@ -111,3 +111,21 @@ Feature: GET /api/analytics/categories
     When I send a GET to "/api/analytics/categories?bucket=month&rollup=parent"
     Then the response status is 422
     And the response JSON matches the snapshot "get_api_analytics_categories__a_bucket_and_a_roll_up_cannot_be_asked_for_together"
+
+  Scenario: Compare adds the prior window and source filters both categories
+    Given a running API
+    And I send a POST to "/api/entries" with:
+      """json
+      {"occurred_on":"2026-01-10","currency":"IDR","source":"manual","postings":[{"account_ref":"{{account:Unsorted}}","amount_minor":"10000"},{"account_ref":"{{account:Cash}}","amount_minor":"-10000"}]}
+      """
+    And I send a POST to "/api/entries" with:
+      """json
+      {"occurred_on":"2026-02-05","currency":"IDR","source":"manual","postings":[{"account_ref":"{{account:Unsorted}}","amount_minor":"15000"},{"account_ref":"{{account:Cash}}","amount_minor":"-15000"}]}
+      """
+    And I send a POST to "/api/entries" with:
+      """json
+      {"occurred_on":"2026-02-06","currency":"IDR","source":"share","postings":[{"account_ref":"{{account:Unsorted}}","amount_minor":"5000"},{"account_ref":"{{account:Cash}}","amount_minor":"-5000"}]}
+      """
+    When I send a GET to "/api/analytics/categories?from=2026-02-01&to=2026-02-28&source=manual&compare=previous"
+    Then the response status is 200
+    And the response JSON matches the snapshot "get_api_analytics_categories__compare_adds_the_prior_window_and_source_filters_both_categories"

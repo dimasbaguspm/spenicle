@@ -83,6 +83,12 @@ export function useEntityAnalyticsCopy(scope: AnalyticsScope, name: string) {
       : scope === 'account'
         ? t('account.accounts')
         : t('account.categories')
+  const subtitle =
+    scope === 'payee'
+      ? t('analytics.entity.subtitlePayee')
+      : scope === 'account'
+        ? t('analytics.entity.subtitleAccount')
+        : t('analytics.entity.subtitleCategory')
 
   return {
     items: [
@@ -91,7 +97,7 @@ export function useEntityAnalyticsCopy(scope: AnalyticsScope, name: string) {
       { label: t('analytics.crumb') },
     ],
     title: name,
-    subtitle: t('analytics.entity.subtitle'),
+    subtitle,
   }
 }
 

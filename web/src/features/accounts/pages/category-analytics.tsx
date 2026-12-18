@@ -11,7 +11,7 @@ export function CategoryAnalyticsPage() {
   return (
     <EntityAnalytics
       scope="category"
-      ref={ref}
+      entityRef={ref}
       range={range ?? '12m'}
       onRange={(next: EntityRange) => {
         void navigate({ search: { range: next }, replace: true })

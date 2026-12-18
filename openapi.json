@@ -37,6 +37,36 @@
         },
         "type": "object"
       },
+      "accountAnalyticsResponse": {
+        "properties": {
+          "flows": {
+            "items": {
+              "$ref": "#/components/schemas/accountFlowResponse"
+            },
+            "type": "array",
+            "uniqueItems": false
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "net_worth": {
+            "items": {
+              "$ref": "#/components/schemas/netWorthPointResponse"
+            },
+            "type": "array",
+            "uniqueItems": false
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          },
+          "transfers": {
+            "$ref": "#/components/schemas/accountTransfersResponse"
+          }
+        },
+        "type": "object"
+      },
       "accountCreateRequest": {
         "properties": {
           "currency": {
@@ -119,6 +149,18 @@
             "type": "string"
           },
           "outflow_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "previous_inflow_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "previous_net_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "previous_outflow_minor": {
             "pattern": "^[+-]?[0-9]+$",
             "type": "string"
           }
@@ -211,6 +253,46 @@
         },
         "type": "object"
       },
+      "accountTransfersResponse": {
+        "properties": {
+          "amount_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "entries": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "analyticsComparisonResponse": {
+        "properties": {
+          "entries": {
+            "type": "integer"
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "income_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "net_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "spend_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "analyticsOverviewResponse": {
         "properties": {
           "accounts": {
@@ -258,6 +340,9 @@
             },
             "type": "array",
             "uniqueItems": false
+          },
+          "previous": {
+            "$ref": "#/components/schemas/analyticsComparisonResponse"
           },
           "stats": {
             "$ref": "#/components/schemas/analyticsStatsResponse"
@@ -514,6 +599,13 @@
           },
           "kind": {
             "type": "string"
+          },
+          "previous_categories": {
+            "items": {
+              "$ref": "#/components/schemas/categoryTotalResponse"
+            },
+            "type": "array",
+            "uniqueItems": false
           },
           "to": {
             "format": "date",
@@ -1011,6 +1103,103 @@
           "spend_minor": {
             "pattern": "^[+-]?[0-9]+$",
             "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "habitAnalyticsResponse": {
+        "properties": {
+          "average_expense_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/habitDayResponse"
+            },
+            "type": "array",
+            "uniqueItems": false
+          },
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "largest": {
+            "items": {
+              "$ref": "#/components/schemas/topExpenseResponse"
+            },
+            "type": "array",
+            "uniqueItems": false
+          },
+          "recurring": {
+            "$ref": "#/components/schemas/recurringSplitResponse"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/habitSourceResponse"
+            },
+            "type": "array",
+            "uniqueItems": false
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          },
+          "weekdays": {
+            "items": {
+              "$ref": "#/components/schemas/habitWeekdayResponse"
+            },
+            "type": "array",
+            "uniqueItems": false
+          }
+        },
+        "type": "object"
+      },
+      "habitDayResponse": {
+        "properties": {
+          "day": {
+            "type": "integer"
+          },
+          "entries": {
+            "type": "integer"
+          },
+          "spend_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "habitSourceResponse": {
+        "properties": {
+          "entries": {
+            "type": "integer"
+          },
+          "income_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "spend_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "habitWeekdayResponse": {
+        "properties": {
+          "entries": {
+            "type": "integer"
+          },
+          "spend_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "weekday": {
+            "type": "integer"
           }
         },
         "type": "object"
@@ -1572,6 +1761,26 @@
         },
         "type": "object"
       },
+      "netWorthPointResponse": {
+        "properties": {
+          "assets_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "liabilities_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "month": {
+            "type": "string"
+          },
+          "net_worth_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "notificationActionResponse": {
         "properties": {
           "enabled": {
@@ -1662,6 +1871,26 @@
         },
         "type": "object"
       },
+      "payeeAnalyticsResponse": {
+        "properties": {
+          "from": {
+            "format": "date",
+            "type": "string"
+          },
+          "payees": {
+            "items": {
+              "$ref": "#/components/schemas/payeeInsightResponse"
+            },
+            "type": "array",
+            "uniqueItems": false
+          },
+          "to": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "payeeCreateRequest": {
         "properties": {
           "default_account_ref": {
@@ -1695,6 +1924,52 @@
         "required": [
           "name"
         ],
+        "type": "object"
+      },
+      "payeeInsightResponse": {
+        "properties": {
+          "average_spend_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "first_occurred_on": {
+            "format": "date",
+            "type": "string"
+          },
+          "income_entries": {
+            "type": "integer"
+          },
+          "income_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "last_occurred_on": {
+            "format": "date",
+            "type": "string"
+          },
+          "payee_name": {
+            "type": "string"
+          },
+          "payee_ref": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "previous_income_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "previous_spend_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "spend_entries": {
+            "type": "integer"
+          },
+          "spend_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "payeePatchRequest": {
@@ -2221,6 +2496,25 @@
         },
         "type": "object"
       },
+      "recurringSplitResponse": {
+        "properties": {
+          "entries": {
+            "type": "integer"
+          },
+          "other_entries": {
+            "type": "integer"
+          },
+          "other_spend_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "spend_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ruleCreateRequest": {
         "properties": {
           "category_ref": {
@@ -2572,6 +2866,40 @@
           },
           "amount_minor": {
             "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "topExpenseResponse": {
+        "properties": {
+          "amount_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "category_name": {
+            "type": "string"
+          },
+          "category_ref": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "entry_ref": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "occurred_on": {
+            "format": "date",
+            "type": "string"
+          },
+          "payee_name": {
+            "type": "string"
+          },
+          "payee_ref": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "source": {
             "type": "string"
           }
         },
@@ -3061,9 +3389,136 @@
         "x-spenicle-scope": "accounts:write"
       }
     },
+    "/api/analytics/accounts": {
+      "get": {
+        "description": "Flows narrow to the selected money accounts. Net worth is the asset-and-liability balance series for those accounts, ignoring category, payee and source filters; transfers are entries moving between two money accounts. compare=previous adds prior-window flows.",
+        "operationId": "getApiAnalyticsAccounts",
+        "parameters": [
+          {
+            "description": "window start, RFC3339 or date",
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "window end",
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "account refs, comma-separated",
+            "in": "query",
+            "name": "account_ref",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "category refs, comma-separated",
+            "in": "query",
+            "name": "category_ref",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "payee refs, comma-separated",
+            "in": "query",
+            "name": "payee_ref",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "entry sources, comma-separated",
+            "in": "query",
+            "name": "source",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "previous to add prior-window flows",
+            "in": "query",
+            "name": "compare",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/accountAnalyticsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Account flows, transfers and a net-worth series",
+        "tags": [
+          "analytics"
+        ],
+        "x-spenicle-group": "scoped",
+        "x-spenicle-scope": "analytics:read"
+      }
+    },
     "/api/analytics/categories": {
       "get": {
-        "description": "`rollup=parent` rolls a child category into its parent. `bucket=month` answers `bucketedCategoryAnalyticsResponse` instead, one series per category.",
+        "description": "`rollup=parent` rolls a child category into its parent. `bucket=month` answers `bucketedCategoryAnalyticsResponse` instead, one series per category. `compare=previous` adds the same totals for the window before.",
         "operationId": "getApiAnalyticsCategories",
         "parameters": [
           {
@@ -3078,6 +3533,38 @@
             "description": "window end",
             "in": "query",
             "name": "to",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "account refs, comma-separated",
+            "in": "query",
+            "name": "account_ref",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "category refs, comma-separated",
+            "in": "query",
+            "name": "category_ref",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "payee refs, comma-separated",
+            "in": "query",
+            "name": "payee_ref",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "entry sources, comma-separated",
+            "in": "query",
+            "name": "source",
             "schema": {
               "type": "string"
             }
@@ -3102,6 +3589,14 @@
             "description": "month for a per-month series",
             "in": "query",
             "name": "bucket",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "previous to add the prior window",
+            "in": "query",
+            "name": "compare",
             "schema": {
               "type": "string"
             }
@@ -3557,9 +4052,128 @@
         "x-spenicle-scope": "analytics:read"
       }
     },
+    "/api/analytics/habits": {
+      "get": {
+        "description": "Weekday buckets run Monday=0 through Sunday=6; day buckets run 1 through 31. Sources and the recurring split count live entries in the same filtered scope; largest lists the biggest expense entries and the average is over every expense entry in scope.",
+        "operationId": "getApiAnalyticsHabits",
+        "parameters": [
+          {
+            "description": "window start, RFC3339 or date",
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "window end",
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "account refs, comma-separated",
+            "in": "query",
+            "name": "account_ref",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "category refs, comma-separated",
+            "in": "query",
+            "name": "category_ref",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "payee refs, comma-separated",
+            "in": "query",
+            "name": "payee_ref",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "entry sources, comma-separated",
+            "in": "query",
+            "name": "source",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/habitAnalyticsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Spending habits: weekdays, days, sources, recurring share and outliers",
+        "tags": [
+          "analytics"
+        ],
+        "x-spenicle-group": "scoped",
+        "x-spenicle-scope": "analytics:read"
+      }
+    },
     "/api/analytics/months": {
       "get": {
-        "description": "Every month in the window is present, including the empty ones. Money is minor units as strings.",
+        "description": "Every month in the window is present, including the empty ones. Money is minor units as strings. Filters apply at entry level: OR within a dimension, AND across dimensions.",
         "operationId": "getApiAnalyticsMonths",
         "parameters": [
           {
@@ -3574,6 +4188,38 @@
             "description": "window end",
             "in": "query",
             "name": "to",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "account refs, comma-separated",
+            "in": "query",
+            "name": "account_ref",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "category refs, comma-separated",
+            "in": "query",
+            "name": "category_ref",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "payee refs, comma-separated",
+            "in": "query",
+            "name": "payee_ref",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "entry sources, comma-separated",
+            "in": "query",
+            "name": "source",
             "schema": {
               "type": "string"
             }
@@ -3646,7 +4292,7 @@
     },
     "/api/analytics/overview": {
       "get": {
-        "description": "Twelve months in one round trip: the month series, the category roots and payees on both sides of the ledger, the money accounts and two stats. Every part is also readable route by route; this is the one call the screen makes.",
+        "description": "Twelve months in one round trip: the month series, the category roots and payees on both sides of the ledger, the money accounts and two stats. Every part is also readable route by route; this is the one call the screen makes. Filters apply at entry level; compare=previous adds the prior window's summary.",
         "operationId": "getApiAnalyticsOverview",
         "parameters": [
           {
@@ -3661,6 +4307,46 @@
             "description": "window end",
             "in": "query",
             "name": "to",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "account refs, comma-separated",
+            "in": "query",
+            "name": "account_ref",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "category refs, comma-separated",
+            "in": "query",
+            "name": "category_ref",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "payee refs, comma-separated",
+            "in": "query",
+            "name": "payee_ref",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "entry sources, comma-separated",
+            "in": "query",
+            "name": "source",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "previous to add the prior window summary",
+            "in": "query",
+            "name": "compare",
             "schema": {
               "type": "string"
             }
@@ -3724,6 +4410,133 @@
           }
         ],
         "summary": "The whole brief in one read",
+        "tags": [
+          "analytics"
+        ],
+        "x-spenicle-group": "scoped",
+        "x-spenicle-scope": "analytics:read"
+      }
+    },
+    "/api/analytics/payees": {
+      "get": {
+        "description": "One row per payee in the filtered scope, named and unnamed. Filters apply at entry level; compare=previous adds the prior window's spend and income per payee.",
+        "operationId": "getApiAnalyticsPayees",
+        "parameters": [
+          {
+            "description": "window start, RFC3339 or date",
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "window end",
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "account refs, comma-separated",
+            "in": "query",
+            "name": "account_ref",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "category refs, comma-separated",
+            "in": "query",
+            "name": "category_ref",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "payee refs, comma-separated",
+            "in": "query",
+            "name": "payee_ref",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "entry sources, comma-separated",
+            "in": "query",
+            "name": "source",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "previous to add the prior window",
+            "in": "query",
+            "name": "compare",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/payeeAnalyticsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Payees ranked with spend, income and frequency",
         "tags": [
           "analytics"
         ],

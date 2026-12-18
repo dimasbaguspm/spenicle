@@ -1,3 +1,4 @@
+//nolint:gosec // dynamic clauses are constant fragments with ? placeholders; every value stays a bound arg
 package sqlite
 
 import (
@@ -5,6 +6,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
@@ -12,13 +14,74 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/entity"
 )
 
+func placeholdersFor(count int) string {
+	return strings.TrimSuffix(strings.Repeat("?,", count), ",")
+}
+
+func stringArgs(values []string) []any {
+	out := make([]any, 0, len(values))
+	for _, value := range values {
+		out = append(out, value)
+	}
+
+	return out
+}
+
+func analyticsWhere(filter entity.AnalyticsFilter) (string, []any) {
+	const alias = "e"
+
+	clauses := []string{
+		alias + ".reversed_at IS NULL",
+		alias + ".reversal_of_ref IS NULL",
+		alias + ".occurred_on BETWEEN ? AND ?",
+	}
+	args := []any{filter.From.Format(constant.DateLayout), filter.To.Format(constant.DateLayout)}
+
+	if len(filter.AccountRefs) > 0 {
+		clauses = append(clauses, fmt.Sprintf(
+			"EXISTS (SELECT 1 FROM postings fp WHERE fp.entry_ref = %s.ref AND fp.account_ref IN (%s))",
+			alias, placeholdersFor(len(filter.AccountRefs)),
+		))
+		args = append(args, stringArgs(filter.AccountRefs)...)
+	}
+
+	if len(filter.CategoryRefs) > 0 {
+		clauses = append(clauses, fmt.Sprintf(
+			"EXISTS (SELECT 1 FROM postings fp JOIN accounts fa ON fa.ref = fp.account_ref "+
+				"WHERE fp.entry_ref = %s.ref AND fp.account_ref IN (%s) "+
+				"AND fa.kind IN ('expense', 'income'))",
+			alias, placeholdersFor(len(filter.CategoryRefs)),
+		))
+		args = append(args, stringArgs(filter.CategoryRefs)...)
+	}
+
+	if len(filter.PayeeRefs) > 0 {
+		clauses = append(clauses, fmt.Sprintf(
+			"%s.payee_ref IN (%s)", alias, placeholdersFor(len(filter.PayeeRefs)),
+		))
+		args = append(args, stringArgs(filter.PayeeRefs)...)
+	}
+
+	if len(filter.Sources) > 0 {
+		clauses = append(clauses, fmt.Sprintf(
+			"%s.source IN (%s)", alias, placeholdersFor(len(filter.Sources)),
+		))
+		args = append(args, stringArgs(filter.Sources)...)
+	}
+
+	return strings.Join(clauses, " AND "), args
+}
+
 func (s *Store) MonthlyTotals(
 	ctx context.Context,
-	from, to time.Time,
+	filter entity.AnalyticsFilter,
 ) ([]entity.MonthTotal, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.MonthlyTotals")
 	defer endSpan()
 
+	where, args := analyticsWhere(filter)
+
+	//nolint:gosec // where concatenates constant clauses and ? placeholders; every value stays a bound arg
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT substr(e.occurred_on, 1, 7) AS month,
 		       SUM(CASE WHEN a.kind = 'expense' THEN p.base_amount_minor ELSE 0 END),
@@ -26,10 +89,9 @@ func (s *Store) MonthlyTotals(
 		FROM postings p
 		JOIN entries e ON e.ref = p.entry_ref
 		JOIN accounts a ON a.ref = p.account_ref
-		WHERE e.reversed_at IS NULL AND e.reversal_of_ref IS NULL
-		  AND e.occurred_on BETWEEN ? AND ?
+		WHERE `+where+`
 		GROUP BY month
-		ORDER BY month`, from.Format(constant.DateLayout), to.Format(constant.DateLayout))
+		ORDER BY month`, args...)
 	if err != nil {
 		return nil, fmt.Errorf("select monthly totals: %w", err)
 	}
@@ -56,7 +118,7 @@ func (s *Store) MonthlyTotals(
 
 	// The series is a calendar, not a list of the months that happened to move: a month
 	// with no postings is a zero, which is what a chart and a running total both need.
-	return fillMonths(from, to, out), nil
+	return fillMonths(filter.From, filter.To, out), nil
 }
 
 func fillMonths(from, to time.Time, totals []entity.MonthTotal) []entity.MonthTotal {
@@ -82,60 +144,28 @@ func fillMonths(from, to time.Time, totals []entity.MonthTotal) []entity.MonthTo
 	return filled
 }
 
-const categoryTotalsQuery = `
-	SELECT a.ref, a.name, a.kind, SUM(p.base_amount_minor),
-	       MIN(e.occurred_on), MAX(e.occurred_on)
-	FROM postings p
-	JOIN entries e ON e.ref = p.entry_ref
-	JOIN accounts a ON a.ref = p.account_ref
-	WHERE e.reversed_at IS NULL AND e.reversal_of_ref IS NULL
-	  AND e.occurred_on BETWEEN ? AND ?
-	  AND a.kind = ?
-	GROUP BY a.ref
-	HAVING SUM(p.base_amount_minor) <> 0
-	ORDER BY SUM(p.base_amount_minor) DESC`
-
-const categoryTotalsByRootQuery = `
-	WITH RECURSIVE tree(ref, root_ref) AS (
-		SELECT ref, ref FROM accounts WHERE parent_ref IS NULL
-		UNION ALL
-		SELECT a.ref, tree.root_ref FROM accounts a JOIN tree ON a.parent_ref = tree.ref
-	)
-	SELECT root.ref, root.name, root.kind, SUM(p.base_amount_minor),
-	       MIN(e.occurred_on), MAX(e.occurred_on)
-	FROM postings p
-	JOIN entries e ON e.ref = p.entry_ref
-	JOIN tree ON tree.ref = p.account_ref
-	JOIN accounts root ON root.ref = tree.root_ref
-	WHERE e.reversed_at IS NULL AND e.reversal_of_ref IS NULL
-	  AND e.occurred_on BETWEEN ? AND ?
-	  AND root.kind = ?
-	GROUP BY root.ref
-	HAVING SUM(p.base_amount_minor) <> 0
-	ORDER BY SUM(p.base_amount_minor) DESC`
-
-const categoryTotalsByMonthQuery = `
-	SELECT a.ref, a.name, substr(e.occurred_on, 1, 7), SUM(p.base_amount_minor)
-	FROM postings p
-	JOIN entries e ON e.ref = p.entry_ref
-	JOIN accounts a ON a.ref = p.account_ref
-	WHERE e.reversed_at IS NULL AND e.reversal_of_ref IS NULL
-	  AND e.occurred_on BETWEEN ? AND ?
-	  AND a.kind = ?
-	GROUP BY a.ref, substr(e.occurred_on, 1, 7)
-	HAVING SUM(p.base_amount_minor) <> 0
-	ORDER BY a.name, substr(e.occurred_on, 1, 7)`
-
 func (s *Store) CategoryTotals(
 	ctx context.Context,
-	from, to time.Time,
+	filter entity.AnalyticsFilter,
 	kind string,
 ) ([]entity.CategoryTotal, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.CategoryTotals")
 	defer endSpan()
 
-	rows, err := s.db.QueryContext(ctx, categoryTotalsQuery,
-		from.Format(constant.DateLayout), to.Format(constant.DateLayout), kind)
+	where, args := analyticsWhere(filter)
+
+	//nolint:gosec // where concatenates constant clauses and ? placeholders; every value stays a bound arg
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT a.ref, a.name, a.kind, SUM(p.base_amount_minor),
+		       MIN(e.occurred_on), MAX(e.occurred_on)
+		FROM postings p
+		JOIN entries e ON e.ref = p.entry_ref
+		JOIN accounts a ON a.ref = p.account_ref
+		WHERE `+where+`
+		  AND a.kind = ?
+		GROUP BY a.ref
+		HAVING SUM(p.base_amount_minor) <> 0
+		ORDER BY SUM(p.base_amount_minor) DESC`, append(args, kind)...)
 	if err != nil {
 		return nil, fmt.Errorf("select category totals: %w", err)
 	}
@@ -147,14 +177,32 @@ func (s *Store) CategoryTotals(
 
 func (s *Store) CategoryTotalsByRoot(
 	ctx context.Context,
-	from, to time.Time,
+	filter entity.AnalyticsFilter,
 	kind string,
 ) ([]entity.CategoryTotal, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.CategoryTotalsByRoot")
 	defer endSpan()
 
-	rows, err := s.db.QueryContext(ctx, categoryTotalsByRootQuery,
-		from.Format(constant.DateLayout), to.Format(constant.DateLayout), kind)
+	where, args := analyticsWhere(filter)
+
+	//nolint:gosec // where concatenates constant clauses and ? placeholders; every value stays a bound arg
+	rows, err := s.db.QueryContext(ctx, `
+		WITH RECURSIVE tree(ref, root_ref) AS (
+			SELECT ref, ref FROM accounts WHERE parent_ref IS NULL
+			UNION ALL
+			SELECT a.ref, tree.root_ref FROM accounts a JOIN tree ON a.parent_ref = tree.ref
+		)
+		SELECT root.ref, root.name, root.kind, SUM(p.base_amount_minor),
+		       MIN(e.occurred_on), MAX(e.occurred_on)
+		FROM postings p
+		JOIN entries e ON e.ref = p.entry_ref
+		JOIN tree ON tree.ref = p.account_ref
+		JOIN accounts root ON root.ref = tree.root_ref
+		WHERE `+where+`
+		  AND root.kind = ?
+		GROUP BY root.ref
+		HAVING SUM(p.base_amount_minor) <> 0
+		ORDER BY SUM(p.base_amount_minor) DESC`, append(args, kind)...)
 	if err != nil {
 		return nil, fmt.Errorf("select category roll-up: %w", err)
 	}
@@ -166,14 +214,24 @@ func (s *Store) CategoryTotalsByRoot(
 
 func (s *Store) CategoryTotalsByMonth(
 	ctx context.Context,
-	from, to time.Time,
+	filter entity.AnalyticsFilter,
 	kind string,
 ) ([]entity.CategoryMonthlyTotal, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.CategoryTotalsByMonth")
 	defer endSpan()
 
-	rows, err := s.db.QueryContext(ctx, categoryTotalsByMonthQuery,
-		from.Format(constant.DateLayout), to.Format(constant.DateLayout), kind)
+	where, args := analyticsWhere(filter)
+
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT a.ref, a.name, substr(e.occurred_on, 1, 7), SUM(p.base_amount_minor)
+		FROM postings p
+		JOIN entries e ON e.ref = p.entry_ref
+		JOIN accounts a ON a.ref = p.account_ref
+		WHERE `+where+`
+		  AND a.kind = ?
+		GROUP BY a.ref, substr(e.occurred_on, 1, 7)
+		HAVING SUM(p.base_amount_minor) <> 0
+		ORDER BY a.name, substr(e.occurred_on, 1, 7)`, append(args, kind)...)
 	if err != nil {
 		return nil, fmt.Errorf("select category months: %w", err)
 	}
@@ -251,29 +309,27 @@ func (s *Store) CaptureCount(
 	return count, nil
 }
 
-const payeeTotalsQuery = `
-	SELECT COALESCE(e.payee_ref, ''), COALESCE(py.name, ''), SUM(p.base_amount_minor)
-	FROM postings p
-	JOIN entries e ON e.ref = p.entry_ref
-	JOIN accounts a ON a.ref = p.account_ref
-	LEFT JOIN payees py ON py.ref = e.payee_ref
-	WHERE e.reversed_at IS NULL AND e.reversal_of_ref IS NULL
-	  AND e.occurred_on BETWEEN ? AND ?
-	  AND a.kind = ?
-	GROUP BY e.payee_ref
-	HAVING SUM(p.base_amount_minor) <> 0
-	ORDER BY SUM(p.base_amount_minor) DESC`
-
 func (s *Store) PayeeTotals(
 	ctx context.Context,
-	from, to time.Time,
+	filter entity.AnalyticsFilter,
 	kind string,
 ) ([]entity.PayeeTotal, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.PayeeTotals")
 	defer endSpan()
 
-	rows, err := s.db.QueryContext(ctx, payeeTotalsQuery,
-		from.Format(constant.DateLayout), to.Format(constant.DateLayout), kind)
+	where, args := analyticsWhere(filter)
+
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT COALESCE(e.payee_ref, ''), COALESCE(py.name, ''), SUM(p.base_amount_minor)
+		FROM postings p
+		JOIN entries e ON e.ref = p.entry_ref
+		JOIN accounts a ON a.ref = p.account_ref
+		LEFT JOIN payees py ON py.ref = e.payee_ref
+		WHERE `+where+`
+		  AND a.kind = ?
+		GROUP BY e.payee_ref
+		HAVING SUM(p.base_amount_minor) <> 0
+		ORDER BY SUM(p.base_amount_minor) DESC`, append(args, kind)...)
 	if err != nil {
 		return nil, fmt.Errorf("select payee totals: %w", err)
 	}
@@ -299,31 +355,32 @@ func (s *Store) PayeeTotals(
 	return out, nil
 }
 
-// The money side of the ledger: an expense or income account says what the money was for,
-// not where it sat, so those two kinds are left out of the flow on purpose.
-const accountFlowsQuery = `
-	SELECT a.ref, a.name, a.kind,
-	       SUM(CASE WHEN p.base_amount_minor > 0 THEN p.base_amount_minor ELSE 0 END),
-	       SUM(CASE WHEN p.base_amount_minor < 0 THEN -p.base_amount_minor ELSE 0 END),
-	       SUM(p.base_amount_minor)
-	FROM postings p
-	JOIN entries e ON e.ref = p.entry_ref
-	JOIN accounts a ON a.ref = p.account_ref
-	WHERE e.reversed_at IS NULL AND e.reversal_of_ref IS NULL
-	  AND e.occurred_on BETWEEN ? AND ?
-	  AND a.kind IN ('asset', 'liability')
-	GROUP BY a.ref
-	ORDER BY SUM(p.base_amount_minor) DESC`
-
 func (s *Store) AccountFlows(
 	ctx context.Context,
-	from, to time.Time,
+	filter entity.AnalyticsFilter,
 ) ([]entity.AccountFlow, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.AccountFlows")
 	defer endSpan()
 
-	rows, err := s.db.QueryContext(ctx, accountFlowsQuery,
-		from.Format(constant.DateLayout), to.Format(constant.DateLayout))
+	where, args := analyticsWhere(filter)
+	where += " AND a.kind IN ('asset', 'liability')"
+
+	if len(filter.AccountRefs) > 0 {
+		where += fmt.Sprintf(" AND a.ref IN (%s)", placeholdersFor(len(filter.AccountRefs)))
+		args = append(args, stringArgs(filter.AccountRefs)...)
+	}
+
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT a.ref, a.name, a.kind,
+		       SUM(CASE WHEN p.base_amount_minor > 0 THEN p.base_amount_minor ELSE 0 END),
+		       SUM(CASE WHEN p.base_amount_minor < 0 THEN -p.base_amount_minor ELSE 0 END),
+		       SUM(p.base_amount_minor)
+		FROM postings p
+		JOIN entries e ON e.ref = p.entry_ref
+		JOIN accounts a ON a.ref = p.account_ref
+		WHERE `+where+`
+		GROUP BY a.ref
+		ORDER BY SUM(p.base_amount_minor) DESC`, args...)
 	if err != nil {
 		return nil, fmt.Errorf("select account flows: %w", err)
 	}
@@ -352,19 +409,18 @@ func (s *Store) AccountFlows(
 
 func (s *Store) LedgerStats(
 	ctx context.Context,
-	from, to time.Time,
+	filter entity.AnalyticsFilter,
 ) (entity.LedgerStats, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.LedgerStats")
 	defer endSpan()
 
-	start, end := from.Format(constant.DateLayout), to.Format(constant.DateLayout)
+	where, args := analyticsWhere(filter)
 
 	var stats entity.LedgerStats
 
 	if err := s.db.QueryRowContext(ctx, `
 		SELECT COUNT(*) FROM entries e
-		WHERE e.reversed_at IS NULL AND e.reversal_of_ref IS NULL
-		  AND e.occurred_on BETWEEN ? AND ?`, start, end).Scan(&stats.Entries); err != nil {
+		WHERE `+where, args...).Scan(&stats.Entries); err != nil {
 		return entity.LedgerStats{}, fmt.Errorf("count entries: %w", err)
 	}
 
@@ -373,12 +429,11 @@ func (s *Store) LedgerStats(
 		FROM postings p
 		JOIN entries e ON e.ref = p.entry_ref
 		JOIN accounts a ON a.ref = p.account_ref
-		WHERE e.reversed_at IS NULL AND e.reversal_of_ref IS NULL
-		  AND e.occurred_on BETWEEN ? AND ?
+		WHERE `+where+`
 		  AND a.kind = 'expense'
 		GROUP BY e.occurred_on
 		ORDER BY SUM(p.base_amount_minor) DESC
-		LIMIT 1`, start, end).Scan(&stats.BusiestOn, &stats.BusiestSpend)
+		LIMIT 1`, args...).Scan(&stats.BusiestOn, &stats.BusiestSpend)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return entity.LedgerStats{}, fmt.Errorf("select busiest day: %w", err)
 	}

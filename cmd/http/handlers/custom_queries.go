@@ -219,8 +219,10 @@ func (s *Server) runNamespace(
 	namespace string,
 	from, to time.Time,
 ) ([]monthTotalResponse, []categoryTotalResponse, error) {
+	filter := entity.AnalyticsFilter{From: from, To: to}
+
 	if namespace == "months" {
-		totals, err := s.deps.Analytics.MonthlyTotals(ctx, from, to)
+		totals, err := s.deps.Analytics.MonthlyTotals(ctx, filter)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -239,7 +241,7 @@ func (s *Server) runNamespace(
 		return months, nil, nil
 	}
 
-	totals, err := s.deps.Analytics.CategoryTotals(ctx, from, to, "expense")
+	totals, err := s.deps.Analytics.CategoryTotals(ctx, filter, "expense")
 	if err != nil {
 		return nil, nil, err
 	}

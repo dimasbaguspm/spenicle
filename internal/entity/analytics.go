@@ -1,5 +1,23 @@
 package entity
 
+import "time"
+
+type AnalyticsFilter struct {
+	From         time.Time
+	To           time.Time
+	AccountRefs  []string
+	CategoryRefs []string
+	PayeeRefs    []string
+	Sources      []string
+}
+
+func (f AnalyticsFilter) InWindow(from, to time.Time) AnalyticsFilter {
+	f.From = from
+	f.To = to
+
+	return f
+}
+
 type MonthTotal struct {
 	Month       string
 	SpendMinor  int64
@@ -51,4 +69,67 @@ type LedgerStats struct {
 type FocusTotals struct {
 	Ref    string
 	Months []MonthTotal
+}
+
+type PayeeInsight struct {
+	PayeeRef        string
+	PayeeName       string
+	SpendMinor      int64
+	IncomeMinor     int64
+	SpendEntries    int
+	IncomeEntries   int
+	FirstOccurredOn string
+	LastOccurredOn  string
+}
+
+type NetWorthPoint struct {
+	Month            string
+	AssetsMinor      int64
+	LiabilitiesMinor int64
+	NetWorthMinor    int64
+}
+
+type AccountReport struct {
+	Flows           []AccountFlow
+	NetWorth        []NetWorthPoint
+	TransferEntries int
+	TransferMinor   int64
+}
+
+type HabitWeekday struct {
+	Weekday    int
+	SpendMinor int64
+	Entries    int
+}
+
+type HabitDay struct {
+	Day        int
+	SpendMinor int64
+	Entries    int
+}
+
+type HabitSource struct {
+	Source      string
+	SpendMinor  int64
+	IncomeMinor int64
+	Entries     int
+}
+
+type TopExpense struct {
+	EntryRef     string
+	OccurredOn   string
+	PayeeRef     string
+	PayeeName    string
+	CategoryRef  string
+	CategoryName string
+	Source       string
+	AmountMinor  int64
+}
+
+type HabitReport struct {
+	Weekdays            []HabitWeekday
+	Days                []HabitDay
+	Sources             []HabitSource
+	Largest             []TopExpense
+	AverageExpenseMinor int64
 }

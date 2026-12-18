@@ -228,7 +228,7 @@ func assertRollup(t *testing.T, postings []rollupPosting, want map[string]int64)
 	from := time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC)
 	to := time.Date(2026, 2, 28, 0, 0, 0, 0, time.UTC)
 
-	totals, err := store.CategoryTotalsByRoot(ctx, from, to, "expense")
+	totals, err := store.CategoryTotalsByRoot(ctx, analyticsWindow(from, to), "expense")
 	if err != nil {
 		t.Fatalf("category roll-up: %v", err)
 	}

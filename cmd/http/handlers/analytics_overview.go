@@ -12,12 +12,26 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/entity"
 )
 
+type analyticsComparisonResponse struct {
+	From        string `format:"date"       json:"from"`
+	To          string `format:"date"       json:"to"`
+	SpendMinor  string `json:"spend_minor"  pattern:"^[+-]?[0-9]+$"`
+	IncomeMinor string `json:"income_minor" pattern:"^[+-]?[0-9]+$"`
+	NetMinor    string `json:"net_minor"    pattern:"^[+-]?[0-9]+$"`
+	Entries     int    `json:"entries"`
+}
+
 // @Summary     The whole brief in one read
-// @Description Twelve months in one round trip: the month series, the category roots and payees on both sides of the ledger, the money accounts and two stats. Every part is also readable route by route; this is the one call the screen makes.
+// @Description Twelve months in one round trip: the month series, the category roots and payees on both sides of the ledger, the money accounts and two stats. Every part is also readable route by route; this is the one call the screen makes. Filters apply at entry level; compare=previous adds the prior window's summary.
 // @Tags        analytics
 // @Produce     json
 // @Param       from query string false "window start, RFC3339 or date"
 // @Param       to query string false "window end"
+// @Param       account_ref query string false "account refs, comma-separated"
+// @Param       category_ref query string false "category refs, comma-separated"
+// @Param       payee_ref query string false "payee refs, comma-separated"
+// @Param       source query string false "entry sources, comma-separated"
+// @Param       compare query string false "previous to add the prior window summary"
 // @Success     200 {object} analyticsOverviewResponse
 // @Failure     401 {object} httpx.ErrorBody
 // @Failure     403 {object} httpx.ErrorBody
@@ -28,23 +42,34 @@ func (s *Server) OverviewAnalytics(w http.ResponseWriter, r *http.Request) {
 	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.Analytics.Overview")
 	defer endSpan()
 
-	query, ok := bindQueryOrFail[analyticsRangeQuery](w, r)
+	query, ok := bindQueryOrFail[analyticsFilterQuery](w, r)
 	if !ok {
 		return
 	}
 
-	from, to, err := analyticsWindow(query, s.location)
+	filter, from, to, err := analyticsFilterOf(query, s.location)
 	if err != nil {
 		httpx.WriteError(w, http.StatusUnprocessableEntity, codeInvalidInput, err.Error())
 
 		return
 	}
 
-	out, err := s.overviewOf(ctx, from, to)
+	out, err := s.overviewOf(ctx, filter, from, to)
 	if err != nil {
 		s.writeClassified(ctx, w, err)
 
 		return
+	}
+
+	if query.Compare == analyticsComparePrevious {
+		previous, previousErr := s.overviewComparison(ctx, filter, from, to)
+		if previousErr != nil {
+			s.writeClassified(ctx, w, previousErr)
+
+			return
+		}
+
+		out.Previous = &previous
 	}
 
 	httpx.WriteJSON(w, http.StatusOK, out)
@@ -53,49 +78,84 @@ func (s *Server) OverviewAnalytics(w http.ResponseWriter, r *http.Request) {
 // overviewOf loads every block; the handler above owns the request, this owns the reads.
 func (s *Server) overviewOf(
 	ctx context.Context,
+	filter entity.AnalyticsFilter,
 	from, to time.Time,
 ) (analyticsOverviewResponse, error) {
 	var blocks overviewBlocks
 
 	var err error
 
-	if blocks.months, err = s.deps.Analytics.MonthlyTotals(ctx, from, to); err != nil {
+	if blocks.months, err = s.deps.Analytics.MonthlyTotals(ctx, filter); err != nil {
 		return analyticsOverviewResponse{}, err
 	}
 
 	if blocks.roots, err = s.deps.Analytics.CategoryTotalsByRoot(
-		ctx, from, to, constant.AccountKindExpense,
+		ctx, filter, constant.AccountKindExpense,
 	); err != nil {
 		return analyticsOverviewResponse{}, err
 	}
 
 	if blocks.incomeRoots, err = s.deps.Analytics.CategoryTotalsByRoot(
-		ctx, from, to, constant.AccountKindIncome,
+		ctx, filter, constant.AccountKindIncome,
 	); err != nil {
 		return analyticsOverviewResponse{}, err
 	}
 
 	if blocks.payees, err = s.deps.Analytics.PayeeTotals(
-		ctx, from, to, constant.AccountKindExpense,
+		ctx, filter, constant.AccountKindExpense,
 	); err != nil {
 		return analyticsOverviewResponse{}, err
 	}
 
 	if blocks.incomePayees, err = s.deps.Analytics.PayeeTotals(
-		ctx, from, to, constant.AccountKindIncome,
+		ctx, filter, constant.AccountKindIncome,
 	); err != nil {
 		return analyticsOverviewResponse{}, err
 	}
 
-	if blocks.flows, err = s.deps.Analytics.AccountFlows(ctx, from, to); err != nil {
+	if blocks.flows, err = s.deps.Analytics.AccountFlows(ctx, filter); err != nil {
 		return analyticsOverviewResponse{}, err
 	}
 
-	if blocks.stats, err = s.deps.Analytics.LedgerStats(ctx, from, to); err != nil {
+	if blocks.stats, err = s.deps.Analytics.LedgerStats(ctx, filter); err != nil {
 		return analyticsOverviewResponse{}, err
 	}
 
 	return newOverviewResponse(from, to, blocks), nil
+}
+
+func (s *Server) overviewComparison(
+	ctx context.Context,
+	filter entity.AnalyticsFilter,
+	from, to time.Time,
+) (analyticsComparisonResponse, error) {
+	previousFrom, previousTo := analyticsPreviousWindow(from, to)
+	previous := filter.InWindow(previousFrom, previousTo)
+
+	months, err := s.deps.Analytics.MonthlyTotals(ctx, previous)
+	if err != nil {
+		return analyticsComparisonResponse{}, err
+	}
+
+	stats, err := s.deps.Analytics.LedgerStats(ctx, previous)
+	if err != nil {
+		return analyticsComparisonResponse{}, err
+	}
+
+	var spend, income int64
+	for _, month := range months {
+		spend += month.SpendMinor
+		income += month.IncomeMinor
+	}
+
+	return analyticsComparisonResponse{
+		From:        previousFrom.Format(constant.DateLayout),
+		To:          previousTo.Format(constant.DateLayout),
+		SpendMinor:  strconv.FormatInt(spend, 10),
+		IncomeMinor: strconv.FormatInt(income, 10),
+		NetMinor:    strconv.FormatInt(income-spend, 10),
+		Entries:     stats.Entries,
+	}, nil
 }
 
 func newOverviewResponse(

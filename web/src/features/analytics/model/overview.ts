@@ -39,7 +39,10 @@ export function overviewFigures(overview: AnalyticsOverview, scale: MoneyScale):
     netAbs: netAmount.absolute().toDisplay(),
     short: netAmount.isNegative(),
     averageMonth: formatMoney((BigInt(spent) / BigInt(months)).toString(), scale.units).toDisplay(),
-    keptShare: BigInt(received) === 0n ? null : Number((BigInt(net) * 100n) / BigInt(received)),
+    keptShare:
+      BigInt(received) === 0n
+        ? null
+        : Math.round((Number(BigInt(net)) * 100) / Number(BigInt(received))),
     entries: overview.stats.entries,
     months: overview.months.length,
     busiestOn: overview.stats.busiest_on ?? '',

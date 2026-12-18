@@ -185,20 +185,39 @@ type Connections interface {
 	RevokeConnection(ctx context.Context, ref string, at time.Time) (entity.Connection, bool, error)
 }
 
+//nolint:interfacebloat // one SQLite adapter owns the analytics reads; splitting it renames the same dep
 type Analytics interface {
-	MonthlyTotals(ctx context.Context, from, to time.Time) ([]entity.MonthTotal, error)
-	CategoryTotals(ctx context.Context, from, to time.Time, kind string) ([]entity.CategoryTotal, error)
-	CategoryTotalsByRoot(ctx context.Context, from, to time.Time, kind string) ([]entity.CategoryTotal, error)
+	MonthlyTotals(ctx context.Context, filter entity.AnalyticsFilter) ([]entity.MonthTotal, error)
+	CategoryTotals(
+		ctx context.Context,
+		filter entity.AnalyticsFilter,
+		kind string,
+	) ([]entity.CategoryTotal, error)
+	CategoryTotalsByRoot(
+		ctx context.Context,
+		filter entity.AnalyticsFilter,
+		kind string,
+	) ([]entity.CategoryTotal, error)
 	CategoryTotalsByMonth(
 		ctx context.Context,
-		from, to time.Time,
+		filter entity.AnalyticsFilter,
 		kind string,
 	) ([]entity.CategoryMonthlyTotal, error)
 	CaptureCount(ctx context.Context, from, to time.Time, status string) (int, error)
-	PayeeTotals(ctx context.Context, from, to time.Time, kind string) ([]entity.PayeeTotal, error)
-	AccountFlows(ctx context.Context, from, to time.Time) ([]entity.AccountFlow, error)
-	LedgerStats(ctx context.Context, from, to time.Time) (entity.LedgerStats, error)
+	PayeeTotals(
+		ctx context.Context,
+		filter entity.AnalyticsFilter,
+		kind string,
+	) ([]entity.PayeeTotal, error)
+	AccountFlows(ctx context.Context, filter entity.AnalyticsFilter) ([]entity.AccountFlow, error)
+	LedgerStats(ctx context.Context, filter entity.AnalyticsFilter) (entity.LedgerStats, error)
 	FocusMonths(ctx context.Context, ref string, from, to time.Time) ([]entity.MonthTotal, error)
+	PayeeInsights(ctx context.Context, filter entity.AnalyticsFilter) ([]entity.PayeeInsight, error)
+	AccountReport(
+		ctx context.Context,
+		filter, balanceFilter entity.AnalyticsFilter,
+	) (entity.AccountReport, error)
+	HabitReport(ctx context.Context, filter entity.AnalyticsFilter) (entity.HabitReport, error)
 }
 
 type CustomQueries interface {

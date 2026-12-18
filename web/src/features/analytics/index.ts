@@ -34,4 +34,20 @@ export {
   type AnalyticsScope,
 } from './copy'
 export { EntityAnalytics, type EntityRange } from './components/entity-analytics'
+export {
+  analyticsDraft,
+  analyticsFilterCount,
+  analyticsQuery,
+  analyticsReports,
+  analyticsRanges,
+  analyticsSearch,
+  analyticsSources,
+  analyticsWindow,
+  rangeMonths,
+  type AnalyticsQuery,
+  type AnalyticsRange,
+  type AnalyticsReport,
+  type AnalyticsSearch,
+  type AnalyticsSource,
+} from './model/filters'
 export * from './queries'
