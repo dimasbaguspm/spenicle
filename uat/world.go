@@ -89,6 +89,7 @@ type world struct {
 	logs         *logSink
 
 	rail            string
+	railEndpoint    string
 	extractionFault faultType
 	ratesFault      faultType
 	bootErr         error

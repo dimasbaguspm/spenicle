@@ -50,3 +50,14 @@ type Extractor interface {
 	Submit(ctx context.Context, artifact Artifact) (Report, error)
 	Poll(ctx context.Context, jobRef string) (Report, error)
 }
+
+type Provider interface {
+	Current(ctx context.Context) (Extractor, error)
+}
+
+type ProviderFunc func(ctx context.Context) (Extractor, error)
+
+//nolint:ireturn // the provider seam returns the extractor interface by design
+func (f ProviderFunc) Current(ctx context.Context) (Extractor, error) {
+	return f(ctx)
+}

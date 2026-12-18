@@ -44,8 +44,8 @@ capture is not an entry, and approving one is the only thing that touches your b
 ## What is in it
 
 - **Four ways to save something.** Type it, photograph it, say it, or forward the email. A PDF or a
-  CSV statement lands in the same queue. With `SNAPTOJSON_API_KEY` set, the reading is automated;
-  without it you type what the receipt says.
+  CSV statement lands in the same queue. Add a SnapToJSON key under Manage → Receipt reading and the
+  reading is automated; without it you type what the receipt says.
 - **A real ledger.** Every entry is two or more postings that balance, in its own currency and in
   yours. Balances come from the postings, never from a number someone typed.
 - **Nothing is deleted.** A mistake is reversed: a mirror entry cancels it, both stay in the
@@ -97,7 +97,6 @@ services:
     environment:
       APP_SECRET: "paste-a-32-byte-secret"
       APP_TIMEZONE: "Asia/Jakarta" # optional, UTC by default
-      # SNAPTOJSON_API_KEY: "..."
       # OTEL_EXPORTER_OTLP_ENDPOINT: "https://otel.example.com"
 
 volumes:
@@ -126,15 +125,16 @@ fresh database, so finish the wizard.
 
 ## Environment
 
-Fourteen variables: five you might care about, and nine limits you probably will not.
+Twelve variables: three you might care about, and nine limits you probably will not.
 
 | var | default | meaning |
 | --- | --- | --- |
 | `APP_SECRET` | **required** | 16 bytes or more. Seals settings and artifacts, and identifies the database |
 | `APP_TIMEZONE` | `UTC` | IANA name for every calendar decision. Set once, at the first start |
-| `SNAPTOJSON_API_KEY` | unset | Turns on receipt reading. Unset means you type it yourself |
-| `SNAPTOJSON_ENDPOINT` | vendor route | A proxy or a staging account |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | OTLP/HTTP collector for spans, metrics and logs |
+
+SnapToJSON is configured in the app under Manage → Receipt reading, not through env vars. The API
+key is stored sealed and never returned after saving.
 
 The nine limits are `APP_MAX_BODY_BYTES`, `APP_ARTIFACT_MAX_BYTES`, `APP_IMPORT_MAX_BYTES`,
 `APP_ARTIFACT_RETENTION`, `APP_MAIL_RETENTION`, `APP_EXPORT_RETENTION`, `APP_WORKER_INTERVAL`,

@@ -18,7 +18,12 @@ func (s *Service) SubmitPending(ctx context.Context, limit int) (ExtractionRun, 
 
 	run := ExtractionRun{}
 
-	if s.extractor == nil {
+	extractor, err := s.currentExtractor(ctx)
+	if err != nil {
+		return run, err
+	}
+
+	if extractor == nil {
 		return run, nil
 	}
 
@@ -35,7 +40,7 @@ func (s *Service) SubmitPending(ctx context.Context, limit int) (ExtractionRun, 
 			continue
 		}
 
-		settled, submitErr := s.extract(ctx, capture, artifact)
+		settled, submitErr := s.extract(ctx, extractor, capture, artifact)
 		if submitErr != nil || settled.Status == constant.CaptureStatusFailed {
 			run.Failed++
 
@@ -60,7 +65,12 @@ func (s *Service) PollExtracting(ctx context.Context, limit int) (ExtractionRun,
 
 	run := ExtractionRun{}
 
-	if s.extractor == nil {
+	extractor, err := s.currentExtractor(ctx)
+	if err != nil {
+		return run, err
+	}
+
+	if extractor == nil {
 		return run, nil
 	}
 
@@ -70,7 +80,7 @@ func (s *Service) PollExtracting(ctx context.Context, limit int) (ExtractionRun,
 	}
 
 	for _, capture := range claimed {
-		report, pollErr := s.extractor.Poll(ctx, capture.JobRef)
+		report, pollErr := extractor.Poll(ctx, capture.JobRef)
 		if pollErr != nil {
 			if errors.Is(pollErr, extraction.ErrNoPolling) {
 				continue
@@ -102,21 +112,22 @@ func (s *Service) PollExtracting(ctx context.Context, limit int) (ExtractionRun,
 
 func (s *Service) extract(
 	ctx context.Context,
+	extractor extraction.Extractor,
 	capture entity.Capture,
 	artifact *extraction.Artifact,
 ) (entity.Capture, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Captures.Extract")
 	defer endSpan()
 
-	if s.extractor == nil || artifact == nil {
+	if extractor == nil || artifact == nil {
 		return capture, nil
 	}
 
-	report, err := s.extractor.Submit(ctx, *artifact)
+	report, err := extractor.Submit(ctx, *artifact)
 	if err != nil {
 		capture.Status = constant.CaptureStatusPending
-		capture.ExtractionRail = s.extractor.Rail()
-		capture.ExtractionModel = s.extractor.Model()
+		capture.ExtractionRail = extractor.Rail()
+		capture.ExtractionModel = extractor.Model()
 		capture.ExtractionError = err.Error()
 
 		return s.captures.UpdateCaptureIfUnresolved(ctx, capture)

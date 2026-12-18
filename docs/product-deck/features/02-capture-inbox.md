@@ -1,6 +1,6 @@
 # F2 — Capture now, decide later
 
-**Status** partial (capture and approval live; the OpenAI adapter is wired nowhere in production; malformed POST JSON is `400 invalid_request`; retry and unbalanced approval are covered by UAT) · **Client** share sheet, paste box, camera upload, review queue, receipt viewer, mail intake panel
+**Status** partial (capture and approval live; receipt reading is configured in Manage → Receipt reading; the OpenAI adapter is wired nowhere in production; malformed POST JSON is `400 invalid_request`; retry and unbalanced approval are covered by UAT) · **Client** share sheet, paste box, camera upload, review queue, receipt viewer, mail intake panel, Receipt reading settings
 **Routes** `POST /api/captures` · `GET /api/captures` · `PATCH /api/captures/{ref}` · `GET /api/captures/{ref}/artifact` · `GET /api/intake` · `PATCH /api/intake` · `POST /api/intake/run` · `GET /api/intake/messages` · `GET /api/intake/messages/{ref}` · `POST /api/intake/messages/{ref}/refresh`
 
 ## 1. The job the user has
@@ -44,8 +44,8 @@ through a compare-and-swap that only succeeds while the row has no `job_ref`, so
 request and the worker's five-second sweep can never send the same document twice. A claim
 whose holder died before the rail answered is retried by that sweep once
 `ExtractionClaimStale` (10 minutes) has passed. SnapToJSON is the only production rail;
-OpenAI is not a fallback, so an instance without `SNAPTOJSON_API_KEY` keeps every capture
-manual and never claims one.
+OpenAI is not a fallback, so an instance without a saved SnapToJSON key (Manage → Receipt reading)
+keeps every capture manual and never claims one.
 
 Malformed JSON on `POST /api/captures` maps to `400 invalid_request`; unknown fields on
 `PATCH /api/captures/{ref}` map to `400 invalid_json`.

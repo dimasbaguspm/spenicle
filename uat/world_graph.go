@@ -8,8 +8,8 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/common/clock"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
 	"github.com/dimasbaguspm/spenicle/internal/module/rates"
+	"github.com/dimasbaguspm/spenicle/internal/module/settings"
 	"github.com/dimasbaguspm/spenicle/internal/repository/ecb"
-	"github.com/dimasbaguspm/spenicle/internal/repository/extraction"
 	"github.com/dimasbaguspm/spenicle/internal/repository/extraction/snaptojson"
 	"github.com/dimasbaguspm/spenicle/internal/repository/sqlite"
 )
@@ -52,9 +52,8 @@ func pickEndpoint(fault faultType, healthy, down, broken string) string {
 }
 
 type dependencies struct {
-	rates     rates.Contract
-	cache     *rates.Service
-	extractor extraction.Extractor
+	rates rates.Contract
+	cache *rates.Service
 }
 
 func (w *world) dependencies(
@@ -75,33 +74,44 @@ func (w *world) dependencies(
 		built.cache = service
 	}
 
-	if w.rail == "" {
-		return built, nil
-	}
-
-	extractor, err := w.newExtractor()
-	if err != nil {
-		return dependencies{}, err
-	}
-
-	built.extractor = extractor
-
 	return built, nil
 }
 
-//nolint:ireturn // the two rails share only the Extractor contract; the caller wants no vendor type
-func (w *world) newExtractor() (extraction.Extractor, error) {
-	switch w.rail {
-	case snaptojson.RailName:
-		endpoint := pickEndpoint(w.extractionFault,
-			w.options.SnapEndpoint, w.options.SnapDownEndpoint, w.options.SnapBrokenEndpoint)
-
-		if endpoint == "" {
-			return nil, errors.New("the snaptojson rail needs the mock service: run with Docker")
-		}
-
-		return snaptojson.New(endpoint, stubKey, vendorTimeout, 0)
-	default:
-		return nil, fmt.Errorf("unknown extraction rail %q", w.rail)
+func (w *world) seedExtraction(ctx context.Context, settingsService *settings.Service) error {
+	if w.rail == "" {
+		return nil
 	}
+
+	endpoint, err := w.extractionEndpoint()
+	if err != nil {
+		return err
+	}
+
+	w.railEndpoint = endpoint
+
+	if w.rail != snaptojson.RailName {
+		return fmt.Errorf("unknown extraction rail %q", w.rail)
+	}
+
+	_, err = settingsService.SaveSnapToJSON(ctx, entity.SnapToJSON{APIKey: stubKey})
+
+	return err
+}
+
+func (w *world) extractionEndpoint() (string, error) {
+	if w.rail == "" {
+		return entity.DefaultSnapToJSONEndpoint, nil
+	}
+
+	if w.rail != snaptojson.RailName {
+		return "", fmt.Errorf("unknown extraction rail %q", w.rail)
+	}
+
+	endpoint := pickEndpoint(w.extractionFault,
+		w.options.SnapEndpoint, w.options.SnapDownEndpoint, w.options.SnapBrokenEndpoint)
+	if endpoint == "" {
+		return "", errors.New("the snaptojson rail needs the mock service: run with Docker")
+	}
+
+	return endpoint, nil
 }

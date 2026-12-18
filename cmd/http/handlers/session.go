@@ -74,6 +74,13 @@ func (s *Server) ChangePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	extraction, err := s.extractionConfigured(ctx)
+	if err != nil {
+		s.writeClassified(ctx, w, err)
+
+		return
+	}
+
 	named, _, err := s.deps.Auth.User(ctx)
 	if err != nil {
 		s.writeClassified(ctx, w, err)
@@ -82,7 +89,7 @@ func (s *Server) ChangePassword(w http.ResponseWriter, r *http.Request) {
 	}
 
 	response := passwordChangeResponse{
-		settingsResponse: toSettingsResponse(settings, named.Name, s.deps.ExtractionEnabled),
+		settingsResponse: toSettingsResponse(settings, named.Name, extraction),
 	}
 
 	if request.Token != nil {
@@ -200,8 +207,15 @@ func (s *Server) writeSettings(ctx context.Context, w http.ResponseWriter, setti
 		return
 	}
 
+	extraction, err := s.extractionConfigured(ctx)
+	if err != nil {
+		s.writeClassified(ctx, w, err)
+
+		return
+	}
+
 	httpx.WriteJSON(w, http.StatusOK,
-		toSettingsResponse(settings, owner.Name, s.deps.ExtractionEnabled))
+		toSettingsResponse(settings, owner.Name, extraction))
 }
 
 func toSettingsResponse(

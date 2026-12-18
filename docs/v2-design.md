@@ -27,7 +27,7 @@ place to defer a decision. v2 fixes all three.
 | currencies | embedded ISO 4217 list, not a table |
 | FX rates | ECB daily EUR reference rates (XML feed), persisted and cached in memory, warmed at boot; scheduled refresh and HTML fallback are planned, not shipped |
 | foreign amounts | a property of the transaction, not of the account |
-| extraction | optional SnapToJSON rail, called by the worker on its own 5s submit and 20s poll pass, never inside a request; without `SNAPTOJSON_API_KEY` captures stay raw for manual entry. The OpenAI adapter is unwired |
+| extraction | optional SnapToJSON rail, configured under Manage → Receipt reading, called by the worker on its own 5s submit and 20s poll pass (and submitted in the creating request); without a saved key captures stay raw for manual entry. The OpenAI adapter is unwired |
 | recurring | rules generate `captures`; **always** require a tap |
 | month close | none: no lock and no snapshot; monthly totals are derived from the ledger. The four-way month report is planned, not shipped |
 | history | fresh start; statement import commits accepted CSV rows, and extraction is not part of import |
@@ -273,11 +273,12 @@ capture.
 | rail | call shape | polling | span |
 | --- | --- | --- | --- |
 | `snaptojson` | multipart, one partner route | yes (`snap_id`) | `Repository.Snaptojson.Posting` / `.Polling` |
-| `openai` | one vision chat completion, JSON answer | no (`ErrNoPolling`) | `Repository.OpenAI.Posting` — adapter kept for the chat rail, not wired by `config.SelectRail` today |
+| `openai` | one vision chat completion, JSON answer | no (`ErrNoPolling`) | `Repository.OpenAI.Posting` — adapter kept for the chat rail, not wired by `config.NewRail` today |
 
-Selection is config: `SNAPTOJSON_API_KEY` builds the rail, and without it extraction is off
-and every capture stays manual. The OpenAI adapter is **not** a fallback — one vendor reads
-email, text and PDF, and the second code path is kept for the chat rail.
+Selection is the saved sealed `snaptojson` setting: `config.NewRail` resolves its key on each pass
+against the server's fixed vendor route, and without a key extraction is off and every capture
+stays manual. The OpenAI adapter is **not** a fallback — one vendor reads email, text and PDF, and
+the second code path is kept for the chat rail.
 
 ### SnapToJSON
 
@@ -318,7 +319,7 @@ polling and writes the report through a conditional update, so an approval that 
 during the vendor call wins.
 
 A vendor outage never loses the receipt: the capture row is written before the call,
-and every failure is recorded on it. With `SNAPTOJSON_API_KEY` unset nothing leaves
+and every failure is recorded on it. With no SnapToJSON key saved nothing leaves
 the box — the capture lands as `pending` and the fields are typed by hand.
 
 The artifact bytes are stored once, before the vendor is called: content addressed under

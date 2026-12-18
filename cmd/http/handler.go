@@ -29,8 +29,8 @@ type server struct {
 }
 
 // Handler composes the graph from the process and answers the handler to serve.
-func Handler(ctx context.Context, process *config.Process) (http.Handler, error) {
-	deps, err := BuildDeps(ctx, process)
+func Handler(_ context.Context, process *config.Process) (http.Handler, error) {
+	deps, err := BuildDeps(process)
 	if err != nil {
 		return nil, err
 	}

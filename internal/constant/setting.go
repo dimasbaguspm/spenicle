@@ -7,4 +7,5 @@ const (
 	SettingRatesCheckedOn    = "rates_checked_on"
 	SettingSetupCompletedAt  = "setup_completed_at"
 	SettingVAPIDPrivateKey   = "vapid_private_key"
+	SettingSnapToJSON        = "snaptojson"
 )

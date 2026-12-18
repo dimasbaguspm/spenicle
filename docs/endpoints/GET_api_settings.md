@@ -35,11 +35,13 @@ None.
 
 `name` is the only field [`PATCH /api/settings`](./PATCH_api_settings.md) accepts, and it is
 decorative: it appears in no credential and in no journal key. `extraction_enabled` reflects
-whether `SNAPTOJSON_API_KEY` is set at boot; `ai_assistance` is reserved and always `false`,
-because no chat rail is wired. Neither is editable through the API yet, and the two are
-independent: a SnapToJSON deployment reports `extraction_enabled: true` with
-`ai_assistance: false`. OpenAI is reserved for a future chat endpoint and does not run
-extraction today, so only `extraction_enabled` gates a working feature.
+whether the sealed `snaptojson` setting has a saved key, and changes immediately when
+[`PATCH`](./PATCH_api_settings_snaptojson.md) or [`DELETE`](./DELETE_api_settings_snaptojson.md)
+updates it; the key itself is never in this payload. `ai_assistance` is reserved and always
+`false`, because no chat rail is wired. The two are independent: a configured SnapToJSON
+deployment reports `extraction_enabled: true` with `ai_assistance: false`. OpenAI is reserved for a
+future chat endpoint and does not run extraction today, so only `extraction_enabled` gates a
+working feature.
 `base_currency` is chosen once by [`POST /api/setup`](./POST_api_setup.md) and locked
 when that setup completes, even if it creates no opening entries;
 [`PATCH /api/settings`](./PATCH_api_settings.md) refuses it as an unknown field. `timezone`

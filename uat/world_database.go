@@ -188,5 +188,5 @@ func (w *world) seedSettings(ctx context.Context, service *settings.Service) err
 		return fmt.Errorf("timezone: %w", err)
 	}
 
-	return nil
+	return w.seedExtraction(ctx, service)
 }

@@ -52,7 +52,7 @@ everywhere, is still open.**
 | --- | --- | --- |
 | **A. learn on approve** | when the user approves a capture (or commits a row) for a payee that has no default, store that category as the payee's default; ask once ("always use this for KOPI KENANGAN?"). | **yes, phase 1** — no schema change, immediate consistency |
 | **B. deterministic rules** | a `categorization_rules` table: pattern (exact/contains/prefix) on payee name, note or capture text → category, with priority | **yes, phase 2** — the only way to catch a merchant whose name never repeats ("TAGIHAN BULANAN") |
-| **C. vendor / LLM suggestion** | the extraction rail already reads a receipt; it could return a category | not shipped: `config.SelectRail` builds SnapToJSON only and the resolver has no `vendor` tier |
+| **C. vendor / LLM suggestion** | the extraction rail already reads a receipt; it could return a category | not shipped: `config.NewRail` resolves SnapToJSON only and the resolver has no `vendor` tier |
 | **D. embeddings / fuzzy merchant matching** | nearest-neighbour over past payees | rejected: a new dependency, non-deterministic output, unexplainable to the user |
 | **E. hierarchy inheritance** | parent category default flows to children | rejected: we just shipped the tree for reporting; using it for classification makes both harder to reason about |
 
@@ -154,7 +154,7 @@ Phase 1 needs no column at all: `payees.default_category_ref` already exists.
 | a broad pattern swallows everything (`pattern: "A"`) | one rule files half the ledger | minimum pattern length 2, a 200-rule live cap, and the resolver returns `rule_ref` so the offender is identifiable |
 | archived category in a rule | `404 not_found` on the next commit | the resolver skips it; the rule stays listed and identifiable by `rule_ref` |
 | multi-language merchants (ID/EN spelling) | no rule fires | a rule per spelling; the phase-1 default is per payee, so one payee can carry both |
-| vendor suggestion drifts | a re-run of the extractor changes the guess | not shipped: the resolver has no `vendor` tier, and `config.SelectRail` builds SnapToJSON only |
+| vendor suggestion drifts | a re-run of the extractor changes the guess | not shipped: the resolver has no `vendor` tier, and `config.NewRail` resolves SnapToJSON only |
 
 **Rollout**
 

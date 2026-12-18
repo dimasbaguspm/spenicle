@@ -1,0 +1,113 @@
+package handlers
+
+import (
+	"context"
+	"net/http"
+
+	"github.com/dimasbaguspm/spenicle/internal/common/httpx"
+	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
+	"github.com/dimasbaguspm/spenicle/internal/entity"
+)
+
+type snapToJSONResponse struct {
+	Enabled bool `json:"enabled"`
+}
+
+type snapToJSONPatchRequest struct {
+	APIKey *string `json:"api_key" validate:"omitempty,min=1,max=1024"`
+}
+
+func (s *Server) extractionConfigured(ctx context.Context) (bool, error) {
+	config, err := s.deps.Settings.LoadSnapToJSON(ctx)
+	if err != nil {
+		return false, err
+	}
+
+	return config.Enabled(), nil
+}
+
+// @Summary     The SnapToJSON receipt-reading configuration
+// @Description Root credential only. Reports whether receipt reading is configured. The API key never leaves the sealed settings row and is never echoed here or anywhere else.
+// @Tags        settings
+// @Produce     json
+// @Success     200 {object} snapToJSONResponse
+// @Failure     401 {object} httpx.ErrorBody
+// @Failure     403 {object} httpx.ErrorBody
+// @Failure     500 {object} httpx.ErrorBody
+// @Router      /api/settings/snaptojson [get]
+func (s *Server) GetSnapToJSON(w http.ResponseWriter, r *http.Request) {
+	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.SnapToJSON.Get")
+	defer endSpan()
+
+	config, err := s.deps.Settings.LoadSnapToJSON(ctx)
+	if err != nil {
+		s.writeClassified(ctx, w, err)
+
+		return
+	}
+
+	httpx.WriteJSON(w, http.StatusOK, toSnapToJSONResponse(config))
+}
+
+// @Summary     Save the SnapToJSON receipt-reading configuration
+// @Description Root credential only. Saves or replaces the API key and turns receipt reading on. An empty key is refused; use DELETE to turn receipt reading off. The response reports the enabled state only, never the key.
+// @Tags        settings
+// @Accept      json
+// @Param       body body snapToJSONPatchRequest true "the request body"
+// @Produce     json
+// @Success     200 {object} snapToJSONResponse
+// @Failure     401 {object} httpx.ErrorBody
+// @Failure     403 {object} httpx.ErrorBody
+// @Failure     422 {object} httpx.ErrorBody
+// @Failure     500 {object} httpx.ErrorBody
+// @Router      /api/settings/snaptojson [patch]
+func (s *Server) PatchSnapToJSON(w http.ResponseWriter, r *http.Request) {
+	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.SnapToJSON.Patch")
+	defer endSpan()
+
+	var request snapToJSONPatchRequest
+	if !bindBody(w, r, s.deps.MaxBodyBytes, &request) {
+		return
+	}
+
+	if request.APIKey == nil {
+		httpx.WriteError(w, http.StatusUnprocessableEntity, "empty_patch", "nothing to change")
+
+		return
+	}
+
+	saved, err := s.deps.Settings.SaveSnapToJSON(ctx, entity.SnapToJSON{APIKey: *request.APIKey})
+	if err != nil {
+		s.writeClassified(ctx, w, err)
+
+		return
+	}
+
+	httpx.WriteJSON(w, http.StatusOK, toSnapToJSONResponse(saved))
+}
+
+// @Summary     Turn SnapToJSON receipt reading off
+// @Description Root credential only. Clears the saved key; captures stay manual until a key is saved again.
+// @Tags        settings
+// @Produce     json
+// @Success     200 {object} snapToJSONResponse
+// @Failure     401 {object} httpx.ErrorBody
+// @Failure     403 {object} httpx.ErrorBody
+// @Failure     500 {object} httpx.ErrorBody
+// @Router      /api/settings/snaptojson [delete]
+func (s *Server) DeleteSnapToJSON(w http.ResponseWriter, r *http.Request) {
+	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.SnapToJSON.Delete")
+	defer endSpan()
+
+	if err := s.deps.Settings.ClearSnapToJSON(ctx); err != nil {
+		s.writeClassified(ctx, w, err)
+
+		return
+	}
+
+	httpx.WriteJSON(w, http.StatusOK, toSnapToJSONResponse(entity.DefaultSnapToJSON()))
+}
+
+func toSnapToJSONResponse(config entity.SnapToJSON) snapToJSONResponse {
+	return snapToJSONResponse{Enabled: config.Enabled()}
+}

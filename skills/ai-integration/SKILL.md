@@ -124,7 +124,7 @@ curl -s -X POST http://localhost:8080/api/captures \
   -H "Authorization: Bearer $TOKEN" \
   -F file=@receipt.jpg -F kind=image -F idempotency_key=receipt-1
 # 202 {"ref":"…","status":"extracting","job_ref":"…"}   when a rail is configured
-# 202 {"ref":"…","status":"pending","draft_json":"…"}   with no SNAPTOJSON_API_KEY
+# 202 {"ref":"…","status":"pending","draft_json":"…"}   with no saved SnapToJSON key in Manage → Receipt reading
 ```
 
 Nothing is posted. The document goes to the extraction rail, the capture lands

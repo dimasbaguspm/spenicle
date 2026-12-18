@@ -331,6 +331,7 @@ var errorMappings = []errorMapping{ //nolint:gochecknoglobals // read-only table
 	{notifications.ErrInvalidNotification, http.StatusUnprocessableEntity, codeInvalidInput},
 	{notifications.ErrNoSubscription, http.StatusConflict, "no_subscription"},
 	{notifications.ErrRateLimited, http.StatusTooManyRequests, "rate_limited"},
+	{entity.ErrSnapToJSONKey, http.StatusUnprocessableEntity, "snaptojson_key_invalid"},
 }
 
 // amendInput reads the two fields an in-place edit may carry. A day that does not parse is a 422

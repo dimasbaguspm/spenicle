@@ -164,7 +164,10 @@ func TestRetryRefusesResolvedCaptures(t *testing.T) {
 			if err != nil {
 				t.Fatalf("seal: %v", err)
 			}
-			service := &Service{captures: store, sealer: sealer, extractor: extractor}
+			provider := extraction.ProviderFunc(func(context.Context) (extraction.Extractor, error) {
+				return extractor, nil
+			})
+			service := &Service{captures: store, sealer: sealer, provider: provider}
 
 			_, err = service.Retry(ctx, capture.Ref)
 			if !errors.Is(err, entity.ErrCaptureResolved) {

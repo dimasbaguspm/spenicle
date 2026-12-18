@@ -38,7 +38,7 @@ Legend: **live** = shipped and covered by UAT, **partial** = some actions only,
 | 25 | `POST/GET /api/imports`, `GET /api/imports/{ref}`, `PATCH /api/imports/{ref}/rows/{index}`, `PATCH /api/imports/{ref}`, `GET /api/imports/{ref}/events` | live: a CSV statement drafts rows, one review action (`commit` or `reject`) closes it, an append-only event log records every step, idempotent by `idempotency_key` |
 | 1 | `POST /api/setup` | live: chooses the base currency once and optionally posts opening balances before setup completes |
 | 2 | `POST /api/password` | live: password rotation; it rewrites the hash in `users` and revokes every session in the same transaction, and an optional `token` body still mints a scoped token in the same call |
-| 4 | `GET/PATCH /api/settings` | `GET` is live; `PATCH` accepts no field yet — `base_currency` is not patchable |
+| 4 | `GET/PATCH /api/settings`, `GET/PATCH/DELETE /api/settings/snaptojson` | `GET /api/settings` is live; `PATCH` changes the owner name, and the snapToJSON routes save/clear the sealed receipt-reading config without ever echoing the key |
 | 5, 6 | accounts create/patch | live |
 | 7, 8 | payees | live |
 | 15, 16 | recurring | live: a due rule queues a `captures` row and never posts the ledger; the approval posts it |
@@ -69,9 +69,11 @@ Legend: **live** = shipped and covered by UAT, **partial** = some actions only,
 | --- | --- | --- |
 | `APP_SECRET` | **required** | seals capture payloads and artifacts; keys the root credential and the token digests |
 | `APP_TIMEZONE` | `UTC` | the calendar every date decision uses; set once, at the first boot |
-| `SNAPTOJSON_API_KEY` | unset | enables the SnapToJSON extraction rail |
-| `SNAPTOJSON_ENDPOINT` | vendor route | override the partner URL (proxy, staging) |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | OTLP/HTTP collector for spans, metrics and logs; empty makes all three no-ops. The URL's port wins, else 443 for `https://` and 4318 for `http://` |
+
+SnapToJSON is not an environment variable. The root-only `GET`/`PATCH`/`DELETE /api/settings/snaptojson`
+routes store the API key in the sealed `settings.snaptojson` row; the endpoint is fixed to the server's
+vendor route and cannot be set through the API. Responses carry only `enabled`, never the key.
 
 Every limit has a default in `internal/common/config/config.go` and an override, so a
 self-hoster can raise a cap without a rebuild:
@@ -189,15 +191,17 @@ entry stays), and the credential answers `401 unauthorized` at once.
 | `k` | TEXT UNIQUE | |
 | `v` | TEXT | raw; JSON when structured |
 
-Keys: `app_settings` (a sealed JSON row with `base_currency`, `timezone` and
-`extraction_enabled`; the password used to live here and is adopted out of it on the
-first boot after the upgrade), `secret_fingerprint`,
-`setup_completed_at`, `worker_last_run_at`, `google_client` and `vapid_private_key` (the sealed P-256 VAPID keypair generated once at first boot). `setup_completed_at` is
-the authoritative one-shot marker: once set, the base currency is locked even when the
-ledger is empty. A legacy database with ledger entries but no marker is also locked.
-`timezone` is pinned from `APP_TIMEZONE` at the first boot, and `extraction_enabled`
-records that the SnapToJSON rail is configured (`SNAPTOJSON_API_KEY`). The OpenAI
-adapter is reserved for a future chat rail and does not run extraction today.
+Keys: `app_settings` (a sealed JSON row with `base_currency` and `timezone`; the password used to
+live here and is adopted out of it on the first boot after the upgrade),
+`snaptojson` (a sealed JSON row with the saved `api_key`; saved and cleared through
+`/api/settings/snaptojson`; the vendor endpoint is server-side), `secret_fingerprint`,
+`setup_completed_at`, `worker_last_run_at`,
+`google_client` and `vapid_private_key` (the sealed P-256 VAPID keypair generated once at first
+boot). `setup_completed_at` is the authoritative one-shot marker: once set, the base currency is
+locked even when the ledger is empty. A legacy database with ledger entries but no marker is also
+locked. `timezone` is pinned from `APP_TIMEZONE` at the first boot, and `extraction_enabled`
+reflects whether the saved SnapToJSON row has a key. The OpenAI adapter is reserved for a future
+chat rail and does not run extraction today.
 
 
 ## 1.2 `users`
@@ -492,7 +496,10 @@ because the provider redirects a browser there; the signed `state` is its capabi
 | POST | `/api/sessions/{ref}/revoke` | root only | sign one device out |
 | POST | `/api/setup` | root only | one-shot base currency and optional opening balances |
 | POST | `/api/password` | root only | rotate the instance password |
-| PATCH | `/api/settings` | root only | no field is accepted yet |
+| PATCH | `/api/settings` | root only | rename the owner |
+| GET | `/api/settings/snaptojson` | root only | receipt-reading status, never the key |
+| PATCH | `/api/settings/snaptojson` | root only | save the SnapToJSON key |
+| DELETE | `/api/settings/snaptojson` | root only | clear the key and turn receipt reading off |
 | GET | `/api/notifications` | root only | VAPID public key and the registered action preferences |
 | PATCH | `/api/notifications/preferences` | root only | toggle one registered action preference |
 | POST | `/api/notifications/subscriptions` | root only | register a sealed browser push subscription |

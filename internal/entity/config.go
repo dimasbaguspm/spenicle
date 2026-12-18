@@ -24,14 +24,11 @@ type AppConfig struct {
 	ExportRetention  time.Duration
 	ExportStaleAfter time.Duration
 
-	AppSecret          string `validate:"required,min=16"`
-	SnapToJSONAPIKey   string
-	SnapToJSONEndpoint string
-	SnapToJSONTimeout  time.Duration
-	ECBEndpoint        string
-	ECBTimeout         time.Duration
-	PushTimeout        time.Duration
-	OTLPEndpoint       string
+	AppSecret    string `validate:"required,min=16"`
+	ECBEndpoint  string
+	ECBTimeout   time.Duration
+	PushTimeout  time.Duration
+	OTLPEndpoint string
 
 	ServiceName string
 

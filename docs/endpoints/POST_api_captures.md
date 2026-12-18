@@ -31,8 +31,8 @@ The worker still sweeps, and that is what makes the submit safe to move: every 5
 submits any capture that carries a document **or a line of text**, no `job_ref` and no live claim — including one whose
 holder died between the swap and the rail, once `ExtractionClaimStale` (10 minutes) has passed — and
 every 20 seconds it polls the ones the rail accepted. SnapToJSON is the only rail; OpenAI is not a
-fallback, so an instance without the key keeps every capture manual (both paths find nothing to
-claim).
+fallback, so an instance without a saved key in Manage → Receipt reading keeps every capture manual
+(both paths find nothing to claim).
 
 ## Path / query params
 

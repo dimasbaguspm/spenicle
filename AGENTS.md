@@ -253,6 +253,11 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       then the payee default, category from `suggest` / payee default / fallback,
                       day, note, amount) with source captions; the legacy `/{ref}/draft` redirects
                       there, and saving approves the capture and lands on the created entry),
+                      `/manage/reading` (Receipt reading: status On/Manual, one SnapToJSON API key
+                      field, Save and a confirmation-gated Remove; the endpoint is fixed to the
+                      server's vendor route and cannot be set through the API or UI; the key is never
+                      echoed, logged or journaled, and both processes resolve the saved key on their
+                      next pass without a restart),
                       `/manage/imports` (+ `/new`, and `/{ref}` to review a statement's
                       draft), `/manage/exports` (+ `/new`, and `/{ref}` for one job and its events),
                       `/manage/rates`, `/manage/mail` (the Google grant in a connect dialog, the
@@ -300,8 +305,8 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       screen, `/welcome`, this appearance screen, the entries list, one entry, the
                       compose form with its three intakes, the capture queue, and everything under
                       Manage — accounts, categories, payees, recurring, rules, imports, exports,
-                      access, the mailbox, preferences and activity, Analytics and the first-run
-                      tour. Feature
+                      access, the mailbox, receipt reading, preferences and activity, Analytics and
+                      the first-run tour. Feature
                       labels, option lists, statuses, event names, activity sentences, onboarding
                       groups, the update prompt, the mobile intake menu and shared primitive labels
                       all read from the catalogs rather than local English. Both catalogs use
@@ -497,9 +502,9 @@ stores and every timeout are constants in `internal/common/config/config.go`.
 |---|---|---|
 | `APP_SECRET` | **required** | ≥ 16 bytes; seals sensitive columns, identifies the database |
 | `APP_TIMEZONE` | `UTC` | IANA name for every calendar decision (the worker's "today"); set once, at the first boot |
-| `SNAPTOJSON_API_KEY` | — | enables the SnapToJSON extraction vendor; unset = manual entry |
-| `SNAPTOJSON_ENDPOINT` | vendor route | override for a proxy or a staging account |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | — | OTLP/HTTP collector for all three signals (spans, metrics, logs); empty = all three are no-ops. A port in the URL wins; without one `https://` means 443 and `http://` means the collector's 4318 |
+
+SnapToJSON is product config, not an env var: the root-only `GET`/`PATCH`/`DELETE /api/settings/snaptojson` routes save the key in the sealed `snaptojson` setting, the endpoint stays fixed to the server's vendor route, and the response carries only `enabled` — never the key. Both processes resolve the saved key on their next pass through `config.NewRail`, so a UI change needs no restart. The key is never echoed, logged, or written to the journal.
 
 `APP_SECRET` is mandatory: `config.Load` fails without it, and `EnsureBaseline`
 fails when its fingerprint does not match `settings.secret_fingerprint`. There is no
@@ -768,8 +773,9 @@ the OpenTelemetry modules for traces,
 metrics and their instrumentation (`otelhttp` on every vendor client, `runtime` for the Go
 collector), `cucumber/godog` and `testcontainers-go` for UAT, and `go.uber.org/mock` for the
 generated mocks (`mockgen`, pinned by `tools/tools.go`), and `swaggo/swag/v2` for the
-OpenAPI document the annotations above each handler are rendered from. `config.SelectRail` uses
-SnapToJSON only today. A new dependency needs a reason in the MR, not a `go get`.
+OpenAPI document the annotations above each handler are rendered from. `config.NewRail` resolves
+the saved SnapToJSON config on each pass and uses SnapToJSON only today. A new dependency needs a
+reason in the MR, not a `go get`.
 
 ## Testing
 

@@ -22,4 +22,7 @@ type Contract interface {
 		name, password, code string,
 		accounts []entity.OpeningAccount,
 	) (entity.Settings, error)
+	LoadSnapToJSON(ctx context.Context) (entity.SnapToJSON, error)
+	SaveSnapToJSON(ctx context.Context, config entity.SnapToJSON) (entity.SnapToJSON, error)
+	ClearSnapToJSON(ctx context.Context) error
 }

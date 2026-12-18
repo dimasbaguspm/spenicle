@@ -310,12 +310,15 @@ same way — a cursor at a time, `Load more` under the last row, still there whi
 one out. The cursor rides in the envelope's `meta` (`meta.next_cursor`), which is the one field a
 full page omits; `Paged<…>` in `api/types.ts` is where that shape is spelled once. Search sits
 above the rows and scrolls with them: it is the list's own control, not a second bar under the
-chrome, so only the captures queue keeps a pinned filter. `/manage` is the calm four-panel index:
+chrome, so only the captures queue keeps a pinned filter. `/manage` is the calm six-panel index:
 Money setup (Accounts, Categories, Payees, Exchange rates), Routine (Recurring plans, Category
-rules), Inbox & files (Review queue, Mailbox, Statement imports, Exports), and Security (Devices
-& access). Each panel heading is a plain title — no group icon or subtitle — while every row is
-icon-led with a short caption and a live count where there is one; desktop shows two columns and
-mobile stacks a single column. The desk header carries one tab for Manage.
+rules), Inbox & files (Review queue, Receipt reading, Mailbox, Statement imports, Exports), Access
+& security (Devices & access, Password), This device (Appearance, Language, Notifications) and
+Instance & help (Activity, Spenicle tour). A compact strip above the panels shows the base currency
+and timezone; a sign-out panel closes the page. Each panel heading is a plain title — no group icon
+or subtitle — while every row is icon-led with a unique icon, a short caption and a live count
+where there is one; desktop shows two columns and mobile stacks a single column. The desk header
+carries one tab for Manage.
 
 The entry detail leads with a plain-language summary: payee/note, amount, status badges, recorded
 source and readable links for reversal/replacement instead of truncated hashes. **Money movement**
@@ -433,8 +436,8 @@ spoken, a final word settles them, and the record button wears a five-bar meter 
 microphone is open. The audio is never kept — what the queue receives is the sentence, editable —
 and a browser without a recogniser (Firefox) gets no button and keeps typing. That is also why
 there is no third-party recorder here: every one of them records audio this API cannot store, and
-the extraction rails have no transcription to send it to (`config.SelectRail` builds no chat
-rail, which is why `ai_assistance` is always false). The capture it queues is `kind: manual`, and the entry an
+the extraction rails have no transcription to send it to (no chat rail is wired, which is why
+`ai_assistance` is always false). The capture it queues is `kind: manual`, and the entry an
 approval posts reads `source: manual`.
 
 The manual form opens with **What happened?** — **Expense**, **Income** and **Transfer** radio
@@ -606,6 +609,16 @@ Between the form and the list is **Try a line**: type a payee name or a raw stat
 `GET /api/categorization/suggest` answers the category, the `why` sentence and the tier
 (`payee_default`, `rule_exact`, `rule_contains`, `none`). It writes nothing, which is what makes it
 safe to poke at while tuning a pattern.
+
+## Receipt reading — SnapToJSON in Manage
+
+`/manage/reading` is the root-only Receipt reading screen: status `On` / `Manual` and one SnapToJSON
+API key field, blank on arrival. Saving a key or removing it with the confirmation dialog calls
+`PATCH /api/settings/snaptojson` or `DELETE /api/settings/snaptojson`; the response carries only
+`enabled`, never the key. The endpoint is fixed to the server's vendor route and cannot be changed
+through the API or screen. A save or clear invalidates `settings`, `meta` and `bootstrap`, so
+`/ledger/new`'s `extraction_enabled` hint and the whole shell update immediately. Both processes
+pick up the change on the next request or worker pass, with no restart.
 
 ## Activity — one journal for the instance
 

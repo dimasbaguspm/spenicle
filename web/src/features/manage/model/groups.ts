@@ -13,6 +13,7 @@ import {
   Mail,
   Palette,
   Repeat,
+  ScanText,
   Tags,
   Users,
   Wallet,
@@ -27,6 +28,7 @@ type ManagePath =
   | '/manage/recurring'
   | '/manage/rules'
   | '/manage/captures'
+  | '/manage/reading'
   | '/manage/mail'
   | '/manage/imports'
   | '/manage/exports'
@@ -46,6 +48,7 @@ type ManageLabelKey =
   | 'manage.items.recurring'
   | 'manage.items.rules'
   | 'manage.items.captures'
+  | 'manage.items.reading'
   | 'manage.items.mail'
   | 'manage.items.imports'
   | 'manage.items.exports'
@@ -65,6 +68,7 @@ type ManageCaptionKey =
   | 'manage.items.recurringCaption'
   | 'manage.items.rulesCaption'
   | 'manage.items.capturesCaption'
+  | 'manage.items.readingCaption'
   | 'manage.items.mailCaption'
   | 'manage.items.importsCaption'
   | 'manage.items.exportsCaption'
@@ -159,6 +163,12 @@ export const manageGroups: readonly ManageGroup[] = [
         labelKey: 'manage.items.captures',
         captionKey: 'manage.items.capturesCaption',
         Icon: Inbox,
+      },
+      {
+        to: '/manage/reading',
+        labelKey: 'manage.items.reading',
+        captionKey: 'manage.items.readingCaption',
+        Icon: ScanText,
       },
       {
         to: '/manage/mail',
