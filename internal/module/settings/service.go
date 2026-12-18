@@ -263,6 +263,7 @@ func (s *Service) storeSnapToJSON(
 	ctx context.Context,
 	config entity.SnapToJSON,
 ) (entity.SnapToJSON, error) {
+	//nolint:gosec // G117: the envelope is sealed before it is stored and never logged
 	encoded, err := json.Marshal(config)
 	if err != nil {
 		return entity.SnapToJSON{}, fmt.Errorf("encode snaptojson settings: %w", err)
