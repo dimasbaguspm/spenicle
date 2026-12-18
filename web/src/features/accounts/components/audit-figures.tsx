@@ -1,7 +1,5 @@
 import { useTranslation } from 'react-i18next'
 
-import { useBalanceVisibility } from '@/app/providers'
-import { BalanceValue } from '@/shared/ui/primitives/balance-value'
 import { Text } from '@/shared/ui/primitives/text'
 
 import type { AuditSummary } from '../model/heading'
@@ -9,7 +7,6 @@ import type { AuditSummary } from '../model/heading'
 /** Matched and still-to-check as two readable facts, masked together with every other balance. */
 export function AuditFigures({ summary }: { summary: AuditSummary }) {
   const { t } = useTranslation()
-  const { hidden } = useBalanceVisibility()
   const over = summary.state === 'overMatched'
 
   return (
@@ -23,7 +20,7 @@ export function AuditFigures({ summary }: { summary: AuditSummary }) {
           {t('account.audit.matched')}
         </Text>
         <Text as="p" tone="caption" className="text-text-muted tabular-nums">
-          <BalanceValue value={summary.matched} hidden={hidden} />
+          {summary.matched}
         </Text>
       </div>
       <span className="text-text-faint hidden sm:inline" aria-hidden="true">
@@ -42,7 +39,7 @@ export function AuditFigures({ summary }: { summary: AuditSummary }) {
           tone="caption"
           className={over ? 'text-warning tabular-nums' : 'text-text-muted tabular-nums'}
         >
-          <BalanceValue value={summary.remaining} hidden={hidden} />
+          {summary.remaining}
         </Text>
       </div>
     </div>

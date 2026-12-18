@@ -1,3 +1,4 @@
+import { BalanceValue } from '@/shared/ui/primitives/balance-value'
 import { Text } from '@/shared/ui/primitives/text'
 import { cn } from '@/shared/lib/cn'
 
@@ -8,7 +9,15 @@ import type { EntryRow } from '../model/row'
  * column, so the number carries the weight and its currency rides as a superscript once per group
  * rather than twice per row. A minus is money out and wears the page's ink; a jade plus is money in.
  */
-export function EntryAmount({ row, className }: { row: EntryRow; className?: string }) {
+export function EntryAmount({
+  row,
+  className,
+  hidden = false,
+}: {
+  row: EntryRow
+  className?: string | undefined
+  hidden?: boolean | undefined
+}) {
   return (
     <Text
       as="span"
@@ -19,8 +28,7 @@ export function EntryAmount({ row, className }: { row: EntryRow; className?: str
         className,
       )}
     >
-      {row.outgoing ? '−' : '+'}
-      {row.amount}
+      <BalanceValue value={`${row.outgoing ? '−' : '+'}${row.amount}`} hidden={hidden} />
     </Text>
   )
 }

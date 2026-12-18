@@ -294,12 +294,11 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       back a way in). `/manage` is the one hub over all of it — six grouped panels
                       (money, routine, inbox and files, access and security, this device, instance
                       and help), each item with its own icon, then the read-only instance facts and
-                      the sign-out panel. An eye toggle in the desktop shell header and on
-                      the mobile Dashboard/Accounts/Account-detail headers stores
-                      `spenicle.balances-hidden` and masks only balance figures (Dashboard Assets,
-                      account list totals/rows, account heading and its Matched / Still to check or
-                      Over-matched figures, running/reconciled column, reconcile dialog);
-                      category/payee/flow/transaction amounts stay visible. Two languages exist, `en` and `id`, held in
+                      the sign-out panel. The Dashboard's Total Balance plate alone carries a
+                      per-browser eye toggle stored in `spenicle.balances-hidden` right beside the
+                      amount; it masks dashboard money only — assets, month net/spent/received,
+                      biggest-category amount and latest-entry amounts — while accounts, categories,
+                      account detail, reconcile dialog and everything else always show real values. Two languages exist, `en` and `id`, held in
                       `web/src/shared/i18n` as two catalogs the client swaps with no request: the third card
                       under the language cards is how a reader picks one, and a screen is translated
                       when the slice that owns it lands — the shell, the claim wizard, the sign-in
@@ -319,18 +318,24 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       [`docs/plan/i18n.md`](./docs/plan/i18n.md). The shell has
                        two shapes on one centered `max-w-7xl` column: header, main and footer share
                        `px-4 sm:px-8` gutters with the atmosphere filling the viewport behind them
-                       (reading-heavy screens cap their own inner column). From `lg` a floating rounded-2xl glass header sits 10px below the
-                       top edge (translucent `surface-sunken`, border/70, backdrop blur/saturation,
-                       panel shadow, sticky) with Home, Entries, Analytics and Manage on the left and
-                       the command palette plus the balance eye on the right — the section a subpage
-                       belongs to carries the accent, in the word and in the hairline under it,
-                       because "Manage, then accounts" is one place — below `lg` no header at all,
-                       and a five-slot bottom bar in matching glass: home, entries, a new entry in
-                       the middle — a plus that spreads four things into a square around it: the
-                       three intakes and the search that jumps anywhere, staggered with animejs,
-                       inert while shut, and standing over the bar rather than dimming it (the other
-                       four slots keep working) — analytics and manage. Sign out lives in the Manage
-                       hub. A screen opens with `PageHeader`: a breadcrumb, then
+                       (reading-heavy screens cap their own inner column). From `lg` a floating rounded-2xl
+                       header sits 10px below the top edge (translucent `surface-sunken`, border/70,
+                       panel shadow, sticky, no backdrop blur so the live scene stays cheap) with Home,
+                       Entries, Analytics and Manage on the left and the command palette on the
+                       right — the section a subpage belongs to carries the accent, in the word and
+                       in the hairline under it, because "Manage, then accounts" is one place. Below
+                       `lg` a slim static top row carries `Brand` and a Search button (the palette is
+                       also one of the plus menu's tiles), and a five-slot bottom bar in solid
+                       `surface-sunken` carries home, entries, a new entry in the middle — a plus
+                       that spreads four things into a square around it: the three intakes and the
+                       search that jumps anywhere, staggered with animejs, inert while shut, and
+                       standing over the bar rather than dimming it (the other four slots keep
+                       working) — analytics and manage. The command palette (`⌘K`/`Ctrl+K` or the
+                       Search button) groups screens and quick actions, accounts, payees and
+                       entries; it ranks and highlights matches over label, hint and group, supports
+                       arrow/Home/End/PageUp/PageDown/Enter, clear and Escape, and its panel follows
+                       the active palette tokens and ornament. Sign out lives in the Manage hub. A
+                       screen opens with `PageHeader`: a breadcrumb, then
                        a title that is not the last crumb read aloud again, then one sentence for
                        what the screen is for (`lg` and up only), then one transparent action. An
                        amount a person types is grouped for the eye and plain in the form — a dot
@@ -353,7 +358,10 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        atmosphere scene driven by `shader-common.ts`/`shader-scenes.ts` shared
                        primitives (orbit rings, starfall, rain, ripples, fog, two-colour aura
                        blends) with square grids measured on the shorter screen edge so portrait
-                       phones stay equally rich, lower DPR and 30 fps cap on touch, paused on
+                       phones stay equally rich, a render pixel budget and 30 fps cap on touch,
+                       transform/opacity-only CSS motion (static soft orbs, no animated blur, no
+                       shell backdrop blur, only the selected preview's sheen), scene and colours
+                       updated in place on palette change with context-loss recovery, paused on
                        hidden tabs, still under `prefers-reduced-motion`; the CSS fallback has
                        three drifting/blending aura orbs and mobile-sized positions; a
                        palette-specific icon set and manifest

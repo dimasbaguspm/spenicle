@@ -1,6 +1,21 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { Search } from 'lucide-react'
+import {
+  BookOpen,
+  ChartLine,
+  Download,
+  Inbox,
+  Layers,
+  Palette,
+  Plus,
+  Receipt,
+  Repeat,
+  Search,
+  SlidersHorizontal,
+  Tag,
+  Upload,
+  Wallet,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/shared/ui/primitives/button'
@@ -16,22 +31,75 @@ import { useMoney } from '@/shared/hooks/use-money'
 import type { AccountIndex } from '@/shared/lib/account'
 import { accountIndex, accountKindLabel } from '@/shared/lib/account'
 
-/** The screens a person jumps to by name, in the order they think of them. */
+/** The screens and quick actions a person jumps to by name, in the order they think of them. */
 const screens = [
-  { key: 'screen:/ledger', label: 'nav.register', hint: 'palette.hintLedger' },
-  { key: 'screen:/ledger/new', label: 'dashboard.newEntry', hint: 'palette.hintNewEntry' },
-  { key: 'screen:/analytics', label: 'analytics.crumb', hint: 'palette.hintAnalytics' },
-  { key: 'screen:/manage/captures', label: 'capture.captures', hint: 'palette.hintCaptures' },
-  { key: 'screen:/manage/imports', label: 'import.crumb', hint: 'palette.hintImports' },
-  { key: 'screen:/manage/exports', label: 'export.crumb', hint: 'palette.hintExports' },
-  { key: 'screen:/manage/recurring', label: 'recurring.crumb', hint: 'palette.hintRecurring' },
-  { key: 'screen:/manage/rules', label: 'rule.crumb', hint: 'palette.hintRules' },
+  { key: 'screen:/ledger', label: 'nav.register', hint: 'palette.hintLedger', Icon: BookOpen },
+  {
+    key: 'screen:/ledger/new',
+    label: 'dashboard.newEntry',
+    hint: 'palette.hintNewEntry',
+    Icon: Plus,
+  },
+  {
+    key: 'screen:/manage/accounts/new',
+    label: 'account.list.newAccount',
+    hint: 'palette.hintNewAccount',
+    Icon: Wallet,
+  },
+  {
+    key: 'screen:/analytics',
+    label: 'analytics.crumb',
+    hint: 'palette.hintAnalytics',
+    Icon: ChartLine,
+  },
+  {
+    key: 'screen:/manage/captures',
+    label: 'capture.captures',
+    hint: 'palette.hintCaptures',
+    Icon: Inbox,
+  },
+  {
+    key: 'screen:/manage/imports',
+    label: 'import.crumb',
+    hint: 'palette.hintImports',
+    Icon: Upload,
+  },
+  {
+    key: 'screen:/manage/exports',
+    label: 'export.crumb',
+    hint: 'palette.hintExports',
+    Icon: Download,
+  },
+  {
+    key: 'screen:/manage/recurring',
+    label: 'recurring.crumb',
+    hint: 'palette.hintRecurring',
+    Icon: Repeat,
+  },
+  {
+    key: 'screen:/manage/rules',
+    label: 'rule.crumb',
+    hint: 'palette.hintRules',
+    Icon: SlidersHorizontal,
+  },
   {
     key: 'screen:/manage/activity',
     label: 'settings.activity.crumb',
     hint: 'palette.hintActivity',
+    Icon: Receipt,
+  },
+  { key: 'screen:/manage', label: 'nav.manage', hint: 'palette.hintManage', Icon: Layers },
+  {
+    key: 'screen:/manage/appearance',
+    label: 'manage.items.appearance',
+    hint: 'palette.hintAppearance',
+    Icon: Palette,
   },
 ] as const
+
+function appleKeyboard(): boolean {
+  return typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/.test(navigator.platform)
+}
 
 /**
  * ⌘K. The list is built from what the instance already holds — screens, accounts, categories,
@@ -43,13 +111,14 @@ export function CommandPaletteHost() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const meta = useMeta()
-  const payees = usePayees()
-  const money = useMoney()
   const [open, setOpen] = useState(false)
+  const payees = usePayees({}, open)
+  const money = useMoney()
+  const shortcut = appleKeyboard() ? '⌘K' : 'Ctrl K'
 
   const accounts = useMemo(() => meta.data?.accounts ?? [], [meta.data])
   const index: AccountIndex = useMemo(() => accountIndex(accounts), [accounts])
-  const recent = useEntries(entryQuery({}, 6))
+  const recent = useEntries(entryQuery({}, 6), open)
 
   const items = useMemo<PaletteItem[]>(() => {
     const rows = (recent.data?.entries ?? []).map((entry) => {
@@ -60,6 +129,7 @@ export function CommandPaletteHost() {
         label: row.title,
         group: t('palette.entries'),
         hint: row.day,
+        icon: <Receipt className="size-3.5" aria-hidden="true" strokeWidth={1.75} />,
       }
     })
 
@@ -69,18 +139,21 @@ export function CommandPaletteHost() {
         label: t(screen.label as never),
         group: t('palette.screens'),
         hint: t(screen.hint as never),
+        icon: <screen.Icon className="size-3.5" aria-hidden="true" strokeWidth={1.75} />,
       })),
       ...accounts.map((account) => ({
         key: `account:${account.ref}`,
         label: account.name,
         group: t('palette.accounts'),
         hint: accountKindLabel(account.kind, t),
+        icon: <Wallet className="size-3.5" aria-hidden="true" strokeWidth={1.75} />,
       })),
       ...(payees.data?.payees ?? []).map((payee) => ({
         key: `payee:${payee.ref}`,
         label: payee.name,
         group: t('palette.payees'),
         hint: t('payee.list.singular'),
+        icon: <Tag className="size-3.5" aria-hidden="true" strokeWidth={1.75} />,
       })),
       ...rows,
     ]
@@ -141,11 +214,16 @@ export function CommandPaletteHost() {
       onOpenChange={setOpen}
       onPick={pick}
       trigger={
-        <Button tone="ghost" size="sm" className="text-text-muted gap-2">
+        <Button
+          tone="ghost"
+          size="sm"
+          className="text-text-muted gap-2"
+          aria-keyshortcuts="Meta+K Control+K"
+        >
           <Search className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
           {t('palette.search')}
           <kbd className="border-border text-text-faint ml-1 rounded border px-1 py-0.5 font-mono text-[0.625rem] leading-none">
-            ⌘K
+            {shortcut}
           </kbd>
         </Button>
       }

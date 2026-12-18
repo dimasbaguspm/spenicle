@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
 
 import { buttonStyles } from '@/shared/ui/primitives/button'
+import { BalanceValue } from '@/shared/ui/primitives/balance-value'
 import { PageHeader } from '@/shared/ui/primitives/page-header'
 import { Text } from '@/shared/ui/primitives/text'
 import { captureRow, useCaptures, WaitingCapturesPanel } from '@/features/captures'
@@ -12,7 +13,6 @@ import { EntryTicker, useEntries } from '@/features/ledger'
 import { useMeta } from '@/shared/hooks/use-meta'
 import { useMoney } from '@/shared/hooks/use-money'
 import { useBalanceVisibility } from '@/app/providers'
-import { BalanceVisibilityToggle } from '@/shared/ui/primitives/balance-visibility-toggle'
 import { cn } from '@/shared/lib/cn'
 import { DateFormat } from '@/shared/lib/date'
 import {
@@ -42,7 +42,7 @@ export function DashboardPage() {
   const waiting = useCaptures({ status: 'pending,duplicate,failed', limit: 3 })
   const meta = useMeta()
   const money = useMoney()
-  const { hidden, toggle } = useBalanceVisibility()
+  const { hidden } = useBalanceVisibility()
 
   const data = dashboard.data
   const months = data?.months ?? []
@@ -67,7 +67,6 @@ export function DashboardPage() {
         {...copy}
         action={
           <div className="flex w-full items-center justify-end gap-2 sm:w-auto">
-            <BalanceVisibilityToggle hidden={hidden} onToggle={toggle} className="lg:hidden" />
             <Link
               to="/ledger/new"
               search={{ mode: 'manual' }}
@@ -101,6 +100,7 @@ export function DashboardPage() {
               flow={flowFromMonths(months, money.scale, (month) => monthLabel(month))}
               scale={money.scale}
               figure={money.figure}
+              hidden={hidden}
             />
           )}
 
@@ -114,9 +114,14 @@ export function DashboardPage() {
               }
               figure={data?.top_category?.account_name ?? t('dashboard.nothingCategorised')}
               note={
-                data?.top_category === undefined
-                  ? t('dashboard.inSixMonths')
-                  : money.figure(data.top_category.amount_minor)
+                data?.top_category === undefined ? (
+                  t('dashboard.inSixMonths')
+                ) : (
+                  <BalanceValue
+                    value={money.figure(data.top_category.amount_minor)}
+                    hidden={hidden}
+                  />
+                )
               }
               target={
                 data?.top_category === undefined
@@ -133,7 +138,7 @@ export function DashboardPage() {
             <EmptyLedgerPanel />
           ) : (
             <LatestPanel empty={rows.length === 0}>
-              <EntryTicker entries={rows} accounts={accounts} scale={money.scale} />
+              <EntryTicker entries={rows} accounts={accounts} scale={money.scale} hidden={hidden} />
             </LatestPanel>
           )}
         </>

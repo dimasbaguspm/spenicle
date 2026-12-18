@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
+import type { ReactNode } from 'react'
 
 import { Panel } from '@/shared/ui/primitives/panel'
 import { Text } from '@/shared/ui/primitives/text'
@@ -21,7 +22,7 @@ export function CounterTile({
 }: {
   caption: string
   figure: string
-  note: string
+  note: ReactNode
   target: TileTarget
 }) {
   return (

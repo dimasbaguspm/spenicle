@@ -16,10 +16,12 @@ export function EntryTicker({
   entries,
   accounts,
   scale,
+  hidden = false,
 }: {
   entries: readonly Entry[]
   accounts: AccountIndex
   scale: MoneyScale
+  hidden?: boolean | undefined
 }) {
   const rows = entries.map((entry) => entryRow(entry, accounts, scale))
 
@@ -38,7 +40,11 @@ export function EntryTicker({
               <Icon as={kindIcon(row.kind)} size="xs" variant="muted" />
               <span className="min-w-0 truncate text-[0.8125rem] sm:text-sm">{row.title}</span>
             </span>
-            <EntryAmount row={row} className="shrink-0 text-[0.8125rem] sm:text-xs" />
+            <EntryAmount
+              row={row}
+              className="shrink-0 text-[0.8125rem] sm:text-xs"
+              hidden={hidden}
+            />
           </Link>
         </ListItem>
       ))}

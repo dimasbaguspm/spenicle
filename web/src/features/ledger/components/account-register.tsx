@@ -6,9 +6,7 @@ import { useTranslation } from 'react-i18next'
 import type { Entry } from '@/shared/api/types'
 import { Icon } from '@/shared/ui/primitives/icon'
 import { List, ListItem } from '@/shared/ui/primitives/list'
-import { BalanceValue } from '@/shared/ui/primitives/balance-value'
 import { Text } from '@/shared/ui/primitives/text'
-import { useBalanceVisibility } from '@/app/providers'
 import { Time } from '@/shared/ui/primitives/time'
 import { deeplink } from '@/shared/lib/deeplink'
 import { cn } from '@/shared/lib/cn'
@@ -42,7 +40,6 @@ export function AccountRegister({
   selected,
   onSelect,
   onSelectAll,
-  maskBalances = true,
 }: {
   entries: readonly Entry[]
   accounts: AccountIndex
@@ -54,11 +51,8 @@ export function AccountRegister({
   selected?: ReadonlySet<string> | undefined
   onSelect?: ((ref: string) => void) | undefined
   onSelectAll?: (() => void) | undefined
-  maskBalances?: boolean | undefined
 }) {
   const { t } = useTranslation()
-  const { hidden } = useBalanceVisibility()
-  const masked = hidden && maskBalances
   const selecting = selected !== undefined && onSelect !== undefined
   const tickable = entries.filter((entry) => !isReversalPair(entry))
   const allSelected =
@@ -185,7 +179,7 @@ export function AccountRegister({
                   tone="figure"
                   className="text-text-faint col-span-2 order-4 hidden text-right text-xs sm:order-5 sm:col-span-1 sm:block"
                 >
-                  {balance === undefined ? null : <BalanceValue value={balance} hidden={masked} />}
+                  {balance ?? null}
                 </Text>
               </Link>
             </ListItem>

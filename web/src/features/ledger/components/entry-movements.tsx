@@ -118,7 +118,6 @@ export function EntryMovements({
             scale={scale}
             hideCategory={mode === 'category'}
             focus={view.value.account}
-            maskBalances={mode === 'account'}
             selected={mode === 'account' ? selection?.selected : undefined}
             onSelect={mode === 'account' ? selection?.onSelect : undefined}
             onSelectAll={mode === 'account' ? selection?.onSelectAll : undefined}

@@ -9,8 +9,6 @@ import { ListToolbar } from '@/shared/ui/primitives/list-toolbar'
 import { Panel } from '@/shared/ui/primitives/panel'
 import { PageHeader } from '@/shared/ui/primitives/page-header'
 import { Button, buttonStyles } from '@/shared/ui/primitives/button'
-import { BalanceValue } from '@/shared/ui/primitives/balance-value'
-import { BalanceVisibilityToggle } from '@/shared/ui/primitives/balance-visibility-toggle'
 import { Text } from '@/shared/ui/primitives/text'
 import { EmptyState, SearchGlyph } from '@/shared/ui/primitives/empty'
 import { SkeletonRows } from '@/shared/ui/primitives/skeleton'
@@ -18,7 +16,6 @@ import { useAccountPages } from '../queries'
 import { useApiError } from '@/shared/hooks/use-api-error'
 import { useMeta } from '@/shared/hooks/use-meta'
 import { useMoney } from '@/shared/hooks/use-money'
-import { useBalanceVisibility } from '@/app/providers'
 import { cn } from '@/shared/lib/cn'
 import { listApiQuery, type ListSearch } from '@/shared/lib/list-query'
 import { formatMoney, sumMinor } from '@/shared/lib/money'
@@ -82,7 +79,6 @@ function summaryItems(
   scope: AccountScope,
   accounts: readonly Account[],
   units: number,
-  hidden: boolean,
   t: TFunction,
 ): ListSummaryItem[] {
   const held = accounts.filter((account) => accountScope(account.kind) === scope)
@@ -99,19 +95,19 @@ function summaryItems(
       {
         key: 'assets',
         label: t('account.list.summaryAssets'),
-        value: <BalanceValue value={figure(assetsMinor)} hidden={hidden} />,
+        value: figure(assetsMinor),
         hint: t('account.list.accountsCount', { count: assets.length }),
       },
       {
         key: 'liabilities',
         label: t('account.list.summaryLiabilities'),
-        value: <BalanceValue value={figure(liabilitiesMinor)} hidden={hidden} />,
+        value: figure(liabilitiesMinor),
         hint: t('account.list.accountsCount', { count: liabilities.length }),
       },
       {
         key: 'net',
         label: t('account.list.summaryNetWorth'),
-        value: <BalanceValue value={figure(net)} hidden={hidden} />,
+        value: figure(net),
       },
     ]
   }
@@ -153,14 +149,12 @@ function ScopePage({ scope, label, newTo, otherTo, search, onSearch }: ScopePage
   const accounts = useAccountPages({ limit: 50, ...listApiQuery(search) })
   const meta = useMeta()
   const money = useMoney()
-  const { hidden, toggle } = useBalanceVisibility()
   const all = meta.data?.accounts ?? []
 
   const rows = (accounts.data?.pages.flatMap((page) => page.accounts) ?? []).filter(
     (account) => accountScope(account.kind) === scope,
   )
   const filtered = (search.q ?? '') !== '' || search.status !== undefined
-  const mask = hidden && scope === 'money'
 
   return (
     <div className="space-y-6">
@@ -171,9 +165,6 @@ function ScopePage({ scope, label, newTo, otherTo, search, onSearch }: ScopePage
         subtitle={copy.subtitle}
         action={
           <div className="flex items-center gap-2">
-            {scope === 'money' ? (
-              <BalanceVisibilityToggle hidden={hidden} onToggle={toggle} className="lg:hidden" />
-            ) : null}
             <Link to={newTo} className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}>
               <Plus className="size-3.5" aria-hidden="true" strokeWidth={2} />
               {copy.newLabel}
@@ -183,7 +174,7 @@ function ScopePage({ scope, label, newTo, otherTo, search, onSearch }: ScopePage
       />
 
       {meta.data === undefined ? null : (
-        <ListSummary items={summaryItems(scope, all, money.scale.units, mask, t)} />
+        <ListSummary items={summaryItems(scope, all, money.scale.units, t)} />
       )}
 
       <ListToolbar

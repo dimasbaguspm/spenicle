@@ -13,8 +13,8 @@ import { queryClient } from '@/shared/api/query'
 import type { EntryCreate, EntryPatch } from '@/shared/api/types'
 import { reportStatus } from '@/shared/lib/status'
 
-export function useEntries(filters: EntryFilters = {}) {
-  return useQuery({ queryKey: ['entries', filters], queryFn: () => listEntries(filters) })
+export function useEntries(filters: EntryFilters = {}, enabled = true) {
+  return useQuery({ queryKey: ['entries', filters], queryFn: () => listEntries(filters), enabled })
 }
 
 /** The register, a page at a time: a cursor is what the API answers, so it is what we keep. */

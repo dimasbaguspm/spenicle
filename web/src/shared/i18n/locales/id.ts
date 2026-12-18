@@ -78,8 +78,8 @@ export const id: IdCatalogue = {
   },
   balance: {
     hidden: 'Saldo disembunyikan',
-    hide: 'Sembunyikan saldo',
-    show: 'Tampilkan saldo',
+    hide: 'Sembunyikan angka dasbor',
+    show: 'Tampilkan angka dasbor',
   },
   theme: {
     paletteGroup: 'Palet',
@@ -2032,9 +2032,9 @@ export const id: IdCatalogue = {
   },
   palette: {
     search: 'Cari',
-    jumpPlaceholder: 'Lompat ke akun, penerima, entri…',
+    jumpPlaceholder: 'Cari akun, penerima, entri…',
     jumpTitle: 'Lompat ke',
-    jumpDescription: 'Ketik nama, lalu pilih baris pertama dengan Enter.',
+    jumpDescription: 'Ketik nama atau aksi, pindah dengan panah, lalu buka dengan Enter.',
     searchEverything: 'Cari semuanya',
     screens: 'Layar',
     entries: 'Entri',
@@ -2042,6 +2042,7 @@ export const id: IdCatalogue = {
     payees: 'Penerima',
     hintLedger: 'setiap entri',
     hintNewEntry: 'tulis satu',
+    hintNewAccount: 'tambah akun',
     hintAnalytics: 'tahun yang terlihat',
     hintCaptures: 'antrean tinjauan',
     hintImports: 'rekening koran',
@@ -2049,6 +2050,11 @@ export const id: IdCatalogue = {
     hintRecurring: 'rencana berulang',
     hintRules: 'aturan kategori',
     hintActivity: 'aktivitasmu',
+    hintManage: 'semua yang kamu simpan',
+    hintAppearance: 'palet dan ikon',
+    hintNavigate: 'Navigasi',
+    hintOpen: 'Buka',
+    hintClose: 'Tutup',
   },
   tour: {
     dashboard: {

@@ -132,17 +132,17 @@ so the screen reads in the order a person opens it. An empty instance is the one
 judges the product by, so it wears a drawn mark and one way onward
 (`shared/ui/primitives/empty`, five brass line glyphs) rather than a grey sentence.
 
-## Hiding balances
+## Dashboard privacy
 
-A glance-safe eye toggle lives in the desktop shell header and in the page header on the mobile
-balance screens. Its device-local state (`spenicle.balances-hidden`) masks only **balances**:
-Dashboard Assets, the account list group totals and rows, the account detail heading and audit
-caption, the account register's Balance/Reconciled column, and the reconcile dialog's
-before/after/book figures. Figures are replaced with `••••••` (never present in the DOM or
-accessible name while hidden; the screen reader gets `Balance hidden`). Category and payee pages,
-analytics flows, transaction amounts and API responses stay visible and unchanged. The toggle uses
-`BalanceVisibilityProvider`/`useBalanceVisibility`, `BalanceValue` and `maskBalance`; no backend
-setting is involved.
+The eye toggle lives only on the Dashboard, immediately to the right of the **Total Balance**
+amount — not in the shell header, Manage or other screens. Its device-local state
+(`spenicle.balances-hidden`) masks money only on the Dashboard: the Assets total, the month
+net/spent/received, the biggest-category amount and the latest-entry amounts. Other screens are
+never masked — accounts and categories lists, account/category detail, the account register, the
+audit figures and the reconcile dialog always show real values. Masked figures become `••••••`
+(never present in the DOM or accessible name while hidden; the screen reader gets
+`Balance hidden`). The toggle uses `BalanceVisibilityProvider`/`useBalanceVisibility` and
+`BalanceValue`; no backend setting is involved.
 
 ## Filters live in the URL
 
@@ -219,11 +219,21 @@ chapters: the month, its row count and its explicitly labelled **Net**.
 
 ## ⌘K
 
-`providers/command-palette.tsx` builds one jump list from what the instance already holds: nine
-screens, every account, every payee and the newest six entries. `shared/ui/primitives/command-palette`
-is the list itself and knows none of them — every row is a key the provider resolves, so the palette
-opens a screen, an account, a payee or an entry without importing a route. `⌘K` and `Ctrl+K` both
-open it, and the header's Search button is the same control for a pointer.
+`providers/command-palette.tsx` builds one jump list from what the instance already holds: twelve
+screens and quick actions (including New entry, New account, Manage and Appearance), every
+account/category, every payee and the newest six entries; payees and recent entries are fetched
+only when the palette opens. `shared/ui/primitives/command-palette` is the list itself and knows
+none of them — every row is a key the provider resolves, so the palette opens a screen, an account,
+a payee or an entry without importing a route. `⌘K` and `Ctrl+K` both open it (the desktop trigger
+shows the platform-correct shortcut), and the shell provides a visible Search button in the
+desktop header and in the slim phone top row; the plus menu keeps its own Search tile.
+
+The palette is top-anchored and follows the active palette tokens plus its ornament hairline. A
+single search field filters and ranks over label, hint and group (case- and accent-folded,
+multi-word tokens), renders grouped sections with icons and highlighted matches, and shows a clear
+button when non-empty. Keyboard support covers arrows, Home/End, PageUp/PageDown, Enter, Escape and
+a listbox/combobox ARIA contract; the footer names the keys, and rows scroll past the old eight-row
+cap. It uses small-screen `dvh` sizing and inherits the base sheet's reduced-motion rules.
 
 A window is one field, not two: `DateRangePickerField` puts the two native date inputs under a
 single `When` label, joined by the word between them, and writes the `from` and `to` names the query
@@ -795,24 +805,30 @@ pastel bokeh, Gruvbox grain and scan sweep, Nord aurora and snow, Solarized diag
 ripples, Rosé Pine petals and mist, Tokyo Night neon rain and city bokeh, Kanagawa waves and
 lantern sparks, Everforest fireflies and leaves, Monokai rotating prism, and Ayu fog and
 starfall. Scene order lives in `atmosphere/scenes.ts`; colours come from the live CSS tokens
-(`primary`, `accent`, `text`) and stay soft. The engine uses a shorter-edge portrait composition,
-lower DPR and a 30 fps cap on coarse pointers, pauses on hidden tabs, and leaves the still CSS
-layer alone under `prefers-reduced-motion` or when WebGL is unavailable. `Panel`, `PalettePreview`,
+(`primary`, `accent`, `text`) and stay soft. The engine renders to a pixel budget (320k coarse
+pointer, 1.4M desktop), updates scene and colours in place on palette changes instead of recreating
+the WebGL renderer, recovers from `webglcontextlost`, runs at a 30 fps cap on coarse pointers,
+pauses on hidden tabs, and leaves the still CSS layer alone under `prefers-reduced-motion` or when
+WebGL is unavailable. `ShellAtmosphere` is memoized and mounted outside route content; page changes
+keep the same canvas and animate only the screen column with a scoped Web Animations fade/lift
+(never a global View Transition snapshot). CSS motion is compositor-friendly: the aura orbs use
+static soft radial gradients with transform/opacity drift (no animated blur), shell bars have no
+backdrop blur, and only the selected palette preview runs its sheen. `Panel`, `PalettePreview`,
 dialogs, drawers, menus, toasts, buttons, navigation and charts consume the component tokens and
 shared animation recipes in `styles/ornaments.css` + `styles/motion.css`.
 
 Each palette passes the contrast and token-completeness contract in `src/styles/tokens.test.ts`.
 `PaletteProvider` (`src/app/providers/palette-provider.tsx`) stores the choice in
-`localStorage['spenicle.palette']`, paints `data-palette` on the root element, swaps the
-per-palette icon links and manifest (`palette-assets.ts`), tells the service worker through
-`sw-bridge.ts`, uses the View Transitions API for a palette switch when available, and
-`index.html` runs the same pre-paint rule including the manifest link so nothing flashes. The
-Appearance screen picks the palette with cards drawn from the real tokens via `PalettePreview`:
+`localStorage['spenicle.palette']`, applies `data-palette` on the root element synchronously and
+swaps the per-palette icon links and manifest (`palette-assets.ts`), tells the service worker
+through `sw-bridge.ts`, and `index.html` runs the same pre-paint rule including the manifest link
+so nothing flashes (no full-page View Transition snapshot on a palette switch). The Appearance
+screen picks the palette with cards drawn from the real tokens via `PalettePreview`:
 a compact two-column grid on phones with swatch dots and a check badge, captions hidden below
 `sm`, and the full description restored on larger screens. The selected card lifts with a
-palette-tinted glow and the previews carry a subtle moving sheen/pattern; a small installed-only
-note about refreshing the home-screen icon shows from `sm` up; language is its own screen at
-`/manage/language`.
+palette-tinted glow and its preview carries a subtle moving sheen (only the selected/hovered card
+animates, so twelve cards never all repaint); a small installed-only note about refreshing the
+home-screen icon shows from `sm` up; language is its own screen at `/manage/language`.
 
 ## Notifications
 
@@ -827,13 +843,14 @@ renotifies on a reused tag, and localises known `kind` titles and action labels 
 
 The signed-in shell sits in one centered `max-w-7xl` column: header, `main` and footer share the
 same `px-4 sm:px-8` gutters, with the atmosphere filling the full viewport behind them; reading-heavy
-screens cap their own inner column. From `lg` the desk header is a floating rounded-2xl glass bar
+screens cap their own inner column. From `lg` the desk header is a floating rounded-2xl bar
 sitting `10px` below the top edge
 (`--desk-bar-top` / `--desk-bar-height` in `styles/base.css`): translucent `surface-sunken`,
-`border/70`, backdrop blur and saturation, panel shadow and sticky `top-0`; the active tab accent
-stays inside the bar; Home, Entries, Analytics and Manage sit on the left, the command palette and
-balance eye on the right, and sign out lives in Manage. Below `lg` there is no top bar, and the
-five-slot bottom bar wears matching glass: Home, Entries, the new-entry plus, Analytics and Manage.
+`border/70`, panel shadow and sticky `top-0` (no backdrop blur); the active tab accent
+stays inside the bar; Home, Entries, Analytics and Manage sit on the left, the command palette on
+the right, and sign out lives in Manage. Below `lg` there is no desk header: a slim static top row
+carries `Brand` and a Search button, and the five-slot bottom bar in solid `surface-sunken` carries
+Home, Entries, the new-entry plus, Analytics and Manage.
 Register month headers use `--desk-sticky-offset` so they stick just below the floating bar.
 
 ### Two faces, two jobs

@@ -19,6 +19,8 @@ type DialogProps = {
   onOpenChange?: ((open: boolean) => void) | undefined
   /** `lg` is a two-column editor; `full` is a viewer: the panel takes the width and the media the height */
   size?: 'md' | 'lg' | 'full' | undefined
+  /** `palette` is the top-anchored jump list: no chrome, its own footer and palette ornament */
+  variant?: 'dialog' | 'palette' | undefined
 }
 
 /**
@@ -39,8 +41,37 @@ export function Dialog({
   open,
   onOpenChange,
   size = 'md',
+  variant = 'dialog',
 }: DialogProps) {
   const { t } = useTranslation()
+
+  if (variant === 'palette') {
+    return (
+      <ArkDialog.Root
+        open={open}
+        onOpenChange={(details) => {
+          onOpenChange?.(details.open)
+        }}
+      >
+        <ArkDialog.Trigger asChild>{trigger}</ArkDialog.Trigger>
+        <Portal>
+          <ArkDialog.Backdrop className="ui-backdrop bg-ui-dialog-backdrop fixed inset-0 z-40" />
+          <ArkDialog.Positioner className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[8vh] pb-4 sm:pt-[12vh]">
+            <ArkDialog.Content className="ui-dialog-panel ui-command-panel border-ui-dialog-border bg-ui-dialog-surface shadow-ui-dialog flex max-h-[min(72dvh,36rem)] w-full max-w-xl flex-col overflow-hidden rounded-xl border">
+              <div className="sr-only">
+                <ArkDialog.Title>{title}</ArkDialog.Title>
+                {description === undefined ? null : (
+                  <ArkDialog.Description>{description}</ArkDialog.Description>
+                )}
+              </div>
+              {children}
+            </ArkDialog.Content>
+          </ArkDialog.Positioner>
+        </Portal>
+      </ArkDialog.Root>
+    )
+  }
+
   return (
     <ArkDialog.Root
       open={open}
@@ -50,7 +81,7 @@ export function Dialog({
     >
       <ArkDialog.Trigger asChild>{trigger}</ArkDialog.Trigger>
       <Portal>
-        <ArkDialog.Backdrop className="ui-backdrop bg-ui-dialog-backdrop fixed inset-0 z-40 backdrop-blur-sm" />
+        <ArkDialog.Backdrop className="ui-backdrop bg-ui-dialog-backdrop fixed inset-0 z-40" />
         <ArkDialog.Positioner className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <ArkDialog.Content
             className={
