@@ -4,10 +4,7 @@ export function useActivityCopy() {
   const { t } = useTranslation()
 
   return {
-    items: [
-      { label: t('settings.crumb'), to: '/settings' },
-      { label: t('settings.activity.crumb') },
-    ],
+    items: [{ label: t('manage.crumb'), to: '/manage' }, { label: t('settings.activity.crumb') }],
     title: t('settings.activity.title'),
     subtitle: t('settings.activity.subtitle'),
   }

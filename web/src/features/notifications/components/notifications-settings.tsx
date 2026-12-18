@@ -15,7 +15,7 @@ export function useNotificationsCopy() {
 
   return {
     items: [
-      { label: t('settings.crumb'), to: '/settings' },
+      { label: t('manage.crumb'), to: '/manage' },
       { label: t('settings.notifications.crumb') },
     ],
     title: t('settings.notifications.title'),

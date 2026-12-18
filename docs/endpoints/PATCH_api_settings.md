@@ -10,7 +10,7 @@ entry and no journal key.
 
 ## Upstream
 
-The settings screen, and the onboarding wizard's first step (which sets the same name
+The Manage hub's instance facts, and the onboarding wizard's first step (which sets the same name
 through [`POST /api/setup`](./POST_api_setup.md)).
 
 ## Downstream

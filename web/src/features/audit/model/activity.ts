@@ -12,7 +12,7 @@ type EntityTo =
   | '/manage/rules/$ref'
   | '/manage/recurring/$ref'
 
-type PlainTo = '/manage/access/token' | '/settings'
+type PlainTo = '/manage/access/token' | '/manage'
 
 export type ActivityRow = {
   ref: string
@@ -105,7 +105,7 @@ export function activityRow(
     case 'api_token':
       return { ...base, plainTo: '/manage/access/token' }
     case 'setting':
-      return { ...base, plainTo: '/settings' }
+      return { ...base, plainTo: '/manage' }
     default:
       return base
   }

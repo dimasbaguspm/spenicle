@@ -127,6 +127,7 @@ export const en = {
   },
   nav: {
     sections: 'Sections',
+    home: 'Home',
     register: 'Entries',
     analytics: 'Analytics',
     manage: 'Manage',
@@ -956,7 +957,7 @@ export const en = {
     crumb: 'Manage',
     title: 'Everything you keep',
     subtitle:
-      'Set up the places, people and tools that keep your entries tidy — all in one calm place.',
+      'Set up the places, people and tools that keep your entries tidy, and how the app looks on this device — all in one calm place.',
     ratesTitle: 'What a currency is worth',
     ratesSubtitle: 'See what one currency is worth in another for any day you pick.',
     rates: 'Exchange rates',
@@ -964,7 +965,9 @@ export const en = {
       money: 'Money setup',
       routine: 'Routine',
       inbox: 'Inbox & files',
-      security: 'Security',
+      security: 'Access & security',
+      device: 'This device',
+      instance: 'Instance & help',
     },
     items: {
       accounts: 'Accounts',
@@ -989,6 +992,16 @@ export const en = {
       exportsCaption: 'Download your records as a file.',
       access: 'Devices & access',
       accessCaption: 'Signed-in devices and app keys.',
+      password: 'Password',
+      passwordCaption: 'Change it and sign every device out.',
+      appearance: 'Appearance',
+      appearanceCaption: 'The palette this browser uses.',
+      language: 'Language',
+      languageCaption: 'English, Bahasa Indonesia, or the device’s own.',
+      notifications: 'Notifications',
+      notificationsCaption: 'Gentle reminders on this device.',
+      activity: 'Activity',
+      activityCaption: 'Every change, in order.',
     },
   },
   account: {
@@ -2133,9 +2146,9 @@ export const en = {
       point2: 'If there is no rate for a day, we cannot convert that amount yet.',
       point3: 'A foreign entry keeps the rate it was saved with, forever.',
     },
-    settings: {
+    manage: {
       point1:
-        'Your settings: what your records are kept in, how you sign in, and how the app looks.',
+        'The manage hub: what your records are kept in, how you sign in, and how the app looks.',
       point2: 'Activity shows every change, and each line opens the thing that changed.',
       point3:
         'An app key lets a script add entries without your password. You can revoke it anytime.',

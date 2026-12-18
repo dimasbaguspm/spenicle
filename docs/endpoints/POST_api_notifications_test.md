@@ -8,7 +8,7 @@ Queue one test Web Push for every active subscription of the calling session. Th
 
 ## Upstream
 
-The Send test button on `/settings/notifications`.
+The Send test button on `/manage/notifications`.
 
 ## Downstream
 
@@ -43,7 +43,7 @@ Test notifications bypass the action preference registry. The two action trigger
 ```mermaid
 sequenceDiagram
     autonumber
-    participant UI as Settings screen
+    participant UI as Notifications screen
     participant H as Notifications handler
     participant M as notifications module
     participant DB as SQLite

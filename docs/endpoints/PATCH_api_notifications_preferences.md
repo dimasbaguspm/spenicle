@@ -8,7 +8,7 @@ Store the global on/off preference for one registered notification action.
 
 ## Upstream
 
-The action switches on `/settings/notifications` for `capture_ready` and `entry_posted`.
+The action switches on `/manage/notifications` for `capture_ready` and `entry_posted`.
 
 ## Downstream
 
@@ -44,7 +44,7 @@ Registered kinds are `capture_ready` and `entry_posted`; any other kind is `422 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant S as Settings screen
+    participant S as Notifications screen
     participant H as Notifications handler
     participant M as notifications module
     participant DB as SQLite

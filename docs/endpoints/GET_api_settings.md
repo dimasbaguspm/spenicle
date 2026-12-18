@@ -8,7 +8,7 @@ What the shell reads instead of environment variables, and the owner's display n
 
 ## Upstream
 
-Settings screen; anything that needs to know whether extraction is on.
+The Manage hub's instance facts; anything that needs to know whether extraction is on.
 
 ## Downstream
 

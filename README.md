@@ -71,12 +71,12 @@ capture is not an entry, and approving one is the only thing that touches your b
   an entry was posted with never moves afterwards.
 - **Exports.** Everything as one JSON document, or as CSV sheets in a zip.
 - **Mail intake** through your own Google OAuth client.
-- **Web Push notifications.** Turn notifications on for a browser under `/settings/notifications`,
+- **Web Push notifications.** Turn notifications on for a browser under `/manage/notifications`,
   see a live preview, send a test notification, and switch on capture-ready and new-entry-posted
   pushes in the palette and language of the device.
 - **Two kinds of credential.** A session cookie for your browser, scoped tokens for scripts. A token
   can only do what its scopes allow, and can never mint another token.
-- **A journal of every change**, on `/settings/activity`, each line a link to the row it changed.
+- **A journal of every change**, on `/manage/activity`, each line a link to the row it changed.
 - **Glance-safe balances.** One eye toggle hides Dashboard assets and account balances without
   hiding category, payee or transaction amounts.
 - **English or Bahasa Indonesia**, per device, plus twelve palettes (Spenicle, Dracula,

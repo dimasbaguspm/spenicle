@@ -17,7 +17,7 @@ export type TourId =
   | 'imports'
   | 'exports'
   | 'rates'
-  | 'settings'
+  | 'manage'
 
 export type Tour = { id: TourId }
 
@@ -37,7 +37,7 @@ export const tours: Record<TourId, Tour> = {
   imports: tour('imports'),
   exports: tour('exports'),
   rates: tour('rates'),
-  settings: tour('settings'),
+  manage: tour('manage'),
 }
 
 /** How many points every tour carries. A fourth means a key, and the type says so. */

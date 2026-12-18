@@ -102,7 +102,7 @@ redirect's `401`; `app/providers/status-provider.tsx` renders that one live regi
 ## Router and screens
 
 `app/router/index.tsx` assembles route groups from `entry-routes.tsx`, `accounts-routes.tsx`,
-`manage-routes.tsx`, `access-routes.tsx` and `settings-routes.tsx`. Every page is a
+`manage-routes.tsx` and `access-routes.tsx`. Every page is a
 `lazyRouteComponent` dynamic import, so the first paint does not download every screen or Recharts.
 Search parsing lives in `app/router/search.ts` and in the owning feature's model (`entrySearch`,
 `captureSearch`, `messageSearch`); route files compose features instead of owning query state.

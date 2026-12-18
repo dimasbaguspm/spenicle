@@ -9,7 +9,7 @@ List the issued tokens with their scopes and their state (used, revoked). Never 
 
 ## Upstream
 
-The settings screen.
+The Manage / Devices & access screen.
 
 ## Downstream
 

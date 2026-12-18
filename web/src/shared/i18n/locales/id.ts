@@ -112,6 +112,7 @@ export const id: IdCatalogue = {
   },
   nav: {
     sections: 'Bagian',
+    home: 'Beranda',
     register: 'Entri',
     analytics: 'Analitik',
     manage: 'Kelola',
@@ -939,7 +940,7 @@ export const id: IdCatalogue = {
     crumb: 'Kelola',
     title: 'Semua yang kamu simpan',
     subtitle:
-      'Atur tempat, orang, dan alat yang membuat catatanmu tetap rapi — semuanya di satu tempat yang tenang.',
+      'Atur tempat, orang, dan alat yang membuat catatanmu tetap rapi, serta tampilan aplikasi di perangkat ini — semuanya di satu tempat yang tenang.',
     ratesTitle: 'Nilai sebuah mata uang',
     ratesSubtitle: 'Lihat nilai satu mata uang dalam mata uang lain untuk hari yang kamu pilih.',
     rates: 'Kurs',
@@ -947,7 +948,9 @@ export const id: IdCatalogue = {
       money: 'Pengaturan uang',
       routine: 'Rutinitas',
       inbox: 'Kotak masuk & berkas',
-      security: 'Keamanan',
+      security: 'Akses & keamanan',
+      device: 'Perangkat ini',
+      instance: 'Instansi & bantuan',
     },
     items: {
       accounts: 'Akun',
@@ -972,6 +975,16 @@ export const id: IdCatalogue = {
       exportsCaption: 'Unduh catatanmu sebagai berkas.',
       access: 'Perangkat & akses',
       accessCaption: 'Perangkat yang masuk dan kunci aplikasi.',
+      password: 'Kata sandi',
+      passwordCaption: 'Ubah dan keluarkan semua perangkat.',
+      appearance: 'Tampilan',
+      appearanceCaption: 'Palet yang dipakai peramban ini.',
+      language: 'Bahasa',
+      languageCaption: 'English, Bahasa Indonesia, atau bahasa perangkat ini.',
+      notifications: 'Notifikasi',
+      notificationsCaption: 'Pengingat lembut di perangkat ini.',
+      activity: 'Aktivitas',
+      activityCaption: 'Setiap perubahan, berurutan.',
     },
   },
   account: {
@@ -2114,9 +2127,9 @@ export const id: IdCatalogue = {
       point2: 'Kalau tidak ada kurs untuk suatu hari, nominal itu belum bisa dikonversi.',
       point3: 'Entri mata uang asing menyimpan kurs saat disimpan, selamanya.',
     },
-    settings: {
+    manage: {
       point1:
-        'Pengaturanmu: apa yang dicatat, bagaimana kamu masuk, dan bagaimana tampilan aplikasi.',
+        'Pusat kelola: apa yang dicatat, bagaimana kamu masuk, dan bagaimana tampilan aplikasi.',
       point2: 'Aktivitas menunjukkan setiap perubahan, dan tiap baris membuka hal yang berubah.',
       point3:
         'Kunci aplikasi memungkinkan skrip menambah entri tanpa kata sandimu. Bisa dicabut kapan pun.',

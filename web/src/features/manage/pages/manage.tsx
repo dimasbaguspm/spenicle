@@ -1,20 +1,8 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import {
-  ArrowRight,
-  Coins,
-  FileDown,
-  FileUp,
-  Inbox,
-  KeyRound,
-  ListChecks,
-  Mail,
-  Repeat,
-  Tags,
-  Users,
-  Wallet,
-} from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 
+import { Button } from '@/shared/ui/primitives/button'
 import { PageHeader } from '@/shared/ui/primitives/page-header'
 import { Panel } from '@/shared/ui/primitives/panel'
 import { Text } from '@/shared/ui/primitives/text'
@@ -23,109 +11,22 @@ import { useCaptures } from '@/features/captures'
 import { useExports } from '@/features/exports'
 import { usePayees } from '@/features/payees'
 import { useRecurring } from '@/features/recurring'
+import { useSettings, SettingsFacts } from '@/features/settings'
+import { useAuth } from '@/app/providers'
 import { accountScope } from '@/shared/lib/account'
 import { useManageCopy } from '../copy'
-
-const groups = [
-  {
-    key: 'money',
-    labelKey: 'manage.groups.money',
-    items: [
-      {
-        to: '/manage/accounts',
-        labelKey: 'manage.items.accounts',
-        captionKey: 'manage.items.accountsCaption',
-        Icon: Wallet,
-      },
-      {
-        to: '/manage/categories',
-        labelKey: 'manage.items.categories',
-        captionKey: 'manage.items.categoriesCaption',
-        Icon: Tags,
-      },
-      {
-        to: '/manage/payees',
-        labelKey: 'manage.items.payees',
-        captionKey: 'manage.items.payeesCaption',
-        Icon: Users,
-      },
-      {
-        to: '/manage/rates',
-        labelKey: 'manage.items.rates',
-        captionKey: 'manage.items.ratesCaption',
-        Icon: Coins,
-      },
-    ],
-  },
-  {
-    key: 'routine',
-    labelKey: 'manage.groups.routine',
-    items: [
-      {
-        to: '/manage/recurring',
-        labelKey: 'manage.items.recurring',
-        captionKey: 'manage.items.recurringCaption',
-        Icon: Repeat,
-      },
-      {
-        to: '/manage/rules',
-        labelKey: 'manage.items.rules',
-        captionKey: 'manage.items.rulesCaption',
-        Icon: ListChecks,
-      },
-    ],
-  },
-  {
-    key: 'inbox',
-    labelKey: 'manage.groups.inbox',
-    items: [
-      {
-        to: '/manage/captures',
-        labelKey: 'manage.items.captures',
-        captionKey: 'manage.items.capturesCaption',
-        Icon: Inbox,
-      },
-      {
-        to: '/manage/mail',
-        labelKey: 'manage.items.mail',
-        captionKey: 'manage.items.mailCaption',
-        Icon: Mail,
-      },
-      {
-        to: '/manage/imports',
-        labelKey: 'manage.items.imports',
-        captionKey: 'manage.items.importsCaption',
-        Icon: FileUp,
-      },
-      {
-        to: '/manage/exports',
-        labelKey: 'manage.items.exports',
-        captionKey: 'manage.items.exportsCaption',
-        Icon: FileDown,
-      },
-    ],
-  },
-  {
-    key: 'security',
-    labelKey: 'manage.groups.security',
-    items: [
-      {
-        to: '/manage/access',
-        labelKey: 'manage.items.access',
-        captionKey: 'manage.items.accessCaption',
-        Icon: KeyRound,
-      },
-    ],
-  },
-] as const
+import { manageGroups } from '../model/groups'
 
 /**
- * The home for everything that is set up once and reused. Four short groups keep the index calm:
- * money basics, routine helpers, the inbox and files, and access.
+ * The home for everything that is set up once and reused. Six short groups keep the index calm:
+ * money basics, routine helpers, the inbox and files, access, this device and the instance itself.
  */
 export function ManagePage() {
   const { t } = useTranslation()
   const copy = useManageCopy()
+  const navigate = useNavigate()
+  const { signOut } = useAuth()
+  const settings = useSettings()
   const accounts = useAccounts({ limit: 200 })
   const payees = usePayees({ limit: 200 })
   const captures = useCaptures({ status: 'pending', limit: 50 })
@@ -149,8 +50,12 @@ export function ManagePage() {
     <div className="space-y-6">
       <PageHeader {...copy} />
 
+      <Panel className="divide-border divide-y">
+        <SettingsFacts settings={settings.data} />
+      </Panel>
+
       <div className="grid gap-4 lg:grid-cols-2">
-        {groups.map((group) => (
+        {manageGroups.map((group) => (
           <Panel key={group.key} className="flex flex-col overflow-hidden">
             <div className="px-5 py-4 sm:px-6">
               <Text as="h2" tone="title" className="text-base sm:text-lg">
@@ -196,6 +101,30 @@ export function ManagePage() {
           </Panel>
         ))}
       </div>
+
+      <Panel>
+        <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-6">
+          <div className="space-y-0.5">
+            <Text as="p" tone="section">
+              {t('shell.session')}
+            </Text>
+            <Text as="p" tone="muted" className="text-sm">
+              {t('shell.signOutBody')}
+            </Text>
+          </div>
+          <Button
+            tone="danger"
+            size="sm"
+            onClick={() => {
+              void signOut().finally(() => {
+                void navigate({ to: '/' })
+              })
+            }}
+          >
+            {t('shell.signOut')}
+          </Button>
+        </div>
+      </Panel>
     </div>
   )
 }

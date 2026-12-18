@@ -42,7 +42,7 @@ No undelete route: a browser that wants push again registers a fresh subscriptio
 ```mermaid
 sequenceDiagram
     autonumber
-    participant UI as Settings screen
+    participant UI as Notifications screen
     participant H as Notifications handler
     participant M as notifications module
     participant DB as SQLite

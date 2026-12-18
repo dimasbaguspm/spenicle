@@ -5,14 +5,12 @@ import { accessRoutes } from './access-routes'
 import { entryRoutes } from './entry-routes'
 import { manageRoutes } from './manage-routes'
 import { rootRoute } from './root'
-import { settingsRoutes } from './settings-routes'
 
 export const routeTree = rootRoute.addChildren([
   ...entryRoutes,
   ...accountsRoutes,
   ...manageRoutes,
   ...accessRoutes,
-  ...settingsRoutes,
 ])
 
 export const router = createRouter({

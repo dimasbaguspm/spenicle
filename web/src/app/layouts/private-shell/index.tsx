@@ -1,30 +1,30 @@
-import { Link, Outlet, useNavigate, useRouterState } from '@tanstack/react-router'
-import { BookOpen, ChartLine, Layers, LogOut, Settings as SettingsIcon } from 'lucide-react'
+import { Link, Outlet, useRouterState } from '@tanstack/react-router'
+import { BookOpen, ChartLine, Home, Layers } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Brand } from '@/app/layouts/brand'
 import { ShellAtmosphere } from '@/app/layouts/atmosphere'
 import { ShellFooter } from '@/app/layouts/footer'
 import { IntakeFab } from '@/app/layouts/private-shell/intake-fab'
-import { buttonStyles, Button } from '@/shared/ui/primitives/button'
 import { BalanceVisibilityToggle } from '@/shared/ui/primitives/balance-visibility-toggle'
-import { CommandPaletteHost, useAuth, useBalanceVisibility } from '@/app/providers'
+import { CommandPaletteHost, useBalanceVisibility } from '@/app/providers'
 import { MoneyProvider } from '@/app/providers/money-provider'
 import { cn } from '@/shared/lib/cn'
 
-/** The three screens the desk nav carries; everything else is one click from Manage. */
+/** The four screens the desk nav carries; everything else is one click from Manage. */
 const deskSections = [
+  { to: '/dashboard', key: 'nav.home' },
   { to: '/ledger', key: 'nav.register' },
   { to: '/analytics', key: 'nav.analytics' },
   { to: '/manage', key: 'nav.manage' },
 ] as const
 
-/** The thumb bar: five slots, the register in the middle, settings on the end. */
+/** The thumb bar: home, the register, the plus, analytics and Manage. */
 const thumbSections = [
+  { to: '/dashboard', labelKey: 'nav.home', Icon: Home, prefix: false },
   { to: '/ledger', labelKey: 'nav.register', Icon: BookOpen, prefix: true },
-  { to: '/analytics', labelKey: 'nav.analytics', Icon: ChartLine, prefix: false },
+  { to: '/analytics', labelKey: 'nav.analytics', Icon: ChartLine, prefix: true },
   { to: '/manage', labelKey: 'nav.manage', Icon: Layers, prefix: true },
-  { to: '/settings', labelKey: 'nav.settings', Icon: SettingsIcon, prefix: false },
 ] as const
 
 type ThumbSection = (typeof thumbSections)[number]
@@ -72,19 +72,10 @@ export function PrivateShell() {
 
 function DeskHeader() {
   const { t } = useTranslation()
-  const { signOut } = useAuth()
   const { hidden, toggle } = useBalanceVisibility()
-  const navigate = useNavigate()
   const path = useRouterState({ select: (state) => state.location.pathname })
 
   const inside = (to: string) => path === to || path.startsWith(`${to}/`)
-
-  const leave = () => {
-    // the row is revoked server-side; a failed call still clears this shell
-    void signOut().finally(() => {
-      void navigate({ to: '/' })
-    })
-  }
 
   return (
     <header className={`sticky top-0 z-30 hidden pt-[var(--desk-bar-top)] lg:block ${shellWidth}`}>
@@ -112,29 +103,6 @@ function DeskHeader() {
         <div className="flex shrink-0 items-center gap-1">
           <CommandPaletteHost />
           <BalanceVisibilityToggle hidden={hidden} onToggle={toggle} />
-          <Link
-            to="/settings"
-            className={cn(
-              buttonStyles({ tone: 'ghost', size: 'sm' }),
-              'px-2',
-              inside('/settings') ? 'text-accent' : undefined,
-            )}
-            aria-label={t('nav.settings')}
-            title={t('nav.settings')}
-            aria-current={inside('/settings') ? 'page' : undefined}
-          >
-            <SettingsIcon className="size-4" aria-hidden="true" strokeWidth={1.75} />
-          </Link>
-          <Button
-            tone="ghost"
-            size="sm"
-            className="px-2"
-            aria-label={t('nav.signOut')}
-            title={t('nav.signOut')}
-            onClick={leave}
-          >
-            <LogOut className="size-4" aria-hidden="true" strokeWidth={1.75} />
-          </Button>
         </div>
       </div>
     </header>
