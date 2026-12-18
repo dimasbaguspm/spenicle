@@ -46,7 +46,7 @@ export function PageActions({ actions }: { actions: readonly PageAction[] }) {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {inline.map((action, index) => (
+      {inline.map((action) => (
         <Link
           key={action.key}
           to={(action.to ?? '.') as never}
@@ -60,7 +60,6 @@ export function PageActions({ actions }: { actions: readonly PageAction[] }) {
           }
           className={cn(
             buttonStyles({ tone: 'ghost', size: 'sm' }),
-            index === 1 ? 'hidden sm:inline-flex' : undefined,
             action.pending === true ? 'pointer-events-none opacity-60' : undefined,
           )}
         >
@@ -69,16 +68,7 @@ export function PageActions({ actions }: { actions: readonly PageAction[] }) {
         </Link>
       ))}
 
-      {overflow.length === 0 ? null : (
-        <>
-          <span className="sm:hidden">
-            <Overflow actions={actions.slice(1)} fire={fire} />
-          </span>
-          <span className="hidden sm:inline-flex">
-            <Overflow actions={overflow} fire={fire} />
-          </span>
-        </>
-      )}
+      {overflow.length === 0 ? null : <Overflow actions={overflow} fire={fire} />}
     </div>
   )
 }

@@ -20,19 +20,15 @@ import { useMoney } from '@/shared/hooks/use-money'
 import { formatMoney } from '@/shared/lib/money'
 import { absent } from '@/shared/lib/text'
 import { AccountHeadingActions } from '../components/heading-actions'
+import { AuditFigures } from '../components/audit-figures'
 import { AppearanceTile, resolveAppearance } from '@/features/appearance'
 import { ReconcileDialog } from '../components/reconcile-dialog'
 import { ReconcileToolbar } from '../components/reconcile-toolbar'
 import { useAccountDetailCopy } from '../copy'
-import { accountIndex } from '@/shared/lib/account'
+import { accountKindLabel, accountIndex } from '@/shared/lib/account'
 import { allTicked, reconcileShift, toggleTicked } from '../model/selection'
-import { auditCaption } from '../model/heading'
+import { auditSummary } from '../model/heading'
 
-/**
- * The audit gap is a subtraction, and unmatched spending is negative, so the caption says which way
- * the gap runs instead of printing a minus sign a reader has to decode: everything ticked but a few
- * expenses is not "0 to audit", it is money the book holds that no statement has matched yet.
- */
 /**
  * One account's movements, narrowed the way the register is narrowed: the account is pinned by
  * the route, the rest comes from the URL, and every row carries the balance it left behind.
@@ -89,6 +85,9 @@ export function AccountDetailPage() {
     setSelected((previous) => toggleTicked(previous, [entryRef]))
   }
 
+  const audit = account === undefined ? undefined : auditSummary(account, money.scale.units)
+  const kindLabel = accountKindLabel(account?.kind, t)
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -99,31 +98,32 @@ export function AccountDetailPage() {
           )
         }
         action={
-          <div className="flex w-full items-start gap-2 sm:w-auto">
-            <BalanceVisibilityToggle
-              hidden={hidden}
-              onToggle={toggleBalances}
-              className="mt-0.5 lg:hidden"
-            />
-            <AccountHeadingActions
-              accountRef={ref}
-              figure={
-                account === undefined ? (
-                  absent
-                ) : (
-                  <BalanceValue value={money.figure(account.base_amount_minor)} hidden={hidden} />
-                )
-              }
-              caption={
-                account === undefined ? absent : auditCaption(account, money.scale.units, t, hidden)
-              }
-              archived={account?.archived === true}
-              pending={patchAccount.isPending}
-              onArchive={(archived) => {
-                patchAccount.mutate({ ref, body: { archived } })
-              }}
-            />
-          </div>
+          <AccountHeadingActions
+            accountRef={ref}
+            eyebrow={
+              account === undefined ? absent : `${t('account.detail.balance')} · ${kindLabel}`
+            }
+            figure={
+              account === undefined ? (
+                absent
+              ) : (
+                <BalanceValue value={money.figure(account.base_amount_minor)} hidden={hidden} />
+              )
+            }
+            figureAction={
+              <BalanceVisibilityToggle
+                hidden={hidden}
+                onToggle={toggleBalances}
+                className="lg:hidden"
+              />
+            }
+            summary={audit === undefined ? undefined : <AuditFigures summary={audit} />}
+            archived={account?.archived === true}
+            pending={patchAccount.isPending}
+            onArchive={(archived) => {
+              patchAccount.mutate({ ref, body: { archived } })
+            }}
+          />
         }
       />
 

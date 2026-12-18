@@ -266,12 +266,14 @@ export function draftDefaults({
   read,
   rawText,
   refs = emptyDraftRefs,
+  income = false,
 }: {
   read: DraftPrefill
   rawText: string | undefined
   refs?: DraftRefs | undefined
+  income?: boolean | undefined
 }): EntryFormValues {
-  const base = emptyEntryForm()
+  const base = emptyEntryForm(undefined, { type: income ? 'income' : 'expense' })
 
   return {
     ...base,

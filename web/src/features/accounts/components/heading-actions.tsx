@@ -8,15 +8,19 @@ import { deeplink } from '@/shared/lib/deeplink'
 /** The account's own figure and its three ways on: analytics, edit, and archive-or-restore. */
 export function AccountHeadingActions({
   accountRef,
+  eyebrow,
   figure,
-  caption,
+  figureAction,
+  summary,
   archived,
   pending,
   onArchive,
 }: {
   accountRef: string
+  eyebrow: string
   figure: ReactNode
-  caption: string
+  figureAction?: ReactNode | undefined
+  summary?: ReactNode | undefined
   archived: boolean
   pending: boolean
   onArchive: (archived: boolean) => void
@@ -25,8 +29,10 @@ export function AccountHeadingActions({
 
   return (
     <DetailHeading
+      eyebrow={eyebrow}
       figure={figure}
-      caption={caption}
+      figureAction={figureAction}
+      summary={summary}
       actions={[
         {
           key: 'analytics',

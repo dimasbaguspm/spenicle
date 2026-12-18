@@ -13,6 +13,7 @@ const accounts = [
   { ref: 'wallet', name: 'Wallet', kind: 'asset', currency: 'IDR' },
   { ref: 'groceries', name: 'Groceries', kind: 'expense', currency: 'IDR' },
   { ref: 'parking', name: 'Parking', kind: 'expense', currency: 'IDR' },
+  { ref: 'salary', name: 'Salary', kind: 'income', currency: 'IDR' },
 ] as unknown as Account[]
 
 const posting = (accountRef: string, amountMinor: string): Posting =>
@@ -53,10 +54,10 @@ describe('editDraft', () => {
         lines: ['groceries:60000', 'parking:40000'],
       },
       {
-        name: 'a transfer keeps its money read-only',
+        name: 'a transfer edits its two money legs as one amount',
         postings: [posting('cash', '-100000'), posting('wallet', '100000')],
-        editable: false,
-        lines: [],
+        editable: true,
+        lines: [':100000'],
       },
     ]
 
@@ -70,6 +71,21 @@ describe('editDraft', () => {
     expect(wrong.map((tc) => tc.name)).toStrictEqual([])
   })
 
+  it('reads a transfer from and to in their money directions', () => {
+    const draft = editDraft({
+      entry: entry([posting('cash', '-100000'), posting('wallet', '100000')]),
+      accounts,
+      payees: [],
+      scale,
+      t,
+    })
+
+    expect(draft.values?.type).toBe('transfer')
+    expect(draft.values?.accountRef).toBe('cash')
+    expect(draft.values?.toAccountRef).toBe('wallet')
+    expect(draft.values?.lines[0]?.amount).toBe('100000')
+  })
+
   it('keeps the entry own direction on the money leg', () => {
     const expense = editDraft({
       entry: entry([posting('groceries', '60000'), posting('cash', '-60000')]),
@@ -79,13 +95,13 @@ describe('editDraft', () => {
       t,
     })
     const income = editDraft({
-      entry: entry([posting('groceries', '-60000'), posting('cash', '60000')]),
+      entry: entry([posting('salary', '-500000'), posting('cash', '500000')]),
       accounts,
       payees: [],
       scale,
       t,
     })
 
-    expect([expense.incoming, income.incoming]).toStrictEqual([false, true])
+    expect([expense.values?.type, income.values?.type]).toStrictEqual(['expense', 'income'])
   })
 })

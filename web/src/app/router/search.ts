@@ -3,11 +3,13 @@ import { captureSearch as parseCaptureSearch, type CaptureSearch } from '@/featu
 import { messageSearch as parseMessageSearch, type MessageSearch } from '@/features/intake'
 import { entrySearch as parseEntrySearch, type EntrySearch } from '@/features/ledger'
 import { withDrawerSearch } from '@/shared/lib/drawer-router'
+import { listSearch } from '@/shared/lib/list-query'
 
 export const analyticsSearch = withDrawerSearch(parseAnalyticsSearch)
 export const captureSearch = withDrawerSearch(parseCaptureSearch)
 export const entrySearch = withDrawerSearch(parseEntrySearch)
 export const messageSearch = withDrawerSearch(parseMessageSearch)
+export { listSearch }
 export type { AnalyticsSearch, CaptureSearch, EntrySearch, MessageSearch }
 
 export const entityRanges = ['12m', '24m', '36m', '60m'] as const
@@ -26,9 +28,21 @@ export const entryModes = ['choose', 'manual', 'photo', 'voice'] as const
 
 export type EntryMode = (typeof entryModes)[number]
 
-export const newEntrySearch = withDrawerSearch((raw: Record<string, unknown>) => ({
-  mode: (entryModes.find((mode) => mode === raw.mode) ?? 'choose') as EntryMode,
-}))
+const refPattern = /^[0-9a-f]{32}$/
+
+/** `/ledger/new?mode=manual&capture=<ref>` reviews a capture with the one entry composer. */
+export type NewEntrySearch = {
+  mode: EntryMode
+  capture?: string
+}
+
+export const newEntrySearch = withDrawerSearch((raw: Record<string, unknown>): NewEntrySearch => {
+  const capture =
+    typeof raw.capture === 'string' && refPattern.test(raw.capture) ? raw.capture : undefined
+  const mode = (entryModes.find((candidate) => candidate === raw.mode) ?? 'choose') as EntryMode
+
+  return capture === undefined ? { mode } : { mode: 'manual', capture }
+})
 
 export type RecurringPrefillSearch = {
   payee?: string

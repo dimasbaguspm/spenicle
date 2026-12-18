@@ -51,7 +51,7 @@ export function EntryEditPage() {
     }
 
     if (draft.editable) {
-      body.postings = entryPostings(next, money.scale.units, draft.incoming)
+      body.postings = entryPostings(next, money.scale.units)
     }
 
     patch.mutate(

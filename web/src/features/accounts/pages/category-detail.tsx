@@ -61,6 +61,13 @@ export function CategoryDetailPage() {
         }
         action={
           <DetailHeading
+            eyebrow={
+              account === undefined
+                ? absent
+                : account.archived === true
+                  ? `${accountKindLabel(account.kind, t)} · ${t('status.archived')}`
+                  : accountKindLabel(account.kind, t)
+            }
             figure={
               account === undefined
                 ? absent

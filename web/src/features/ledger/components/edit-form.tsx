@@ -7,14 +7,15 @@ import { entryResolver } from '@/shared/lib/entry-form'
 import type { MoneyScale } from '@/shared/lib/money'
 
 import type { EntryEditValues } from '../model/edit'
+import { AmountField } from './amount-field'
 import { SplitLines } from './split-lines'
 
 type Option = { label: string; value: string }
 
 /**
- * The one form a client may change an entry with. Which fields are live is the caller's answer: an
- * entry with one money leg and at least one category leg takes its money here, and anything else
- * keeps the money read-only and says why.
+ * The one form a client may change an entry with: a category entry edits its lines and money leg;
+ * a transfer edits its two accounts and amount. Anything else keeps its money read-only and says
+ * why.
  */
 export function EntryEditForm({
   values,
@@ -38,6 +39,7 @@ export function EntryEditForm({
   onCancel: () => void
 }) {
   const { t } = useTranslation()
+  const transfer = values.type === 'transfer'
 
   return (
     <Panel>
@@ -53,20 +55,59 @@ export function EntryEditForm({
         >
           {(form) => (
             <div className="space-y-4">
-              {editable ? <SplitLines form={form} options={categoryOptions} scale={scale} /> : null}
+              {editable && !transfer ? (
+                <SplitLines form={form} options={categoryOptions} scale={scale} />
+              ) : null}
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <TextField<EntryEditValues> name="note" label={t('entry.composeForm.note')} />
-                <SelectField<EntryEditValues>
-                  name="payeeRef"
-                  label={t('entry.composeForm.paidTo')}
-                  options={payeeOptions}
-                  placeholder={t('entry.composeForm.nobodyInParticular')}
-                />
-                {editable ? (
+              {editable && transfer ? (
+                <div className="grid gap-4 sm:grid-cols-2">
                   <SelectField<EntryEditValues>
                     name="accountRef"
-                    label={t('entry.composeForm.paidFrom')}
+                    label={t('entry.composeForm.transferFrom')}
+                    options={moneyOptions}
+                    placeholder={t('entry.composeForm.pickFromAccount')}
+                  />
+                  <SelectField<EntryEditValues>
+                    name="toAccountRef"
+                    label={t('entry.composeForm.transferTo')}
+                    options={moneyOptions}
+                    placeholder={t('entry.composeForm.pickToAccount')}
+                  />
+                  <div className="sm:col-span-2">
+                    <AmountField
+                      name="lines.0.amount"
+                      label={t('entry.composeForm.amount', { currency: scale.currency })}
+                      scale={scale}
+                    />
+                  </div>
+                </div>
+              ) : null}
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <TextField<EntryEditValues>
+                  name="note"
+                  label={t(transfer ? 'entry.composeForm.whatWasIt' : 'entry.composeForm.note')}
+                />
+                {transfer ? null : (
+                  <SelectField<EntryEditValues>
+                    name="payeeRef"
+                    label={
+                      values.type === 'income'
+                        ? t('entry.composeForm.receivedFrom')
+                        : t('entry.composeForm.paidTo')
+                    }
+                    options={payeeOptions}
+                    placeholder={t('entry.composeForm.nobodyInParticular')}
+                  />
+                )}
+                {editable && !transfer ? (
+                  <SelectField<EntryEditValues>
+                    name="accountRef"
+                    label={
+                      values.type === 'income'
+                        ? t('entry.composeForm.receivedIn')
+                        : t('entry.composeForm.paidFrom')
+                    }
                     options={moneyOptions}
                     placeholder={t('entry.composeForm.pickAccount')}
                   />

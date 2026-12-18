@@ -160,12 +160,17 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        and Card views beside the filter toolbar; filters open a URL-routed drawer,
                        right slide-over on a desk and bottom sheet on a phone, also reused by
                        account/category/payee detail pages) (+ `/ledger/new`: one form and three intakes —
-                       type it, snap it, say it — behind `?mode=`. The typed form is a list of
-                       lines against one payment: a coffee is one row, a receipt that covered
-                       groceries and parking is two, and the total is their sum rather than a
-                       second field that could disagree. The same list is the capture draft's
+                       type it, snap it, say it — behind `?mode=`. The typed form opens with
+                       Expense / Income / Transfer radio cards: expense and income read note,
+                       payee, a localized suggestion card while the category is blank, split
+                       category lines, amount, account and day; Transfer reads from, to, amount,
+                       note and day and posts two money legs. The typed lines are a list against
+                       one payment: a coffee is one row, a receipt that covered groceries and
+                       parking is two, and the total is their sum rather than a second field that
+                       could disagree — one line is a single row, several become cards with 44px
+                       remove controls on a phone. The same list is the capture draft's
                        confirmation and the edit screen, so a split is one extra row everywhere
-                       and never a second form. Snap opens the camera as a
+                       and never a second form, and edit handles a two-account transfer too. Snap opens the camera as a
                        full-screen scanner with the shutter in the middle of the bottom row, a
                        file button beside it that takes any file, and the whole plate on the page's
                        own surface rather than a black one; the lens is the person's to steer
@@ -214,7 +219,15 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       `/manage/categories` (the same four routes, for expense and income accounts:
                       a category is an account, not a table, with the same Appearance picker and
                       tiles), `/manage/payees` (the same four: a name, optional default account and
-                      category, and the same Appearance picker whose fallback is a monogram tile),
+                      category, and the same Appearance picker whose fallback is a monogram tile;
+                      the three lists open with `ListSummary` figures/counts and a URL-backed
+                      `ListToolbar` search + All/Active/Archived; group headers carry counts,
+                      archived rows badges, sub-accounts indent, payee defaults show as desktop
+                      columns and phone chips, and accounts and categories link to each other;
+                      account detail on a phone stacks a `BALANCE · kind` eyebrow with its eye
+                      toggle and a structured Matched / Still to check or Over-matched summary,
+                      category detail stacks its kind eyebrow with the figure, and both keep
+                      Analytics and Edit inline plus an overflow menu),
                       `/manage/recurring`
                       (the same four: a schedule, pausable on its detail page), `/manage/rules`
                       (the same four, plus a playground dialog over `suggest`), `/manage/captures`
@@ -223,11 +236,13 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       search and cursor Load more, and `/new` signing posts to
                       `/ledger/new?mode=photo`; `/{ref}` shows what arrived, what SnapToJSON read,
                       and the decisions — review the entry or reject — with technical facts and the
-                      timeline folded underneath; `/{ref}/draft` is the confirmation step whose form
-                      starts with the rail's figures, the saved payee matched from `merchant`, the
-                      account matched from `payment_method` (then the payee default) and the
-                      category from `suggest` (payee default, rules, or the visible Unsorted
-                      fallback), all editable and posted only by Post entry), `/manage/imports` (+ `/new`, and `/{ref}` to review a statement's
+                      timeline folded underneath; **Review entry** opens
+                      `/ledger/new?mode=manual&capture={ref}`, the same composer prefilled from the
+                      rail's figures (saved payee from `merchant`, account from `payment_method`
+                      then the payee default, category from `suggest` / payee default / fallback,
+                      day, note, amount) with source captions; the legacy `/{ref}/draft` redirects
+                      there, and saving approves the capture and lands on the created entry),
+                      `/manage/imports` (+ `/new`, and `/{ref}` to review a statement's
                       draft), `/manage/exports` (+ `/new`, and `/{ref}` for one job and its events),
                       `/manage/rates`, `/manage/mail` (the Google grant in a connect dialog, the
                       watchlist as switchable rows with an add-watch dialog, and Poll now with the run
@@ -260,9 +275,9 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       screen hands back a way in)). An eye toggle in the desktop shell header and on
                       the mobile Dashboard/Accounts/Account-detail headers stores
                       `spenicle.balances-hidden` and masks only balance figures (Dashboard Assets,
-                      account list totals/rows, account heading/audit caption, running/reconciled
-                      column, reconcile dialog); category/payee/flow/transaction amounts stay
-                      visible. Two languages exist, `en` and `id`, held in
+                      account list totals/rows, account heading and its Matched / Still to check or
+                      Over-matched figures, running/reconciled column, reconcile dialog);
+                      category/payee/flow/transaction amounts stay visible. Two languages exist, `en` and `id`, held in
                       `web/src/shared/i18n` as two catalogs the client swaps with no request: the third card
                       under the language cards is how a reader picks one, and a screen is translated
                       when the slice that owns it lands — the shell, the claim wizard, the sign-in

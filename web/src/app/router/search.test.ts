@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { analyticsSearch, captureSearch, entrySearch, messageSearch } from './search'
+import {
+  analyticsSearch,
+  captureSearch,
+  entrySearch,
+  messageSearch,
+  newEntrySearch,
+} from './search'
 
 const ref = '0123456789abcdef0123456789abcdef'
 
@@ -61,5 +67,16 @@ describe('route drawer search', () => {
     expect(
       entrySearch({ q: 'coffee', drawer: 'entry-filters', drawerId: 'ledger-bad' }),
     ).not.toHaveProperty('drawerId')
+  })
+
+  it('opens capture review on the manual composer only for a valid capture ref', () => {
+    expect(newEntrySearch({ mode: 'photo', capture: ref })).toStrictEqual({
+      mode: 'manual',
+      capture: ref,
+    })
+    expect(newEntrySearch({ mode: 'photo', capture: 'not-a-ref' })).toStrictEqual({
+      mode: 'photo',
+    })
+    expect(newEntrySearch({})).toStrictEqual({ mode: 'choose' })
   })
 })

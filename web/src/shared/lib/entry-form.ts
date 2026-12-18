@@ -6,19 +6,24 @@ import { DateFormat, formatDate } from '@/shared/lib/date'
 import { parseMoney, type MoneyAmount } from '@/shared/lib/money'
 
 /**
- * One entry is a payment and the categories it paid for. A plain coffee is one line; a receipt that
- * paid for groceries and parking is two, and the money still leaves one account. The form holds the
- * lines and nothing else, so the total is the sum rather than a second field that could disagree.
+ * One entry is a payment and the categories it paid for, or a transfer between two of the
+ * person's own accounts. The form holds the type, the money side and the lines, so the total is
+ * derived rather than a second field that could disagree.
  */
+export const entryTypes = ['expense', 'income', 'transfer'] as const
+export type EntryType = (typeof entryTypes)[number]
+
 export const EntryLine = Schema.Struct({
-  categoryRef: Schema.NonEmptyString,
-  amount: Schema.NonEmptyString,
+  categoryRef: Schema.String,
+  amount: Schema.String,
 })
 
 export const EntryForm = Schema.Struct({
+  type: Schema.Literals(entryTypes),
   note: Schema.String,
   occurredOn: Schema.String.pipe(Schema.check(Schema.isPattern(/^\d{4}-\d{2}-\d{2}$/))),
   accountRef: Schema.NonEmptyString,
+  toAccountRef: Schema.String,
   payeeRef: Schema.String,
   lines: Schema.Array(EntryLine),
 })
@@ -27,13 +32,16 @@ export type EntryLineValues = typeof EntryLine.Type
 export type EntryFormValues = typeof EntryForm.Type
 
 /**
- * The order a person fills an entry in: what it was for, the lines it splits into, the words, who
- * and where, and which day. Every form that writes an entry reads this list, so typing one,
- * correcting one and confirming a capture ask the same questions in the same order.
+ * The order a person fills an expense or income: the type, what it was, who it was with, the
+ * categories it paid for, the account it touched, and which day. A transfer reads type, from, to,
+ * amount, note, day. Every form that writes an entry reads these two lists.
  */
-export const entryFieldOrder = ['kind', 'lines', 'note', 'payee', 'account', 'day'] as const
+export const entryFieldOrder = ['type', 'note', 'payee', 'lines', 'account', 'day'] as const
+
+export const transferFieldOrder = ['type', 'account', 'toAccount', 'lines', 'note', 'day'] as const
 
 export type EntryField = (typeof entryFieldOrder)[number]
+export type TransferField = (typeof transferFieldOrder)[number]
 
 /**
  * What a form starts as: one empty line, and nothing picked unless the screen has a reason to pick
@@ -41,12 +49,18 @@ export type EntryField = (typeof entryFieldOrder)[number]
  */
 export const emptyEntryForm = (
   day = formatDate(new Date(), DateFormat.Iso),
-  first: { accountRef?: string | undefined; categoryRef?: string | undefined } = {},
+  first: {
+    type?: EntryType | undefined
+    accountRef?: string | undefined
+    categoryRef?: string | undefined
+  } = {},
 ): EntryFormValues => ({
+  type: first.type ?? 'expense',
   occurredOn: day,
   note: '',
   payeeRef: '',
   accountRef: first.accountRef ?? '',
+  toAccountRef: '',
   lines: [{ categoryRef: first.categoryRef ?? '', amount: '' }],
 })
 
@@ -59,17 +73,25 @@ export function linesTotal(lines: readonly EntryLineValues[], units: number): Mo
 }
 
 /**
- * The postings the form becomes: every line on its category, and one money leg that carries their
- * sum. An expense is positive on the category side, an income is negative there, and the money leg
- * is always the opposite — which is what keeps the two sums at zero.
+ * The postings the form becomes: every line on its category and one money leg that carries their
+ * sum, or two money legs for a transfer. An expense is positive on the category side, an income is
+ * negative there, and the money leg is always the opposite — which keeps both sums at zero.
  */
 export function entryPostings(
   values: EntryFormValues,
   units: number,
-  income: boolean,
 ): { account_ref: string; amount_minor: string }[] {
   const amounts = values.lines.map((line) => parseMoney(line.amount, units))
   const total = linesTotal(values.lines, units)
+
+  if (values.type === 'transfer') {
+    return [
+      { account_ref: values.accountRef, amount_minor: total.negate().toMinor() },
+      { account_ref: values.toAccountRef, amount_minor: total.toMinor() },
+    ]
+  }
+
+  const income = values.type === 'income'
   const category = (amount: MoneyAmount): MoneyAmount => (income ? amount.negate() : amount)
 
   return [
@@ -96,33 +118,51 @@ export const entryResolver: Resolver<EntryFormValues> = (values) => {
   const errors: Record<string, unknown> = {}
   const lines = Array.isArray(values.lines) ? values.lines : []
   const lineErrors: Record<number, Record<string, { type: string; message: string }>> = {}
+  const transfer = values.type === 'transfer'
 
-  if (lines.length === 0) {
-    errors.lines = { type: 'validate', message: 'form.pickCategory' }
-  }
+  if (transfer) {
+    const amount = lines[0]?.amount ?? ''
 
-  lines.forEach((line, index) => {
-    if (line.categoryRef === '') {
-      lineErrors[index] = {
-        ...lineErrors[index],
-        categoryRef: { type: 'required', message: 'form.pickCategory' },
-      }
+    if (!amountIsPositive(amount)) {
+      lineErrors[0] = { amount: { type: 'required', message: 'form.pickAmount' } }
+      errors.lines = lineErrors
+    }
+  } else {
+    if (lines.length === 0) {
+      errors.lines = { type: 'validate', message: 'form.pickCategory' }
     }
 
-    if (!amountIsPositive(line.amount)) {
-      lineErrors[index] = {
-        ...lineErrors[index],
-        amount: { type: 'required', message: 'form.pickAmount' },
+    lines.forEach((line, index) => {
+      if (line.categoryRef === '') {
+        lineErrors[index] = {
+          ...lineErrors[index],
+          categoryRef: { type: 'required', message: 'form.pickCategory' },
+        }
       }
-    }
-  })
 
-  if (Object.keys(lineErrors).length > 0) {
-    errors.lines = lineErrors
+      if (!amountIsPositive(line.amount)) {
+        lineErrors[index] = {
+          ...lineErrors[index],
+          amount: { type: 'required', message: 'form.pickAmount' },
+        }
+      }
+    })
+
+    if (Object.keys(lineErrors).length > 0) {
+      errors.lines = lineErrors
+    }
   }
 
   if (values.accountRef === '') {
     errors.accountRef = { type: 'required', message: 'form.pickAccount' }
+  }
+
+  if (transfer) {
+    if (values.toAccountRef === '') {
+      errors.toAccountRef = { type: 'required', message: 'form.pickToAccount' }
+    } else if (values.toAccountRef === values.accountRef) {
+      errors.toAccountRef = { type: 'validate', message: 'form.sameAccount' }
+    }
   }
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(values.occurredOn)) {

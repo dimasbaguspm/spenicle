@@ -49,8 +49,8 @@ export function kindIcon(kind: string | undefined): LucideIcon {
  * the words — a pure module has no reader to write for.
  */
 export const directions = [
-  { key: 'entry.composeForm.moneyOut', value: 'expense' },
-  { key: 'entry.composeForm.moneyIn', value: 'income' },
+  { key: 'entry.composeForm.typeExpense', value: 'expense' },
+  { key: 'entry.composeForm.typeIncome', value: 'income' },
 ] as const
 
 /** Both screens together: what a picker or a roll-up still needs. */

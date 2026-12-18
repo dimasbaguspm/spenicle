@@ -3,7 +3,7 @@ export { AccountHeadingActions } from './components/heading-actions'
 export { ReconcileDialog } from './components/reconcile-dialog'
 export { ReconcileToolbar } from './components/reconcile-toolbar'
 export { allTicked, reconcileShift, toggleTicked } from './model/selection'
-export { auditCaption } from './model/heading'
+export { auditSummary, type AuditState, type AuditSummary } from './model/heading'
 export {
   useAccountDetailCopy,
   useAccountEditCopy,
