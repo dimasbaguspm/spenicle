@@ -1,5 +1,5 @@
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useDrawerRouter, useDrawerSlot, useLocale } from '@/app/providers'
@@ -7,6 +7,7 @@ import { useApiError } from '@/shared/hooks/use-api-error'
 import { useMeta } from '@/shared/hooks/use-meta'
 import { useMoney } from '@/shared/hooks/use-money'
 import { storageKeys } from '@/shared/constant/storage'
+import { useBroadcastStorage } from '@/shared/hooks/use-broadcast-storage'
 import { currencyName } from '@/shared/lib/currencies'
 import { DateFormat, formatDate } from '@/shared/lib/date'
 import { QueryDrawer } from '@/shared/ui/primitives/form'
@@ -30,9 +31,8 @@ const noRates: readonly Rate[] = []
 
 const todayIso = (): string => formatDate(new Date(), DateFormat.Iso)
 
-function storedFavorites(): ReadonlySet<string> {
+function parseFavorites(raw: string | null): ReadonlySet<string> {
   try {
-    const raw = window.localStorage.getItem(storageKeys.rateFavorites)
     const parsed: unknown = raw === null ? [] : JSON.parse(raw)
 
     return new Set(
@@ -43,6 +43,10 @@ function storedFavorites(): ReadonlySet<string> {
   } catch {
     return new Set()
   }
+}
+
+function serializeFavorites(value: ReadonlySet<string>): string {
+  return JSON.stringify([...value])
 }
 
 /** Exchange-rate explorer: read the stored sheet, narrow it, pin currencies and convert a pair. */
@@ -56,7 +60,12 @@ export function RatesPage() {
   const money = useMoney()
   const { language } = useLocale()
   const { isOpen, openDrawer, closeDrawer } = useDrawerRouter()
-  const [favorites, setFavorites] = useState<ReadonlySet<string>>(storedFavorites)
+  const [favorites, setFavorites] = useBroadcastStorage<ReadonlySet<string>>(
+    storageKeys.rateFavorites,
+    parseFavorites,
+    serializeFavorites,
+  )
+
   const today = todayIso()
   const day = search.day ?? today
   const sheet = useRateSheet(day)
@@ -87,12 +96,6 @@ export function RatesPage() {
         next.delete(code)
       } else {
         next.add(code)
-      }
-
-      try {
-        window.localStorage.setItem(storageKeys.rateFavorites, JSON.stringify([...next]))
-      } catch {
-        /* private windows can refuse storage; the star still works for this view */
       }
 
       return next

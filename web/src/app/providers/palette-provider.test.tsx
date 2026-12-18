@@ -94,4 +94,21 @@ describe('PaletteProvider', () => {
 
     expect(api().palette).toBe('spenicle')
   })
+
+  it('follows another tab palette change and reset', () => {
+    const api = renderPalette()
+
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent('storage', { key: 'spenicle.palette', newValue: 'dracula' }),
+      )
+    })
+    expect(api().palette).toBe('dracula')
+    expect(document.documentElement.dataset.palette).toBe('dracula')
+
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: 'spenicle.palette', newValue: null }))
+    })
+    expect(api().palette).toBe('spenicle')
+  })
 })

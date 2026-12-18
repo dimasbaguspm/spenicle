@@ -91,4 +91,22 @@ describe('BalanceVisibilityProvider', () => {
 
     expect(api().hidden).toBe(true)
   })
+
+  it('follows another tab privacy toggle', () => {
+    const api = renderVisibility()
+
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent('storage', { key: 'spenicle.balances-hidden', newValue: 'yes' }),
+      )
+    })
+    expect(api().hidden).toBe(true)
+
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent('storage', { key: 'spenicle.balances-hidden', newValue: null }),
+      )
+    })
+    expect(api().hidden).toBe(false)
+  })
 })

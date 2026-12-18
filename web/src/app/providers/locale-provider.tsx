@@ -1,25 +1,12 @@
 import dayjs from 'dayjs'
 // oxlint-disable-next-line import/no-unassigned-import -- dayjs registers a locale by importing it
 import 'dayjs/locale/id'
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from 'react'
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
 import { storageKeys } from '@/shared/constant/storage'
 import { postToServiceWorker } from '@/shared/lib/sw-bridge'
-import {
-  i18n,
-  preferredLanguage,
-  resolveLanguage,
-  type Language,
-  type LanguageChoice,
-} from '@/shared/i18n'
+import { useBroadcastStorage } from '@/shared/hooks/use-broadcast-storage'
+import { i18n, resolveLanguage, type Language, type LanguageChoice } from '@/shared/i18n'
 
 type LocaleState = {
   /** the language on screen now */
@@ -51,7 +38,11 @@ export function useLocale(): LocaleState {
  * repaints the tree without a reload and without a request.
  */
 export function LocaleProvider({ children }: { children: ReactNode }) {
-  const [choice, setChoice] = useState<LanguageChoice>(preferredLanguage)
+  const [choice, setChoice] = useBroadcastStorage<LanguageChoice>(
+    storageKey,
+    (raw) => (raw === 'en' || raw === 'id' ? raw : 'system'),
+    (value) => (value === 'system' ? null : value),
+  )
   const [device, setDevice] = useState(() => resolveLanguage('system'))
   const language: Language = choice === 'system' ? device : choice
 
@@ -76,23 +67,10 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     postToServiceWorker({ type: 'SET_LOCALE', locale: language })
   }, [language])
 
-  const setLanguage = useCallback((next: LanguageChoice) => {
-    setChoice(next)
-
-    // a refused write costs the choice at the next reload, which is the worst it is allowed to cost
-    try {
-      if (next === 'system') {
-        window.localStorage.removeItem(storageKey)
-        return
-      }
-
-      window.localStorage.setItem(storageKey, next)
-    } catch {
-      /* storage is not this screen's to insist on */
-    }
-  }, [])
-
-  const value = useMemo(() => ({ language, choice, setLanguage }), [language, choice, setLanguage])
+  const value = useMemo(
+    () => ({ language, choice, setLanguage: setChoice }),
+    [language, choice, setChoice],
+  )
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>
 }

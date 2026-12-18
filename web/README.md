@@ -785,6 +785,13 @@ HttpOnly cookie the client never reads); `LocaleProvider` owns the language, `Pa
 the palette and `FontProvider` the typography pair. `CrashGuard` catches a render failure with a copyable report and a reload path, and
 `StatusProvider` renders the shell's live-region feedback. The command palette lives beside them
 in `app/providers/command-palette.tsx` and reads open pages through feature public hooks.
+`shared/hooks/use-broadcast-storage.ts` (`useBroadcastStorage`) owns one browser-local preference:
+it parses localStorage, writes/removes the key, posts `{ key, raw }` on the `spenicle.sync`
+`BroadcastChannel`, applies matching messages from other tabs (and falls back to the browser
+`storage` event, treating a full clear as `null`), so palette, typography, language, dashboard
+privacy, ledger view and rate favourites changed in one tab repaint and re-apply in every other
+open tab immediately; `PaletteProvider` and `LocaleProvider` also push the change to the service
+worker.
 
 ## The theme
 
