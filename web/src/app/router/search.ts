@@ -2,6 +2,7 @@ import { analyticsSearch as parseAnalyticsSearch, type AnalyticsSearch } from '@
 import { captureSearch as parseCaptureSearch, type CaptureSearch } from '@/features/captures'
 import { messageSearch as parseMessageSearch, type MessageSearch } from '@/features/intake'
 import { entrySearch as parseEntrySearch, type EntrySearch } from '@/features/ledger'
+import { wizardSearch as parseWizardSearch, type WizardSearch } from '@/features/onboarding'
 import { withDrawerSearch } from '@/shared/lib/drawer-router'
 import { listSearch } from '@/shared/lib/list-query'
 
@@ -9,8 +10,9 @@ export const analyticsSearch = withDrawerSearch(parseAnalyticsSearch)
 export const captureSearch = withDrawerSearch(parseCaptureSearch)
 export const entrySearch = withDrawerSearch(parseEntrySearch)
 export const messageSearch = withDrawerSearch(parseMessageSearch)
+export const welcomeSearch = parseWizardSearch
 export { listSearch }
-export type { AnalyticsSearch, CaptureSearch, EntrySearch, MessageSearch }
+export type { AnalyticsSearch, CaptureSearch, EntrySearch, MessageSearch, WizardSearch }
 
 export const entityRanges = ['12m', '24m', '36m', '60m'] as const
 

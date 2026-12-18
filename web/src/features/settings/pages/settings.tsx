@@ -48,6 +48,12 @@ export function SettingsPage() {
       count: '',
     },
     {
+      to: '/welcome',
+      label: t('onboarding.replay'),
+      caption: t('onboarding.replayCaption'),
+      count: '',
+    },
+    {
       to: '/settings/password',
       label: t('settings.password.crumb'),
       caption: t('settings.password.caption'),

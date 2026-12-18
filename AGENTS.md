@@ -153,7 +153,18 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        it was compiled with `-tags web` (the `latest` image); `web/assets_*.go`
                        is the whole switch. Screens: `/` sign in, `/setup` the claim
                        wizard (the password the boot printed, then the owner's own, the base
-                       currency and one optional opening account),
+                       currency and one optional opening account; focused public-shell frame with
+                       the same brand and horizontal progress header as `/welcome`, a centered
+                       `max-w-2xl` panel, and starting-point account cards that fit desktop and
+                       phone),
+                       `/welcome` (the focused post-claim tour in the public shell: URL-backed
+                       `?step=capture|world|start` stops; Basics teaches Account / Category /
+                       Payee / Entry with an Expense / Income / Transfer example switch; Capture
+                       shows Type it / Snap it / Say it through review into one entry; The map
+                       groups every feature under Add & capture, Keep & fix, Shape the ledger,
+                       Understand & trust; Start is the starter catalogue collapsed to starter
+                       rows with Show all, existing names skipped, Add selected and Finish to the
+                       dashboard; replayed from the Spenicle tour row in Settings),
                        `/dashboard` (the month summary first; on phones the six-month chart folds
                        behind a disclosure and the reading order stays summary, waiting captures,
                        latest entries), `/ledger` (the entries list, with device-local List, Compact

@@ -28,11 +28,18 @@ export {
   type Step,
 } from './model/steps'
 export { usePasswordProblemText } from './model/problem'
-export { SetupProgress } from './components/progress'
 export { OwnerStep } from './components/owner-step'
 export { CurrencyStep } from './components/currency-step'
 export { OpeningStep } from './components/opening-step'
 export { ReviewStep } from './components/review-step'
 export { PresetPicker } from './components/preset-picker'
-export { useWelcomeCopy } from './copy'
+export {
+  wizardSearch,
+  wizardSearchFor,
+  wizardStepIndex,
+  wizardStepOf,
+  wizardSteps,
+  type WizardSearch,
+  type WizardStep,
+} from './model/wizard'
 export * from './queries'

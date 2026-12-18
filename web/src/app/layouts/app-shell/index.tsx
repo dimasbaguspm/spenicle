@@ -8,14 +8,17 @@ import { PublicShell } from '@/app/layouts/public-shell'
 import { hasSession } from '@/shared/lib/session'
 import { openPaths } from '@/shared/lib/guard'
 
+/** Onboarding is one focused page even for a signed-in browser: no chrome while learning the map. */
+const focusedPaths = new Set(['/welcome'])
+
 /**
  * Two shells, one switch: a browser with no session gets the claim or sign-in plate and nothing else
  * — the wizard included, because it is not a place to wander from — and a signed-in one gets the
- * chrome. The route tree is the same either way.
+ * chrome, except the first-run tour which stays focused. The route tree is the same either way.
  */
 export function AppShell() {
   const path = useRouterState({ select: (state) => state.location.pathname })
-  const signedIn = hasSession() && !openPaths.has(path)
+  const signedIn = hasSession() && !openPaths.has(path) && !focusedPaths.has(path)
 
   return (
     <DrawerRouterProvider>

@@ -6,6 +6,7 @@ import {
   entrySearch,
   messageSearch,
   newEntrySearch,
+  welcomeSearch,
 } from './search'
 
 const ref = '0123456789abcdef0123456789abcdef'
@@ -78,5 +79,13 @@ describe('route drawer search', () => {
       mode: 'photo',
     })
     expect(newEntrySearch({})).toStrictEqual({ mode: 'choose' })
+  })
+
+  it('keeps the onboarding step in the URL and drops unknown values', () => {
+    expect(welcomeSearch({ step: 'capture' })).toStrictEqual({ step: 'capture' })
+    expect(welcomeSearch({ step: 'world' })).toStrictEqual({ step: 'world' })
+    expect(welcomeSearch({ step: 'start' })).toStrictEqual({ step: 'start' })
+    expect(welcomeSearch({ step: 'unknown' })).toStrictEqual({})
+    expect(welcomeSearch({})).toStrictEqual({})
   })
 })
