@@ -383,7 +383,7 @@ row; the dialog it opens states the before and after of the reconciled balance b
 book balance.
 
 Every list marks it (`ReconciledMark`) and narrows on it
-(_Any entry_, _Reconciled only_, _Hide reconciled_), and `/settings/activity` filters the same two
+(_Any entry_, _Reconciled only_, _Hide reconciled_), and `/manage/activity` filters the same two
 verbs. The entry page keeps the fact and offers no action.
 
 A row opens with the glyph its money account's kind wears (`kindIcon`: a wallet for an asset, a card
@@ -483,7 +483,7 @@ variant. Account, category and payee detail are the three that carry it today �
 inline, an ellipsis holding Archive/Restore.
 
 `/welcome` is the four-stop tour a fresh instance lands on after the claim wizard, replayed from
-the **Spenicle tour** row in Settings. It runs in the focused public shell (no nav or thumb bar),
+the **Spenicle tour** row in Manage. It runs in the focused public shell (no nav or thumb bar),
 keeps the step in the URL (`?step=capture|world|start`, default Basics) and shows progress, Skip,
 Back and one primary action. Stop 1 teaches the four words — account, category, payee, entry — with
 one ledger sentence and an interactive Expense / Income / Transfer switch. Stop 2 teaches capture
@@ -573,7 +573,7 @@ capture and `/manage/captures` is where it becomes one.
 
 ## Mailbox — the password is the key
 
-`/settings/intake` is the only screen whose every route is root-only: `GET /api/connections`,
+`/manage/mail` is the only screen whose every route is root-only: `GET /api/connections`,
 `POST /api/connections/google`, the revoke, `GET`/`PATCH /api/intake`, `POST /api/intake/run` and
 `GET /api/intake/messages`. A scoped token answers `403`, so the page opens with one password field
 and passes that credential per request (`api/connections.ts`, `api/intake.ts` take it as an
@@ -609,7 +609,7 @@ safe to poke at while tuning a pattern.
 
 ## Activity — one journal for the instance
 
-`/settings/activity` is `GET /api/audit` with no entity pinned: every create, update, reverse,
+`/manage/activity` is `GET /api/audit` with no entity pinned: every create, update, reverse,
 approve, reject and revoke, newest first, filterable by kind and action. Each line links to the row
 it changed — an entry, an account (or a category, chosen by the account's kind), a payee, a rule, a
 token — so reading the log ends in fixing the thing. The entity pages keep their own timeline; the
@@ -794,11 +794,11 @@ per-palette icon links and manifest (`palette-assets.ts`), tells the service wor
 `index.html` runs the same pre-paint rule including the manifest link so nothing flashes. The
 Appearance screen picks the palette with cards drawn from the real tokens via `PalettePreview`
 and adds a small installed-only note about refreshing the home-screen icon; language is its own
-settings screen at `/settings/language`.
+screen at `/manage/language`.
 
 ## Notifications
 
-`/settings/notifications` keeps the device master switch, test send and per-action switches, and
+`/manage/notifications` keeps the device master switch, test send and per-action switches, and
 shows a live OS-style preview card painted in the active palette; its entrance uses anime.js
 (reduced motion leaves it still) and each action explains when it fires. The service worker
 (`src/sw.ts`, with helpers in `src/sw-copy.ts` and `src/sw-push.ts`) reads the device palette and
@@ -813,8 +813,10 @@ screens cap their own inner column. From `lg` the desk header is a floating roun
 sitting `10px` below the top edge
 (`--desk-bar-top` / `--desk-bar-height` in `styles/base.css`): translucent `surface-sunken`,
 `border/70`, backdrop blur and saturation, panel shadow and sticky `top-0`; the active tab accent
-stays inside the bar. Below `lg` there is no top bar, and the five-slot bottom bar wears matching
-glass. Register month headers use `--desk-sticky-offset` so they stick just below the floating bar.
+stays inside the bar; Home, Entries, Analytics and Manage sit on the left, the command palette and
+balance eye on the right, and sign out lives in Manage. Below `lg` there is no top bar, and the
+five-slot bottom bar wears matching glass: Home, Entries, the new-entry plus, Analytics and Manage.
+Register month headers use `--desk-sticky-offset` so they stick just below the floating bar.
 
 ### Two faces, two jobs
 

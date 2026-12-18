@@ -4,11 +4,11 @@
 
 ## Purpose
 
-The Web Push configuration for the browser: the VAPID public key and the action preferences the settings screen renders.
+The Web Push configuration for the browser: the VAPID public key and the action preferences the Manage / Notifications screen renders.
 
 ## Upstream
 
-The `/settings/notifications` screen and the service worker's `pushsubscriptionchange` handler.
+The `/manage/notifications` screen and the service worker's `pushsubscriptionchange` handler.
 
 ## Downstream
 
@@ -40,14 +40,14 @@ None.
 
 ## Limitations
 
-The preference table starts empty; the two registered actions default off and appear as switches on `/settings/notifications`. Adding a third kind is a code change to the action registry.
+The preference table starts empty; the two registered actions default off and appear as switches on `/manage/notifications`. Adding a third kind is a code change to the action registry.
 
 ## Sequence
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant UI as Settings screen
+    participant UI as Notifications screen
     participant H as Notifications handler
     participant M as notifications module
     participant DB as SQLite

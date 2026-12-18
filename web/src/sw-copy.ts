@@ -15,7 +15,7 @@ export type PushAction = {
   url: string
 }
 
-const fallbackUrl = '/settings/notifications'
+const fallbackUrl = '/manage/notifications'
 const copy = {
   en: {
     captureTitle: 'Ready for review',

@@ -27,7 +27,7 @@ const screens = [
   { key: 'screen:/manage/recurring', label: 'recurring.crumb', hint: 'palette.hintRecurring' },
   { key: 'screen:/manage/rules', label: 'rule.crumb', hint: 'palette.hintRules' },
   {
-    key: 'screen:/settings/activity',
+    key: 'screen:/manage/activity',
     label: 'settings.activity.crumb',
     hint: 'palette.hintActivity',
   },

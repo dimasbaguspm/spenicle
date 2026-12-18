@@ -8,7 +8,7 @@ Register one browser's Web Push subscription for the calling session. The endpoi
 
 ## Upstream
 
-The Enable notifications button on `/settings/notifications` and the service worker's `pushsubscriptionchange` handler.
+The Enable notifications button on `/manage/notifications` and the service worker's `pushsubscriptionchange` handler.
 
 ## Downstream
 

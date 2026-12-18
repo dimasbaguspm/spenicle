@@ -8,7 +8,7 @@ Mint a named, scoped, non-root credential for an agent, a shortcut or a cron job
 
 ## Upstream
 
-The settings screen, or `curl` carrying the root credential.
+The Manage / Devices & access screen, or `curl` carrying the root credential.
 
 ## Downstream
 

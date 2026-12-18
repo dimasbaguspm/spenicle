@@ -11,7 +11,7 @@ Revoke this device's session and clear the cookie. The row stays, stamped with
 
 ## Upstream
 
-The sign-out button in the settings screen and in the shell header.
+The sign-out button in the Manage hub.
 
 ## Downstream
 

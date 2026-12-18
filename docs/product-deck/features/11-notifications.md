@@ -1,7 +1,7 @@
 # F11 — Web Push foundation
 
-**Status** partial (foundation plus two triggers: subscriptions, preferences, outbox, worker delivery, test push, `/settings/notifications`, `capture_ready` when a capture reaches pending and `entry_posted` when a new non-import entry is posted; spend and report triggers are not wired)
-**Client** settings screen, service worker, installed PWA
+**Status** partial (foundation plus two triggers: subscriptions, preferences, outbox, worker delivery, test push, `/manage/notifications`, `capture_ready` when a capture reaches pending and `entry_posted` when a new non-import entry is posted; spend and report triggers are not wired)
+**Client** Manage / Notifications screen, service worker, installed PWA
 **Routes** `GET /api/notifications` · `PATCH /api/notifications/preferences` · `POST /api/notifications/subscriptions` · `POST /api/notifications/subscriptions/{ref}/revoke` · `POST /api/notifications/test`
 
 ## 1. The job the user has
@@ -55,7 +55,7 @@ Future actions register another kind in the same registry and screen without a m
   uses `kind` for `en`/`id` title and action localisation, reads the device palette from
   IndexedDB for the matching icon and badge, and adds the notification timestamp. Deep links
   never mutate the ledger; Safari/iOS ignores action buttons and tap opens the default URL.
-- `/settings/notifications` previews the notification in the current palette and animates its
+- `/manage/notifications` previews the notification in the current palette and animates its
   entrance with anime.js; action rows describe when each one fires.
 - Outbox rows are queued per subscription with a unique `(dedupe_key, subscription_ref)` key.
   Worker tick: claim due rows, send, retry 429/5xx/network with capped backoff, revoke on 404/410,

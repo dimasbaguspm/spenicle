@@ -56,7 +56,7 @@ describe('service worker push helpers', () => {
         { action: 'edit', title: 'Edit', url: '/ledger/x/edit' },
       ]),
     ).toStrictEqual([
-      { action: 'view', title: 'View', url: '/settings/notifications' },
+      { action: 'view', title: 'View', url: '/manage/notifications' },
       { action: 'edit', title: 'Edit', url: '/ledger/x/edit' },
     ])
   })

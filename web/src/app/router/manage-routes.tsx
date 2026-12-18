@@ -23,6 +23,11 @@ const loadImportDetail = () => import('@/features/imports/pages/import-detail')
 const loadExports = () => import('@/features/exports/pages/exports')
 const loadExportNew = () => import('@/features/exports/pages/exports-new')
 const loadExportDetail = () => import('@/features/exports/pages/exports-detail')
+const loadActivity = () => import('@/features/audit/pages/activity')
+const loadAppearance = () => import('@/features/settings/pages/appearance')
+const loadLanguage = () => import('@/features/settings/pages/language')
+const loadNotifications = () => import('@/features/notifications/pages/notifications')
+const loadPassword = () => import('@/features/auth/pages/password')
 
 const capturesRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -161,6 +166,36 @@ const exportDetailRoute = createRoute({
   component: lazyRouteComponent(loadExportDetail, 'ExportDetailPage'),
 })
 
+const activityRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/activity',
+  component: lazyRouteComponent(loadActivity, 'ActivityPage'),
+})
+
+const appearanceRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/appearance',
+  component: lazyRouteComponent(loadAppearance, 'AppearancePage'),
+})
+
+const languageRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/language',
+  component: lazyRouteComponent(loadLanguage, 'LanguagePage'),
+})
+
+const notificationsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/notifications',
+  component: lazyRouteComponent(loadNotifications, 'NotificationsPage'),
+})
+
+const passwordRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/password',
+  component: lazyRouteComponent(loadPassword, 'PasswordPage'),
+})
+
 export const manageRoutes = [
   capturesRoute.addChildren([
     capturesIndexRoute,
@@ -184,4 +219,9 @@ export const manageRoutes = [
   exportsRoute,
   newExportRoute,
   exportDetailRoute,
+  activityRoute,
+  appearanceRoute,
+  languageRoute,
+  notificationsRoute,
+  passwordRoute,
 ] as const

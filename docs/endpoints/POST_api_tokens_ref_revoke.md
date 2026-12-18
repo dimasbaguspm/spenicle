@@ -9,7 +9,7 @@ Revoke a token. The row stays, the credential stops answering.
 
 ## Upstream
 
-The settings screen, "revoke" next to a leaked token.
+The Manage / Devices & access screen, "revoke" next to a leaked token.
 
 ## Downstream
 

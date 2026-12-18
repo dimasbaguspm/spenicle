@@ -164,7 +164,7 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        groups every feature under Add & capture, Keep & fix, Shape the ledger,
                        Understand & trust; Start is the starter catalogue collapsed to starter
                        rows with Show all, existing names skipped, Add selected and Finish to the
-                       dashboard; replayed from the Spenicle tour row in Settings),
+                       dashboard; replayed from the Spenicle tour row in Manage),
                        `/dashboard` (the month summary first; on phones the six-month chart folds
                        behind a disclosure and the reading order stays summary, waiting captures,
                        latest entries), `/ledger` (the entries list, with device-local List, Compact
@@ -271,19 +271,24 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       `GET /api/audit?actor_ref=`, which is "what this credential wrote", because the
                       journal already records the token's or the session's ref as `actor_ref`; the
                       list narrows on the server by `status` and `used` and on the client by name,
-                      preview or scope)), plus
-                      `/settings` (an index over `/settings/activity` — the instance-wide journal,
-                      each line a link to the row that changed, the newest 200 with a search over
-                      what each line says and filters for kind, action and actor — then
-                      `/settings/appearance` (palette: Spenicle, Dracula, Catppuccin, Gruvbox, Nord, Solarized, Rosé Pine, Tokyo Night, Kanagawa Wave, Everforest, Monokai Pro or Ayu Mirage,
-                      each a complete look with its own atmosphere and icon set, picked from cards drawn with the real tokens),
-                      `/settings/language` (the language: `en`, `id` or the device's own tag, one
-                      drawn card each — both are preferences this browser keeps and the ledger
-                      never hears about), `/settings/notifications` (enable or disable this browser, a live
-                      OS-style preview in the active palette, a test notification button, and the two
-                      action switches — item ready to review and new entry saved — both off by
-                      default; push presentation follows the device palette and locale), and `/settings/password` (rotating it signs every device out, so the
-                      screen hands back a way in)). An eye toggle in the desktop shell header and on
+                      preview or scope)), and the flat preferences screens: `/manage/activity` (the
+                      instance-wide journal, each line a link to the row that changed, the newest 200
+                      with a search over what each line says and filters for kind, action and
+                      actor), `/manage/appearance` (palette: Spenicle,
+                      Dracula, Catppuccin, Gruvbox, Nord, Solarized, Rosé Pine, Tokyo Night,
+                      Kanagawa Wave, Everforest, Monokai Pro or Ayu Mirage, each a complete look
+                      with its own atmosphere and icon set, picked from cards drawn with the real
+                      tokens), `/manage/language` (the language: `en`, `id` or the device's own tag,
+                      one drawn card each — both are preferences this browser keeps and the ledger
+                      never hears about), `/manage/notifications` (enable or disable this browser, a
+                      live OS-style preview in the active palette, a test notification button, and
+                      the two action switches — item ready to review and new entry saved — both
+                      off by default; push presentation follows the device palette and locale), and
+                      `/manage/password` (rotating it signs every device out, so the screen hands
+                      back a way in). `/manage` is the one hub over all of it — six grouped panels
+                      (money, routine, inbox and files, access and security, this device, instance
+                      and help), each item with its own icon, then the read-only instance facts and
+                      the sign-out panel. An eye toggle in the desktop shell header and on
                       the mobile Dashboard/Accounts/Account-detail headers stores
                       `spenicle.balances-hidden` and masks only balance figures (Dashboard Assets,
                       account list totals/rows, account heading and its Matched / Still to check or
@@ -295,7 +300,8 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       screen, `/welcome`, this appearance screen, the entries list, one entry, the
                       compose form with its three intakes, the capture queue, and everything under
                       Manage — accounts, categories, payees, recurring, rules, imports, exports,
-                      access and the mailbox, Analytics, Settings and the first-run tour. Feature
+                      access, the mailbox, preferences and activity, Analytics and the first-run
+                      tour. Feature
                       labels, option lists, statuses, event names, activity sentences, onboarding
                       groups, the update prompt, the mobile intake menu and shared primitive labels
                       all read from the catalogs rather than local English. Both catalogs use
@@ -309,15 +315,16 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        `px-4 sm:px-8` gutters with the atmosphere filling the viewport behind them
                        (reading-heavy screens cap their own inner column). From `lg` a floating rounded-2xl glass header sits 10px below the
                        top edge (translucent `surface-sunken`, border/70, backdrop blur/saturation,
-                       panel shadow, sticky) with Entries, Analytics and Manage on the left and
-                       Settings plus Log out on the right — the section a subpage belongs to carries
-                       the accent, in the word and in the hairline under it, because "Manage, then
-                       accounts" is one place — below `lg` no header at all, and a five-slot bottom
-                       bar in matching glass: entries, analytics, a new entry in the middle —
-                       a plus that spreads four things into a square around it: the three intakes and
-                       the search that jumps anywhere, staggered with animejs, inert while shut, and
-                       standing over the bar rather than dimming it (the other four slots keep
-                       working) — manage and settings. A screen opens with `PageHeader`: a breadcrumb, then
+                       panel shadow, sticky) with Home, Entries, Analytics and Manage on the left and
+                       the command palette plus the balance eye on the right — the section a subpage
+                       belongs to carries the accent, in the word and in the hairline under it,
+                       because "Manage, then accounts" is one place — below `lg` no header at all,
+                       and a five-slot bottom bar in matching glass: home, entries, a new entry in
+                       the middle — a plus that spreads four things into a square around it: the
+                       three intakes and the search that jumps anywhere, staggered with animejs,
+                       inert while shut, and standing over the bar rather than dimming it (the other
+                       four slots keep working) — analytics and manage. Sign out lives in the Manage
+                       hub. A screen opens with `PageHeader`: a breadcrumb, then
                        a title that is not the last crumb read aloud again, then one sentence for
                        what the screen is for (`lg` and up only), then one transparent action. An
                        amount a person types is grouped for the eye and plain in the form — a dot
