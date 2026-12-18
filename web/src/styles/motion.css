@@ -149,10 +149,10 @@
 
 @keyframes ui-atmosphere-pan {
   from {
-    background-position: 0 0;
+    transform: translate3d(0, 0, 0);
   }
   to {
-    background-position: 28px 22px;
+    transform: translate3d(28px, 22px, 0);
   }
 }
 

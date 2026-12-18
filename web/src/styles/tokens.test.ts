@@ -253,4 +253,20 @@ describe('theme tokens', () => {
 
     expect(offenders).toStrictEqual([])
   })
+
+  it('oversizes the panning atmosphere layer so no bare page edge is exposed', () => {
+    const ornaments = readStylesFile('./ornaments.css')
+    const motion = readStylesFile('./motion.css')
+    const shell = /\.shell-atmosphere\s*\{([\s\S]*?)\n\}/.exec(ornaments)?.[1] ?? ''
+    const layer = /\.shell-atmosphere::before\s*\{([\s\S]*?)\n\}/.exec(ornaments)?.[1] ?? ''
+    const pan = /@keyframes ui-atmosphere-pan\s*\{([\s\S]*?)\n\}/.exec(motion)?.[1] ?? ''
+
+    expect(shell).not.toContain('background-image')
+    expect(shell).not.toContain('animation: ui-atmosphere-pan')
+    expect(layer).toContain('background-image: var(--app-ornament-pattern)')
+    expect(layer).toContain('inset: -22px 0 0 -28px')
+    expect(layer).toContain('animation: ui-atmosphere-pan')
+    expect(pan).toContain('translate3d(28px, 22px, 0)')
+    expect(pan).not.toContain('background-position')
+  })
 })

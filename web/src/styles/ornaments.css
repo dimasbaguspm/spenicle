@@ -62,6 +62,12 @@
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
+}
+
+.shell-atmosphere::before {
+  content: '';
+  position: absolute;
+  inset: -22px 0 0 -28px;
   background-image: var(--app-ornament-pattern);
   background-size: var(--app-ornament-pattern-size);
   background-repeat: no-repeat;
