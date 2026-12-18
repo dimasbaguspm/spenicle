@@ -1,5 +1,6 @@
 import { Link, useNavigate } from '@tanstack/react-router'
 import { Ellipsis, type LucideIcon } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import { buttonStyles } from '@/shared/ui/primitives/button'
 import { Menu } from '@/shared/ui/primitives/menu'
@@ -89,12 +90,14 @@ function Overflow({
   actions: readonly PageAction[]
   fire: (action: PageAction) => void
 }) {
+  const { t } = useTranslation()
+
   return (
     <Menu
       trigger={
         <button
           type="button"
-          aria-label="More actions"
+          aria-label={t('common.moreActions')}
           className={cn(buttonStyles({ tone: 'ghost', size: 'sm' }), 'px-2')}
         >
           <Ellipsis className="size-4" aria-hidden="true" strokeWidth={1.75} />

@@ -1,5 +1,6 @@
 import { FileText } from 'lucide-react'
 import type { ReactNode, RefObject } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Text } from '@/shared/ui/primitives/text'
 import { formatBytes } from '@/shared/lib/text'
@@ -10,6 +11,8 @@ import { formatBytes } from '@/shared/lib/text'
  * stream itself comes from `useCamera`, so the panel keeps the behaviour and this keeps the glass.
  */
 export function CameraPlate({ video }: { video: RefObject<HTMLVideoElement | null> }) {
+  const { t } = useTranslation()
+
   return (
     <>
       <video
@@ -17,7 +20,7 @@ export function CameraPlate({ video }: { video: RefObject<HTMLVideoElement | nul
         playsInline
         muted
         autoPlay
-        aria-label="What the camera sees"
+        aria-label={t('common.cameraView')}
         className="absolute inset-0 size-full object-cover"
       />
       <span
@@ -33,10 +36,12 @@ export function CameraPlate({ video }: { video: RefObject<HTMLVideoElement | nul
  * card a file deserves — its name and its size, which is all a person can check before sending.
  */
 export function ShotPlate({ file, preview }: { file: File; preview: string }) {
+  const { t } = useTranslation()
+
   return (
     <div className="bg-surface-sunken absolute inset-0">
       {file.type.startsWith('image/') ? (
-        <img src={preview} alt="What you chose" className="size-full object-contain" />
+        <img src={preview} alt={t('common.chosenImage')} className="size-full object-contain" />
       ) : (
         <div className="flex size-full flex-col items-center justify-center gap-3 px-8 text-center">
           <FileText className="text-text-faint size-10" aria-hidden="true" strokeWidth={1.5} />

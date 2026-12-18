@@ -8,8 +8,8 @@ describe('service worker push helpers', () => {
     const localized = localizeNotification(
       {
         kind: 'capture_ready',
-        title: 'Capture ready',
-        body: 'A new capture is ready to review.',
+        title: 'Ready for review',
+        body: 'A new item is ready for your review.',
       },
       [
         { action: 'review', title: 'Review', url: '/manage/captures/x' },
@@ -18,8 +18,8 @@ describe('service worker push helpers', () => {
       'id',
     )
 
-    expect(localized.title).toBe('Tangkapan siap ditinjau')
-    expect(localized.body).toBe('Tangkapan baru siap ditinjau.')
+    expect(localized.title).toBe('Siap ditinjau')
+    expect(localized.body).toBe('Item baru siap untuk kamu tinjau.')
     expect(localized.actions.map((item) => item.title)).toStrictEqual(['Tinjau', 'Draf'])
   })
 

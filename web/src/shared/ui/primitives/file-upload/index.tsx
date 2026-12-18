@@ -1,6 +1,7 @@
 import { FileUpload as ArkFileUpload } from '@ark-ui/react/file-upload'
 import { X } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Text } from '@/shared/ui/primitives/text'
 
@@ -19,6 +20,7 @@ type FileUploadProps = {
 
 /** Ark owns the dropzone, the hidden input and the accept/size filtering; the plate and the file list are ours. */
 export function FileUpload({ accept, multiple, onFilesChange, label, trigger }: FileUploadProps) {
+  const { t } = useTranslation()
   const accepted = Object.keys(accept ?? {}).join(', ')
 
   if (trigger !== undefined) {
@@ -48,7 +50,7 @@ export function FileUpload({ accept, multiple, onFilesChange, label, trigger }: 
     >
       <ArkFileUpload.Dropzone className="border-border bg-surface-sunken hover:border-accent flex flex-col items-center justify-center gap-1 rounded border border-dashed px-4 py-6 text-center transition-colors">
         <Text as="span" tone="muted">
-          {label ?? 'Drop a file here, or click to choose one'}
+          {label ?? t('common.dropFile')}
         </Text>
         {accepted === '' ? null : (
           <Text as="span" tone="caption">

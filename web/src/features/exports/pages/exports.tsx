@@ -70,7 +70,11 @@ export function ExportsPage() {
         }}
       >
         {() => (
-          <TextField<{ q: string }> name="q" label="Search" placeholder="format, status or ref" />
+          <TextField<{ q: string }>
+            name="q"
+            label={t('export.list.search')}
+            placeholder={t('export.list.searchPlaceholder')}
+          />
         )}
       </DebounceForm>
 
@@ -100,9 +104,7 @@ export function ExportsPage() {
                 ) : undefined
               }
             >
-              {needle === ''
-                ? 'A job renders the ledger — one JSON document, or a zip of sheets — and keeps the file for a month.'
-                : t('export.list.noMatch')}
+              {needle === '' ? t('export.list.emptyBody') : t('export.list.noMatch')}
             </EmptyState>
           )}
         </Panel>

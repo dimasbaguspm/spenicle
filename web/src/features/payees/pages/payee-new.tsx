@@ -1,4 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 import { useOptionalApiError } from '@/shared/hooks/use-api-error'
 import { useState } from 'react'
 
@@ -20,6 +21,7 @@ import { useNewPayeeCopy } from '../copy'
 
 export function NewPayeePage() {
   const optionalError = useOptionalApiError()
+  const { t } = useTranslation()
   const copy = useNewPayeeCopy()
   const navigate = useNavigate()
   const meta = useMeta()
@@ -32,12 +34,12 @@ export function NewPayeePage() {
 
       <Panel>
         <PanelBody>
-          <PanelHead eyebrow="Payee" />
+          <PanelHead eyebrow={t('payee.list.singular')} />
           <Form<PayeeFormValues>
             className="mt-4"
             defaultValues={emptyPayeeForm}
             resolver={payeeResolver}
-            submitLabel="Create payee"
+            submitLabel={t('payee.create.submit')}
             onCancel={() => void navigate({ to: '/manage/payees' })}
             onSubmit={(values) => {
               create.mutate(
@@ -52,7 +54,10 @@ export function NewPayeePage() {
           >
             {(form) => (
               <>
-                <PayeeFields accounts={meta.data?.accounts ?? []} emptyLabel="No default" />
+                <PayeeFields
+                  accounts={meta.data?.accounts ?? []}
+                  emptyLabel={t('payee.fields.noDefault')}
+                />
                 <AppearanceField
                   value={appearance}
                   onChange={setAppearance}

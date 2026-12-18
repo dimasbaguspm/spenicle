@@ -11,6 +11,7 @@ import {
   type AppearanceValue,
 } from '@/features/appearance'
 import { useAccountEditCopy } from '../copy'
+import { accountKindLabel } from '@/shared/lib/account'
 import { PageHeader } from '@/shared/ui/primitives/page-header'
 import { Panel, PanelBody, PanelHead } from '@/shared/ui/primitives/panel'
 import { Text } from '@/shared/ui/primitives/text'
@@ -106,7 +107,7 @@ function EditAccountForm({
   return (
     <Panel>
       <PanelBody>
-        <PanelHead eyebrow={account.kind} />
+        <PanelHead eyebrow={accountKindLabel(account.kind, t)} />
         <Form<AccountEditValues>
           className="mt-4"
           defaultValues={{ name: account.name }}

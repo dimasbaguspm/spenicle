@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
 
 import { List, ListItem } from '@/shared/ui/primitives/list'
 import { Text } from '@/shared/ui/primitives/text'
@@ -10,12 +11,14 @@ import type { ActivityRow } from '../model/activity'
  * Nothing is grouped and nothing is hidden — an operator reading this is looking for one line.
  */
 export function ActivityList({ rows }: { rows: readonly ActivityRow[] }) {
+  const { t } = useTranslation()
+
   return (
     <>
       <div className="text-text-faint border-border hidden items-center gap-3 border-t px-6 py-2.5 text-[0.5625rem] tracking-[0.16em] uppercase sm:flex">
-        <span className="w-36 shrink-0">When</span>
-        <span className="min-w-0 flex-1">What</span>
-        <span className="w-24 shrink-0 text-right">Who</span>
+        <span className="w-36 shrink-0">{t('settings.activity.columns.when')}</span>
+        <span className="min-w-0 flex-1">{t('settings.activity.columns.what')}</span>
+        <span className="w-24 shrink-0 text-right">{t('settings.activity.columns.who')}</span>
       </div>
 
       <List>

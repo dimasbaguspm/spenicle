@@ -18,8 +18,8 @@ export function PayeeList({ rows }: { rows: readonly PayeeRow[] }) {
   return (
     <>
       <div className="text-text-faint border-border hidden items-center gap-3 border-t px-6 py-2.5 text-[0.5625rem] tracking-[0.16em] uppercase sm:flex">
-        <span className="min-w-0 flex-1">Payee</span>
-        <span className="w-32 shrink-0 text-right">Status</span>
+        <span className="min-w-0 flex-1">{t('payee.list.singular')}</span>
+        <span className="w-32 shrink-0 text-right">{t('payee.list.statusColumn')}</span>
       </div>
 
       <List variant="divided">
@@ -48,11 +48,11 @@ export function PayeeList({ rows }: { rows: readonly PayeeRow[] }) {
               <span className="justify-self-end">
                 {row.archived ? (
                   <span className="text-text-muted border-border inline-block rounded-full border px-2 py-0.5 text-[0.6875rem]">
-                    archived
+                    {t('status.archived')}
                   </span>
                 ) : (
                   <Text as="span" tone="caption" className="text-text-faint">
-                    active
+                    {t('status.active')}
                   </Text>
                 )}
               </span>

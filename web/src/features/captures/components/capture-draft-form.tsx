@@ -56,7 +56,7 @@ export function DraftForm({
     currency: money.scale.currency,
     units: money.scale.units,
   })
-  const choices = draftChoices(accounts)
+  const choices = draftChoices(accounts, t)
   const defaults = draftDefaults({ read, rawText: capture.raw_text, refs })
   const { categoryOptions, accountOptions } = choices
 

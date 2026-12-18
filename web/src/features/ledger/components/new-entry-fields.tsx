@@ -8,7 +8,7 @@ import { Field } from '@/shared/ui/primitives/field'
 import { SegmentGroup } from '@/shared/ui/primitives/segment-group'
 import { SelectInput } from '@/shared/ui/primitives/select-input'
 import { DateField, TextField } from '@/shared/ui/primitives/form'
-import { directions, isMoneyKind } from '@/shared/lib/account'
+import { accountKindLabel, directions, isMoneyKind } from '@/shared/lib/account'
 import { writeDraft } from '@/shared/lib/draft'
 import { entryFieldOrder, type EntryFormValues } from '@/shared/lib/entry-form'
 import type { MoneyScale } from '@/shared/lib/money'
@@ -69,7 +69,7 @@ export function ManualFields({
   const accountOptions = accounts
     .filter((account) => isMoneyKind(account.kind) && !account.archived)
     .map((account) => ({
-      label: `${account.name} (${account.kind})`,
+      label: `${account.name} (${accountKindLabel(account.kind, t)})`,
       value: account.ref,
       leading: (
         <AppearanceTile

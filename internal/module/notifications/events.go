@@ -20,7 +20,7 @@ type Notifier interface {
 
 func CaptureReady(ref, body string) Event {
 	if strings.TrimSpace(body) == "" {
-		body = "A new capture is ready to review."
+		body = "A new item is ready for your review."
 	}
 
 	return Event{
@@ -28,7 +28,7 @@ func CaptureReady(ref, body string) Event {
 		DedupeKey: constant.NotificationKindCaptureReady + ":" + ref,
 		Message: entity.NotificationMessage{
 			Kind:  constant.NotificationKindCaptureReady,
-			Title: "Capture ready",
+			Title: "Ready for review",
 			Body:  body,
 			URL:   "/manage/captures/" + ref,
 			Tag:   "capture-" + ref,
@@ -42,7 +42,7 @@ func CaptureReady(ref, body string) Event {
 
 func EntryPosted(ref, body string) Event {
 	if strings.TrimSpace(body) == "" {
-		body = "A new entry was added to your ledger."
+		body = "A new entry was added to your records."
 	}
 
 	return Event{
@@ -50,7 +50,7 @@ func EntryPosted(ref, body string) Event {
 		DedupeKey: constant.NotificationKindEntryPosted + ":" + ref,
 		Message: entity.NotificationMessage{
 			Kind:  constant.NotificationKindEntryPosted,
-			Title: "Entry posted",
+			Title: "Entry saved",
 			Body:  body,
 			URL:   "/ledger/" + ref,
 			Tag:   "entry-" + ref,

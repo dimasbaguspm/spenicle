@@ -47,6 +47,16 @@ const tones: Record<string, string> = {
   ended: 'text-text-faint',
 }
 
+const stateKeys: Record<
+  string,
+  'status.active' | 'status.paused' | 'status.suggested' | 'status.ended'
+> = {
+  active: 'status.active',
+  paused: 'status.paused',
+  suggested: 'status.suggested',
+  ended: 'status.ended',
+}
+
 const cadenceKeys: Record<
   string,
   | 'recurring.cadence.daily'
@@ -114,7 +124,12 @@ export function recurringRow(
     amount: formatMoney(rule.amount_minor, scale.units).toDisplay(rule.currency),
     schedule: scheduleOf(rule, t),
     nextDue: formatDate(rule.next_due_on, DateFormat.Iso),
-    state: rule.state === '' ? absent : rule.state,
+    state:
+      rule.state === ''
+        ? absent
+        : stateKeys[rule.state] === undefined
+          ? rule.state
+          : t(stateKeys[rule.state] ?? 'status.active'),
     tone: tones[rule.state] ?? muted,
     running: rule.state === 'active',
   }

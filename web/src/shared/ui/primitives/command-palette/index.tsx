@@ -82,14 +82,14 @@ export function CommandPalette({
       open={open}
       onOpenChange={setOpen}
       trigger={trigger}
-      title="Jump to"
-      description="Type a name, then take the first row with Enter."
+      title={t('palette.jumpTitle')}
+      description={t('palette.jumpDescription')}
     >
       <TextInput
         value={needle}
         placeholder={placeholder ?? t('palette.jumpPlaceholder')}
         autoComplete="off"
-        aria-label="Search everything"
+        aria-label={t('palette.searchEverything')}
         onChange={(event) => {
           setNeedle(event.target.value)
           setActive(0)

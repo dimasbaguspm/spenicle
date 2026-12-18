@@ -12,6 +12,7 @@ import { useOptionalApiError } from '@/shared/hooks/use-api-error'
 import { useMoney } from '@/shared/hooks/use-money'
 import { DateFormat, formatDate } from '@/shared/lib/date'
 import { cn } from '@/shared/lib/cn'
+import { absent } from '@/shared/lib/text'
 import { ReadPanel } from '../components/review-panels'
 import { CaptureKindIcon } from '../components/kind-icon'
 import { CaptureSource } from '../components/source-panel'
@@ -100,7 +101,12 @@ export function CaptureReviewPage() {
     draft?.merchant !== undefined && draft.merchant !== ''
       ? draft.merchant
       : opening === ''
-        ? t('capture.row.untitled', { kind: capture.kind })
+        ? t('capture.row.untitled', {
+            kind:
+              captureKindLabel(capture.kind, t) === absent
+                ? t('capture.timeline.capture')
+                : captureKindLabel(capture.kind, t),
+          })
         : opening
   const actionLabel =
     capture.status === 'failed'

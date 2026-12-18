@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next'
+
 import type { AuditRow } from '@/shared/api/types'
 import { DateFormat, formatDate } from '@/shared/lib/date'
 
@@ -6,15 +8,15 @@ import type { TimelineRow } from '@/shared/lib/timeline'
 
 export type { TimelineRow }
 
-const labels: Record<string, string> = {
-  create: 'Logged',
-  update: 'Edited',
-  reverse: 'Reversed',
-  approve: 'Approved',
-  reject: 'Rejected',
-  revoke: 'Revoked',
-  reconcile: 'Reconciled',
-  unreconcile: 'Unreconciled',
+const actionKeys: Record<string, string> = {
+  create: 'settings.activity.actions.create',
+  update: 'settings.activity.actions.update',
+  reverse: 'settings.activity.actions.reverse',
+  approve: 'settings.activity.actions.approve',
+  reject: 'settings.activity.actions.reject',
+  revoke: 'settings.activity.actions.revoke',
+  reconcile: 'settings.activity.actions.reconcile',
+  unreconcile: 'settings.activity.actions.unreconcile',
 }
 
 /** The reversal rows carry the two refs that make a chain; everything else is a plain event. */
@@ -28,7 +30,11 @@ type ReversalSnapshot = {
  * plus a reversal that names it as the parent, which the journal keys to the mirror instead.
  * Without a ref the caller already asked for one entity, so every row belongs.
  */
-export function timelineRows(rows: readonly AuditRow[], ref?: string): TimelineRow[] {
+export function timelineRows(
+  rows: readonly AuditRow[],
+  ref: string | undefined,
+  t: TFunction,
+): TimelineRow[] {
   const seen = new Set<string>()
 
   return rows.flatMap((row) => {
@@ -43,20 +49,24 @@ export function timelineRows(rows: readonly AuditRow[], ref?: string): TimelineR
     seen.add(row.ref)
 
     const other = mine ? snapshot.reversal_of_ref : snapshot.reversal_entry_ref
+    const labelKey = actionKeys[row.action]
     const detail =
       row.action !== 'reverse'
         ? undefined
         : mine
-          ? 'Reverses another entry'
-          : 'Reversed by another entry'
+          ? t('settings.activity.reverseOf')
+          : t('settings.activity.reversedBy')
 
     return [
       {
         ref: row.ref,
-        label: labels[row.action] ?? row.action,
+        label: labelKey === undefined ? row.action : t(labelKey as never),
         detail,
         related: row.action === 'reverse' ? other : undefined,
-        actor: row.actor_kind === 'worker' ? 'the worker' : 'you',
+        actor:
+          row.actor_kind === 'worker'
+            ? t('settings.activity.actors.worker')
+            : t('settings.activity.actors.you'),
         when: formatDate(row.at, DateFormat.Timestamp),
       },
     ]

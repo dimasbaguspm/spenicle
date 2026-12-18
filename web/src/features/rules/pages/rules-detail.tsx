@@ -71,13 +71,27 @@ export function RuleDetailPage() {
                 {rule.pattern}
               </Text>
               <Text as="p" tone="caption" className="text-text-faint">
-                {rule.archived ? 'archived' : 'live'}
+                {rule.archived ? t('status.archived') : t('status.active')}
               </Text>
             </div>
 
             <Facts className="border-border grid gap-y-2 border-t pt-3 text-sm">
-              <Fact label={t('rule.detail.looksIn')} value={rule.field} />
-              <Fact label={t('rule.detail.matches')} value={rule.match_kind} />
+              <Fact
+                label={t('rule.detail.looksIn')}
+                value={rule.field === 'note' ? t('rule.form.note') : t('rule.form.payee')}
+              />
+              <Fact
+                label={t('rule.detail.matches')}
+                value={
+                  rule.match_kind === 'contains'
+                    ? t('rule.form.contains')
+                    : rule.match_kind === 'prefix'
+                      ? t('rule.form.prefix')
+                      : rule.match_kind === 'exact'
+                        ? t('rule.form.exact')
+                        : (rule.match_kind ?? absent)
+                }
+              />
               <Fact label={t('rule.detail.category')} value={category?.name ?? absent} />
               <Fact label={t('rule.detail.priority')} value={String(rule.priority)} />
               <Fact

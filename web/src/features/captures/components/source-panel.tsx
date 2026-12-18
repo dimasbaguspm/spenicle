@@ -7,6 +7,8 @@ import { Dialog } from '@/shared/ui/primitives/dialog'
 import { Text } from '@/shared/ui/primitives/text'
 import { DateFormat, formatDate } from '@/shared/lib/date'
 import { cn } from '@/shared/lib/cn'
+import { absent } from '@/shared/lib/text'
+import { captureKindLabel } from '../model/row'
 
 /**
  * Where a capture came from, shown first: the document the reviewer is judging, a readable text
@@ -48,7 +50,14 @@ export function CaptureSource({
             {t('capture.source.title')}
           </Text>
           <Text as="p" tone="caption" className="text-text-muted">
-            {image ? t('capture.source.imageArrived') : t('capture.source.arrived', { kind })}
+            {image
+              ? t('capture.source.imageArrived')
+              : t('capture.source.arrived', {
+                  kind:
+                    captureKindLabel(kind, t) === absent
+                      ? t('capture.timeline.capture')
+                      : captureKindLabel(kind, t),
+                })}
             {receivedAt === undefined
               ? ''
               : t('capture.source.onDate', {

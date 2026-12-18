@@ -98,7 +98,10 @@ function ScopeCreate({ scope }: { scope: AccountScope }) {
                 <SelectField<AccountFormValues>
                   name="kind"
                   label={t('account.balances.kind')}
-                  options={kindOptions(scope)}
+                  options={kindOptions(scope).map((option) => ({
+                    value: option.value,
+                    label: t(option.key),
+                  }))}
                 />
                 <AppearanceField
                   value={appearance}

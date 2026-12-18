@@ -94,7 +94,7 @@ export function RecurringDetailPage() {
               </div>
 
               <Facts className="border-border grid gap-y-2 border-t pt-3 text-sm">
-                <Fact label={t('recurring.detail.state')} value={rule.state} />
+                <Fact label={t('recurring.detail.state')} value={row?.state ?? absent} />
                 <Fact
                   label={income ? t('recurring.detail.receivedFrom') : t('recurring.detail.paidTo')}
                   value={payee?.name ?? absent}
@@ -113,7 +113,7 @@ export function RecurringDetailPage() {
                   value={
                     rule.occurrences > 0
                       ? `${String(rule.occurrences_done)} of ${String(rule.occurrences)}`
-                      : 'every time'
+                      : t('recurring.detail.everyTime')
                   }
                 />
                 {rule.total_minor === undefined ? null : (

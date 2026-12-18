@@ -14,7 +14,7 @@ import { entryQuery } from '@/features/ledger/model/filters'
 import { entryRow } from '@/features/ledger/model/row'
 import { useMoney } from '@/shared/hooks/use-money'
 import type { AccountIndex } from '@/shared/lib/account'
-import { accountIndex } from '@/shared/lib/account'
+import { accountIndex, accountKindLabel } from '@/shared/lib/account'
 
 /** The screens a person jumps to by name, in the order they think of them. */
 const screens = [
@@ -74,13 +74,13 @@ export function CommandPaletteHost() {
         key: `account:${account.ref}`,
         label: account.name,
         group: t('palette.accounts'),
-        hint: account.kind,
+        hint: accountKindLabel(account.kind, t),
       })),
       ...(payees.data?.payees ?? []).map((payee) => ({
         key: `payee:${payee.ref}`,
         label: payee.name,
         group: t('palette.payees'),
-        hint: 'payee',
+        hint: t('payee.list.singular'),
       })),
       ...rows,
     ]

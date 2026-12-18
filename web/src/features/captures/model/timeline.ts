@@ -2,7 +2,9 @@ import type { TFunction } from 'i18next'
 
 import type { AuditRow } from '@/shared/api/types'
 import { DateFormat, formatDate } from '@/shared/lib/date'
+import { absent } from '@/shared/lib/text'
 import type { TimelineRow } from '@/shared/lib/timeline'
+import { captureKindLabel } from './row'
 
 /** What a captured row is, as far as the timeline needs it. */
 export type TimelineCapture = {
@@ -33,7 +35,7 @@ export function captureTimeline(
   capture: TimelineCapture | undefined,
   t: TFunction,
 ): TimelineRow[] {
-  const rail = capture?.extraction_rail ?? 'the rail'
+  const rail = capture?.extraction_rail ?? t('capture.details.rail')
   const read = (capture?.draft_json ?? '') !== ''
 
   return rows.map((row) => {
@@ -46,7 +48,10 @@ export function captureTimeline(
         ref: row.ref,
         label: t('capture.timeline.arrived'),
         detail: t('capture.timeline.aCapture', {
-          kind: capture?.kind ?? t('capture.timeline.capture'),
+          kind:
+            captureKindLabel(capture?.kind, t) === absent
+              ? t('capture.timeline.capture')
+              : captureKindLabel(capture?.kind, t),
         }),
         related: undefined,
         actor: actorOf(row.actor_kind, t),

@@ -42,8 +42,8 @@ export function AccessSessionsPage() {
   const revoke = useRevokeSession()
 
   const rows = useMemo(
-    () => (sessions.data ?? []).map((session) => ({ session, row: sessionRow(session) })),
-    [sessions.data],
+    () => (sessions.data ?? []).map((session) => ({ session, row: sessionRow(session, t) })),
+    [sessions.data, t],
   )
 
   const shown = useMemo(
@@ -101,8 +101,11 @@ export function AccessSessionsPage() {
           </div>
           <Text as="p" tone="caption" className="text-text-faint">
             {narrowed
-              ? `${String(shown.length)} of ${String(rows.length)} devices`
-              : `${String(rows.length)} ${rows.length === 1 ? 'device' : 'devices'}, ${String(open)} still signed in`}
+              ? t('access.sessionsPage.summaryNarrowed', {
+                  shown: shown.length,
+                  total: rows.length,
+                })
+              : t('access.sessionsPage.summaryOpen', { count: rows.length, open })}
           </Text>
         </div>
       </div>

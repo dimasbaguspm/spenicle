@@ -1,3 +1,5 @@
+import type { TFunction } from 'i18next'
+
 import type { Account, AuditRow } from '@/shared/api/types'
 import { DateFormat, formatDate } from '@/shared/lib/date'
 
@@ -18,7 +20,7 @@ export type ActivityRow = {
   actor: string
   action: string
   entity: string
-  /** the line as a sentence: "logged an entry", "started the instance" */
+  /** the line as a sentence: "logged an entry", "started the app" */
   headline: string
   /** where the row points, when the entity still has a page */
   to?: EntityTo | undefined
@@ -26,37 +28,27 @@ export type ActivityRow = {
   targetRef?: string | undefined
 }
 
-const actions: Record<string, string> = {
-  create: 'logged',
-  update: 'edited',
-  reverse: 'reversed',
-  approve: 'approved',
-  reject: 'rejected',
-  revoke: 'revoked',
-  reconcile: 'reconciled',
-  unreconcile: 'unreconciled',
-  start: 'started',
+const actionKeys: Record<string, string> = {
+  create: 'settings.activity.verbs.create',
+  update: 'settings.activity.verbs.update',
+  reverse: 'settings.activity.verbs.reverse',
+  approve: 'settings.activity.verbs.approve',
+  reject: 'settings.activity.verbs.reject',
+  revoke: 'settings.activity.verbs.revoke',
+  reconcile: 'settings.activity.verbs.reconcile',
+  unreconcile: 'settings.activity.verbs.unreconcile',
+  start: 'settings.activity.verbs.start',
 }
 
-/** An article belongs to the noun, not to the action, so the sentence reads like English. */
-const articles: Record<string, string> = {
-  ledger_entry: 'an',
-  account: 'an',
-  payee: 'a',
-  categorization_rule: 'a',
-  recurring_rule: 'a',
-  api_token: 'a',
-  setting: 'a',
-}
-
-const words: Record<string, string> = {
-  ledger_entry: 'entry',
-  account: 'account',
-  payee: 'payee',
-  categorization_rule: 'rule',
-  api_token: 'token',
-  setting: 'setting',
-  system: 'system',
+const entityKeys: Record<string, string> = {
+  ledger_entry: 'settings.activity.entities.entry',
+  account: 'settings.activity.entities.account',
+  payee: 'settings.activity.entities.payee',
+  categorization_rule: 'settings.activity.entities.rule',
+  recurring_rule: 'settings.activity.entities.recurring',
+  api_token: 'settings.activity.entities.token',
+  setting: 'settings.activity.entities.setting',
+  system: 'settings.activity.entities.system',
 }
 
 /** A category is an account, so the kind decides which of the two pages owns it. */
@@ -72,21 +64,27 @@ function accountTo(accounts: readonly Account[], ref: string): EntityTo {
  * One journal line as the activity log reads it: what happened, to what, who did it and when, with
  * the way through to the entity itself rather than a hash a person has to paste somewhere.
  */
-export function activityRow(row: AuditRow, accounts: readonly Account[]): ActivityRow {
+export function activityRow(
+  row: AuditRow,
+  accounts: readonly Account[],
+  t: TFunction,
+): ActivityRow {
   const kind = row.entity_kind
-  const entity = words[kind] ?? kind.replace('_', ' ')
-  const action = actions[row.action] ?? row.action
-  const article = articles[kind]
+  const verbKey = actionKeys[row.action]
+  const entityKey = entityKeys[kind]
+  const action = verbKey === undefined ? row.action : t(verbKey as never)
+  const entity = entityKey === undefined ? kind.replace('_', ' ') : t(entityKey as never)
   const headline =
-    kind === 'system'
-      ? `${action} the instance`
-      : article === undefined
-        ? `${action} ${entity}`
-        : `${action} ${article} ${entity}`
+    verbKey === undefined || entityKey === undefined
+      ? `${action} ${entity}`
+      : t('settings.activity.activitySentence', { verb: action, entity })
   const base = {
     ref: row.ref,
     when: formatDate(row.at, DateFormat.Timestamp),
-    actor: row.actor_kind === 'worker' ? 'the worker' : 'you',
+    actor:
+      row.actor_kind === 'worker'
+        ? t('settings.activity.actors.worker')
+        : t('settings.activity.actors.you'),
     action,
     entity,
     headline,

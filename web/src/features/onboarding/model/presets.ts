@@ -17,8 +17,16 @@ export type Preset = {
 
 export type PresetGroup = {
   key: string
-  title: string
-  hint: string
+  titleKey:
+    | 'welcome.groups.moneyTitle'
+    | 'welcome.groups.expenseTitle'
+    | 'welcome.groups.incomeTitle'
+    | 'welcome.groups.payeeTitle'
+  hintKey:
+    | 'welcome.groups.moneyHint'
+    | 'welcome.groups.expenseHint'
+    | 'welcome.groups.incomeHint'
+    | 'welcome.groups.payeeHint'
   rows: readonly Preset[]
 }
 
@@ -27,8 +35,8 @@ const row = (name: string, kind: PresetKind, starter = false): Preset => ({ name
 export const presetGroups: readonly PresetGroup[] = [
   {
     key: 'money',
-    title: 'Where the money sits',
-    hint: 'an account is a place, not a purpose',
+    titleKey: 'welcome.groups.moneyTitle',
+    hintKey: 'welcome.groups.moneyHint',
     rows: [
       row('Cash', 'asset', true),
       row('BCA', 'asset', true),
@@ -47,8 +55,8 @@ export const presetGroups: readonly PresetGroup[] = [
   },
   {
     key: 'expense',
-    title: 'What the money was for',
-    hint: 'a category is a purpose, and it is an account too',
+    titleKey: 'welcome.groups.expenseTitle',
+    hintKey: 'welcome.groups.expenseHint',
     rows: [
       row('Makan & Minum', 'expense', true),
       row('Belanja Harian', 'expense', true),
@@ -67,8 +75,8 @@ export const presetGroups: readonly PresetGroup[] = [
   },
   {
     key: 'income',
-    title: 'Where it comes from',
-    hint: 'income is a category with the other sign',
+    titleKey: 'welcome.groups.incomeTitle',
+    hintKey: 'welcome.groups.incomeHint',
     rows: [
       row('Gaji', 'income', true),
       row('Bonus', 'income'),
@@ -78,8 +86,8 @@ export const presetGroups: readonly PresetGroup[] = [
   },
   {
     key: 'payee',
-    title: 'Who gets paid',
-    hint: 'a payee is a name, and a default category rides along',
+    titleKey: 'welcome.groups.payeeTitle',
+    hintKey: 'welcome.groups.payeeHint',
     rows: [
       row('Indomaret', 'payee', true),
       row('Alfamart', 'payee', true),

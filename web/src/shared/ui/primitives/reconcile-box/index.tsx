@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/shared/lib/cn'
 
@@ -15,12 +16,15 @@ export function ReconcileBox({
   onToggle: () => void
   label?: string | undefined
 }) {
+  const { t } = useTranslation()
+  const aria = label ?? t(reconciled ? 'common.untickRow' : 'common.tickRow')
+
   return (
     <button
       type="button"
       aria-pressed={reconciled}
-      aria-label={label ?? (reconciled ? 'Untick this row' : 'Tick this row')}
-      title={label ?? (reconciled ? 'Untick this row' : 'Tick this row')}
+      aria-label={aria}
+      title={aria}
       onClick={(event) => {
         event.preventDefault()
         event.stopPropagation()
@@ -44,7 +48,13 @@ export function ReconcileBox({
 
 /** The same tick, at the size a row that cannot toggle one wears. */
 export function ReconciledMark() {
+  const { t } = useTranslation()
+
   return (
-    <Check className="text-success size-3 shrink-0" aria-label="Reconciled" strokeWidth={2.5} />
+    <Check
+      className="text-success size-3 shrink-0"
+      aria-label={t('common.matched')}
+      strokeWidth={2.5}
+    />
   )
 }

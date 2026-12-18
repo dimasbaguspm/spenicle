@@ -1,5 +1,6 @@
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { Archive, ArchiveRestore, ChartLine, Pencil } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import { PageHeader } from '@/shared/ui/primitives/page-header'
 import { Panel } from '@/shared/ui/primitives/panel'
@@ -22,6 +23,7 @@ export function PayeeDetailPage() {
   const { ref } = useParams({ from: '/manage/payees/$ref' })
   const search = useSearch({ from: '/manage/payees/$ref' })
   const navigate = useNavigate({ from: '/manage/payees/$ref' })
+  const { t } = useTranslation()
   const money = useMoney()
   const meta = useMeta()
   const held = usePayees({ refs: ref, limit: 1 })
@@ -56,25 +58,25 @@ export function PayeeDetailPage() {
         }
         action={
           <DetailHeading
-            caption={row?.archived === true ? 'archived' : undefined}
+            caption={row?.archived === true ? t('status.archived') : undefined}
             actions={[
               {
                 key: 'analytics',
-                label: 'Analytics',
+                label: t('nav.analytics'),
                 icon: ChartLine,
                 to: '/manage/payees/$ref/analytics',
                 params: { ref },
               },
               {
                 key: 'edit',
-                label: 'Edit',
+                label: t('common.edit'),
                 icon: Pencil,
                 to: '/manage/payees/$ref/edit',
                 params: { ref },
               },
               {
                 key: 'archive',
-                label: row?.archived === true ? 'Restore' : 'Archive',
+                label: t(row?.archived === true ? 'common.restore' : 'common.archive'),
                 icon: row?.archived === true ? ArchiveRestore : Archive,
                 pending: patchPayee.isPending,
                 onSelect: () => {
@@ -88,19 +90,19 @@ export function PayeeDetailPage() {
 
       <Panel pad="md">
         <Facts className="grid gap-4 sm:grid-cols-3 sm:gap-6">
-          <Fact label="Default account" value={row?.account ?? absent} />
-          <Fact label="Default category" value={row?.category ?? absent} />
+          <Fact label={t('payee.detail.defaultAccount')} value={row?.account ?? absent} />
+          <Fact label={t('payee.detail.defaultCategory')} value={row?.category ?? absent} />
           <Fact
-            label="Place"
+            label={t('payee.detail.place')}
             value={
               payee?.lat_e6 === undefined || payee?.lng_e6 === undefined
-                ? 'not saved yet'
+                ? t('payee.detail.notSaved')
                 : `${(payee.lat_e6 / 1e6).toFixed(5)}, ${(payee.lng_e6 / 1e6).toFixed(5)}`
             }
             mono
           />
           <Fact
-            label={row?.archived === true ? 'Archived, added' : 'Added'}
+            label={t(row?.archived === true ? 'payee.detail.archivedAdded' : 'payee.detail.added')}
             value={formatDate(payee?.created_at, DateFormat.Day)}
           />
         </Facts>

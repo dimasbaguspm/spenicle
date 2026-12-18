@@ -8,6 +8,7 @@ import { Text } from '@/shared/ui/primitives/text'
 import { deeplink } from '@/shared/lib/deeplink'
 
 import { tokenRow } from '../../model/token/row'
+import { tokenScopeLabel } from '../../model/token/scope'
 
 /**
  * Every credential this instance has handed out. Revoking is the caller's mutation, so the list
@@ -43,11 +44,11 @@ export function TokenList({
               {row.preview}
             </Text>
             <Text as="span" tone="caption" className="text-text-faint">
-              {row.scopes}
+              {(token.scopes ?? []).map((scope) => tokenScopeLabel(scope, t)).join(', ')}
             </Text>
             {row.isRevoked ? (
               <Text as="span" tone="caption" className="text-text-faint">
-                revoked
+                {t('access.tokensPage.revoked')}
               </Text>
             ) : (
               <Button

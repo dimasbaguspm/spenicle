@@ -18,10 +18,10 @@ export type PushAction = {
 const fallbackUrl = '/settings/notifications'
 const copy = {
   en: {
-    captureTitle: 'Capture ready',
-    entryTitle: 'Entry posted',
-    captureBody: 'A new capture is ready to review.',
-    entryBody: 'A new entry was added to your ledger.',
+    captureTitle: 'Ready for review',
+    entryTitle: 'Entry saved',
+    captureBody: 'A new item is ready for your review.',
+    entryBody: 'A new entry was added to your records.',
     testBody: 'Notifications are working on this device.',
     review: 'Review',
     draft: 'Draft',
@@ -29,10 +29,10 @@ const copy = {
     edit: 'Edit',
   },
   id: {
-    captureTitle: 'Tangkapan siap ditinjau',
-    entryTitle: 'Entri tercatat',
-    captureBody: 'Tangkapan baru siap ditinjau.',
-    entryBody: 'Entri baru ditambahkan ke buku besar.',
+    captureTitle: 'Siap ditinjau',
+    entryTitle: 'Entri tersimpan',
+    captureBody: 'Item baru siap untuk kamu tinjau.',
+    entryBody: 'Entri baru ditambahkan ke catatanmu.',
     testBody: 'Notifikasi berfungsi di perangkat ini.',
     review: 'Tinjau',
     draft: 'Draf',

@@ -1,3 +1,4 @@
+import type { TFunction } from 'i18next'
 import { CreditCard, Scale, Tag, TrendingUp, Wallet, type LucideIcon } from 'lucide-react'
 
 import type { Account } from '@/shared/api/types'
@@ -71,18 +72,41 @@ export function accountScope(kind: string | undefined): AccountScope {
   return isCategoryKind(kind) ? 'category' : 'money'
 }
 
+type KindKey =
+  | 'account.kind.asset'
+  | 'account.kind.liability'
+  | 'account.kind.equity'
+  | 'account.kind.expense'
+  | 'account.kind.income'
+  | 'account.kind.expenseCategory'
+  | 'account.kind.incomeCategory'
+
 /** What a create form offers: only the kinds of the scope the screen belongs to. */
-export function kindOptions(scope: AccountScope): { label: string; value: string }[] {
+export function kindOptions(scope: AccountScope): { key: KindKey; value: string }[] {
   return scope === 'category'
     ? [
-        { label: 'Expense category', value: 'expense' },
-        { label: 'Income category', value: 'income' },
+        { key: 'account.kind.expenseCategory', value: 'expense' },
+        { key: 'account.kind.incomeCategory', value: 'income' },
       ]
     : [
-        { label: 'Asset', value: 'asset' },
-        { label: 'Liability', value: 'liability' },
-        { label: 'Equity', value: 'equity' },
+        { key: 'account.kind.asset', value: 'asset' },
+        { key: 'account.kind.liability', value: 'liability' },
+        { key: 'account.kind.equity', value: 'equity' },
       ]
+}
+
+const kindKeys: Record<string, KindKey> = {
+  asset: 'account.kind.asset',
+  liability: 'account.kind.liability',
+  equity: 'account.kind.equity',
+  expense: 'account.kind.expense',
+  income: 'account.kind.income',
+}
+
+export function accountKindLabel(kind: string | undefined, t: TFunction): string {
+  const key = kindKeys[kind ?? '']
+
+  return key === undefined ? absent : t(key)
 }
 
 /** The first kind of a scope, so a form opens on something valid instead of an empty picker. */

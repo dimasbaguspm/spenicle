@@ -150,7 +150,7 @@ export function Brief({ overview, scale }: { overview: AnalyticsOverview; scale:
             </Text>
           </div>
           <MoneyRanks
-            rows={payeeRanks(overview)}
+            rows={payeeRanks(overview, t('analytics.merchants.noPayee'))}
             scale={scale}
             labels={{
               spend: t('analytics.brief.paidOut'),

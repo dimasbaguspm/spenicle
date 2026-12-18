@@ -1,20 +1,30 @@
+import { useTranslation } from 'react-i18next'
+
 import type { Settings } from '@/shared/api/types'
 import { Text } from '@/shared/ui/primitives/text'
 import { absent } from '@/shared/lib/text'
 
-/** The three facts about the instance a self-hoster needs to read back: no edits, all locked. */
+/** The three facts about the app a self-hoster needs to read back: no edits, all locked. */
 export function SettingsFacts({ settings }: { settings: Settings | undefined }) {
+  const { t } = useTranslation()
   const facts = [
     {
-      label: 'Base currency',
+      label: t('settings.facts.baseCurrency'),
       value: settings?.base_currency ?? absent,
-      locked: 'locked',
+      locked: t('settings.facts.locked'),
     },
-    { label: 'Timezone', value: settings?.timezone ?? absent, locked: 'set at boot' },
     {
-      label: 'Extraction',
-      value: settings?.extraction_enabled === true ? 'wired' : 'manual entry',
-      locked: 'from the environment',
+      label: t('settings.facts.timezone'),
+      value: settings?.timezone ?? absent,
+      locked: t('settings.facts.setAtBoot'),
+    },
+    {
+      label: t('settings.facts.extraction'),
+      value:
+        settings?.extraction_enabled === true
+          ? t('settings.facts.wired')
+          : t('settings.facts.manual'),
+      locked: t('settings.facts.fromEnvironment'),
     },
   ]
 

@@ -44,28 +44,30 @@ export function RatesPage() {
       <Panel>
         <div className="space-y-4 p-5 sm:p-6">
           <PanelHead
-            eyebrow="Sheet"
+            eyebrow={t('rates.eyebrow')}
             action={
               <Text as="p" tone="caption" className="text-text-faint">
                 {sheet.isPending
-                  ? 'Reading'
+                  ? t('rates.reading')
                   : rates.length === 0
-                    ? 'none'
-                    : `${rates.length} pairs`}
+                    ? t('rates.none')
+                    : t('rates.pairs', { count: rates.length })}
               </Text>
             }
           />
 
           <div className="max-w-xs">
-            <Field label="Day">
-              <DatePicker value={day} onValueChange={setDay} placeholder="today" />
+            <Field label={t('rates.day')}>
+              <DatePicker value={day} onValueChange={setDay} placeholder={t('rates.today')} />
             </Field>
           </div>
 
           {sheetDay === '' || sheetDay === day ? null : (
             <Text as="p" tone="caption" className="text-text-faint">
-              No sheet for {formatDate(day, DateFormat.Day)}. This is the one from{' '}
-              {formatDate(sheetDay, DateFormat.Day)}.
+              {t('rates.noSheetFor', {
+                day: formatDate(day, DateFormat.Day),
+                other: formatDate(sheetDay, DateFormat.Day),
+              })}
             </Text>
           )}
 
@@ -101,9 +103,7 @@ export function RatesPage() {
 
         {rates.length === 0 ? (
           <Text as="p" tone="muted" className="border-border border-t p-5 sm:p-6">
-            {sheet.isPending
-              ? 'Reading the sheet'
-              : 'Nothing stored yet. The worker reads the ECB sheet at boot, so a fresh instance has none until it runs.'}
+            {sheet.isPending ? t('rates.reading') : t('rates.empty')}
           </Text>
         ) : (
           <SheetTable rates={rates} base={base} currencies={currencies} />
@@ -122,13 +122,14 @@ function SheetTable({
   base: string
   currencies: readonly Currency[]
 }) {
+  const { t } = useTranslation()
   const symbols = new Map(currencies.map((currency) => [currency.code, currency.symbol]))
 
   return (
     <>
       <div className="text-text-faint border-border hidden items-center gap-3 border-t px-6 py-2.5 text-[0.5625rem] tracking-[0.16em] uppercase sm:flex">
-        <span className="min-w-0 flex-1">Currency</span>
-        <span className="w-40 shrink-0 text-right">1 {base} buys</span>
+        <span className="min-w-0 flex-1">{t('rates.currency')}</span>
+        <span className="w-40 shrink-0 text-right">{t('rates.buys', { base })}</span>
       </div>
       <List>
         {rates.map((rate) => (

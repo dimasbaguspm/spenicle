@@ -1,6 +1,7 @@
 import { PasswordInput as ArkPasswordInput } from '@ark-ui/react/password-input'
 import { Eye, EyeOff } from 'lucide-react'
 import type { ComponentPropsWithoutRef } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { control, type ControlSize } from '@/shared/ui/primitives/control'
 import { cn } from '@/shared/lib/cn'
@@ -14,6 +15,8 @@ type PasswordInputProps = Omit<ComponentPropsWithoutRef<'input'>, 'type' | 'size
  * native controlled `<input>`, so a form library can pass `value`, `onChange` and `ref`.
  */
 export function PasswordInput({ size, className, ...rest }: PasswordInputProps) {
+  const { t } = useTranslation()
+
   return (
     <ArkPasswordInput.Root className="w-full">
       <ArkPasswordInput.Control className="relative">
@@ -28,7 +31,7 @@ export function PasswordInput({ size, className, ...rest }: PasswordInputProps) 
           {...rest}
         />
         <ArkPasswordInput.VisibilityTrigger
-          aria-label="Show password"
+          aria-label={t('common.showPassword')}
           className="text-text-muted hover:text-accent absolute inset-y-0 right-2 my-auto flex items-center"
         >
           <ArkPasswordInput.Indicator

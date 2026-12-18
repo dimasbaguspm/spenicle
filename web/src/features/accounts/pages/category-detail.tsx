@@ -1,5 +1,6 @@
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { Archive, ArchiveRestore, ChartLine, Pencil } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import { PageHeader } from '@/shared/ui/primitives/page-header'
 import { useAccounts, usePatchAccount } from '../queries'
@@ -12,7 +13,7 @@ import { formatMoney } from '@/shared/lib/money'
 import { absent } from '@/shared/lib/text'
 import { DetailHeading } from '@/shared/ui/primitives'
 import { AppearanceTile, resolveAppearance } from '@/features/appearance'
-import { accountIndex } from '@/shared/lib/account'
+import { accountIndex, accountKindLabel } from '@/shared/lib/account'
 import { useAccountDetailCopy } from '../copy'
 
 /** One category and what it filed, with the register's filters: the month question lives here. */
@@ -20,6 +21,7 @@ export function CategoryDetailPage() {
   const { ref } = useParams({ from: '/manage/categories/$ref' })
   const search = useSearch({ from: '/manage/categories/$ref' })
   const navigate = useNavigate({ from: '/manage/categories/$ref' })
+  const { t } = useTranslation()
   const meta = useMeta()
   const payees = usePayees()
   const money = useMoney()
@@ -66,25 +68,27 @@ export function CategoryDetailPage() {
                     .absolute()
                     .toDisplay(money.scale.currency)
             }
-            caption={account?.archived === true ? 'archived' : (account?.kind ?? absent)}
+            caption={
+              account?.archived === true ? t('status.archived') : accountKindLabel(account?.kind, t)
+            }
             actions={[
               {
                 key: 'analytics',
-                label: 'Analytics',
+                label: t('nav.analytics'),
                 icon: ChartLine,
                 to: '/manage/categories/$ref/analytics',
                 params: { ref },
               },
               {
                 key: 'edit',
-                label: 'Edit',
+                label: t('common.edit'),
                 icon: Pencil,
                 to: '/manage/categories/$ref/edit',
                 params: { ref },
               },
               {
                 key: 'archive',
-                label: account?.archived === true ? 'Restore' : 'Archive',
+                label: t(account?.archived === true ? 'common.restore' : 'common.archive'),
                 icon: account?.archived === true ? ArchiveRestore : Archive,
                 pending: patchAccount.isPending,
                 onSelect: () => {

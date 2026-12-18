@@ -11,9 +11,9 @@ import { openPalette } from '@/shared/lib/palette'
 
 /** The four things the plus does: three ways in on the top row, the third and the search below. */
 const intakes = [
-  { mode: 'manual', label: 'Type it', Icon: Keyboard, place: 'top-0 left-0' },
-  { mode: 'photo', label: 'Snap it', Icon: Camera, place: 'top-0 right-0' },
-  { mode: 'voice', label: 'Say it', Icon: Mic, place: 'bottom-0 left-0' },
+  { mode: 'manual', labelKey: 'entry.intake.type', Icon: Keyboard, place: 'top-0 left-0' },
+  { mode: 'photo', labelKey: 'entry.intake.snap', Icon: Camera, place: 'top-0 right-0' },
+  { mode: 'voice', labelKey: 'entry.intake.say', Icon: Mic, place: 'bottom-0 left-0' },
 ] as const
 
 const reducedMotion = (): boolean =>
@@ -121,7 +121,7 @@ export function IntakeFab() {
               <Link
                 to="/ledger/new"
                 search={{ mode: intake.mode }}
-                aria-label={intake.label}
+                aria-label={t(intake.labelKey)}
                 className="border-border bg-surface text-text hover:border-border-strong flex size-12 items-center justify-center rounded-full border shadow-ui-fab transition-colors"
                 onClick={() => {
                   setOpen(false)
@@ -134,7 +134,7 @@ export function IntakeFab() {
                 tone="caption"
                 className="border-border bg-surface text-text-muted rounded-full border px-2.5 py-0.5 text-[0.625rem] tracking-[0.12em] uppercase shadow-ui-fab-sm"
               >
-                {intake.label}
+                {t(intake.labelKey)}
               </Text>
             </div>
           ))}
@@ -167,7 +167,7 @@ export function IntakeFab() {
 
         <button
           type="button"
-          aria-label={open ? 'Close the new entry menu' : 'Add entry'}
+          aria-label={t(open ? 'entry.intake.closeMenu' : 'entry.intake.addEntry')}
           aria-expanded={open}
           className="bg-primary text-on-primary hover:bg-primary-hover relative z-40 flex size-12 items-center justify-center rounded-full shadow-ui-fab transition-colors"
           onClick={() => {

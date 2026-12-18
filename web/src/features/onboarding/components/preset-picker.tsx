@@ -51,7 +51,7 @@ export function PresetPicker({
       {groups.map((group) => (
         <Panel key={group.key}>
           <div className="p-4 sm:p-6">
-            <PanelHead eyebrow={group.hint} title={group.title} />
+            <PanelHead eyebrow={t(group.hintKey)} title={t(group.titleKey)} />
             <List className="mt-3 flex flex-wrap gap-2">
               {group.rows.map((preset) => {
                 const outcome = outcomes[preset.name]

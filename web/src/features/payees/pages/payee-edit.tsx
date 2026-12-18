@@ -67,7 +67,7 @@ function PayeeEditForm({
   return (
     <Panel>
       <PanelBody>
-        <PanelHead eyebrow="Payee" />
+        <PanelHead eyebrow={t('payee.list.singular')} />
         <Form<PayeeFormValues>
           className="mt-4"
           defaultValues={{
@@ -92,7 +92,7 @@ function PayeeEditForm({
         >
           {(form) => (
             <>
-              <PayeeFields accounts={accounts} emptyLabel="Leave unchanged" />
+              <PayeeFields accounts={accounts} emptyLabel={t('payee.fields.leaveUnchanged')} />
               <AppearanceField
                 value={appearance}
                 onChange={setAppearance}
