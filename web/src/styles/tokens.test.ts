@@ -16,6 +16,13 @@ const paletteIDs = [
   'everforest',
   'monokai',
   'ayu',
+  'snowfall',
+  'rainfall',
+  'terracotta',
+  'daybreak',
+  'afterglow',
+  'midnight',
+  'moonlit',
 ] as const
 const requiredSemanticTokens = [
   'surface',

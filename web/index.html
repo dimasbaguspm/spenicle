@@ -27,10 +27,31 @@
           'everforest',
           'monokai',
           'ayu',
+          'snowfall',
+          'rainfall',
+          'terracotta',
+          'daybreak',
+          'afterglow',
+          'midnight',
+          'moonlit',
         ].includes(stored)
           ? stored
           : 'spenicle'
         document.documentElement.dataset.palette = palette
+        var storedFont = localStorage.getItem('spenicle.font')
+        var font = [
+          'spenicle',
+          'jakarta',
+          'jakarta-editorial',
+          'ledger',
+          'journal',
+          'studio',
+          'clear',
+          'system',
+        ].includes(storedFont)
+          ? storedFont
+          : 'spenicle'
+        document.documentElement.dataset.font = font
         var favicon = document.querySelector('link[rel="icon"]')
         if (favicon) favicon.href = '/palettes/' + palette + '/favicon.svg'
         var touch = document.querySelector('link[rel="apple-touch-icon"]')
@@ -39,6 +60,7 @@
         if (manifest) manifest.href = '/palettes/' + palette + '/manifest.webmanifest'
       } catch {
         document.documentElement.dataset.palette = 'spenicle'
+        document.documentElement.dataset.font = 'spenicle'
       }
     </script>
   </head>

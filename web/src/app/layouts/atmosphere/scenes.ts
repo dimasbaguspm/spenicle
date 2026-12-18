@@ -14,6 +14,13 @@ export const scenes: readonly AtmosphereScene[] = [
   'fireflies',
   'prism',
   'mist',
+  'snow',
+  'downpour',
+  'dunes',
+  'daybreak',
+  'afterglow',
+  'stars',
+  'moon',
 ]
 
 export function sceneIndex(palette: PaletteId): number {

@@ -24,6 +24,7 @@ describe('manage hub groups', () => {
       '/manage/activity',
       '/manage/appearance',
       '/manage/language',
+      '/manage/font',
       '/manage/notifications',
       '/manage/password',
       '/manage/reading',

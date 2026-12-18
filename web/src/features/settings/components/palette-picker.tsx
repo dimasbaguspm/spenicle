@@ -22,7 +22,7 @@ export function PalettePicker() {
       <div
         role="radiogroup"
         aria-label={t('theme.paletteGroup')}
-        className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4"
+        className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3 xl:grid-cols-4"
       >
         {palettes.map((option) => {
           const active = palette === option.id

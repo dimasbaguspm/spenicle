@@ -11,6 +11,13 @@ export type PaletteId =
   | 'everforest'
   | 'monokai'
   | 'ayu'
+  | 'snowfall'
+  | 'rainfall'
+  | 'terracotta'
+  | 'daybreak'
+  | 'afterglow'
+  | 'midnight'
+  | 'moonlit'
 
 export type AtmosphereScene =
   | 'embers'
@@ -25,6 +32,13 @@ export type AtmosphereScene =
   | 'fireflies'
   | 'prism'
   | 'mist'
+  | 'snow'
+  | 'downpour'
+  | 'dunes'
+  | 'daybreak'
+  | 'afterglow'
+  | 'stars'
+  | 'moon'
 
 export type PaletteOption = {
   id: PaletteId
@@ -108,6 +122,48 @@ export const palettes: readonly PaletteOption[] = [
     labelKey: 'theme.palettes.ayu',
     captionKey: 'theme.palettes.ayuCaption',
     scene: 'mist',
+  },
+  {
+    id: 'snowfall',
+    labelKey: 'theme.palettes.snowfall',
+    captionKey: 'theme.palettes.snowfallCaption',
+    scene: 'snow',
+  },
+  {
+    id: 'rainfall',
+    labelKey: 'theme.palettes.rainfall',
+    captionKey: 'theme.palettes.rainfallCaption',
+    scene: 'downpour',
+  },
+  {
+    id: 'terracotta',
+    labelKey: 'theme.palettes.terracotta',
+    captionKey: 'theme.palettes.terracottaCaption',
+    scene: 'dunes',
+  },
+  {
+    id: 'daybreak',
+    labelKey: 'theme.palettes.daybreak',
+    captionKey: 'theme.palettes.daybreakCaption',
+    scene: 'daybreak',
+  },
+  {
+    id: 'afterglow',
+    labelKey: 'theme.palettes.afterglow',
+    captionKey: 'theme.palettes.afterglowCaption',
+    scene: 'afterglow',
+  },
+  {
+    id: 'midnight',
+    labelKey: 'theme.palettes.midnight',
+    captionKey: 'theme.palettes.midnightCaption',
+    scene: 'stars',
+  },
+  {
+    id: 'moonlit',
+    labelKey: 'theme.palettes.moonlit',
+    captionKey: 'theme.palettes.moonlitCaption',
+    scene: 'moon',
   },
 ]
 

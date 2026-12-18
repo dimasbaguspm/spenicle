@@ -212,7 +212,7 @@ vec3 sceneColor(vec2 uv, float aspect, vec2 p, inout float alpha) {
     alpha += spark * 0.58;
     color += auraMix(1.2, 0.5) * auraBlob(p, vec2(-0.12, 0.14), 0.64) * 0.07;
     alpha += 0.04;
-  } else {
+  } else if (uScene < 11.5) {
     // Ayu Mirage — layered fog, starfall and a soft orbiting moon glow
     float fog = fbm(vec2(uv.x * 2.2 + uTime * 0.025, uv.y * 1.4 - uTime * 0.015));
     float fog2 = fbm(vec2(uv.x * 3.4 - uTime * 0.018, uv.y * 2.1 + 3.0));
@@ -231,6 +231,10 @@ vec3 sceneColor(vec2 uv, float aspect, vec2 p, inout float alpha) {
     float orbit = orbitBand(p, 0.35 + 0.015 * sin(uTime * 0.25), 0.018);
     color += mix(uPrimary, uAccent, 0.5) * orbit * 0.55;
     alpha += orbit * 0.28;
+  } else {
+    vec4 extra = extraSceneColor(uv, aspect, p, seed);
+    color += extra.rgb;
+    alpha += extra.a;
   }
 
   return color;

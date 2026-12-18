@@ -778,8 +778,8 @@ cache back. Computed amounts and balances are never guessed. Failed mutations ou
 `main.tsx` nests `LocaleProvider` and `PaletteProvider`, then `CrashGuard`, `StatusProvider`,
 `AppProvider`, `AuthProvider` and the router. `AppProvider` reads `GET /api/bootstrap` before any
 screen mounts; `AuthProvider` owns the in-memory signed-in state (the session itself is an
-HttpOnly cookie the client never reads); `LocaleProvider` owns the language and `PaletteProvider`
-the palette. `CrashGuard` catches a render failure with a copyable report and a reload path, and
+HttpOnly cookie the client never reads); `LocaleProvider` owns the language, `PaletteProvider`
+the palette and `FontProvider` the typography pair. `CrashGuard` catches a render failure with a copyable report and a reload path, and
 `StatusProvider` renders the shell's live-region feedback. The command palette lives beside them
 in `app/providers/command-palette.tsx` and reads open pages through feature public hooks.
 
@@ -814,6 +814,13 @@ A palette is one file under `src/styles/palettes/` plus one entry in
 - **Everforest** (mossy greens and warm amber)
 - **Monokai Pro** (charcoal, lemon and electric coral)
 - **Ayu Mirage** (dusk slate with amber and sky)
+- **Snowfall** (light porcelain, ice blue and brass)
+- **Rainfall** (wet asphalt, sea-glass teal and warm amber)
+- **Terracotta** (clay, olive and sun-baked sand)
+- **Daybreak** (light warm cream, peach coral and gold)
+- **Afterglow** (plum dusk, burnt coral and dusty gold)
+- **Midnight** (ink-black navy, electric steel and one warm star)
+- **Moonlit** (soft slate blue, silver light and lavender)
 
 Each palette also carries its own motion and ornament character (`--app-motion-*`,
 `--app-ease-*`, `--app-ornament-*`, `--app-shadow-panel|hover|press|button`), so the same
@@ -825,8 +832,12 @@ square grids measured on the shorter screen edge, orbit dots, starfall, motes an
 `shader-scenes.ts` paints Spenicle ember orbits, Dracula sparks and violet mist, Catppuccin
 pastel bokeh, Gruvbox grain and scan sweep, Nord aurora and snow, Solarized diagonal rain and
 ripples, Rosé Pine petals and mist, Tokyo Night neon rain and city bokeh, Kanagawa waves and
-lantern sparks, Everforest fireflies and leaves, Monokai rotating prism, and Ayu fog and
-starfall. Scene order lives in `atmosphere/scenes.ts`; colours come from the live CSS tokens
+lantern sparks, Everforest fireflies and leaves, Monokai rotating prism, Ayu fog and
+starfall, Snowfall layered drifting flurries with wind sway and twinkle, Rainfall fine glass
+streaks and small puddle rings, Terracotta layered earth ridges, clay strata and soil grain,
+Daybreak sun disc and rays, Afterglow stacked dusk bands, Midnight dense starfield and
+meteors, and Moonlit halo and tide arcs (`shader-scenes-extra.ts` keeps the append-only
+scene branches under the size gate). Scene order lives in `atmosphere/scenes.ts`; colours come from the live CSS tokens
 (`primary`, `accent`, `text`) and stay soft. The engine renders to a pixel budget (320k coarse
 pointer, 1.4M desktop), updates scene and colours in place on palette changes instead of recreating
 the WebGL renderer, recovers from `webglcontextlost`, runs at a 30 fps cap on coarse pointers,
@@ -849,8 +860,9 @@ screen picks the palette with cards drawn from the real tokens via `PalettePrevi
 a compact two-column grid on phones with swatch dots and a check badge, captions hidden below
 `sm`, and the full description restored on larger screens. The selected card lifts with a
 palette-tinted glow and its preview carries a subtle moving sheen (only the selected/hovered card
-animates, so twelve cards never all repaint); a small installed-only note about refreshing the
-home-screen icon shows from `sm` up; language is its own screen at `/manage/language`.
+animates, so nineteen cards never all repaint); a small installed-only note about refreshing the
+home-screen icon shows from `sm` up; language is its own screen at `/manage/language` and
+typography is its own screen at `/manage/font`.
 The shared Appearance picker adds an **original twelve-piece Pepe meme reaction pack** (green-frog
 reaction SVGs under `web/public/appearance/pepe/`: happy, laugh, cry, smug, shocked, dead, coffee,
 money, facepalm, thumbs-up, sleep and love) as image-backed presets next to the Lucide line icons;
@@ -887,16 +899,26 @@ Register month headers use `--desk-sticky-offset` so they stick just below the f
 
 ### Two faces, two jobs
 
-The fonts are self-hosted (`@fontsource-variable/*`, bundled by Vite) and mapped to the
-`--font-*` tokens, so nothing waits on a third-party CDN and the app renders offline:
+The fonts are self-hosted (`@fontsource-variable/*` and Latin-subset static `@fontsource/*`,
+bundled by Vite) and mapped to the `--font-*` tokens, so nothing waits on a third-party CDN
+and the app renders offline. The default is **Inter Variable** + **JetBrains Mono Variable**;
+`/manage/font` picks one of eight browser-local pairs stored in `spenicle.font` and sets
+`data-font` before first paint in `index.html` (through `FontProvider`):
 
-| token         | face                        | where it is allowed                                                |
-| ------------- | --------------------------- | ------------------------------------------------------------------ |
-| `--font-sans` | **Inter Variable**          | everything: wordmark, titles, prose, labels                        |
-| `--font-mono` | **JetBrains Mono Variable** | every figure: amounts, days in the register, refs, the `.env` hint |
+| pair               | sans / display                                       | figures (`--font-mono`) |
+| ------------------ | ---------------------------------------------------- | ----------------------- |
+| Spenicle (default) | Inter Variable                                       | JetBrains Mono Variable |
+| Ledger             | IBM Plex Sans Variable                               | IBM Plex Mono           |
+| Journal            | Fraunces Variable (display) + Source Sans 3 Variable | JetBrains Mono Variable |
+| Studio             | Manrope Variable                                     | DM Mono                 |
+| Clear              | Atkinson Hyperlegible Next Variable                  | JetBrains Mono Variable |
+| System             | native system sans                                   | native system mono      |
 
-`--font-display` is an alias of the sans face, so a heading is the same Inter with tighter
-tracking rather than a second typeface. Figures are tabular everywhere
+Stacks live in `styles/fonts.css`; every other pair aliases `--font-display` to its sans face,
+while Journal and Jakarta Editorial give headings Fraunces. The picker lays out two compact
+columns on phones (captions hidden below `sm`), two captioned columns on tablets and four
+columns from `lg`; the appearance palette grid uses two columns on phones, three from `md` and
+four from `xl`. Figures are tabular everywhere
 (`font-variant-numeric: tabular-nums` on `body`), because a register is a column that has to line
 up. Eyebrows are wide-tracked and uppercase; headings get `text-wrap: balance`, body copy
 `text-wrap: pretty`, so a paragraph never ends on a stranded word. Copy avoids em dashes and

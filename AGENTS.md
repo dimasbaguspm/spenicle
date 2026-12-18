@@ -367,7 +367,7 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        values (`--app-*`, bridged to Tailwind utilities as `--color-*`) carry
                        global meaning, shared primitives use `--ui-*` component tokens and
                        feature slices use `--feature-*` tokens; palette
-                       (`spenicle|dracula|catppuccin|gruvbox|nord|solarized|rose-pine|tokyo-night|kanagawa|everforest|monokai|ayu`, `spenicle.palette`) is the one
+                       (`spenicle|dracula|catppuccin|gruvbox|nord|solarized|rose-pine|tokyo-night|kanagawa|everforest|monokai|ayu|snowfall|rainfall|terracotta|daybreak|afterglow|midnight|moonlit`, `spenicle.palette`) is the one
                        device-local choice on `data-palette`, each preset a complete fixed look
                        with its own motion, ornament, glow and elevation tokens
                        (`--app-motion-*`, `--app-ornament-*`) plus a unique lazy-loaded three.js
@@ -395,7 +395,8 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        states, all guarded by `prefers-reduced-motion`; Spenicle is the default,
                        Catppuccin Mocha and Gruvbox Dark are canonical dark palettes, behind two
                        self-hosted fonts
-                       (Inter for everything, JetBrains Mono for every figure) and the base layer. A screen composes `Panel`, `Field`,
+                       (Inter/JetBrains Mono by default, with eight device-local typography pairs on `/manage/font`)
+                       and the base layer. A screen composes `Panel`, `Field`,
                        `Button` and `Text`, inside a feature slice: `web/src/features/<name>/`
                        owns `api.ts`, `queries.ts`, `model/`, `components/`, `pages/`, `copy.ts`
                        and an `index.ts` public surface. Features import one another only through

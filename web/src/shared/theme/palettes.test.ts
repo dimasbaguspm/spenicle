@@ -20,6 +20,13 @@ describe('palettes', () => {
       'everforest',
       'monokai',
       'ayu',
+      'snowfall',
+      'rainfall',
+      'terracotta',
+      'daybreak',
+      'afterglow',
+      'midnight',
+      'moonlit',
     ])
     expect(defaultPalette).toBe('spenicle')
   })

@@ -15,6 +15,7 @@ import {
   Repeat,
   ScanText,
   Tags,
+  Type,
   Users,
   Wallet,
   type LucideIcon,
@@ -36,6 +37,7 @@ type ManagePath =
   | '/manage/password'
   | '/manage/appearance'
   | '/manage/language'
+  | '/manage/font'
   | '/manage/notifications'
   | '/manage/activity'
   | '/welcome'
@@ -56,6 +58,7 @@ type ManageLabelKey =
   | 'manage.items.password'
   | 'manage.items.appearance'
   | 'manage.items.language'
+  | 'manage.items.font'
   | 'manage.items.notifications'
   | 'manage.items.activity'
   | 'onboarding.replay'
@@ -76,6 +79,7 @@ type ManageCaptionKey =
   | 'manage.items.passwordCaption'
   | 'manage.items.appearanceCaption'
   | 'manage.items.languageCaption'
+  | 'manage.items.fontCaption'
   | 'manage.items.notificationsCaption'
   | 'manage.items.activityCaption'
   | 'onboarding.replayCaption'
@@ -223,6 +227,12 @@ export const manageGroups: readonly ManageGroup[] = [
         labelKey: 'manage.items.language',
         captionKey: 'manage.items.languageCaption',
         Icon: Languages,
+      },
+      {
+        to: '/manage/font',
+        labelKey: 'manage.items.font',
+        captionKey: 'manage.items.fontCaption',
+        Icon: Type,
       },
       {
         to: '/manage/notifications',
