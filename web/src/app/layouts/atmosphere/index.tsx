@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 
 import { usePalette } from '@/app/providers'
 import { sceneIndex } from './scenes'
+import type { AtmosphereController } from './engine'
 
 function preferredReduced(): boolean {
   return (
@@ -20,9 +21,11 @@ function webglAvailable(): boolean {
  * fallback; three.js draws the palette's signature scene on top when it can, and reduced motion
  * leaves the still CSS layer alone.
  */
-export function ShellAtmosphere() {
+export const ShellAtmosphere = memo(function ShellAtmosphere() {
   const { palette } = usePalette()
   const canvas = useRef<HTMLCanvasElement>(null)
+  const handle = useRef<AtmosphereController | null>(null)
+  const paletteRef = useRef(palette)
   const [reduced, setReduced] = useState(preferredReduced)
 
   useEffect(() => {
@@ -47,7 +50,7 @@ export function ShellAtmosphere() {
     }
 
     let cancelled = false
-    let stop: (() => void) | undefined
+    let controller: AtmosphereController | undefined
     const target = canvas.current
 
     void (async () => {
@@ -55,7 +58,8 @@ export function ShellAtmosphere() {
         const { startAtmosphere } = await import('./engine')
 
         if (!cancelled) {
-          stop = startAtmosphere(target, sceneIndex(palette))
+          controller = startAtmosphere(target, sceneIndex(paletteRef.current))
+          handle.current = controller
         }
       } catch {
         /* the CSS aura stays as the fallback when the scene chunk cannot load */
@@ -64,9 +68,25 @@ export function ShellAtmosphere() {
 
     return () => {
       cancelled = true
-      stop?.()
+      controller?.stop()
+
+      if (handle.current === controller) {
+        handle.current = null
+      }
     }
-  }, [palette, reduced])
+  }, [reduced])
+
+  useEffect(() => {
+    paletteRef.current = palette
+    const controller = handle.current
+
+    if (controller === null) {
+      return
+    }
+
+    controller.setScene(sceneIndex(palette))
+    controller.refreshColors()
+  }, [palette])
 
   return (
     <div aria-hidden="true" className="shell-atmosphere">
@@ -76,4 +96,4 @@ export function ShellAtmosphere() {
       <canvas ref={canvas} className="shell-atmosphere-canvas" />
     </div>
   )
-}
+})

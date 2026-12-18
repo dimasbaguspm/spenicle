@@ -1,8 +1,8 @@
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { ArrowRight, Plus } from 'lucide-react'
+import { ArrowRight, Eye, EyeOff, Plus } from 'lucide-react'
 
-import { buttonStyles } from '@/shared/ui/primitives/button'
+import { Button, buttonStyles } from '@/shared/ui/primitives/button'
 import { EmptyState, LedgerGlyph } from '@/shared/ui/primitives/empty'
 import { Panel } from '@/shared/ui/primitives/panel'
 import { BalanceValue } from '@/shared/ui/primitives/balance-value'
@@ -14,7 +14,8 @@ import { cn } from '@/shared/lib/cn'
 /** Everything the household holds right now, whatever window the rest of the screen shows. */
 export function AssetsPanel({ figure, currency }: { figure: string; currency: string }) {
   const { t } = useTranslation()
-  const { hidden } = useBalanceVisibility()
+  const { hidden, toggle } = useBalanceVisibility()
+  const label = hidden ? t('balance.show') : t('balance.hide')
 
   return (
     <Panel className="flex min-w-0 flex-wrap items-end justify-between gap-x-4 gap-y-2 p-4 sm:p-6">
@@ -22,10 +23,28 @@ export function AssetsPanel({ figure, currency }: { figure: string; currency: st
         <Text as="p" tone="section">
           {t('dashboard.assets')}
         </Text>
-        <Text as="p" tone="figure" className="text-2xl leading-tight break-words">
-          <BalanceValue value={figure} hidden={hidden} />
-          <span className="text-text-faint ml-1.5 text-xs sm:ml-2 sm:text-sm">{currency}</span>
-        </Text>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Text as="p" tone="figure" className="text-2xl leading-tight break-words">
+            <BalanceValue value={figure} hidden={hidden} />
+            <span className="text-text-faint ml-1.5 text-xs sm:ml-2 sm:text-sm">{currency}</span>
+          </Text>
+          <Button
+            type="button"
+            tone="ghost"
+            size="sm"
+            className="size-8 shrink-0 px-0"
+            aria-label={label}
+            title={label}
+            aria-pressed={hidden}
+            onClick={toggle}
+          >
+            {hidden ? (
+              <EyeOff className="size-4" aria-hidden="true" strokeWidth={1.75} />
+            ) : (
+              <Eye className="size-4" aria-hidden="true" strokeWidth={1.75} />
+            )}
+          </Button>
+        </div>
       </div>
       <Link
         {...deeplink.accounts()}

@@ -17,6 +17,18 @@ const fallbackColors = {
   text: '#ece6d8',
 }
 
+export type AtmosphereController = {
+  setScene: (scene: number) => void
+  refreshColors: () => void
+  stop: () => void
+}
+
+const noopController: AtmosphereController = {
+  setScene: () => {},
+  refreshColors: () => {},
+  stop: () => {},
+}
+
 function readColor(name: keyof typeof fallbackColors): Color {
   const value = getComputedStyle(document.documentElement).getPropertyValue(`--app-${name}`).trim()
 
@@ -36,7 +48,11 @@ function ambientSeconds(): number {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 12
 }
 
-export function startAtmosphere(canvas: HTMLCanvasElement, scene: number): () => void {
+function preventContextLoss(event: Event): void {
+  event.preventDefault()
+}
+
+export function startAtmosphere(canvas: HTMLCanvasElement, scene: number): AtmosphereController {
   let renderer: WebGLRenderer
 
   try {
@@ -47,7 +63,7 @@ export function startAtmosphere(canvas: HTMLCanvasElement, scene: number): () =>
       powerPreference: 'low-power',
     })
   } catch {
-    return () => {}
+    return noopController
   }
 
   renderer.setClearColor(0x000000, 0)
@@ -55,7 +71,7 @@ export function startAtmosphere(canvas: HTMLCanvasElement, scene: number): () =>
     typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches
   const shortEdge = Math.min(window.innerWidth || 0, window.innerHeight || 0)
   const pixelRatioCap = shortEdge > 0 && shortEdge < 480 ? 1.1 : coarse ? 1.25 : 1.5
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatioCap))
+  const maxPixels = coarse ? 320_000 : 1_400_000
   const frameStep = coarse ? 1000 / 30 : 0
 
   const uniforms = {
@@ -79,27 +95,41 @@ export function startAtmosphere(canvas: HTMLCanvasElement, scene: number): () =>
   const scene3d = new Scene()
   scene3d.add(mesh)
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1)
-  const speed = 8.5 / ambientSeconds()
+  let speed = 8.5 / ambientSeconds()
 
   const resize = () => {
     const width = Math.max(canvas.clientWidth, 1)
     const height = Math.max(canvas.clientHeight, 1)
+    const dpr = Math.min(window.devicePixelRatio || 1, pixelRatioCap)
+    const budget = Math.sqrt(maxPixels / (width * height))
 
+    renderer.setPixelRatio(Math.max(0.5, Math.min(dpr, budget)))
     renderer.setSize(width, height, false)
     uniforms.uResolution.value.set(width, height)
+  }
+
+  const onRestored = () => {
+    resize()
   }
 
   resize()
   const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(resize)
   observer?.observe(canvas)
   window.addEventListener('resize', resize)
+  canvas.addEventListener('webglcontextlost', preventContextLoss)
+  canvas.addEventListener('webglcontextrestored', onRestored)
 
   let frame = 0
   let last = performance.now()
   let lastDraw = last
   let elapsed = 0
+  let stopped = false
 
   const paint = (now: number) => {
+    if (stopped) {
+      return
+    }
+
     if (document.hidden) {
       last = now
       lastDraw = now
@@ -124,12 +154,26 @@ export function startAtmosphere(canvas: HTMLCanvasElement, scene: number): () =>
 
   frame = requestAnimationFrame(paint)
 
-  return () => {
-    cancelAnimationFrame(frame)
-    observer?.disconnect()
-    window.removeEventListener('resize', resize)
-    geometry.dispose()
-    material.dispose()
-    renderer.dispose()
+  return {
+    setScene: (next) => {
+      uniforms.uScene.value = next
+    },
+    refreshColors: () => {
+      speed = 8.5 / ambientSeconds()
+      uniforms.uPrimary.value.copy(readColor('primary'))
+      uniforms.uAccent.value.copy(readColor('accent'))
+      uniforms.uText.value.copy(readColor('text'))
+    },
+    stop: () => {
+      stopped = true
+      cancelAnimationFrame(frame)
+      observer?.disconnect()
+      window.removeEventListener('resize', resize)
+      canvas.removeEventListener('webglcontextlost', preventContextLoss)
+      canvas.removeEventListener('webglcontextrestored', onRestored)
+      geometry.dispose()
+      material.dispose()
+      renderer.dispose()
+    },
   }
 }

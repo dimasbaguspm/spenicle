@@ -93,8 +93,8 @@ export const en = {
   },
   balance: {
     hidden: 'Balance hidden',
-    hide: 'Hide balances',
-    show: 'Show balances',
+    hide: 'Hide dashboard amounts',
+    show: 'Show dashboard amounts',
   },
   theme: {
     paletteGroup: 'Palette',
@@ -2055,9 +2055,9 @@ export const en = {
   },
   palette: {
     search: 'Search',
-    jumpPlaceholder: 'Jump to an account, a payee, an entry…',
+    jumpPlaceholder: 'Search accounts, payees, entries…',
     jumpTitle: 'Jump to',
-    jumpDescription: 'Type a name, then take the first row with Enter.',
+    jumpDescription: 'Type a name or action, move with arrows, and open with Enter.',
     searchEverything: 'Search everything',
     screens: 'Screens',
     entries: 'Entries',
@@ -2065,6 +2065,7 @@ export const en = {
     payees: 'Payees',
     hintLedger: 'every entry',
     hintNewEntry: 'write one',
+    hintNewAccount: 'add an account',
     hintAnalytics: 'the year in view',
     hintCaptures: 'review queue',
     hintImports: 'statements',
@@ -2072,6 +2073,11 @@ export const en = {
     hintRecurring: 'recurring plans',
     hintRules: 'category rules',
     hintActivity: 'your activity',
+    hintManage: 'everything you keep',
+    hintAppearance: 'palette and icons',
+    hintNavigate: 'Navigate',
+    hintOpen: 'Open',
+    hintClose: 'Close',
   },
   tour: {
     dashboard: {

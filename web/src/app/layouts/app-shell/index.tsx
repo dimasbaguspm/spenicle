@@ -17,8 +17,14 @@ const focusedPaths = new Set(['/welcome'])
  * chrome, except the first-run tour which stays focused. The route tree is the same either way.
  */
 export function AppShell() {
-  const path = useRouterState({ select: (state) => state.location.pathname })
-  const signedIn = hasSession() && !openPaths.has(path) && !focusedPaths.has(path)
+  // A primitive selector keeps every route and drawer change from re-rendering the shell;
+  // only crossing between the signed-in and public shells flips this boolean.
+  const signedIn = useRouterState({
+    select: (state) =>
+      hasSession() &&
+      !openPaths.has(state.location.pathname) &&
+      !focusedPaths.has(state.location.pathname),
+  })
 
   return (
     <DrawerRouterProvider>

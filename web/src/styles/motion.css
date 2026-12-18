@@ -201,24 +201,6 @@
   }
 }
 
-@keyframes ui-aura-pulse-a {
-  from {
-    filter: blur(var(--aura-blur)) saturate(1);
-  }
-  to {
-    filter: blur(calc(var(--aura-blur) + 4px)) saturate(1.18);
-  }
-}
-
-@keyframes ui-aura-pulse-b {
-  from {
-    filter: blur(var(--aura-blur)) saturate(1);
-  }
-  to {
-    filter: blur(calc(var(--aura-blur) + 4px)) saturate(1.18);
-  }
-}
-
 @keyframes ui-breathe {
   from {
     transform: translateY(0) scale(1);

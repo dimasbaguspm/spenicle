@@ -1,15 +1,17 @@
 import { Link, Outlet, useRouterState } from '@tanstack/react-router'
-import { BookOpen, ChartLine, Home, Layers } from 'lucide-react'
+import { BookOpen, ChartLine, Home, Layers, Search } from 'lucide-react'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Brand } from '@/app/layouts/brand'
 import { ShellAtmosphere } from '@/app/layouts/atmosphere'
 import { ShellFooter } from '@/app/layouts/footer'
 import { IntakeFab } from '@/app/layouts/private-shell/intake-fab'
-import { BalanceVisibilityToggle } from '@/shared/ui/primitives/balance-visibility-toggle'
-import { CommandPaletteHost, useBalanceVisibility } from '@/app/providers'
+import { CommandPaletteHost } from '@/app/providers'
 import { MoneyProvider } from '@/app/providers/money-provider'
+import { Button } from '@/shared/ui/primitives/button'
 import { cn } from '@/shared/lib/cn'
+import { openPalette } from '@/shared/lib/palette'
 
 /** The four screens the desk nav carries; everything else is one click from Manage. */
 const deskSections = [
@@ -46,20 +48,21 @@ const thumbItem = 'flex items-center justify-center py-4'
 
 /**
  * The signed-in shell. From `lg` a header carries the working sections and the two actions;
- * below `lg` there is no header at all, and a five-slot thumb bar does the same work.
+ * below `lg` a slim top row carries the brand and search, and a five-slot thumb bar does the rest.
  */
 export function PrivateShell() {
   return (
     <MoneyProvider>
       <div className="relative flex min-h-dvh flex-col [--bottom-bar:3.5rem] [--gutter:1rem] sm:[--gutter:2rem] lg:[--bottom-bar:0px]">
         <ShellAtmosphere />
+        <MobileTopBar />
         <DeskHeader />
 
         <main
           id="content"
           className={`relative z-10 flex flex-1 flex-col py-6 pb-24 sm:py-8 lg:pb-10 ${shellWidth}`}
         >
-          <Outlet />
+          <ScreenOutlet />
         </main>
 
         <ShellFooter className="relative z-10 hidden lg:block" />
@@ -70,16 +73,90 @@ export function PrivateShell() {
   )
 }
 
+/** The phone's only fixed entry to search; the plus still carries its own copy inside the menu. */
+function MobileTopBar() {
+  const { t } = useTranslation()
+
+  return (
+    <div
+      className={cn(
+        'relative z-10 flex items-center justify-between gap-3 pt-4 lg:hidden',
+        shellWidth,
+      )}
+    >
+      <Link to="/dashboard" className="shrink-0 rounded focus-visible:outline-offset-4">
+        <Brand size="sm" />
+      </Link>
+      <Button
+        tone="quiet"
+        size="sm"
+        leadingIcon={Search}
+        onClick={() => {
+          openPalette()
+        }}
+      >
+        {t('common.search')}
+      </Button>
+    </div>
+  )
+}
+
+/**
+ * The route outlet and the content-only arrival animation. Reading the path here keeps the shell
+ * and the atmosphere still: only the screen column moves when a new place opens.
+ */
+function ScreenOutlet() {
+  const pathname = useRouterState({ select: (state) => state.location.pathname })
+  const root = useRef<HTMLDivElement>(null)
+  const shown = useRef(pathname)
+
+  useEffect(() => {
+    if (shown.current === pathname) {
+      return
+    }
+
+    shown.current = pathname
+    const node = root.current
+
+    if (
+      node === null ||
+      typeof node.animate !== 'function' ||
+      (typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    ) {
+      return
+    }
+
+    const styles = getComputedStyle(document.documentElement)
+    const parsed = Number.parseFloat(styles.getPropertyValue('--app-motion-base'))
+    const duration = Number.isFinite(parsed) && parsed > 0 ? parsed : 220
+    const easing = styles.getPropertyValue('--app-ease-spring').trim() || 'ease-out'
+
+    node.animate(
+      [
+        { opacity: 0, transform: 'translateY(6px)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      { duration, easing },
+    )
+  }, [pathname])
+
+  return (
+    <div ref={root} className="flex flex-1 flex-col">
+      <Outlet />
+    </div>
+  )
+}
+
 function DeskHeader() {
   const { t } = useTranslation()
-  const { hidden, toggle } = useBalanceVisibility()
   const path = useRouterState({ select: (state) => state.location.pathname })
 
   const inside = (to: string) => path === to || path.startsWith(`${to}/`)
 
   return (
     <header className={`sticky top-0 z-30 hidden pt-[var(--desk-bar-top)] lg:block ${shellWidth}`}>
-      <div className="border-border/70 bg-surface-sunken/75 shadow-ui-panel supports-[backdrop-filter]:bg-surface-sunken/60 flex h-[var(--desk-bar-height)] w-full items-center gap-6 rounded-2xl border px-4 backdrop-blur-xl backdrop-saturate-150 sm:px-5">
+      <div className="border-border/70 bg-surface-sunken/95 shadow-ui-panel flex h-[var(--desk-bar-height)] w-full items-center gap-6 rounded-2xl border px-4 sm:px-5">
         <Link to="/dashboard" className="shrink-0 rounded focus-visible:outline-offset-4">
           <Brand size="sm" />
         </Link>
@@ -102,7 +179,6 @@ function DeskHeader() {
 
         <div className="flex shrink-0 items-center gap-1">
           <CommandPaletteHost />
-          <BalanceVisibilityToggle hidden={hidden} onToggle={toggle} />
         </div>
       </div>
     </header>
@@ -119,7 +195,7 @@ function ThumbBar() {
   return (
     <nav
       aria-label={t('nav.sections')}
-      className="border-border/70 bg-surface-sunken/85 supports-[backdrop-filter]:bg-surface-sunken/75 fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-xl backdrop-saturate-150 lg:hidden"
+      className="border-border/70 bg-surface-sunken/95 fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <div className="grid grid-cols-5 items-center">
         <ThumbLink {...thumbSections[0]} active={active(thumbSections[0])} />

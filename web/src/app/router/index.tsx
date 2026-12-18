@@ -16,8 +16,8 @@ export const routeTree = rootRoute.addChildren([
 export const router = createRouter({
   routeTree,
   defaultPreload: 'intent',
-  // a screen change is one page becoming another: the browser's own transition, not a spinner
-  defaultViewTransition: true,
+  // the screen column animates its own arrival; capturing the root would freeze the atmosphere
+  defaultViewTransition: false,
   // back is how a phone returns from a detail screen, and it has to land where the reader left
   // the register rather than at its first row
   scrollRestoration: true,

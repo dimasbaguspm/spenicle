@@ -25,7 +25,7 @@ export function useBalanceVisibility(): BalanceVisibilityState {
   return value
 }
 
-/** Balance visibility is a per-browser glance preference: defaults to visible, never reaches the ledger. */
+/** Dashboard privacy is a per-browser glance preference: defaults to visible, never reaches the ledger. */
 export function BalanceVisibilityProvider({ children }: { children: ReactNode }) {
   const [hidden, setHidden] = useState(storedHidden)
 

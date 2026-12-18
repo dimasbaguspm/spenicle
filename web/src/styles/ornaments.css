@@ -48,7 +48,6 @@
   background-image: var(--app-ornament-pattern);
   background-size: var(--app-ornament-pattern-size);
   background-repeat: no-repeat;
-  animation: ui-preview-pattern calc(var(--app-motion-ambient) + 4s) ease-in-out infinite alternate;
 }
 
 .palette-preview::before {
@@ -63,7 +62,16 @@
     transparent 75%
   );
   transform: translateX(-120%);
+}
+
+.palette-card:has(input:checked) .palette-preview::before {
   animation: ui-preview-sheen calc(var(--app-motion-ambient) * 1.8) ease-in-out infinite;
+}
+
+@media (hover: hover) {
+  .palette-card:hover .palette-preview::before {
+    animation: ui-preview-sheen calc(var(--app-motion-ambient) * 1.8) ease-in-out infinite;
+  }
 }
 
 .palette-preview::after {
@@ -81,15 +89,6 @@
 .palette-preview-dot {
   box-shadow: 0 0 10px var(--app-ornament-glow);
   animation: ui-pulse var(--app-motion-ambient) var(--app-ease-standard) infinite;
-}
-
-@keyframes ui-preview-pattern {
-  from {
-    background-position: 0 0;
-  }
-  to {
-    background-position: 8px 6px;
-  }
 }
 
 @keyframes ui-preview-sheen {
@@ -131,12 +130,10 @@
 }
 
 .shell-atmosphere-orb {
-  --aura-blur: 24px;
-
   position: absolute;
   border-radius: 9999px;
   pointer-events: none;
-  filter: blur(var(--aura-blur));
+  will-change: transform, opacity;
 }
 
 .shell-atmosphere-orb-a {
@@ -150,10 +147,7 @@
     color-mix(in srgb, var(--app-accent) 20%, transparent) 46%,
     transparent 72%
   );
-  animation:
-    ui-aura-drift-a var(--app-motion-ambient) var(--app-ease-standard) infinite alternate,
-    ui-aura-pulse-a calc(var(--app-motion-ambient) * 0.72) var(--app-ease-standard) infinite
-      alternate;
+  animation: ui-aura-drift-a var(--app-motion-ambient) var(--app-ease-standard) infinite alternate;
 }
 
 .shell-atmosphere-orb-b {
@@ -168,10 +162,8 @@
     color-mix(in srgb, var(--app-primary) 22%, transparent) 48%,
     transparent 72%
   );
-  animation:
-    ui-aura-drift-b var(--app-motion-ambient) var(--app-ease-standard) infinite alternate-reverse,
-    ui-aura-pulse-b calc(var(--app-motion-ambient) * 0.82) var(--app-ease-standard) infinite
-      alternate;
+  animation: ui-aura-drift-b var(--app-motion-ambient) var(--app-ease-standard) infinite
+    alternate-reverse;
 }
 
 .shell-atmosphere-orb-c {
@@ -211,10 +203,6 @@
 
   .shell-atmosphere-canvas {
     opacity: 0.78;
-  }
-
-  .shell-atmosphere-orb {
-    --aura-blur: 20px;
   }
 
   .shell-atmosphere-orb-a {
@@ -304,6 +292,15 @@
 
 .ui-dialog-panel {
   animation: ui-dialog-in var(--app-motion-base) var(--app-ease-spring) both;
+}
+
+.ui-command-panel {
+  background-image: var(--app-ornament-panel);
+  background-repeat: no-repeat;
+  background-position: top;
+  box-shadow:
+    var(--ui-dialog-shadow),
+    0 0 0 1px color-mix(in srgb, var(--app-accent) 12%, transparent);
 }
 
 .ui-popup-panel {

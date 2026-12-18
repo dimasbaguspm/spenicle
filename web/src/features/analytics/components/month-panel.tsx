@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { RatioBand } from '@/shared/ui/primitives/ratio-band'
+import { BalanceValue } from '@/shared/ui/primitives/balance-value'
 import { Panel, PanelBody } from '@/shared/ui/primitives/panel'
 import { Text } from '@/shared/ui/primitives/text'
 import { cn } from '@/shared/lib/cn'
@@ -36,6 +37,7 @@ export function MonthPanel({
   flow,
   scale,
   figure,
+  hidden = false,
 }: {
   label: string
   net: string | undefined
@@ -44,6 +46,7 @@ export function MonthPanel({
   flow: readonly FlowMonth[]
   scale: MoneyScale
   figure: (minor: string) => string
+  hidden?: boolean | undefined
 }) {
   const { t } = useTranslation()
   const [desktop, setDesktop] = useState(isDesktopNow)
@@ -91,10 +94,14 @@ export function MonthPanel({
             tone="figure"
             className={cn(
               'text-[1.75rem] leading-tight sm:text-3xl',
-              signed === undefined ? 'text-text' : signed > 0n ? 'text-success' : 'text-text',
+              signed === undefined || hidden
+                ? 'text-text'
+                : signed > 0n
+                  ? 'text-success'
+                  : 'text-text',
             )}
           >
-            {net === undefined ? absent : figure(net)}
+            {net === undefined ? absent : <BalanceValue value={figure(net)} hidden={hidden} />}
             <span className="text-text-faint ml-2 text-sm">{scale.currency}</span>
           </Text>
         </div>
@@ -109,7 +116,11 @@ export function MonthPanel({
               <span className="normal-case tabular-nums">{outShare}</span>
             </div>
             <Text as="p" tone="figure" className="text-text mt-1.5 text-sm leading-none">
-              {spend === undefined ? absent : figure(spend)}
+              {spend === undefined ? (
+                absent
+              ) : (
+                <BalanceValue value={figure(spend)} hidden={hidden} />
+              )}
             </Text>
           </div>
           <div className="border-border/70 bg-surface-raised/35 rounded-md border p-3">
@@ -121,7 +132,11 @@ export function MonthPanel({
               <span className="normal-case tabular-nums">{inShare}</span>
             </div>
             <Text as="p" tone="figure" className="text-text mt-1.5 text-sm leading-none">
-              {income === undefined ? absent : figure(income)}
+              {income === undefined ? (
+                absent
+              ) : (
+                <BalanceValue value={figure(income)} hidden={hidden} />
+              )}
             </Text>
           </div>
         </div>

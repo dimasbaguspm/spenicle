@@ -5,9 +5,7 @@ import { useTranslation } from 'react-i18next'
 import type { Account } from '@/shared/api/types'
 import { List, ListItem } from '@/shared/ui/primitives/list'
 import { Panel } from '@/shared/ui/primitives/panel'
-import { BalanceValue } from '@/shared/ui/primitives/balance-value'
 import { Text } from '@/shared/ui/primitives/text'
-import { useBalanceVisibility } from '@/app/providers'
 import { cn } from '@/shared/lib/cn'
 import { formatMoney, sumMinor, type MoneyScale } from '@/shared/lib/money'
 
@@ -42,8 +40,6 @@ export function AccountBalances({
   scope: AccountScope
 }) {
   const { t } = useTranslation()
-  const { hidden } = useBalanceVisibility()
-  const mask = hidden && scope === 'money'
   const groups = scope === 'category' ? categoryGroups : moneyGroups
 
   // A category is a purpose, not a balance: "what money was for" reads as the magnitude that moved,
@@ -78,7 +74,7 @@ export function AccountBalances({
                 </span>
               </Text>
               <Text as="p" tone="figure" className="text-text-muted text-xs">
-                <BalanceValue value={total} hidden={mask} />
+                {total}
               </Text>
             </div>
 
@@ -119,7 +115,7 @@ export function AccountBalances({
                       </span>
                     </span>
                     <Text as="span" tone="figure" className="text-right">
-                      <BalanceValue value={figure(account.base_amount_minor)} hidden={mask} />
+                      {figure(account.base_amount_minor)}
                     </Text>
                     <ChevronRight
                       className="text-text-faint size-4 shrink-0"

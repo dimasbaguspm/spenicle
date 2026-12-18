@@ -2,10 +2,7 @@ import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { BalanceValue } from '@/shared/ui/primitives/balance-value'
-import { BalanceVisibilityToggle } from '@/shared/ui/primitives/balance-visibility-toggle'
 import { PageHeader } from '@/shared/ui/primitives/page-header'
-import { useBalanceVisibility } from '@/app/providers'
 import { useAccounts, usePatchAccount } from '../queries'
 import {
   useReconcileEntries,
@@ -41,7 +38,6 @@ export function AccountDetailPage() {
   const meta = useMeta()
   const payees = usePayees()
   const money = useMoney()
-  const { hidden, toggle: toggleBalances } = useBalanceVisibility()
   const held = useAccounts({ refs: ref, limit: 1 })
 
   const movements = useEntryMovements({
@@ -103,20 +99,7 @@ export function AccountDetailPage() {
             eyebrow={
               account === undefined ? absent : `${t('account.detail.balance')} · ${kindLabel}`
             }
-            figure={
-              account === undefined ? (
-                absent
-              ) : (
-                <BalanceValue value={money.figure(account.base_amount_minor)} hidden={hidden} />
-              )
-            }
-            figureAction={
-              <BalanceVisibilityToggle
-                hidden={hidden}
-                onToggle={toggleBalances}
-                className="lg:hidden"
-              />
-            }
+            figure={account === undefined ? absent : money.figure(account.base_amount_minor)}
             summary={audit === undefined ? undefined : <AuditFigures summary={audit} />}
             archived={account?.archived === true}
             pending={patchAccount.isPending}

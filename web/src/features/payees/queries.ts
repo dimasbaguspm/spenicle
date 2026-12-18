@@ -12,8 +12,8 @@ type PatchPayeeVars = {
   body: PayeePatch
 }
 
-export function usePayees(filters: PayeeFilters = {}) {
-  return useQuery({ queryKey: ['payees', filters], queryFn: () => listPayees(filters) })
+export function usePayees(filters: PayeeFilters = {}, enabled = true) {
+  return useQuery({ queryKey: ['payees', filters], queryFn: () => listPayees(filters), enabled })
 }
 
 /** The payee list pages the same way the register does: a cursor at a time. */
