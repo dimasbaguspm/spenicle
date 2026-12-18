@@ -29,12 +29,11 @@ const thumbSections = [
 
 type ThumbSection = (typeof thumbSections)[number]
 
-// the chrome spans the window; the content column is one width everywhere, so a five-row list
-// and a two-field form sit on the same measure
-const shellWidth = 'mx-auto w-full max-w-[96rem] px-4 sm:px-8'
-const contentWidth = 'mx-auto w-full max-w-6xl px-4 sm:px-8'
+// one centered column spans the chrome and content, with the atmosphere filling the viewport behind it
+const shellWidth = 'mx-auto w-full max-w-7xl px-4 sm:px-8'
 
-const tab = 'relative shrink-0 py-3 text-sm text-text-faint transition-colors hover:text-text'
+const tab =
+  'relative flex h-full shrink-0 items-center text-sm text-text-faint transition-colors hover:text-text'
 
 /**
  * Where the reader is, said once: the accent under the word and in it. A subpage lights its
@@ -58,7 +57,7 @@ export function PrivateShell() {
 
         <main
           id="content"
-          className={`${contentWidth} relative z-10 flex flex-1 flex-col py-6 pb-24 sm:py-8 lg:pb-10`}
+          className={`relative z-10 flex flex-1 flex-col py-6 pb-24 sm:py-8 lg:pb-10 ${shellWidth}`}
         >
           <Outlet />
         </main>
@@ -88,13 +87,16 @@ function DeskHeader() {
   }
 
   return (
-    <header className="border-border bg-surface-sunken sticky top-0 z-30 hidden border-b lg:block">
-      <div className={`${shellWidth} flex h-14 items-center gap-6`}>
+    <header className={`sticky top-0 z-30 hidden pt-[var(--desk-bar-top)] lg:block ${shellWidth}`}>
+      <div className="border-border/70 bg-surface-sunken/75 shadow-ui-panel supports-[backdrop-filter]:bg-surface-sunken/60 flex h-[var(--desk-bar-height)] w-full items-center gap-6 rounded-2xl border px-4 backdrop-blur-xl backdrop-saturate-150 sm:px-5">
         <Link to="/dashboard" className="shrink-0 rounded focus-visible:outline-offset-4">
           <Brand size="sm" />
         </Link>
 
-        <nav className="flex min-w-0 flex-1 items-center gap-6" aria-label={t('nav.sections')}>
+        <nav
+          className="flex h-full min-w-0 flex-1 items-center gap-6"
+          aria-label={t('nav.sections')}
+        >
           {deskSections.map((section) => (
             <Link
               key={section.to}
@@ -149,7 +151,7 @@ function ThumbBar() {
   return (
     <nav
       aria-label={t('nav.sections')}
-      className="border-border bg-surface-sunken/95 fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-sm lg:hidden"
+      className="border-border/70 bg-surface-sunken/85 supports-[backdrop-filter]:bg-surface-sunken/75 fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-xl backdrop-saturate-150 lg:hidden"
     >
       <div className="grid grid-cols-5 items-center">
         <ThumbLink {...thumbSections[0]} active={active(thumbSections[0])} />

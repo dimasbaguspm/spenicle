@@ -256,10 +256,15 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       `message` is never rendered. What stays English is the slogan, the wordmark and
                       the preset names. The map is
                       [`docs/plan/i18n.md`](./docs/plan/i18n.md). The shell has
-                       two shapes: from `lg` a header with Register, Analytics and Manage on the
-                       left and Settings plus Log out on the right — the section a subpage belongs
-                       to carries the accent, in the word and in the hairline under it, because
-                       "Manage, then accounts" is one place — below `lg` no header at all, and a five-slot bottom bar: register, analytics, a new entry in the middle —
+                       two shapes on one centered `max-w-7xl` column: header, main and footer share
+                       `px-4 sm:px-8` gutters with the atmosphere filling the viewport behind them
+                       (reading-heavy screens cap their own inner column). From `lg` a floating rounded-2xl glass header sits 10px below the
+                       top edge (translucent `surface-sunken`, border/70, backdrop blur/saturation,
+                       panel shadow, sticky) with Register, Analytics and Manage on the left and
+                       Settings plus Log out on the right — the section a subpage belongs to carries
+                       the accent, in the word and in the hairline under it, because "Manage, then
+                       accounts" is one place — below `lg` no header at all, and a five-slot bottom
+                       bar in matching glass: register, analytics, a new entry in the middle —
                        a plus that spreads four things into a square around it: the three intakes and
                        the search that jumps anywhere, staggered with animejs, inert while shut, and
                        standing over the bar rather than dimming it (the other four slots keep

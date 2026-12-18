@@ -699,6 +699,15 @@ renotifies on a reused tag, and localises known `kind` titles and action labels 
 `PaletteProvider` and `LocaleProvider` push preference changes to the worker over
 `postMessage`; the server payload's `kind` is optional so older messages still render.
 
+The signed-in shell sits in one centered `max-w-7xl` column: header, `main` and footer share the
+same `px-4 sm:px-8` gutters, with the atmosphere filling the full viewport behind them; reading-heavy
+screens cap their own inner column. From `lg` the desk header is a floating rounded-2xl glass bar
+sitting `10px` below the top edge
+(`--desk-bar-top` / `--desk-bar-height` in `styles/base.css`): translucent `surface-sunken`,
+`border/70`, backdrop blur and saturation, panel shadow and sticky `top-0`; the active tab accent
+stays inside the bar. Below `lg` there is no top bar, and the five-slot bottom bar wears matching
+glass. Register month headers use `--desk-sticky-offset` so they stick just below the floating bar.
+
 ### Two faces, two jobs
 
 The fonts are self-hosted (`@fontsource-variable/*`, bundled by Vite) and mapped to the
