@@ -29,6 +29,23 @@ convenience.
 | **tsgo** (`@typescript/native-preview`) | TypeScript's native compiler: the same `tsc` semantics, ~10x faster on this tree. It already rejected a `baseUrl` that `tsc` still tolerates, so the config is future-proof                                                     |
 | **mise**                                | `node` + `pnpm` are pinned in `mise.toml` next to `go`, so a clone is one `mise install`                                                                                                                                        |
 
+## Brand assets
+
+`web/public/favicon.svg` is the one canonical Spenicle mark: a transparent `1024×1024`
+canvas carrying the red `#c14f56` open hexagon, the gold `#dfbe78` and beige
+`#ebe5d8` interlocked ribbons (the same rounded ribbon path, rotated `180 512 512`),
+and the centred gold dot. The app tab, README, and `site/` header all load that file.
+Inside the app, `app/layouts/brand` renders the same paths with the palette tokens
+`stroke-primary`, `stroke-accent`, `stroke-text` and `fill-accent`, so the mark follows
+the selected palette instead of carrying fixed colours.
+
+The PNGs beside it are the same geometry rendered transparent for the manifest and
+service worker: `icon-192.png` and `icon-512.png` are the app icons,
+`apple-touch-icon.png` is the touch icon, `icon-maskable-512.png` keeps the mark inside
+the 80% safe zone, and `badge-96.png` is the mark on transparency. Keep no background
+tile, equal stroke widths across the three ribbons, the two inner ribbons rotationally
+identical, and the dot at `512,512`.
+
 ## Feature slices — one shape per feature
 
 `web/src` is split by feature, and composition runs one way: **`shared` → `features` → `app`**.
