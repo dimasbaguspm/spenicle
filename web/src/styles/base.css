@@ -1,4 +1,10 @@
 @layer base {
+  :root {
+    --desk-bar-top: 0.625rem;
+    --desk-bar-height: 3.5rem;
+    --desk-sticky-offset: calc(var(--desk-bar-top) + var(--desk-bar-height) + 0.25rem);
+  }
+
   html {
     /* no double-tap zoom on a phone, and no blue tap flash on a plate */
     touch-action: manipulation;

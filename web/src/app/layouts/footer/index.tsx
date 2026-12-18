@@ -28,7 +28,7 @@ function GithubMark() {
  * coffee does not.
  */
 export function ShellFooter({
-  width = 'max-w-[96rem]',
+  width = 'max-w-7xl',
   className,
   source = false,
 }: {

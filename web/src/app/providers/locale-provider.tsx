@@ -12,6 +12,7 @@ import {
 } from 'react'
 
 import { storageKeys } from '@/shared/constant/storage'
+import { postToServiceWorker } from '@/shared/lib/sw-bridge'
 import {
   i18n,
   preferredLanguage,
@@ -72,6 +73,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     void i18n.changeLanguage(language)
     document.documentElement.lang = language
     dayjs.locale(language)
+    postToServiceWorker({ type: 'SET_LOCALE', locale: language })
   }, [language])
 
   const setLanguage = useCallback((next: LanguageChoice) => {

@@ -27,6 +27,7 @@ func CaptureReady(ref, body string) Event {
 		Kind:      constant.NotificationKindCaptureReady,
 		DedupeKey: constant.NotificationKindCaptureReady + ":" + ref,
 		Message: entity.NotificationMessage{
+			Kind:  constant.NotificationKindCaptureReady,
 			Title: "Capture ready",
 			Body:  body,
 			URL:   "/manage/captures/" + ref,
@@ -48,6 +49,7 @@ func EntryPosted(ref, body string) Event {
 		Kind:      constant.NotificationKindEntryPosted,
 		DedupeKey: constant.NotificationKindEntryPosted + ":" + ref,
 		Message: entity.NotificationMessage{
+			Kind:  constant.NotificationKindEntryPosted,
 			Title: "Entry posted",
 			Body:  body,
 			URL:   "/ledger/" + ref,

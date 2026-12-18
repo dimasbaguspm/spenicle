@@ -75,7 +75,7 @@ export function EntryRegister({
       </div>
       {groups.map((group) => (
         <section key={group.key} aria-label={group.label}>
-          <div className="border-border bg-surface/95 sticky top-0 z-20 flex items-baseline justify-between gap-3 border-y px-4 py-2 backdrop-blur-sm sm:px-6 lg:top-14">
+          <div className="border-border bg-surface/95 sticky top-0 z-20 flex items-baseline justify-between gap-3 border-y px-4 py-2 backdrop-blur-sm sm:px-6 lg:top-[var(--desk-sticky-offset)]">
             <Text as="p" tone="caption" decoration="uppercase" className="text-text-muted">
               {group.label}
             </Text>

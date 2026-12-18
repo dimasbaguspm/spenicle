@@ -157,24 +157,32 @@
 }
 
 @keyframes ui-aura-drift-a {
-  from {
+  0% {
     transform: translate3d(0, 0, 0) scale(1);
     opacity: 0.65;
   }
-  to {
-    transform: translate3d(-4.5rem, 3rem, 0) scale(1.12);
-    opacity: 1;
+  50% {
+    transform: translate3d(-2.8rem, 4.2rem, 0) scale(1.1);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate3d(-5.5rem, 1.8rem, 0) scale(1.18);
+    opacity: 0.75;
   }
 }
 
 @keyframes ui-aura-drift-b {
-  from {
+  0% {
     transform: translate3d(0, 0, 0) scale(1.06);
     opacity: 0.35;
   }
-  to {
-    transform: translate3d(4.5rem, -3rem, 0) scale(0.94);
-    opacity: 0.7;
+  50% {
+    transform: translate3d(3.2rem, -4.2rem, 0) scale(1);
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(5.8rem, -1.5rem, 0) scale(0.92);
+    opacity: 0.55;
   }
 }
 

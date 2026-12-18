@@ -231,13 +231,14 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       `/settings` (an index over `/settings/activity` — the instance-wide journal,
                       each line a link to the row that changed, the newest 200 with a search over
                       what each line says and filters for kind, action and actor — then
-                      `/settings/appearance` (palette: Spenicle, Dracula, Catppuccin, Gruvbox, Nord, Solarized, Rosé Pine or Tokyo Night,
-                      each a complete look picked from cards drawn with the real tokens),
+                      `/settings/appearance` (palette: Spenicle, Dracula, Catppuccin, Gruvbox, Nord, Solarized, Rosé Pine, Tokyo Night, Kanagawa Wave, Everforest, Monokai Pro or Ayu Mirage,
+                      each a complete look with its own atmosphere and icon set, picked from cards drawn with the real tokens),
                       `/settings/language` (the language: `en`, `id` or the device's own tag, one
                       drawn card each — both are preferences this browser keeps and the ledger
-                      never hears about), `/settings/notifications` (enable or disable this browser, a test
-                      notification button, and the two action switches — capture ready to review and new
-                      entry posted — both off by default), and `/settings/password` (rotating it signs every device out, so the
+                      never hears about), `/settings/notifications` (enable or disable this browser, a live
+                      OS-style preview in the active palette, a test notification button, and the two
+                      action switches — capture ready to review and new entry posted — both off by
+                      default; push presentation follows the device palette and locale), and `/settings/password` (rotating it signs every device out, so the
                       screen hands back a way in)). An eye toggle in the desktop shell header and on
                       the mobile Dashboard/Accounts/Account-detail headers stores
                       `spenicle.balances-hidden` and masks only balance figures (Dashboard Assets,
@@ -255,10 +256,15 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       `message` is never rendered. What stays English is the slogan, the wordmark and
                       the preset names. The map is
                       [`docs/plan/i18n.md`](./docs/plan/i18n.md). The shell has
-                       two shapes: from `lg` a header with Register, Analytics and Manage on the
-                       left and Settings plus Log out on the right — the section a subpage belongs
-                       to carries the accent, in the word and in the hairline under it, because
-                       "Manage, then accounts" is one place — below `lg` no header at all, and a five-slot bottom bar: register, analytics, a new entry in the middle —
+                       two shapes on one centered `max-w-7xl` column: header, main and footer share
+                       `px-4 sm:px-8` gutters with the atmosphere filling the viewport behind them
+                       (reading-heavy screens cap their own inner column). From `lg` a floating rounded-2xl glass header sits 10px below the
+                       top edge (translucent `surface-sunken`, border/70, backdrop blur/saturation,
+                       panel shadow, sticky) with Register, Analytics and Manage on the left and
+                       Settings plus Log out on the right — the section a subpage belongs to carries
+                       the accent, in the word and in the hairline under it, because "Manage, then
+                       accounts" is one place — below `lg` no header at all, and a five-slot bottom
+                       bar in matching glass: register, analytics, a new entry in the middle —
                        a plus that spreads four things into a square around it: the three intakes and
                        the search that jumps anywhere, staggered with animejs, inert while shut, and
                        standing over the bar rather than dimming it (the other four slots keep
@@ -278,13 +284,20 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        values (`--app-*`, bridged to Tailwind utilities as `--color-*`) carry
                        global meaning, shared primitives use `--ui-*` component tokens and
                        feature slices use `--feature-*` tokens; palette
-                       (`spenicle|dracula|catppuccin|gruvbox|nord|solarized|rose-pine|tokyo-night`, `spenicle.palette`) is the one
+                       (`spenicle|dracula|catppuccin|gruvbox|nord|solarized|rose-pine|tokyo-night|kanagawa|everforest|monokai|ayu`, `spenicle.palette`) is the one
                        device-local choice on `data-palette`, each preset a complete fixed look
                        with its own motion, ornament, glow and elevation tokens
-                       (`--app-motion-*`, `--app-ornament-*`) driving `ShellAtmosphere`, panels,
-                       popups, buttons, navigation, toasts, charts and empty states, all guarded
-                       by `prefers-reduced-motion`; Spenicle is the default, Catppuccin Mocha and
-                       Gruvbox Dark are canonical dark palettes, behind two self-hosted fonts
+                       (`--app-motion-*`, `--app-ornament-*`) plus a unique lazy-loaded three.js
+                       atmosphere scene (CSS pattern/aura fallback, paused on hidden tabs, still
+                       under `prefers-reduced-motion`) and a palette-specific transparent icon set
+                       and manifest under `web/public/palettes/<id>/`; `PaletteProvider` swaps the
+                       favicon, Apple touch and manifest links and tells the service worker the
+                       palette (and `LocaleProvider` the language) so push icons and text follow
+                       the device, while `Brand` draws the mark with palette tokens; the same
+                       tokens drive panels, popups, buttons, navigation, toasts, charts and empty
+                       states, all guarded by `prefers-reduced-motion`; Spenicle is the default,
+                       Catppuccin Mocha and Gruvbox Dark are canonical dark palettes, behind two
+                       self-hosted fonts
                        (Inter for everything, JetBrains Mono for every figure) and the base layer. A screen composes `Panel`, `Field`,
                        `Button` and `Text`, inside a feature slice: `web/src/features/<name>/`
                        owns `api.ts`, `queries.ts`, `model/`, `components/`, `pages/`, `copy.ts`

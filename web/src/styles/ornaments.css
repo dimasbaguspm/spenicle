@@ -68,6 +68,15 @@
   animation: ui-atmosphere-pan calc(var(--app-motion-ambient) + 6s) ease-in-out infinite alternate;
 }
 
+.shell-atmosphere-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0.62;
+}
+
 .shell-atmosphere-orb {
   position: absolute;
   border-radius: 9999px;
@@ -80,7 +89,7 @@
   right: -8%;
   width: min(68vw, 56rem);
   aspect-ratio: 1;
-  animation: ui-aura-drift-a var(--app-motion-ambient) ease-in-out infinite alternate;
+  animation: ui-aura-drift-a var(--app-motion-ambient) var(--app-ease-standard) infinite alternate;
 }
 
 .shell-atmosphere-orb-b {
@@ -89,7 +98,8 @@
   width: min(56vw, 44rem);
   aspect-ratio: 1;
   opacity: 0.55;
-  animation: ui-aura-drift-b var(--app-motion-ambient) ease-in-out infinite alternate-reverse;
+  animation: ui-aura-drift-b var(--app-motion-ambient) var(--app-ease-standard) infinite
+    alternate-reverse;
 }
 
 .shell-atmosphere::after {

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Spenicle">
+  <g transform="translate(40.96 40.96) scale(0.92)">
+  <path d="M 156.69 268.36 L 468.38 88.41 A 87.23 87.23 0 0 1 555.62 88.41 L 857.03 262.43 A 87.23 87.23 0 0 1 900.65 337.98 L 900.65 686.02 A 87.23 87.23 0 0 1 857.03 761.57 L 555.62 935.59 A 87.23 87.23 0 0 1 468.38 935.59 L 166.97 761.57 A 87.23 87.23 0 0 1 123.35 686.02 L 123.35 326.11" fill="none" stroke="#a7c080" stroke-width="64.6" stroke-linecap="butt" stroke-linejoin="round"/>
+  <path d="M 799.26 399.19 L 567.86 240.07 A 98.59 98.59 0 0 0 456.14 240.07 L 290.15 354.21 A 98.59 98.59 0 0 0 290.15 516.68 L 456.14 630.83 A 98.59 98.59 0 0 0 567.86 630.83 L 646.19 576.96" fill="none" stroke="#d3c6aa" stroke-width="64.6" stroke-linecap="butt" stroke-linejoin="round" transform="rotate(180 512 512)"/>
+  <path d="M 799.26 399.19 L 567.86 240.07 A 98.59 98.59 0 0 0 456.14 240.07 L 290.15 354.21 A 98.59 98.59 0 0 0 290.15 516.68 L 456.14 630.83 A 98.59 98.59 0 0 0 567.86 630.83 L 646.19 576.96" fill="none" stroke="#dbbc7f" stroke-width="64.6" stroke-linecap="butt" stroke-linejoin="round"/>
+  <circle cx="512" cy="512" r="38.5" fill="#dbbc7f"/>
+  </g>
+</svg>
