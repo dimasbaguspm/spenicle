@@ -17,4 +17,6 @@ export const storageKeys = {
   entryDraft: 'spenicle.entry-draft',
   /** this browser's server-side push subscription ref, for a clean unregister */
   pushSubscription: 'spenicle.push-subscription',
+  /** currency codes starred on the exchange-rate explorer */
+  rateFavorites: 'spenicle.rate-favorites',
 } as const

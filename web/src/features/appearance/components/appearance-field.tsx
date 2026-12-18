@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 
 import { uploadIcon } from '../api'
 import { useDesktop } from '@/shared/ui/primitives/breakpoint'
-import { Button } from '@/shared/ui/primitives/button'
 
 import {
   appearanceMetadata,
@@ -19,6 +18,7 @@ import { ColorPicker } from './color-picker'
 import { IconPicker, type IconTab } from './icon-picker'
 import { PreviewCard } from './preview-card'
 import { iconFileProblem } from '../model/icon-file'
+import { useAppearanceUrl } from '../model/icon-url'
 
 /**
  * The appearance editor shared by accounts, categories and payees: preset icons, a local file
@@ -53,6 +53,8 @@ export function AppearanceField({
   const [filePreview, setFilePreview] = useState('')
   const [fileError, setFileError] = useState<string>()
   const [uploading, setUploading] = useState(false)
+  const iconUrl = useAppearanceUrl(setDraft)
+  const resetIconUrl = iconUrl.reset
   const colorFrame = useRef<number | undefined>(undefined)
   const pendingColor = useRef<string | undefined>(undefined)
 
@@ -106,11 +108,12 @@ export function AppearanceField({
         setFilePreview('')
         setFileError(undefined)
         setUploading(false)
+        resetIconUrl()
       }
 
       setOpen(next)
     },
-    [cancelColorFrame, value],
+    [cancelColorFrame, resetIconUrl, value],
   )
 
   const commitColor = useCallback((raw: string) => {
@@ -190,6 +193,18 @@ export function AppearanceField({
       }
     }
 
+    if (tab === 'url') {
+      setUploading(true)
+      const hash = await iconUrl.fetch()
+      setUploading(false)
+
+      if (hash === undefined) {
+        return
+      }
+
+      next = { ...draft, icon: '', iconHash: hash }
+    }
+
     const color = normalizeHex(hexText) ?? ''
     next = { ...next, color }
     onChange(next)
@@ -207,6 +222,7 @@ export function AppearanceField({
     setFile(undefined)
     setFilePreview('')
     setFileError(undefined)
+    resetIconUrl()
   }
 
   const iconPicker = (
@@ -217,11 +233,17 @@ export function AppearanceField({
       query={query}
       file={file}
       fileError={fileError}
+      url={iconUrl.url}
+      urlError={iconUrl.error}
+      urlBusy={iconUrl.busy}
+      urlFetched={iconUrl.fetched}
       showHeading={desktop}
       onTab={setTab}
       onQuery={setQuery}
       onPickIcon={pickIcon}
       onPickFile={pickFile}
+      onUrl={iconUrl.setUrl}
+      onFetchUrl={iconUrl.fetch}
     />
   )
 
@@ -241,27 +263,8 @@ export function AppearanceField({
     <PreviewCard
       preview={preview}
       name={shownName}
-      iconSrc={filePreview === '' ? undefined : filePreview}
+      iconSrc={tab === 'upload' && filePreview !== '' ? filePreview : undefined}
     />
-  )
-
-  const resetButton = (
-    <Button tone="ghost" size="sm" onClick={reset}>
-      {t('appearance.useDefault')}
-    </Button>
-  )
-
-  const applyButton = (
-    <Button
-      size="sm"
-      loading={uploading}
-      disabled={hexInvalid}
-      onClick={() => {
-        void apply()
-      }}
-    >
-      {t('appearance.apply')}
-    </Button>
   )
 
   return (
@@ -277,8 +280,12 @@ export function AppearanceField({
         iconPicker={iconPicker}
         colorPicker={colorPicker}
         previewCard={previewCard}
-        resetButton={resetButton}
-        applyButton={applyButton}
+        applyDisabled={hexInvalid}
+        applyLoading={uploading}
+        onReset={reset}
+        onApply={() => {
+          void apply()
+        }}
       />
     </>
   )

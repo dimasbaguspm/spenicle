@@ -1,4 +1,9 @@
-export const drawerKinds = ['entry-filters', 'analytics-filters'] as const
+export const drawerKinds = [
+  'entry-filters',
+  'analytics-filters',
+  'rates-filters',
+  'activity-filters',
+] as const
 
 export type DrawerKind = (typeof drawerKinds)[number]
 
@@ -18,6 +23,14 @@ const entryDrawerIdPattern = new RegExp(`^(?:ledger|(?:account|category|payee)-$
 function validDrawerId(kind: DrawerKind, id: string): boolean {
   if (kind === 'analytics-filters') {
     return id === 'analytics'
+  }
+
+  if (kind === 'rates-filters') {
+    return id === 'rates'
+  }
+
+  if (kind === 'activity-filters') {
+    return id === 'activity'
   }
 
   return entryDrawerIdPattern.test(id)

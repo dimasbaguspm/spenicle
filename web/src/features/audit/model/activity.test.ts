@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest'
 
-import { activityMatches, type ActivityRow } from './activity'
+import { activityMatches, groupActivityRows, type ActivityRow } from './activity'
 
 const row = (over: Partial<ActivityRow> = {}): ActivityRow => ({
   ref: 'a'.repeat(32),
   when: '2026-12-01 09:41',
+  day: '2026-12-01',
+  time: '09:41',
   actor: 'you',
+  actorKind: 'user',
   action: 'reverse',
+  rawAction: 'reverse',
   entity: 'entry',
+  rawKind: 'ledger_entry',
   headline: 'reversed an entry',
   targetRef: 'b'.repeat(32),
   ...over,
@@ -29,5 +34,41 @@ describe('activityMatches', () => {
 
   it('does not match a ref the line does not carry', () => {
     expect(activityMatches(row({ targetRef: undefined }), 'b'.repeat(32))).toBe(false)
+  })
+
+  it('groups newest-first rows by day, kind or actor and labels each section', () => {
+    const rows = [
+      row({ ref: '1', day: '2026-12-02', entity: 'entry', actor: 'you' }),
+      row({ ref: '2', day: '2026-12-02', entity: 'account', actor: 'you' }),
+      row({ ref: '3', day: '2026-12-01', entity: 'entry', actor: 'app' }),
+    ]
+
+    expect(
+      groupActivityRows(rows, 'day', ({ key }) => key).map((section) => [
+        section.key,
+        section.rows.length,
+      ]),
+    ).toEqual([
+      ['2026-12-02', 2],
+      ['2026-12-01', 1],
+    ])
+    expect(
+      groupActivityRows(rows, 'kind', ({ key }) => key).map((section) => [
+        section.key,
+        section.rows.length,
+      ]),
+    ).toEqual([
+      ['entry', 2],
+      ['account', 1],
+    ])
+    expect(
+      groupActivityRows(rows, 'actor', ({ key }) => key).map((section) => [
+        section.key,
+        section.rows.length,
+      ]),
+    ).toEqual([
+      ['you', 2],
+      ['app', 1],
+    ])
   })
 })

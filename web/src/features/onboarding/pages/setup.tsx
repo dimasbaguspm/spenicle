@@ -139,7 +139,7 @@ export function SetupPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 py-2 sm:gap-6 sm:py-4">
+    <div className="flex w-full flex-col gap-5 py-2 sm:gap-6 sm:py-4">
       <WizardHeader
         kicker={t('setup.kicker')}
         progress={t('setup.progress', {
@@ -152,7 +152,7 @@ export function SetupPage() {
         stepsLabel={t('setup.stepsLabel')}
       />
 
-      <div className="mx-auto w-full max-w-2xl space-y-5">
+      <div className="w-full space-y-5">
         <div className="space-y-1.5">
           <Text as="h1" tone="display" className="text-[2rem] leading-[1.05] sm:text-[2.25rem]">
             {t('setup.title')}

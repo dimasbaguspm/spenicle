@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 
 import { listAudit, type AuditFilters } from './api'
 
@@ -27,5 +27,16 @@ export function useActivity(filters: AuditFilters) {
   return useQuery({
     queryKey: ['audit', 'activity', filters],
     queryFn: () => listAudit(filters),
+  })
+}
+
+/** The activity explorer, a cursor at a time, so the summary and load-more read one chain. */
+export function useActivityPages(filters: AuditFilters) {
+  return useInfiniteQuery({
+    queryKey: ['audit', 'activity', 'pages', filters],
+    queryFn: ({ pageParam }) =>
+      listAudit({ ...filters, ...(pageParam === undefined ? {} : { cursor: pageParam }) }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.meta.next_cursor,
   })
 }

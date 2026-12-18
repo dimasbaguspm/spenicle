@@ -109,12 +109,15 @@ boundary; TanStack owns requests, cache and invalidation.
 `/` and `/setup` are the only screens a visitor without a credential can open. Sign-in stays
 `app/layouts/gate`: the statement on the left (what this screen is), the plate that answers it on
 the right; below `lg` the statement shrinks to a heading and the plate is the page. The public shell
-is as wide as the plate needs, so the two columns have room; the wordmark lives in its footer and is
-not repeated inside the gate. The claim wizard uses the same focused public-shell frame as the
-first-run tour: brand and kicker with a horizontal four-step progress bar on top, the title and one
-sentence, then a centered `max-w-2xl` panel and an action bar. The starting-point accounts use a
-four-column card on a desk and stack cleanly on a phone; the kind selector carries short labels
-(`Money you own` / `Money you owe`), with the longer explanation below.
+is as wide as the outer column allows; the wordmark lives in its footer and is not repeated inside
+the gate. The public shell, gate, claim wizard and first-run tour all use the same `layoutWidth`
+contract as the signed-in shell (`mx-auto w-full max-w-7xl px-4 sm:px-8`), so content stretches to
+the outer layout instead of nesting `max-w-5xl`/`max-w-2xl` frames. The claim wizard keeps the
+focused public-shell frame: brand and kicker with a horizontal four-step progress bar on top, the
+title and one sentence, then the step panel filling the column and an action bar; prose alone
+stays `max-w-prose`. On a desk the step fields use a two-column grid where it helps; the
+starting-point accounts keep a four-column card on a desk and stack cleanly on a phone, and the
+kind selector carries short labels (`Money you own` / `Money you owe`).
 
 ## The dashboard — one call, four readings
 
@@ -345,6 +348,9 @@ says what that kind of entity's money means; the header carries only one subtle 
 entity** CTA. Beneath it, `EntityToolbar` mirrors the general analytics toolbar minus its filters:
 range pills (`12M`, `24M`, `36M`, `60M`, URL values in the existing route search) on the left and
 one `Compare` toggle on the right, with the same `Button` styling and spacing as `/analytics`.
+Compare is URL-backed on entity pages too (`compare=previous`): the button reads
+`Comparing previous` when active, a shared `ComparisonStrip` names the current and previous date
+windows, and Habits disables the control because that report has no prior-period read.
 `EntityTabs` renders a scrollable tab strip with a one-sentence hint under the active view so a
 reader knows what each variation answers: a payee offers Overview, Cash flow, Spending, Income and
 Habits; an account offers those plus Payees and Balance & flows; a category offers Overview, Cash
@@ -356,16 +362,20 @@ balance trends, movers and largest-entry lists all narrow to this row. The old
 `GET /api/analytics/focus` route stays documented and backward compatible; the tabbed pages read the
 shared filtered report endpoints.
 
-`/manage/rates` lists what the instance knows about what money is worth: one row per pair of the
-stored ECB sheet, **read in the ledger's own base currency** rather than the EUR the sheet publishes
-(`quote per EUR ÷ base per EUR`, twelve decimals, half away from zero), so a household that keeps
-IDR sees `1 IDR buys 0.000068685354 USD` and never has to divide by hand. The day starts on today, a
-day the sheet skipped answers with the nearest earlier one and the plate says which, and the 30
-newest sheet days arrive with the response as chips, so the filter is jumped rather than typed. The
-same set of codes gates the claim screen: `GET /api/bootstrap` carries `currencies`, the wizard
-offers exactly those, and `POST /api/setup` refuses a base the sheet cannot price
-(`422 unsupported_currency`) because every foreign entry is priced through that sheet. The one-pair
-route crosses the same way, so `GET /api/rates?base=IDR&quote=USD` answers instead of `404`.
+`/manage/rates` is a **read-only exchange-rate explorer**: the stored ECB sheet read in the
+instance's base currency (`quote per EUR ÷ base per EUR`, twelve decimals, half away from zero), not
+the published EUR table. The URL carries `day`, `q`, `sort`, `view` and `pinned`; the toolbar has
+search over code/name/symbol, a Pinned toggle and a Filter button opening the shared `QueryDrawer`
+(`?drawer=rates-filters&drawerId=rates`, right slide-over on a desk and bottom sheet on a phone)
+with the date picker, stored sheet-day buttons and sort (A–Z / rate low–high / high–low) and value
+view (`1 base unit buys` vs `1 foreign unit buys`, computed exactly with BigInt decimals). Active
+chips dismiss each narrowing; stars persist in `spenicle.rate-favorites`; rows are a card stack on
+phones and a compact table with localized currency names from sm up. A **Quick converter** card
+uses `GET /api/rates?base&quote&on` and exact integer `convertMinor`, with swap and effective day,
+so the page answers "how much is that in …" without writing anything. The API has no public write
+route: rates remain scraped ECB facts, not editable rows. The same sheet codes gate the claim
+screen (`GET /api/bootstrap` `currencies`, `422 unsupported_currency`), and the one-pair route
+crosses through EUR as before.
 
 **Reconcile** is the audit loop, and it lives where a statement is read: the account page's own
 register. Every row that stands on its own carries a tickbox (`ReconcileBox`, a pressed button inside
@@ -556,11 +566,16 @@ so a missing one is said out loud rather than hidden.
 
 ## Recurring — a rule is a schedule, not an entry
 
-`/manage/recurring` lists what comes back around, soonest first, and one form creates a rule in the
-order the entry form asks its questions: **Kind** (Money out or Money in, which picks the category
-group and renames the two ends to Paid to / Received from and Paid from / Paid into), then the
-category, the payee, the account, the amount, the cadence and the first due day. A rule writes
-nothing: the two ends decide what the worker queues when the day arrives.
+`/manage/recurring` lists what comes back around, soonest first, with one toolbar: debounced search
+plus All / Active / Paused / Ended segments showing counts, cards with clear next-due/amount/state
+lines on phones and a table on a desk. **New plan** groups the form into _Who and where_ (kind,
+category, payee, account in a two-column desk grid), _How much_ (amount each or total split plus
+times and live split note) and _When it repeats_ (cadence, first due, next-due date pills). **Edit**
+shows the immutable payee, account and category as read-only context (`recurringPatch` never sends
+them) and edits only what the API patches — amount/total, occurrences, cadence and next due; the
+old mismatch that showed editable identity fields and ignored total edits is fixed, and invalid
+costs answer a field-row error instead of silently doing nothing. A rule writes nothing: the two
+ends decide what the worker queues when the day arrives; pause/resume stays on the detail page.
 
 A monthly rule carries its day of the month as the day of the due date, so the form asks for one
 date and derives the rest, and `nextDueDays` reads the schedule back as the next four days under
@@ -632,12 +647,17 @@ pick up the change on the next request or worker pass, with no restart.
 
 ## Activity — one journal for the instance
 
-`/manage/activity` is `GET /api/audit` with no entity pinned: every create, update, reverse,
-approve, reject and revoke, newest first, filterable by kind and action. Each line links to the row
-it changed — an entry, an account (or a category, chosen by the account's kind), a payee, a rule, a
-token — so reading the log ends in fixing the thing. The entity pages keep their own timeline; the
-history panel that used to sit on every account, category and payee is gone, because three copies
-of one journal is three places to look.
+`/manage/activity` is an explorer over `GET /api/audit` with no entity pinned: URL-backed `q`,
+`kind`, `action`, `actor`, `from`, `to`, `group=day|kind|actor` and `view=timeline|table`. Search
+sits above the content; the Filter button opens the shared `QueryDrawer`
+(`?drawer=activity-filters&drawerId=activity`) with date range, kind, action and actor, mirrored by
+removable chips. The screen renders four summary facts (changes, by you, automatic, busiest day)
+and a stacked-by-actor day chart over the loaded rows — clicking a bar narrows the window to that
+day — then a day-grouped timeline (or kind/actor grouping) with entity icons, actor pills, time and
+short linked refs, or a compact table view. Cursor **Load more** appends another 100 rows; stats
+state they cover loaded rows. Every line still links to the entry/account/category/payee/rule/
+recurring/capture/token it changed. The credential journal and entity history reuse
+`ActivityList`/`EntryTimeline` unchanged.
 
 ## Statements — a draft, not a backlog
 
@@ -666,8 +686,10 @@ the event log under it is `GET /api/imports/{ref}/events`: `uploaded`, the row v
 `compare=previous`. The Filters button opens the same `QueryDrawer` on both sizes — a right
 slide-over on a desk, a bottom sheet on a phone (`?drawer=analytics-filters&drawerId=analytics`) —
 sharing one `QueryForm`, one draft normalizer (`analyticsDraft`) and one active-chip strip
-(`AnalyticsFilterChips`). Range pills are scrollable on a phone, Compare is an `aria-pressed`
-toggle, and changing any filter keeps the selected report. `features/analytics/model/filters.ts`
+(`AnalyticsFilterChips`). Range pills are scrollable on a phone; Compare is an `aria-pressed` button labelled _Comparing
+previous_ while active, renders a `ComparisonStrip` naming the current and previous date windows,
+and its stat deltas read `vs previous period` (Habits disables Compare because that report has no
+prior-period data). Changing any filter keeps the selected report. `features/analytics/model/filters.ts`
 is the one reader/writer between URL text and the API query.
 
 Every report reads the same filtered live entries (reversals excluded) through a small family of
@@ -829,6 +851,16 @@ a compact two-column grid on phones with swatch dots and a check badge, captions
 palette-tinted glow and its preview carries a subtle moving sheen (only the selected/hovered card
 animates, so twelve cards never all repaint); a small installed-only note about refreshing the
 home-screen icon shows from `sm` up; language is its own screen at `/manage/language`.
+The shared Appearance picker adds an **original twelve-piece Pepe meme reaction pack** (green-frog
+reaction SVGs under `web/public/appearance/pepe/`: happy, laugh, cry, smug, shocked, dead, coffee,
+money, facepalm, thumbs-up, sleep and love) as image-backed presets next to the Lucide line icons;
+search matches labels and English/Indonesian keywords, tiles render the bundled `<img>` with
+`object-contain`, and the preset key still rides existing `metadata.appearance.icon` so no backend
+change is needed. The picker's third tab, **From URL**, validates a full public `http(s)` link in
+the browser, asks `POST /api/icons` with a `url` field to fetch and store it locally, previews the
+stored icon immediately and applies on the shared Save/Apply path; fetch errors and invalid links
+stay in localised inline copy. The server refuses credentials, non-public hosts after DNS
+resolution and oversized or non-image responses, and the link is not remembered after the fetch.
 
 ## Notifications
 
@@ -841,16 +873,16 @@ renotifies on a reused tag, and localises known `kind` titles and action labels 
 `PaletteProvider` and `LocaleProvider` push preference changes to the worker over
 `postMessage`; the server payload's `kind` is optional so older messages still render.
 
-The signed-in shell sits in one centered `max-w-7xl` column: header, `main` and footer share the
-same `px-4 sm:px-8` gutters, with the atmosphere filling the full viewport behind them; reading-heavy
-screens cap their own inner column. From `lg` the desk header is a floating rounded-2xl bar
-sitting `10px` below the top edge
+Every shell, wizard, gate and footer shares one `layoutWidth` contract (`mx-auto w-full max-w-7xl
+px-4 sm:px-8`): content stretches to the outer layout, with only prose capped at `max-w-prose`.
+From `lg` the desk header is a floating rounded-2xl bar sitting `10px` below the top edge
 (`--desk-bar-top` / `--desk-bar-height` in `styles/base.css`): translucent `surface-sunken`,
-`border/70`, panel shadow and sticky `top-0` (no backdrop blur); the active tab accent
-stays inside the bar; Home, Entries, Analytics and Manage sit on the left, the command palette on
-the right, and sign out lives in Manage. Below `lg` there is no desk header: a slim static top row
-carries `Brand` and a Search button, and the five-slot bottom bar in solid `surface-sunken` carries
-Home, Entries, the new-entry plus, Analytics and Manage.
+`border/70`, panel shadow and sticky `top-0` (no backdrop blur), laid out as one flex row
+vertically centred: the Brand stays at the left, Home, Entries, Analytics and Manage follow
+in the nav, and the command palette is right-aligned. Below `lg` there is no desk header: a slim static top row carries `Brand` and a
+Search button, and the five-slot bottom bar in solid `surface-sunken` carries Home, Entries, the
+new-entry plus, Analytics and Manage. Both brand links are flex items (`flex items-center`), so
+the SVG centre matches the row centre without inline baseline descender space.
 Register month headers use `--desk-sticky-offset` so they stick just below the floating bar.
 
 ### Two faces, two jobs

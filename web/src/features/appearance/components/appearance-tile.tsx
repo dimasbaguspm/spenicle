@@ -43,6 +43,10 @@ export function AppearanceTile({
         <img src={src} alt="" loading="lazy" className={cn('object-contain', spec.img)} />
       ) : preset === undefined ? (
         <span className={cn('font-mono leading-none uppercase', spec.initial)}>{initial}</span>
+      ) : preset.src !== undefined ? (
+        <img src={preset.src} alt="" loading="lazy" className={cn('object-contain', spec.img)} />
+      ) : preset.Icon === undefined ? (
+        <span className={cn('font-mono leading-none uppercase', spec.initial)}>{initial}</span>
       ) : (
         <preset.Icon className={spec.glyph} strokeWidth={1.75} aria-hidden="true" />
       )}

@@ -12,6 +12,7 @@ import { MoneyProvider } from '@/app/providers/money-provider'
 import { Button } from '@/shared/ui/primitives/button'
 import { cn } from '@/shared/lib/cn'
 import { openPalette } from '@/shared/lib/palette'
+import { layoutWidth } from '@/app/layouts/width'
 
 /** The four screens the desk nav carries; everything else is one click from Manage. */
 const deskSections = [
@@ -30,9 +31,6 @@ const thumbSections = [
 ] as const
 
 type ThumbSection = (typeof thumbSections)[number]
-
-// one centered column spans the chrome and content, with the atmosphere filling the viewport behind it
-const shellWidth = 'mx-auto w-full max-w-7xl px-4 sm:px-8'
 
 const tab =
   'relative flex h-full shrink-0 items-center text-sm text-text-faint transition-colors hover:text-text'
@@ -60,7 +58,7 @@ export function PrivateShell() {
 
         <main
           id="content"
-          className={`relative z-10 flex flex-1 flex-col py-6 pb-24 sm:py-8 lg:pb-10 ${shellWidth}`}
+          className={`relative z-10 flex flex-1 flex-col py-6 pb-24 sm:py-8 lg:pb-10 ${layoutWidth}`}
         >
           <ScreenOutlet />
         </main>
@@ -81,10 +79,13 @@ function MobileTopBar() {
     <div
       className={cn(
         'relative z-10 flex items-center justify-between gap-3 pt-4 lg:hidden',
-        shellWidth,
+        layoutWidth,
       )}
     >
-      <Link to="/dashboard" className="shrink-0 rounded focus-visible:outline-offset-4">
+      <Link
+        to="/dashboard"
+        className="flex shrink-0 items-center rounded focus-visible:outline-offset-4"
+      >
         <Brand size="sm" />
       </Link>
       <Button
@@ -155,9 +156,12 @@ function DeskHeader() {
   const inside = (to: string) => path === to || path.startsWith(`${to}/`)
 
   return (
-    <header className={`sticky top-0 z-30 hidden pt-[var(--desk-bar-top)] lg:block ${shellWidth}`}>
+    <header className={`sticky top-0 z-30 hidden pt-[var(--desk-bar-top)] lg:block ${layoutWidth}`}>
       <div className="border-border/70 bg-surface-sunken/95 shadow-ui-panel flex h-[var(--desk-bar-height)] w-full items-center gap-6 rounded-2xl border px-4 sm:px-5">
-        <Link to="/dashboard" className="shrink-0 rounded focus-visible:outline-offset-4">
+        <Link
+          to="/dashboard"
+          className="flex shrink-0 items-center rounded focus-visible:outline-offset-4"
+        >
           <Brand size="sm" />
         </Link>
 

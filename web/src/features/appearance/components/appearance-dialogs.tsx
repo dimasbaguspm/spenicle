@@ -17,8 +17,10 @@ export function AppearanceDialogs({
   iconPicker,
   colorPicker,
   previewCard,
-  resetButton,
-  applyButton,
+  applyDisabled,
+  applyLoading,
+  onReset,
+  onApply,
 }: {
   desktop: boolean
   open: boolean
@@ -28,10 +30,22 @@ export function AppearanceDialogs({
   iconPicker: ReactNode
   colorPicker: ReactNode
   previewCard: ReactNode
-  resetButton: ReactNode
-  applyButton: ReactNode
+  applyDisabled: boolean
+  applyLoading: boolean
+  onReset: () => void
+  onApply: () => void
 }) {
   const { t } = useTranslation()
+  const resetButton = (
+    <Button tone="ghost" size="sm" onClick={onReset}>
+      {t('appearance.useDefault')}
+    </Button>
+  )
+  const applyButton = (
+    <Button size="sm" loading={applyLoading} disabled={applyDisabled} onClick={onApply}>
+      {t('appearance.apply')}
+    </Button>
+  )
 
   return desktop ? (
     <Dialog

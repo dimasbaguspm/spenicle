@@ -10,9 +10,11 @@ import { cn } from '@/shared/lib/cn'
 
 import { AnalyticsFilterChips } from './analytics-chips'
 import { AnalyticsFilterFields } from './analytics-filters'
+import { ComparisonStrip } from './comparison-strip'
 import {
   analyticsDraft,
   analyticsFilterCount,
+  analyticsWindow,
   type AnalyticsRange,
   type AnalyticsSearch,
 } from '../model/filters'
@@ -50,9 +52,11 @@ function FilterBadge({ count }: { count: number }) {
 export function AnalyticsToolbar({
   value,
   onChange,
+  compareDisabled = false,
 }: {
   value: AnalyticsSearch
   onChange: (next: AnalyticsSearch) => void
+  compareDisabled?: boolean | undefined
 }) {
   const { t } = useTranslation()
   const meta = useMeta()
@@ -62,6 +66,8 @@ export function AnalyticsToolbar({
   const active = analyticsFilterCount(value)
   const custom = value.from !== undefined || value.to !== undefined
   const compare = value.compare === 'previous'
+  const activeCompare = compare && !compareDisabled
+  const window = analyticsWindow(value)
   const opened = isOpen('analytics-filters', 'analytics')
 
   const tidy = (next: AnalyticsSearch): AnalyticsSearch =>
@@ -164,12 +170,23 @@ export function AnalyticsToolbar({
         <div className="flex shrink-0 items-center gap-2">
           <Button
             type="button"
-            tone={compare ? 'quiet' : 'ghost'}
+            tone={activeCompare ? 'quiet' : 'ghost'}
             size="sm"
-            aria-pressed={compare}
-            aria-label={t('analytics.compareAria')}
+            aria-pressed={activeCompare}
+            aria-label={
+              compareDisabled
+                ? t('analytics.compareUnavailable')
+                : activeCompare
+                  ? t('analytics.compareOnAria')
+                  : t('analytics.compareAria')
+            }
+            title={compareDisabled ? t('analytics.compareUnavailable') : undefined}
             leadingIcon={GitCompareArrows}
-            className={cn('min-w-0 flex-1 lg:flex-none', compare && 'border-accent text-accent')}
+            disabled={compareDisabled}
+            className={cn(
+              'min-w-0 flex-1 lg:flex-none',
+              activeCompare && 'border-accent text-accent',
+            )}
             onClick={() => {
               onChange(
                 analyticsDraft({
@@ -179,7 +196,7 @@ export function AnalyticsToolbar({
               )
             }}
           >
-            {t('analytics.compare')}
+            {activeCompare ? t('analytics.compareOn') : t('analytics.compare')}
           </Button>
 
           <div className="flex-1 lg:flex-none">{trigger}</div>
@@ -199,6 +216,8 @@ export function AnalyticsToolbar({
         }}
         onClearAll={clearFilters}
       />
+
+      {activeCompare ? <ComparisonStrip from={window.from} to={window.to} /> : null}
     </div>
   )
 }

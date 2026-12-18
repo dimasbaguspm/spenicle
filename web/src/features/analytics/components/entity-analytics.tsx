@@ -74,18 +74,21 @@ export function EntityAnalytics({
   scope,
   entityRef,
   range,
+  compare,
   onRange,
+  onCompare,
 }: {
   scope: AnalyticsScope
   entityRef: string
   range: EntityRange
+  compare: boolean
   onRange: (next: EntityRange) => void
+  onCompare: (next: boolean) => void
 }) {
   const { t } = useTranslation()
   const meta = useMeta()
   const words = useScopeWords(scope)
   const [tab, setTab] = useState<EntityTabId>('overview')
-  const [compare, setCompare] = useState(false)
   const { from, to } = monthsBack(entityMonths(range))
 
   const account = meta.data?.accounts.find((row) => row.ref === entityRef)
@@ -113,7 +116,15 @@ export function EntityAnalytics({
         }
       />
 
-      <EntityToolbar range={range} compare={compare} onRange={onRange} onCompare={setCompare} />
+      <EntityToolbar
+        range={range}
+        compare={compare}
+        from={from}
+        to={to}
+        compareDisabled={activeTab === 'habits'}
+        onRange={onRange}
+        onCompare={onCompare}
+      />
 
       <EntityTabs
         tabs={tabs}

@@ -41,6 +41,27 @@ export function percentLabel(share: number): string {
   return `${share > 0 ? '+' : ''}${String(share)}%`
 }
 
+/** The equally long window immediately before `from..to`, inclusive on both ends. */
+export function previousWindow(from: string, to: string): { from: string; to: string } {
+  const start = new Date(`${from}T00:00:00Z`)
+  const end = new Date(`${to}T00:00:00Z`)
+
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end < start) {
+    return { from, to }
+  }
+
+  const days = Math.max(1, Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1)
+  const previousTo = new Date(start)
+  previousTo.setUTCDate(previousTo.getUTCDate() - 1)
+  const previousFrom = new Date(previousTo)
+  previousFrom.setUTCDate(previousFrom.getUTCDate() - (days - 1))
+
+  return {
+    from: previousFrom.toISOString().slice(0, 10),
+    to: previousTo.toISOString().slice(0, 10),
+  }
+}
+
 /** Whole-number average in minor units, rounded half away from zero. */
 export function averageMinor(total: string, count: number): string {
   if (count <= 0) {

@@ -47,7 +47,11 @@ import {
 export type IconPreset = {
   key: string
   group: string
-  Icon: LucideIcon
+  Icon?: LucideIcon
+  /** a bundled illustration, rendered as an image instead of a line glyph */
+  src?: string
+  /** extra search words (English and Indonesian) that are not in the visible label */
+  keywords?: string
 }
 
 export type ColorPreset = {
@@ -98,9 +102,81 @@ export const iconPresets: readonly IconPreset[] = [
   { key: 'school', group: 'other', Icon: GraduationCap },
   { key: 'repair', group: 'other', Icon: Wrench },
   { key: 'equity', group: 'money', Icon: Scale },
+  {
+    key: 'pepe-happy',
+    group: 'pepe',
+    src: '/appearance/pepe/pepe-happy.svg',
+    keywords: 'pepe frog meme happy lucu senang',
+  },
+  {
+    key: 'pepe-laugh',
+    group: 'pepe',
+    src: '/appearance/pepe/pepe-laugh.svg',
+    keywords: 'pepe frog meme laugh ketawa lucu',
+  },
+  {
+    key: 'pepe-cry',
+    group: 'pepe',
+    src: '/appearance/pepe/pepe-cry.svg',
+    keywords: 'pepe frog meme cry sedih nangis',
+  },
+  {
+    key: 'pepe-smug',
+    group: 'pepe',
+    src: '/appearance/pepe/pepe-smug.svg',
+    keywords: 'pepe frog meme smug sombong',
+  },
+  {
+    key: 'pepe-shocked',
+    group: 'pepe',
+    src: '/appearance/pepe/pepe-shocked.svg',
+    keywords: 'pepe frog meme shocked kaget',
+  },
+  {
+    key: 'pepe-dead',
+    group: 'pepe',
+    src: '/appearance/pepe/pepe-dead.svg',
+    keywords: 'pepe frog meme dead mati capek',
+  },
+  {
+    key: 'pepe-coffee',
+    group: 'pepe',
+    src: '/appearance/pepe/pepe-coffee.svg',
+    keywords: 'pepe frog meme coffee kopi ngopi',
+  },
+  {
+    key: 'pepe-money',
+    group: 'pepe',
+    src: '/appearance/pepe/pepe-money.svg',
+    keywords: 'pepe frog meme money rich uang kaya',
+  },
+  {
+    key: 'pepe-facepalm',
+    group: 'pepe',
+    src: '/appearance/pepe/pepe-facepalm.svg',
+    keywords: 'pepe frog meme facepalm pusing',
+  },
+  {
+    key: 'pepe-thumbs-up',
+    group: 'pepe',
+    src: '/appearance/pepe/pepe-thumbs-up.svg',
+    keywords: 'pepe frog meme thumbs up mantap ok',
+  },
+  {
+    key: 'pepe-sleep',
+    group: 'pepe',
+    src: '/appearance/pepe/pepe-sleep.svg',
+    keywords: 'pepe frog meme sleep bobo tidur',
+  },
+  {
+    key: 'pepe-love',
+    group: 'pepe',
+    src: '/appearance/pepe/pepe-love.svg',
+    keywords: 'pepe frog meme love cinta sayang',
+  },
 ]
 
-export const iconGroups = ['money', 'food', 'move', 'home', 'life', 'other'] as const
+export const iconGroups = ['money', 'food', 'move', 'home', 'life', 'other', 'pepe'] as const
 
 export const colorPresets: readonly ColorPreset[] = [
   { key: 'brass', hex: '#C7A252' },

@@ -5,15 +5,14 @@ export { recurringRow, type RecurringLike, type RecurringRow } from './model/row
 export { OccurrenceList } from './components/occurrence-list'
 export { RecurringList } from './components/recurring-list'
 export {
-  cadenceOptions,
   recurringBody,
   recurringForm,
   recurringPatch,
   recurringResolver,
   recurringValues,
-  RecurringFields,
   type RecurringFormValues,
-} from './components/rule-form'
+} from './model/form'
+export { RecurringFields } from './components/rule-form'
 export {
   useEditRecurringCopy,
   useNewRecurringCopy,

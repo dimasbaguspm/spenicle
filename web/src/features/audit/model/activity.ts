@@ -3,7 +3,7 @@ import type { TFunction } from 'i18next'
 import type { Account, AuditRow } from '@/shared/api/types'
 import { DateFormat, formatDate } from '@/shared/lib/date'
 
-/** The five ref-carrying pages an activity line can jump to; each one is `//$ref`. */
+/** The ref-carrying pages an activity line can jump to; each one is `//$ref`. */
 type EntityTo =
   | '/ledger/$ref'
   | '/manage/accounts/$ref'
@@ -11,15 +11,22 @@ type EntityTo =
   | '/manage/payees/$ref'
   | '/manage/rules/$ref'
   | '/manage/recurring/$ref'
+  | '/manage/captures/$ref'
 
 type PlainTo = '/manage/access/token' | '/manage'
 
 export type ActivityRow = {
   ref: string
   when: string
+  /** local calendar day and clock, for grouping the timeline without re-parsing the sentence */
+  day: string
+  time: string
   actor: string
+  actorKind: string
   action: string
+  rawAction: string
   entity: string
+  rawKind: string
   /** the line as a sentence: "logged an entry", "started the app" */
   headline: string
   /** where the row points, when the entity still has a page */
@@ -38,8 +45,9 @@ const actionKeys: Record<string, string> = {
   reconcile: 'settings.activity.verbs.reconcile',
   unreconcile: 'settings.activity.verbs.unreconcile',
   start: 'settings.activity.verbs.start',
+  sign_in: 'settings.activity.verbs.signIn',
+  sign_out: 'settings.activity.verbs.signOut',
 }
-
 const entityKeys: Record<string, string> = {
   ledger_entry: 'settings.activity.entities.entry',
   account: 'settings.activity.entities.account',
@@ -48,6 +56,8 @@ const entityKeys: Record<string, string> = {
   recurring_rule: 'settings.activity.entities.recurring',
   api_token: 'settings.activity.entities.token',
   setting: 'settings.activity.entities.setting',
+  capture: 'settings.activity.entities.capture',
+  session: 'settings.activity.entities.session',
   system: 'settings.activity.entities.system',
 }
 
@@ -81,12 +91,17 @@ export function activityRow(
   const base = {
     ref: row.ref,
     when: formatDate(row.at, DateFormat.Timestamp),
+    day: formatDate(row.at, DateFormat.Iso),
+    time: formatDate(row.at, DateFormat.Time),
     actor:
       row.actor_kind === 'worker'
         ? t('settings.activity.actors.worker')
         : t('settings.activity.actors.you'),
+    actorKind: row.actor_kind ?? 'user',
     action,
+    rawAction: row.action ?? '',
     entity,
+    rawKind: row.entity_kind ?? '',
     headline,
     targetRef: row.entity_ref,
   }
@@ -104,6 +119,8 @@ export function activityRow(
       return { ...base, to: '/manage/recurring/$ref' }
     case 'api_token':
       return { ...base, plainTo: '/manage/access/token' }
+    case 'capture':
+      return { ...base, to: '/manage/captures/$ref' }
     case 'setting':
       return { ...base, plainTo: '/manage' }
     default:
@@ -127,4 +144,32 @@ export function activityMatches(row: ActivityRow, query: string): boolean {
     .join(' ')
     .toLowerCase()
     .includes(needle)
+}
+
+export type ActivitySection = {
+  key: string
+  label: string
+  rows: ActivityRow[]
+}
+
+/** Group the loaded journal by day, entity kind or actor, preserving newest-first order. */
+export function groupActivityRows(
+  rows: readonly ActivityRow[],
+  group: 'day' | 'kind' | 'actor',
+  labelFor: (section: { key: string; row: ActivityRow }) => string,
+): ActivitySection[] {
+  const sections = new Map<string, ActivitySection>()
+
+  for (const row of rows) {
+    const key = group === 'day' ? row.day : group === 'kind' ? row.entity : row.actor
+    const held = sections.get(key)
+
+    if (held === undefined) {
+      sections.set(key, { key, label: labelFor({ key, row }), rows: [row] })
+    } else {
+      held.rows.push(row)
+    }
+  }
+
+  return [...sections.values()]
 }

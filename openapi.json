@@ -7179,7 +7179,7 @@
     },
     "/api/icons": {
       "post": {
-        "description": "PNG, WebP, GIF or sanitized SVG, capped by the instance's icon limit; stored locally and content-addressed.",
+        "description": "PNG, WebP, GIF or sanitized SVG from a multipart file or a public http(s) URL, capped by the instance's icon limit; stored locally and content-addressed.",
         "operationId": "postApiIcons",
         "requestBody": {
           "content": {
@@ -7190,11 +7190,12 @@
                     "description": "icon image",
                     "format": "binary",
                     "type": "string"
+                  },
+                  "url": {
+                    "description": "public http(s) URL to fetch the icon from",
+                    "type": "string"
                   }
                 },
-                "required": [
-                  "file"
-                ],
                 "type": "object"
               }
             }

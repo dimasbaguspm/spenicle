@@ -1,7 +1,7 @@
 import { createRoute, lazyRouteComponent } from '@tanstack/react-router'
 
 import { rootRoute } from './root'
-import { captureSearch, recurringPrefillSearch } from './search'
+import { activitySearch, captureSearch, ratesSearch, recurringPrefillSearch } from './search'
 
 const loadCaptures = () => import('@/features/captures/pages/captures')
 const loadCaptureDetail = () => import('@/features/captures/pages/capture-detail')
@@ -128,6 +128,7 @@ const editRuleRoute = createRoute({
 const ratesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/manage/rates',
+  validateSearch: ratesSearch,
   component: lazyRouteComponent(loadRates, 'RatesPage'),
 })
 
@@ -170,6 +171,7 @@ const exportDetailRoute = createRoute({
 const activityRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/manage/activity',
+  validateSearch: activitySearch,
   component: lazyRouteComponent(loadActivity, 'ActivityPage'),
 })
 
