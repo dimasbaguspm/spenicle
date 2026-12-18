@@ -1,7 +1,7 @@
 import { createRoute, lazyRouteComponent } from '@tanstack/react-router'
 
 import { rootRoute } from './root'
-import { analyticsSearch, entrySearch, newEntrySearch } from './search'
+import { analyticsSearch, entrySearch, newEntrySearch, welcomeSearch } from './search'
 
 const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -18,6 +18,7 @@ const setupRoute = createRoute({
 const welcomeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/welcome',
+  validateSearch: welcomeSearch,
   component: lazyRouteComponent(() => import('@/features/onboarding/pages/welcome'), 'WelcomePage'),
 })
 

@@ -55,9 +55,9 @@ export function OpeningStep({
           {drafts.map((draft) => (
             <ListItem
               key={draft.key}
-              className="border-border grid gap-3 rounded-md border p-3 sm:grid-cols-[1fr_9rem_9rem_auto]"
+              className="border-border grid gap-3 rounded-md border p-3 sm:grid-cols-[minmax(0,1fr)_10rem_10rem_auto] sm:items-start"
             >
-              <Field label={t('setup.accounts.account')}>
+              <Field label={t('setup.accounts.account')} className="min-w-0">
                 <TextInput
                   name={`account-${String(draft.key)}`}
                   placeholder={t('setup.accounts.accountPlaceholder')}
@@ -67,7 +67,7 @@ export function OpeningStep({
                   }}
                 />
               </Field>
-              <Field label={t('setup.accounts.kind')}>
+              <Field label={t('setup.accounts.kind')} className="min-w-0">
                 <SelectInput
                   value={draft.kind}
                   options={kinds}
@@ -78,11 +78,11 @@ export function OpeningStep({
                   }}
                 />
               </Field>
-              <Field label={t('setup.accounts.amount', { currency })}>
+              <Field label={t('setup.accounts.amount', { currency })} className="min-w-0">
                 <TextInput
                   name={`amount-${String(draft.key)}`}
                   inputMode="decimal"
-                  placeholder="0.00"
+                  placeholder="0"
                   value={draft.amount}
                   onChange={(event) => {
                     onChange(reamount(drafts, draft.key, event.target.value))

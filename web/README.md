@@ -106,11 +106,15 @@ boundary; TanStack owns requests, cache and invalidation.
 
 ## The two gates — sign in and claim
 
-`/` and `/setup` are the only screens a visitor without a credential can open, and both are one
-component: `app/layouts/gate`. The statement sits on the left (what this screen is, and the
-three decisions a claim makes), the plate that answers it on the right; below `lg` the statement
-shrinks to a heading and the plate is the page. The public shell is as wide as the plate needs, so
-the two columns have room; the wordmark lives in its footer and is not repeated inside the gate.
+`/` and `/setup` are the only screens a visitor without a credential can open. Sign-in stays
+`app/layouts/gate`: the statement on the left (what this screen is), the plate that answers it on
+the right; below `lg` the statement shrinks to a heading and the plate is the page. The public shell
+is as wide as the plate needs, so the two columns have room; the wordmark lives in its footer and is
+not repeated inside the gate. The claim wizard uses the same focused public-shell frame as the
+first-run tour: brand and kicker with a horizontal four-step progress bar on top, the title and one
+sentence, then a centered `max-w-2xl` panel and an action bar. The starting-point accounts use a
+four-column card on a desk and stack cleanly on a phone; the kind selector carries short labels
+(`Money you own` / `Money you owe`), with the longer explanation below.
 
 ## The dashboard — one call, four readings
 
@@ -478,14 +482,22 @@ toggle, or the category's **EXPENSE/INCOME** eyebrow) before the actions. Action
 variant. Account, category and payee detail are the three that carry it today — Analytics and Edit
 inline, an ellipsis holding Archive/Restore.
 
-`/welcome` is the tour a fresh instance lands on after the claim wizard, and a Settings row brings it
-back. It names the four words the ledger is built from — account, category, payee, entry — and offers
-a starter catalogue written for Indonesia (BCA, Mandiri, GoPay, OVO, DANA, ShopeePay, Kredivo;
-Makan & Minum, Belanja Harian, Transport, Tempat Tinggal, Listrik & Air, Langganan; Indomaret,
-Alfamart, Gojek, Grab, Tokopedia, Shopee, Kopi Kenangan, Pertamina, PLN, Telkomsel). Nothing is
-created until it is ticked, the thirteen rows almost everyone needs are ticked already, each row is
-written on its own so a name that exists is skipped rather than failing the batch, and the summary
-says how many were added, how many were already there and how many failed.
+`/welcome` is the four-stop tour a fresh instance lands on after the claim wizard, replayed from
+the **Spenicle tour** row in Settings. It runs in the focused public shell (no nav or thumb bar),
+keeps the step in the URL (`?step=capture|world|start`, default Basics) and shows progress, Skip,
+Back and one primary action. Stop 1 teaches the four words — account, category, payee, entry — with
+one ledger sentence and an interactive Expense / Income / Transfer switch. Stop 2 teaches capture
+as separate from the ledger: Type it / Snap it / Say it flow through review into one approved
+entry, with Mailbox receipts and Statement imports named beside them. Stop 3 is the feature map in
+four job groups (Add & capture, Keep & fix, Shape the ledger, Understand & trust) covering every
+screen from entries and recurring plans to rules, rates, analytics, notifications and app keys.
+Stop 4 offers a starter catalogue written for Indonesia (BCA, Mandiri, GoPay, OVO, DANA,
+ShopeePay, Kredivo; Makan & Minum, Belanja Harian, Transport, Tempat Tinggal, Listrik & Air,
+Langganan; Indomaret, Alfamart, Gojek, Grab, Tokopedia, Shopee, Kopi Kenangan, Pertamina, PLN,
+Telkomsel). Only the starter rows show until **Show all** is pressed; names already in the ledger
+are marked already there and left alone; the thirteen rows almost everyone needs are ticked
+already, each row is written on its own so a duplicate is skipped, and finishing (or Skip tour)
+lands on the dashboard.
 
 `/ledger/$ref/edit` is one form for everything an entry may change, and its fields follow the
 entry's shape: an expense or income edits its category lines, money account, payee, note and day;

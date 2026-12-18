@@ -4,8 +4,8 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { isApiError } from '@/shared/api/error'
-import { Gate } from '@/app/layouts'
 import { ActionBar } from '@/shared/ui/primitives/action-bar'
+import { Panel } from '@/shared/ui/primitives/panel'
 import { Text } from '@/shared/ui/primitives/text'
 import { Button } from '@/shared/ui/primitives/button'
 import { useMeta } from '@/shared/hooks/use-meta'
@@ -19,7 +19,7 @@ import { CurrencyStep } from '../components/currency-step'
 import { OpeningStep } from '../components/opening-step'
 import { OwnerStep } from '../components/owner-step'
 import { ReviewStep } from '../components/review-step'
-import { SetupProgress } from '../components/progress'
+import { WizardHeader } from '../components/wizard-header'
 import { currencyCode, passwordProblem, steps, type Step } from '../model/steps'
 import { namedOpenings, type OpeningDraft } from '../model/draft'
 
@@ -139,93 +139,108 @@ export function SetupPage() {
   }
 
   return (
-    <Gate
-      title={t('setup.title')}
-      description={t('setup.description')}
-      aside={<SetupProgress at={index} />}
-    >
-      <form
-        className="space-y-7"
-        onSubmit={(event) => {
-          event.preventDefault()
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 py-2 sm:gap-6 sm:py-4">
+      <WizardHeader
+        kicker={t('setup.kicker')}
+        progress={t('setup.progress', {
+          index: index + 1,
+          total: steps.length,
+          step: t(`setup.steps.${at}`),
+        })}
+        steps={steps.map((step) => t(`setup.steps.${step.id}`))}
+        activeIndex={index}
+        stepsLabel={t('setup.stepsLabel')}
+      />
 
-          if (ready) {
-            advance()
-          }
-        }}
-      >
-        {at === 'you' ? (
-          <OwnerStep
-            needsBoot={needsBoot}
-            boot={boot}
-            bootError={signIn.error === null ? undefined : apiError(signIn.error)}
-            name={name}
-            password={password}
-            confirm={confirm}
-            onBoot={setBoot}
-            onName={setName}
-            onPassword={setPassword}
-            onConfirm={setConfirm}
-          />
-        ) : null}
+      <div className="mx-auto w-full max-w-2xl space-y-5">
+        <div className="space-y-1.5">
+          <Text as="h1" tone="display" className="text-[2rem] leading-[1.05] sm:text-[2.25rem]">
+            {t('setup.title')}
+          </Text>
+          <Text as="p" tone="muted" className="max-w-prose leading-relaxed">
+            {t('setup.description')}
+          </Text>
+        </div>
 
-        {at === 'money' ? (
-          <CurrencyStep currency={currency} options={options} onChange={setCurrency} />
-        ) : null}
+        <form
+          className="space-y-4"
+          onSubmit={(event) => {
+            event.preventDefault()
 
-        {at === 'start' ? (
-          <OpeningStep
-            drafts={drafts}
-            currency={currency}
-            ready={startReady}
-            onChange={setDrafts}
-          />
-        ) : null}
-
-        {at === 'review' ? (
-          <ReviewStep
-            name={name}
-            currency={currency}
-            openings={openings}
-            units={units}
-            error={finish.error === null ? undefined : apiError(finish.error)}
-          />
-        ) : null}
-
-        <ActionBar
-          className="pt-4"
-          hint={
-            <Text as="p" tone="caption" className="text-text-faint truncate">
-              {t('setup.progress', {
-                index: index + 1,
-                total: steps.length,
-                step: t(`setup.steps.${at}`),
-              })}
-            </Text>
-          }
+            if (ready) {
+              advance()
+            }
+          }}
         >
-          {index === 0 ? null : (
-            <Button tone="quiet" onClick={back} leadingIcon={ArrowLeft} disabled={finish.isPending}>
-              {t('common.back')}
+          <Panel className="p-5 sm:p-7">
+            {at === 'you' ? (
+              <OwnerStep
+                needsBoot={needsBoot}
+                boot={boot}
+                bootError={signIn.error === null ? undefined : apiError(signIn.error)}
+                name={name}
+                password={password}
+                confirm={confirm}
+                onBoot={setBoot}
+                onName={setName}
+                onPassword={setPassword}
+                onConfirm={setConfirm}
+              />
+            ) : null}
+
+            {at === 'money' ? (
+              <CurrencyStep currency={currency} options={options} onChange={setCurrency} />
+            ) : null}
+
+            {at === 'start' ? (
+              <OpeningStep
+                drafts={drafts}
+                currency={currency}
+                ready={startReady}
+                onChange={setDrafts}
+              />
+            ) : null}
+
+            {at === 'review' ? (
+              <ReviewStep
+                name={name}
+                currency={currency}
+                openings={openings}
+                units={units}
+                error={finish.error === null ? undefined : apiError(finish.error)}
+              />
+            ) : null}
+          </Panel>
+
+          <ActionBar>
+            {index === 0 ? null : (
+              <Button
+                tone="quiet"
+                onClick={back}
+                leadingIcon={ArrowLeft}
+                disabled={finish.isPending}
+              >
+                {t('common.back')}
+              </Button>
+            )}
+            <Button
+              type="submit"
+              size="lg"
+              loading={finish.isPending || signIn.isPending}
+              trailingIcon={index === steps.length - 1 ? Check : ArrowRight}
+              disabled={!ready || signIn.isPending}
+              className="flex-1"
+            >
+              {index === steps.length - 1
+                ? finish.isPending
+                  ? t('setup.opening')
+                  : t('setup.open')
+                : t('common.continue')}
             </Button>
-          )}
-          <Button
-            type="submit"
-            size="lg"
-            loading={finish.isPending || signIn.isPending}
-            trailingIcon={index === steps.length - 1 ? Check : ArrowRight}
-            disabled={!ready || signIn.isPending}
-            className="flex-1"
-          >
-            {index === steps.length - 1
-              ? finish.isPending
-                ? t('setup.opening')
-                : t('setup.open')
-              : t('common.continue')}
-          </Button>
-        </ActionBar>
-      </form>
-    </Gate>
+          </ActionBar>
+        </form>
+      </div>
+    </div>
   )
 }
 
