@@ -292,14 +292,21 @@ sends a ref only when one was picked, which is also how a patch leaves the other
 `features/payees/model/row.ts` resolves both refs to words once per page instead of once per row.
 
 The three lists share the entries row: an uppercase column strip, the same grid, the same hover,
-so a page of accounts, categories or payees reads like a page of entries. Their search field sits
+and a chevron that says the row opens, so a page of accounts, categories or payees reads like a
+page of entries. Each opens with a compact `ListSummary` — assets, liabilities and net worth;
+spent, received and net; or active, no-default and archived payee counts — and a `ListToolbar`
+holding a debounced search plus **All / Active / Archived**. Both controls write the URL
+(`?q=&status=active|archived`), validated by `listSearch` and mapped to the API's `?query=` and
+`?archived=true|false` by `listApiQuery`, so a filtered list can be linked and malformed values
+are dropped rather than sent. Group headers carry their count, archived rows wear an archived badge,
+sub-accounts indent under their parent, payee rows show their default account and category as
+desktop columns and phone chips, and an empty filtered list offers **Clear filters**. The accounts
+and categories screens close with a link to the other half of the ledger. Every list pages the
+same way — a cursor at a time, `Load more` under the last row, still there while the API hands
+one out. The cursor rides in the envelope's `meta` (`meta.next_cursor`), which is the one field a
+full page omits; `Paged<…>` in `api/types.ts` is where that shape is spelled once. Search sits
 above the rows and scrolls with them: it is the list's own control, not a second bar under the
-chrome, so only the captures queue keeps a pinned filter. Every list pages the same
-way — a cursor at a time, `Load more` under the last row, still there while the API hands one out.
-The cursor rides in the envelope's `meta` (`meta.next_cursor`), which is the one field a full page
-omits; `Paged<…>` in `api/types.ts` is where that shape is spelled once. Each has a search box in
-front of it (`?query=` on `/api/accounts` and `/api/payees`); the term is local state today, not a
-URL parameter, so a filtered list cannot be linked yet. `/manage` is the calm four-panel index:
+chrome, so only the captures queue keeps a pinned filter. `/manage` is the calm four-panel index:
 Money setup (Accounts, Categories, Payees, Exchange rates), Routine (Recurring plans, Category
 rules), Inbox & files (Review queue, Mailbox, Statement imports, Exports), and Security (Devices
 & access). Each panel heading is a plain title — no group icon or subtitle — while every row is
@@ -356,12 +363,14 @@ accepted and changes nothing, so a batch can be replayed. The tick is a state on
 posting, so it never disturbs a balance. A reversal pair is counted on neither side of the reconciled figures (`reversed_at IS NULL AND
 reversal_of_ref IS NULL`): the pair nets to zero in the book balance, so counting one row of it
 would invent a difference that no statement has, and ticking one is `409 invalid_state` (the dialog
-never promises it, because the row offers no box). The account page leads with **one** balance and one
-caption under it: `9,810,000 reconciled,
-145,647,667 still to audit`. Three equal figures competed with each other, and a reader only needs
-the split of the number they already trust. The register's balance column toggles between the book
-running total and the reconciled one, and the accounts list carries the reconciled part under each
-balance, so an auditor can see where a gap opened without any number moving when a row is ticked.
+never promises it, because the row offers no box). The account page leads with its balance plus two
+labelled reconciliation figures: **Matched** and **Still to check** (or **Over-matched** when the
+matched entries run past the balance in the direction opposite the balance; a liability with nothing
+matched is still to check, not over-matched). The matched figure keeps its sign, the gap is shown
+as a magnitude, and both are masked together with the balance by the eye toggle. The register's
+balance column toggles between the book running total and the reconciled one, so an auditor can see
+where a gap opened without any number moving when a row is ticked; the accounts list keeps its
+group totals and per-account balances.
 The batch bar floats at the bottom of the viewport (a pill, `z-30`, clear of the phone's bottom bar),
 so ticking a row never pushes the list down, and it offers the two verbs and nothing else: a wrong
 tick is undone by the same box. The tickbox is the whole cell on every screen, and the column strip
@@ -396,9 +405,11 @@ other entry.
 `/ledger/new` is one question with three answers: **Type it**, **Snap it**, **Say it**.
 Typing posts an entry now; a photo, a PDF or a dictated line becomes a capture in the intake queue,
 reviewed before it can post. The answer lives in the URL (`?mode=manual|photo|voice`, and
-`?mode=choose` when nothing is chosen yet), so a phone's camera shortcut is still one link. A desk
-opens the form and keeps the three intakes in a rail beside it; a phone has no room for both, so it
-asks first, with cards big enough for a thumb, and the chosen intake replaces the question.
+`?mode=choose` when nothing is chosen yet), so a phone's camera shortcut is still one link. With
+`&capture=<ref>` it opens straight on the manual composer as the capture's review step (described
+under the capture screens below). A desk opens the form and keeps the three intakes in a rail
+beside it; a phone has no room for both, so it asks first, with cards big enough for a thumb, and
+the chosen intake replaces the question.
 
 The dictated line is `readOnly`: the recogniser writes it and the keyboard does not, so what is
 queued is what was said. A photo needs no note — the picture is the note — and the three cards are
@@ -422,23 +433,30 @@ the extraction rails have no transcription to send it to (`config.SelectRail` bu
 rail, which is why `ai_assistance` is always false). The capture it queues is `kind: manual`, and the entry an
 approval posts reads `source: manual`.
 
-The manual form reads from the top as one sentence: **Kind** (money out or money in), **Category**,
-**What was it**, **Paid to** / **Received from**, **Paid from** / **Received in**, **Amount**, **Day**.
-A phone leads with **Amount** on a digit keyboard, because that is the one thing a person already
-knows when they reach for the screen; both orders are the same seven fields, so it is a reordering
-and never a second form. The first switch is what groups the categories: an expense entry only ever
-offers the expense half of the ledger, an income entry the income half, and the two ref labels flip
-with it. The account list spells the kind it is (`Cash (asset)`, `Visa (liability)`), because "paid
-from Savings" does not say whether that account is money you had or money you owe.
+The manual form opens with **What happened?** — **Expense**, **Income** and **Transfer** radio
+cards with a one-line hint for the selected type. Expense and income read **What was it**,
+**Paid to** / **Received from**, any category suggestion, **Category**, **Amount**, **Paid from** /
+**Received in**, **Day**. A split adds category lines to the same form rather than opening a second
+one: one line stays a single row, several lines become cards with a 44px remove control and an
+add-line action, and the entry's amount is the sum of its lines. **Transfer** asks **From
+account**, **To account**, **Amount**, **What was it**, **Day** and posts two money legs
+(`-amount` / `+amount`). The first type groups the categories: an expense only offers expense
+categories, an income only income categories, and the two ref labels flip with them. Account
+selectors spell the kind (`Cash (asset)`, `Visa (liability)`), because "paid from Savings" does
+not say whether that account is money you had or money you owe. A phone stacks the fields in
+that reading order and keeps the action bar at the bottom of the screen.
 
 What is typed is kept in `sessionStorage` under `spenicle.entry-draft`, so a reload, a back gesture
 or a crash restores the half-typed entry; posting or cancelling throws it away.
 
-Typing the note asks the rule engine the same question the rules screen does: `GET
-/api/categorization/suggest` answers a category and the sentence that justifies it. The line under
-the field reads like "the note contains \"kopi\"" followed by **Use Food**, and the category changes
-only when that is clicked — a suggestion that overwrites the field is indistinguishable from a
-mistake. Posting is still the button.
+While no category is chosen, typing the note or picking a payee asks the rule engine the same
+question the rules screen does: `GET /api/categorization/suggest` answers a category, a tier and
+the sentence that inspired it. The suggestion is a proposal card above the category control: the
+category's own tile and name, a localized reason (`This payee's default` or `Matches a category
+rule` rather than the vendor's raw English), a **Use …** button and a 44px dismiss control. The
+category changes only when **Use** is clicked — a suggestion that overwrites the field is
+indistinguishable from a mistake — and taking or dismissing it clears it for those inputs. Posting
+is still the button.
 
 Nothing is deleted. `/ledger/$ref` offers Reverse, which asks for an optional reason and sends
 `PATCH /api/entries/{ref}` with `reverse: true`: the postings are mirrored, both rows stay in the
@@ -452,14 +470,13 @@ Every screen that carries a `tour` shows a question mark beside its title: three
 screen is for, in a popover that opens on click and never on its own, because a card that appears
 before the page settles is an interruption rather than an explanation. The copy lives once in
 `shared/lib/tour.ts`; the trigger and the popover live in `PageHeader`. Detail headers share
-`DetailHeading`: figure, one line under it, actions under both, aligned to the same edge, with the
-figure optional so a screen without a number still puts its actions where the others do.
-
-Header actions go through `PageActions`: one verb inline, a second inline from `sm` up, and the rest
-behind an ellipsis, so a phone never has to fit three buttons into a title row and the inline verbs
-always wear the same variant. Account, category and payee detail are the three that carry it today —
-Analytics and Edit inline, an ellipsis holding Archive, and on a phone Analytics plus an ellipsis
-holding both.
+`DetailHeading`: on a desk the figure, its one-line caption and the actions align to the same
+right edge; on a phone the heading splits — tile and title, a divider, then a full-width summary
+block where the figure sits opposite its action (the account's **BALANCE · kind** eyebrow and eye
+toggle, or the category's **EXPENSE/INCOME** eyebrow) before the actions. Actions go through
+`PageActions`: two verbs inline at every width and the rest behind an ellipsis, all in one quiet
+variant. Account, category and payee detail are the three that carry it today — Analytics and Edit
+inline, an ellipsis holding Archive/Restore.
 
 `/welcome` is the tour a fresh instance lands on after the claim wizard, and a Settings row brings it
 back. It names the four words the ledger is built from — account, category, payee, entry — and offers
@@ -470,25 +487,36 @@ created until it is ticked, the thirteen rows almost everyone needs are ticked a
 written on its own so a name that exists is skipped rather than failing the batch, and the summary
 says how many were added, how many were already there and how many failed.
 
-`/ledger/$ref/edit` is one form for everything an entry may change: the day, the words, the merchant,
-the amount, the account it left and the category it landed in. A two-leg entry shows all six; an
-entry with more money legs keeps the postings read-only, because a form that guessed how to collapse
-them would rewrite money nobody asked it to touch. The page sends one `PATCH`, and because the API
-treats a posting set identical to the entry's own as an in-place edit, saving a form that always
-submits its postings never reverses a row by accident. When the save does move money it answers a
+`/ledger/$ref/edit` is one form for everything an entry may change, and its fields follow the
+entry's shape: an expense or income edits its category lines, money account, payee, note and day;
+a transfer edits its from/to accounts, amount, note and day. Splits stay editable on the same line
+list; anything else — more than one money leg, or a leg that is neither money nor category — keeps
+its postings read-only with the explanation. The form sends one `PATCH`, and because the API treats
+a posting set identical to the entry's own as an in-place edit, saving a form that always submits
+its postings never reverses a row by accident. When the save does move money it answers a
 replacement, and the page follows that `ref`, so a correction lands on the row it wrote. The money
 picker offers only accounts holding the entry's currency, so a form never invites a USD entry onto an
 IDR balance — a rule the API leaves open on purpose, because a currency belongs to a transaction.
 
-`/captures` is the intake's record, not just its queue: **To review** / **Settled** / **All**, so an
-approved or rejected capture stays readable after the decision, with the kind and the status as
-uppercase chips. `/captures/{ref}` is the review screen and it is the _entry form_: Kind, Category,
-What was it, Paid to, Paid from, Amount, Day, prefilled with what the intake guessed, with
-**Approve** and **Reject** side by side on the footer (a rejection asks for an optional reason only
-once someone reaches for it). Nothing posts itself, and there is no "remember this" switch inside
-the review itself: an approved capture grows one **Make it recurring** action in its header, which
-opens the rule form carrying the payee, the account, the category and the amount that payment
-actually used (`recurringPrefill`), because a schedule written from a real payment needs no typing.
+`/manage/captures` is the intake's record, not just its queue: **To review** (the default),
+**Reading**, **Settled** and **All** live in the URL with a local text filter and cursor Load more,
+so an approved or rejected capture stays readable after the decision, with the kind and the status
+as uppercase chips. On a desk the queue sits beside the selected capture; on a phone the queue and
+the reader are one screen at a time. `/manage/captures/{ref}` is the review screen: what arrived,
+what SnapToJSON read and the decisions — **Review entry** (or **Enter manually** when extraction
+failed) and **Reject**, with an optional reason asked for only once someone reaches for it — with
+technical facts and the timeline folded underneath. **Review entry** opens
+`/ledger/new?mode=manual&capture={ref}`, the same composer as a new entry prefilled from the rail:
+the saved payee matched from `merchant`, the account matched from `payment_method` (then the
+payee default), the category from `suggest` (payee default, rules, or the visible fallback), and
+the draft's day, note and amount when it is in the base currency, with a caption under each field
+saying where its prefill came from and the document's own total beside a split. The legacy
+`/manage/captures/{ref}/draft` link redirects there. Nothing posts itself: saving calls
+`PATCH /api/captures/{ref}` with `approve` and lands on the new entry `/ledger/{ref}`. There is no
+"remember this" switch inside the review itself: an approved capture grows one **Make it
+recurring** action in its header, which opens the rule form carrying the payee, the account, the
+category and the amount that payment actually used (`recurringPrefill`), because a schedule
+written from a real payment needs no typing.
 `/exports` queues a JSON or CSV export, lists the jobs with their status, and downloads a ready
 file: the bytes arrive through `fetch` with the bearer header and are saved from a blob, because
 the download route is not public. The job's window is **one dropdown** (`All time`, `Last 30 days`,

@@ -12,7 +12,9 @@ export {
   type EntryMovementView,
   type MovementsMode,
 } from './components/entry-movements'
-export { ManualFields, choosePayee, type Direction } from './components/new-entry-fields'
+export { ManualFields, type Direction, type EntryHints } from './components/new-entry-fields'
+export { ManualEntry, CategorySuggestion } from './components/manual-entry'
+export { choosePayee } from './components/payee-field'
 export { NearestPayees } from './components/nearest-payees'
 export { SplitLines, SplitReference } from './components/split-lines'
 export { IntakeChooser, intakes, type Mode } from './components/intake-chooser'

@@ -114,9 +114,8 @@ export function CaptureReviewPage() {
       : t('capture.review.reviewEntry')
   const approveLink = (
     <Link
-      to="/manage/captures/$ref/draft"
-      params={{ ref }}
-      search={search}
+      to="/ledger/new"
+      search={{ mode: 'manual', capture: ref }}
       className={cn(buttonStyles({ tone: 'primary', size: 'md' }))}
     >
       {actionLabel}

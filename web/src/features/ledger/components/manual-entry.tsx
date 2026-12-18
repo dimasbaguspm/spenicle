@@ -1,10 +1,11 @@
 import { useNavigate } from '@tanstack/react-router'
-import { X } from 'lucide-react'
+import { Sparkles, X } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { UseFormReturn } from 'react-hook-form'
 
 import type { Account, Payee } from '@/shared/api/types'
+import { ActionBar } from '@/shared/ui/primitives/action-bar'
 import { Button } from '@/shared/ui/primitives/button'
 import { Text } from '@/shared/ui/primitives/text'
 import { Form } from '@/shared/ui/primitives/form'
@@ -13,7 +14,7 @@ import { Panel, PanelBody } from '@/shared/ui/primitives/panel'
 import { useApiError } from '@/shared/hooks/use-api-error'
 import { useMoney } from '@/shared/hooks/use-money'
 import { clearDraft, readDraft } from '@/shared/lib/draft'
-import { accountKindLabel, isCategoryKind, isMoneyKind } from '@/shared/lib/account'
+import { isCategoryKind, isMoneyKind } from '@/shared/lib/account'
 import {
   emptyEntryForm,
   entryPostings,
@@ -21,38 +22,54 @@ import {
   type EntryFormValues,
 } from '@/shared/lib/entry-form'
 import { useSuggestion } from '@/features/rules'
+import { AppearanceTile, resolveAppearance } from '@/features/appearance'
 
 import { useCreateEntry } from '../queries'
-import { ManualFields, type Direction } from './new-entry-fields'
+import { ManualFields, type Direction, type EntryHints } from './new-entry-fields'
 
 export function ManualEntry({
   accounts,
   payees,
   ready,
+  values,
+  hints,
+  referenceTotalMinor,
+  pending,
+  error,
+  onSubmit,
+  onCancel,
 }: {
   accounts: readonly Account[]
   payees: readonly Payee[]
   ready: boolean
+  /** a capture's prefilled values: provided means this form approves that capture */
+  values?: EntryFormValues | undefined
+  hints?: EntryHints | undefined
+  referenceTotalMinor?: string | undefined
+  pending?: boolean | undefined
+  error?: string | undefined
+  onSubmit?: ((values: EntryFormValues) => void) | undefined
+  onCancel?: (() => void) | undefined
 }) {
   const { t } = useTranslation()
   const apiError = useApiError()
   const navigate = useNavigate()
   const money = useMoney()
   const post = useCreateEntry()
-  const [draft] = useState(() => readDraft<EntryFormValues>())
-
-  const categoriesOf = (kind: Direction) =>
-    accounts
-      .filter((account) => account.kind === kind)
-      .map((account) => ({ label: account.name, value: account.ref }))
-
-  // the account carries its kind: "Savings (asset)" says more than "Savings"
-  const accountOptions = accounts
-    .filter((account) => isMoneyKind(account.kind) && !account.archived)
-    .map((account) => ({
-      label: `${account.name} (${accountKindLabel(account.kind, t)})`,
-      value: account.ref,
-    }))
+  const [draft] = useState(() => (values === undefined ? readDraft<EntryFormValues>() : null))
+  const defaultValues = values ?? {
+    ...emptyEntryForm(undefined, {
+      accountRef: accounts.find((account) => isMoneyKind(account.kind) && !account.archived)?.ref,
+    }),
+    ...draft,
+  }
+  const busy = pending === true || post.isPending
+  const message = error ?? (post.error === null ? undefined : apiError(post.error))
+  const cancelDefault = () => {
+    clearDraft()
+    void navigate({ to: '/ledger' })
+  }
+  const cancel = onCancel ?? cancelDefault
 
   if (!ready) {
     return (
@@ -64,34 +81,45 @@ export function ManualEntry({
     )
   }
 
+  const custom = onSubmit !== undefined
+
   return (
     <Panel>
       <PanelBody>
         <Form<EntryFormValues>
-          defaultValues={{
-            ...emptyEntryForm(undefined, {
-              accountRef: accountOptions[0]?.value,
-              categoryRef: categoriesOf('expense')[0]?.value,
-            }),
-            ...draft,
-          }}
+          defaultValues={defaultValues}
           resolver={entryResolver}
           submitLabel={t('entry.composeForm.post')}
-          onCancel={() => {
-            clearDraft()
-            void navigate({ to: '/ledger' })
-          }}
-          onSubmit={(values) => {
-            const income =
-              accounts.find((row) => row.ref === values.lines[0]?.categoryRef)?.kind === 'income'
+          footer={
+            <ActionBar>
+              <Button
+                type="button"
+                tone="quiet"
+                onClick={() => {
+                  cancel()
+                }}
+              >
+                {t('common.cancel')}
+              </Button>
+              <Button type="submit" loading={busy} disabled={busy} className="flex-1">
+                {t('entry.composeForm.post')}
+              </Button>
+            </ActionBar>
+          }
+          onSubmit={(next) => {
+            if (onSubmit !== undefined) {
+              onSubmit(next)
+
+              return
+            }
 
             post.mutate(
               {
-                occurred_on: values.occurredOn,
+                occurred_on: next.occurredOn,
                 currency: money.scale.currency,
-                note: values.note,
-                ...(values.payeeRef === '' ? {} : { payee_ref: values.payeeRef }),
-                postings: entryPostings(values, money.scale.units, income),
+                note: next.note,
+                ...(next.payeeRef === '' ? {} : { payee_ref: next.payeeRef }),
+                postings: entryPostings(next, money.scale.units),
               },
               {
                 onSuccess: () => {
@@ -108,6 +136,9 @@ export function ManualEntry({
               accounts={accounts}
               payees={payees}
               scale={money.scale}
+              hints={hints}
+              referenceTotalMinor={referenceTotalMinor}
+              persistDraft={!custom}
               renderSuggestion={({ direction, onPick }) => (
                 <CategorySuggestion
                   form={form}
@@ -120,9 +151,9 @@ export function ManualEntry({
           )}
         </Form>
 
-        {post.error === null ? null : (
+        {message === undefined ? null : (
           <Text as="p" tone="caption" className="text-danger pt-3" role="alert">
-            {apiError(post.error)}
+            {message}
           </Text>
         )}
       </PanelBody>
@@ -130,7 +161,7 @@ export function ManualEntry({
   )
 }
 
-function CategorySuggestion({
+export function CategorySuggestion({
   form,
   accounts,
   direction,
@@ -166,47 +197,77 @@ function CategorySuggestion({
           (account) => account.ref === offered.account_ref && isCategoryKind(account.kind),
         )
 
-  // a suggestion is a proposal, not a nudge: once it is taken or put aside, it stops asking
+  // a suggestion is a proposal, not a nudge: once it is taken or put aside for these inputs, it stops
+  const key = suggested === undefined ? '' : `${typed}|${suggested.ref}`
   const shown =
-    suggested === undefined || suggested.ref === dismissed || suggested.ref === chosen
-      ? undefined
-      : suggested
+    suggested === undefined || dismissed === key || suggested.ref === chosen ? undefined : suggested
 
   if (shown === undefined || offered === undefined) {
     return null
   }
 
+  const reason =
+    offered.tier === 'payee_default'
+      ? t('entry.composeForm.suggestedFromPayee')
+      : t('entry.composeForm.suggestedFromRule')
+  const appearance = resolveAppearance(shown.metadata, {
+    entity: 'account',
+    kind: shown.kind,
+    seed: shown.ref,
+  })
+
   return (
-    <div className="flex min-w-0 items-center gap-2">
-      <Text as="span" tone="caption" className="text-accent truncate">
-        {offered.why}
-      </Text>
-      <Button
-        tone="ghost"
-        size="sm"
-        className="text-text-muted shrink-0 px-1.5 text-[0.75rem]"
-        onClick={() => {
-          onPick(shown.ref)
-          setDismissed(shown.ref)
-        }}
-      >
-        {t('entry.composeForm.use', { name: shown.name })}
-      </Button>
-      <button
-        type="button"
-        aria-label={t('entry.composeForm.dismissSuggestion')}
-        className="text-text-faint hover:text-danger shrink-0"
-        onClick={() => {
-          setDismissed(shown.ref)
-        }}
-      >
-        <X className="size-3.5" aria-hidden="true" strokeWidth={2} />
-      </button>
-    </div>
+    <output
+      className="border-accent/35 bg-accent/8 flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between"
+      aria-live="polite"
+    >
+      <div className="flex min-w-0 items-start gap-2.5">
+        <Sparkles
+          className="text-accent mt-0.5 size-4 shrink-0"
+          aria-hidden="true"
+          strokeWidth={1.75}
+        />
+        <div className="min-w-0 space-y-1">
+          <Text as="p" tone="caption" className="text-text-faint">
+            {t('entry.composeForm.suggestedTitle')}
+          </Text>
+          <span className="flex min-w-0 items-center gap-2">
+            <AppearanceTile value={appearance} name={shown.name} size="sm" />
+            <Text as="p" tone="body" className="truncate font-medium">
+              {shown.name}
+            </Text>
+          </span>
+          <Text as="p" tone="caption" className="text-text-muted">
+            {reason}
+          </Text>
+        </div>
+      </div>
+
+      <div className="flex shrink-0 items-center gap-1.5">
+        <Button
+          type="button"
+          tone="quiet"
+          size="sm"
+          className="min-h-10"
+          onClick={() => {
+            onPick(shown.ref)
+          }}
+        >
+          {t('entry.composeForm.use', { name: shown.name })}
+        </Button>
+        <Button
+          type="button"
+          tone="ghost"
+          size="sm"
+          className="size-11 shrink-0 px-0 sm:size-10"
+          aria-label={t('entry.composeForm.dismissSuggestion')}
+          onClick={() => {
+            setDismissed(key)
+          }}
+        >
+          <X className="size-4" aria-hidden="true" strokeWidth={2} />
+        </Button>
+      </div>
+    </output>
   )
 }
-
-/**
- * The payee is the shortcut: picking one writes the defaults it carries into the two refs below,
- * and both stay editable, because a default is a starting point and not a decision.
- */

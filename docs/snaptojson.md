@@ -85,8 +85,9 @@ matter, and why:
 ## What Spenicle does with it
 
 The draft is stored sealed, shown beside the capture, and used to prefill
-`/manage/captures/{ref}/draft`, the entry form with the rail's own answers. The form is then verified
-rather than typed, and its **Confirm** is the approval: every field below is a starting value a person
+`/ledger/new?mode=manual&capture={ref}` (the legacy `/manage/captures/{ref}/draft` redirects
+there), the shared entry composer with the rail's own answers. The form is then verified rather
+than typed, and its **Save entry** is the approval: every field below is a starting value a person
 can change, and a field the rail did not answer is left empty.
 
 | draft field | prefill |

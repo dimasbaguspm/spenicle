@@ -46,7 +46,10 @@ const captureRoute = createRoute({
 const captureDraftRoute = createRoute({
   getParentRoute: () => capturesRoute,
   path: '$ref/draft',
-  component: lazyRouteComponent(loadCaptureDraft, 'CaptureDraftPage'),
+  beforeLoad: async ({ params }) => {
+    const { captureDraftRedirect } = await loadCaptureDraft()
+    captureDraftRedirect(params.ref)
+  },
 })
 
 const newCaptureRoute = createRoute({

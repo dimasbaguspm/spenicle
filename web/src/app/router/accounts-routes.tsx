@@ -1,7 +1,7 @@
 import { createRoute, lazyRouteComponent } from '@tanstack/react-router'
 
 import { rootRoute } from './root'
-import { entityRangeSearch, entrySearch } from './search'
+import { entityRangeSearch, entrySearch, listSearch } from './search'
 
 const loadAccounts = () => import('@/features/accounts/pages/accounts')
 const loadAccountNew = () => import('@/features/accounts/pages/account-new')
@@ -19,6 +19,7 @@ const loadPayeeAnalytics = () => import('@/features/payees/pages/payee-analytics
 const accountsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/manage/accounts',
+  validateSearch: listSearch,
   component: lazyRouteComponent(loadAccounts, 'AccountsPage'),
 })
 
@@ -51,6 +52,7 @@ const accountAnalyticsRoute = createRoute({
 const categoriesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/manage/categories',
+  validateSearch: listSearch,
   component: lazyRouteComponent(loadAccounts, 'CategoriesPage'),
 })
 
@@ -83,6 +85,7 @@ const categoryAnalyticsRoute = createRoute({
 const payeesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/manage/payees',
+  validateSearch: listSearch,
   component: lazyRouteComponent(loadPayees, 'PayeesPage'),
 })
 

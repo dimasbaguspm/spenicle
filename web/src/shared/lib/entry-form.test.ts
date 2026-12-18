@@ -9,10 +9,12 @@ import {
 } from './entry-form'
 
 const values = (over: Partial<EntryFormValues> = {}): EntryFormValues => ({
+  type: 'expense',
   occurredOn: '2026-12-12',
   note: '',
   payeeRef: '',
   accountRef: 'cash',
+  toAccountRef: '',
   lines: [{ categoryRef: 'groceries', amount: '60000' }],
   ...over,
 })
@@ -24,12 +26,14 @@ const resolve = (form: EntryFormValues) =>
   }
 
 describe('emptyEntryForm', () => {
-  it('starts as a list of one empty line', () => {
-    const form = emptyEntryForm('2026-12-12', { accountRef: 'cash', categoryRef: 'groceries' })
+  it('starts as a list of one empty line and an explicit type', () => {
+    const form = emptyEntryForm('2026-12-12', { accountRef: 'cash' })
 
-    expect([form.accountRef, form.lines]).toStrictEqual([
+    expect([form.type, form.accountRef, form.toAccountRef, form.lines]).toStrictEqual([
+      'expense',
       'cash',
-      [{ categoryRef: 'groceries', amount: '' }],
+      '',
+      [{ categoryRef: '', amount: '' }],
     ])
   })
 })
@@ -55,7 +59,6 @@ describe('entryPostings', () => {
         ],
       }),
       0,
-      false,
     )
 
     expect(postings).toStrictEqual([
@@ -68,14 +71,34 @@ describe('entryPostings', () => {
 
   it('turns an income inside out and still balances', () => {
     const postings = entryPostings(
-      values({ lines: [{ categoryRef: 'salary', amount: '500000' }] }),
+      values({
+        type: 'income',
+        lines: [{ categoryRef: 'salary', amount: '500000' }],
+      }),
       0,
-      true,
     )
 
     expect(postings).toStrictEqual([
       { account_ref: 'salary', amount_minor: '-500000' },
       { account_ref: 'cash', amount_minor: '500000' },
+    ])
+    expect(postings.reduce((sum, posting) => sum + BigInt(posting.amount_minor), 0n)).toBe(0n)
+  })
+
+  it('posts a transfer as two money legs in opposite directions', () => {
+    const postings = entryPostings(
+      values({
+        type: 'transfer',
+        accountRef: 'cash',
+        toAccountRef: 'savings',
+        lines: [{ categoryRef: '', amount: '125000' }],
+      }),
+      0,
+    )
+
+    expect(postings).toStrictEqual([
+      { account_ref: 'cash', amount_minor: '-125000' },
+      { account_ref: 'savings', amount_minor: '125000' },
     ])
     expect(postings.reduce((sum, posting) => sum + BigInt(posting.amount_minor), 0n)).toBe(0n)
   })
@@ -86,10 +109,23 @@ describe('entryResolver', () => {
     expect(resolve(values()).errors).toStrictEqual({})
   })
 
+  it('accepts a transfer with two different accounts and an amount', () => {
+    const errors = resolve(
+      values({
+        type: 'transfer',
+        accountRef: 'cash',
+        toAccountRef: 'savings',
+        lines: [{ categoryRef: '', amount: '125000' }],
+      }),
+    ).errors
+
+    expect(errors).toStrictEqual({})
+  })
+
   const cases: {
     name: string
     form: EntryFormValues
-    path: 'lines' | 'accountRef' | 'occurredOn'
+    field: 'lines' | 'accountRef' | 'toAccountRef' | 'occurredOn'
     want: string
   }[] = [
     {
@@ -100,31 +136,61 @@ describe('entryResolver', () => {
           { categoryRef: '', amount: '40000' },
         ],
       }),
-      path: 'lines',
+      field: 'lines',
       want: 'form.pickCategory',
     },
     {
       name: 'refuses a line that adds nothing',
       form: values({ lines: [{ categoryRef: 'groceries', amount: '0' }] }),
-      path: 'lines',
+      field: 'lines',
       want: 'form.pickAmount',
     },
     {
       name: 'refuses a negative line, because the direction is not the amount',
       form: values({ lines: [{ categoryRef: 'groceries', amount: '-60000' }] }),
-      path: 'lines',
+      field: 'lines',
       want: 'form.pickAmount',
     },
     {
       name: 'names the missing account',
       form: values({ accountRef: '' }),
-      path: 'accountRef',
+      field: 'accountRef',
       want: 'form.pickAccount',
+    },
+    {
+      name: 'names the missing transfer destination',
+      form: values({
+        type: 'transfer',
+        toAccountRef: '',
+        lines: [{ categoryRef: '', amount: '1000' }],
+      }),
+      field: 'toAccountRef',
+      want: 'form.pickToAccount',
+    },
+    {
+      name: 'refuses a transfer into the same account',
+      form: values({
+        type: 'transfer',
+        toAccountRef: 'cash',
+        lines: [{ categoryRef: '', amount: '1000' }],
+      }),
+      field: 'toAccountRef',
+      want: 'form.sameAccount',
+    },
+    {
+      name: 'refuses a transfer with no amount',
+      form: values({
+        type: 'transfer',
+        toAccountRef: 'savings',
+        lines: [{ categoryRef: '', amount: '' }],
+      }),
+      field: 'lines',
+      want: 'form.pickAmount',
     },
     {
       name: 'names the missing day',
       form: values({ occurredOn: '12-12-2026' }),
-      path: 'occurredOn',
+      field: 'occurredOn',
       want: 'form.pickDay',
     },
   ]
@@ -133,8 +199,8 @@ describe('entryResolver', () => {
     const wrong = cases.filter((tc) => {
       const { errors } = resolve(tc.form)
 
-      if (tc.path !== 'lines') {
-        return (errors[tc.path] as { message: string }).message !== tc.want
+      if (tc.field !== 'lines') {
+        return (errors[tc.field] as { message: string }).message !== tc.want
       }
 
       const lines = errors.lines as Record<number, Record<string, { message: string }>>

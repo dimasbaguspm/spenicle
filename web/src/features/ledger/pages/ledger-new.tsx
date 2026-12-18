@@ -7,7 +7,7 @@ import { Button } from '@/shared/ui/primitives/button'
 import { PageHeader } from '@/shared/ui/primitives/page-header'
 import { Text } from '@/shared/ui/primitives/text'
 import { useApiError } from '@/shared/hooks/use-api-error'
-import { useQueueCapture, type CaptureUpload } from '@/features/captures'
+import { CaptureEntryPage, useQueueCapture, type CaptureUpload } from '@/features/captures'
 import { useMeta } from '@/shared/hooks/use-meta'
 import { useSettings } from '@/features/settings'
 import { useApp } from '@/app/providers'
@@ -40,10 +40,19 @@ type Handoff = {
 }
 
 export function NewEntryPage() {
+  const { mode, capture } = useSearch({ from: '/ledger/new' })
+
+  if (capture !== undefined) {
+    return <CaptureEntryPage captureRef={capture} />
+  }
+
+  return <NewEntryComposer mode={mode} />
+}
+
+function NewEntryComposer({ mode }: { mode: Mode }) {
   const { t } = useTranslation()
   const apiError = useApiError()
   const copy = useNewEntryCopy()
-  const { mode } = useSearch({ from: '/ledger/new' })
   const navigate = useNavigate({ from: '/ledger/new' })
   const meta = useMeta()
   const desktop = useDesktop()

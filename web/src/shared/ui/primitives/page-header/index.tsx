@@ -56,12 +56,12 @@ export function PageHeader({
     <header className="flex flex-wrap items-end justify-between gap-3 lg:gap-4">
       <div className="min-w-0 space-y-1 lg:space-y-2">
         <Breadcrumb items={trail} />
-        <div className="flex items-center gap-2.5">
+        <div className="flex min-w-0 items-center gap-2.5">
           {leading}
           <Text
             as="h1"
             tone="display"
-            className="ui-title text-[1.5rem] leading-tight sm:text-[1.75rem] lg:text-[2.125rem] xl:text-[2.625rem]"
+            className="ui-title min-w-0 text-[1.5rem] leading-tight break-words sm:text-[1.75rem] lg:text-[2.125rem] xl:text-[2.625rem]"
           >
             {title}
           </Text>
@@ -74,7 +74,7 @@ export function PageHeader({
                 <button
                   type="button"
                   aria-label={t('common.tour')}
-                  className="text-text-faint hover:text-text focus-visible:ring-accent rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                  className="text-text-faint hover:text-text focus-visible:ring-accent shrink-0 rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none"
                 >
                   <CircleHelp className="size-4 sm:size-5" aria-hidden="true" strokeWidth={1.75} />
                 </button>
