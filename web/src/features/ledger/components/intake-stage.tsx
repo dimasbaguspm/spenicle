@@ -1,5 +1,6 @@
 import { ArrowLeftRight, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/shared/ui/primitives/button'
@@ -10,10 +11,10 @@ import { cn } from '@/shared/lib/cn'
 import { intakes, type Mode } from './intake-chooser'
 
 /**
- * An intake's whole screen: a plate that owns the viewport instead of a card sitting inside one. A
- * phone gets the column between the header and the thumb bar, bled to both edges; a desk keeps the
- * plate beside the chooser, because a scanner filling a 27-inch window is a mask, not a tool. The
- * difference is three classes and not a second layout.
+ * An intake's whole screen: a portal-mounted fixed plate that owns the viewport edge to edge, on a
+ * phone and on a desk alike, above the thumb bar and covering the shell's header, footer and
+ * gutters. The chooser and the heading are not part of this screen — the lens or the microphone is
+ * the whole surface.
  *
  * It wears the page's own paper. A camera's darkness used to sell the viewfinder, but the frame a
  * person aims at is the video itself, and a black plate turned the step from "snap it" to "reading
@@ -26,17 +27,16 @@ export function IntakeStage({
   children: ReactNode
   className?: string | undefined
 }) {
-  return (
+  return createPortal(
     <div
       className={cn(
-        'bg-surface-sunken text-text relative isolate overflow-hidden',
-        '-mx-4 -mt-6 -mb-24 flex h-[calc(100dvh-var(--bottom-bar,0px))] flex-col sm:-mx-8 sm:-mt-8',
-        'lg:mx-0 lg:mt-0 lg:mb-0 lg:h-[34rem] lg:rounded-lg',
+        'bg-surface-sunken text-text fixed inset-x-0 top-0 bottom-14 z-50 flex flex-col overflow-hidden lg:bottom-0',
         className,
       )}
     >
       {children}
-    </div>
+    </div>,
+    document.body,
   )
 }
 

@@ -77,11 +77,18 @@ the document wins until you change the document too.
    An approval may split one payment across several category legs, which is still one entry;
    the category a payee learns is taken only from an approval that names exactly one
    category, because a split has no single category to remember.
-7. **One container, two supervised processes, one SQLite file.** `spenicle http` is
+7. **One container, two supervised processes, one data tree per database.** `spenicle http` is
    the only listener; `spenicle worker` stages recurring captures, runs retention and
    import GC, renders exports and polls the mailbox, and opens no port. runit in the
-   image supervises both. No Postgres, no Redis, no queue, no sidecar: adding
-   infrastructure needs a design-doc change first.
+   image supervises both. The default database is the original `./data/spenicle.db` tree;
+   named databases are independent data trees under `./data/databases/<name>/` (their own
+   SQLite file, artifacts, exports, imports, icons, settings and worker loop) while the
+   owner password, name and sign-in stay shared across them. A browser's `spenicle_db`
+   HttpOnly cookie selects the active database (`POST /api/databases/switch` rotates the
+   session into the target database); `spenicle http` routes each request to that
+   database's handler graph and `spenicle worker` supervises one loop per database. No
+   Postgres, no Redis, no queue, no sidecar: adding infrastructure needs a design-doc
+   change first.
 8. **A code change ships its docs in the same commit.** Every route, field, status, code,
    cap, state or limit you touch updates the page that states it — `docs/endpoints/`,
    `docs/v2-api.md`, `docs/product-deck/`, `README.md`, `openapi.json`, this file — in the
@@ -185,7 +192,10 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        and never a second form, and edit handles a two-account transfer too. Snap opens the camera as a
                        full-screen scanner with the shutter in the middle of the bottom row, a
                        file button beside it that takes any file, and the whole plate on the page's
-                       own surface rather than a black one; the lens is the person's to steer
+                       own surface rather than a black one; the intake stage is a fixed plate
+                       covering the viewport edge to edge on every screen (above the thumb bar),
+                       hiding the page heading, gutters and desktop chooser rail; the lens is the
+                       person's to steer
                        — a tap focuses where they tapped, a switch swaps the camera, and a zoom
                        button cycles the steps the track reports — each control drawn only when the
                        track admits it has one; say is the same stage, where a tap starts and stops
@@ -287,7 +297,11 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       `GET /api/audit?actor_ref=`, which is "what this credential wrote", because the
                       journal already records the token's or the session's ref as `actor_ref`; the
                       list narrows on the server by `status` and `used` and on the client by name,
-                      preview or scope)), and the flat preferences screens: `/manage/activity` (the
+                      preview or scope)), `/manage/databases` (root-only list of the default and
+                      named databases with the active marker, Switch, and a name + base-currency
+                      Create-and-switch form; switching rotates this browser's session and cookie,
+                      while every database keeps its own ledger/settings/files/worker and shares the
+                      owner password and name), and the flat preferences screens: `/manage/activity` (the
                       instance-wide journal as an explorer: URL-backed search, view Timeline/Table,
                       grouping by day/kind/actor, date/kind/action/actor filters in the shared
                       drawer, four summary facts, a stacked day chart with click-to-filter, a
@@ -340,13 +354,15 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        column with flex centering, and the command palette right-aligned — the
                        section a subpage belongs to carries the accent, in the word and in the
                        hairline under it, because "Manage, then accounts" is one place. Below
-                       `lg` a slim static top row carries `Brand` and a Search button (the palette is
-                       also one of the plus menu's tiles), and a five-slot bottom bar in solid
-                       `surface-sunken` carries home, entries, a new entry in the middle — a plus
-                       that spreads four things into a square around it: the three intakes and the
-                       search that jumps anywhere, staggered with animejs, inert while shut, and
+                       `lg` a slim static top row carries `Brand` and a Search button, and a
+                       five-slot bottom bar in solid `surface-sunken` carries home, entries, a new
+                       entry in the middle — a plus that spreads the three intakes across one top
+                       row, left / center / right, staggered with animejs, inert while shut, and
                        standing over the bar rather than dimming it (the other four slots keep
-                       working) — analytics and manage. The command palette (`⌘K`/`Ctrl+K` or the
+                       working) — analytics and manage. On `/ledger/new` the thumb bar sits above
+                       the fixed intake stage (`z-60` over `z-50`) and its open menu backdrop sits
+                       between them (`z-55`), so the plus and its three tiles stay on top of snap,
+                       say and progress; status toasts remain `z-70`. The command palette (`⌘K`/`Ctrl+K` or the
                        Search button) groups screens and quick actions, accounts, payees and
                        entries; it ranks and highlights matches over label, hint and group, supports
                        arrow/Home/End/PageUp/PageDown/Enter, clear and Escape, and its panel follows
@@ -424,9 +440,10 @@ one builds `handlers.Deps` / `handlers.Runner` from the shared graph (config, lo
 store + migrate, sealer, settings, ledger, rates) in `internal/common/config/process.go`.
 An unknown subcommand is cobra's usage error and exit code 1.
 
-### Two processes, one SQLite file
+### Two processes, one SQLite file per database
 
-`http` and `worker` are separate OS processes on the same database, so the write path
+`http` and `worker` are separate OS processes on the same database (the default tree or a named
+`./data/databases/<name>` tree), so every database's write path
 is designed for it: the DSN carries `_txlock=immediate`, which takes the write lock
 when a transaction begins instead of upgrading mid-transaction (that upgrade is what
 turns into `SQLITE_BUSY` between two processes), `busy_timeout(5000)` keeps the loser
@@ -591,8 +608,19 @@ client and a linked owner Google subject (`settings.google_signin`, never return
 root-only and reuses the Gmail client credentials with a second redirect URI. Login/link OAuth state
 is signed with `APP_SECRET`, bound to a short-lived HttpOnly `spenicle_google_state` cookie, and the
 callback matches the stored Google `sub` (no email-only auto-link); a successful login issues the
-same session row/cookie via `Module.Auth.Issue`, so rotation revokes Google sessions too. Mailbox
+same session row/cookie via `Module.Auth.Issue`, then redirects to `/?google=signed-in`, which the
+SPA consumes before the route guard to remember the HttpOnly session, so rotation revokes Google
+sessions too. Mailbox
 grants stay in the separate `connections` row, and `/manage/mail` links to the unified Google page.
+
+Named databases are managed by the root-only `/api/databases` routes and the `/manage/databases`
+screen. `default` stays `./data/spenicle.db`; each name is a separate `./data/databases/<name>/`
+tree with its own SQLite file, artifacts, exports, imports, icons, settings, ledger and worker
+loop. The owner password hash and display name are copied from `default` when a database is
+created and synced to every database on password change, setup or rename; `spenicle_db` (HttpOnly,
+SameSite=Lax, one year) selects the active database for a browser, and `POST
+/api/databases/switch` creates a fresh session inside the target database, revokes the old session
+and sets both cookies. Other tabs share the active database, and API tokens remain per database.
 
 An instance claimed by an older build keeps its password: `settings.MigratePassword`
 reads the hash out of the sealed settings blob and rewrites that row without it, then

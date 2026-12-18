@@ -305,7 +305,7 @@ export interface paths {
     }
     /**
      * Finish Sign in with Google or Google link
-     * @description Public callback for Google. Verifies the browser-bound state cookie, exchanges the code, requires the linked Google subject for login, and redirects to the app with a session cookie or a safe error code.
+     * @description Public callback for Google. Verifies the browser-bound state cookie, exchanges the code, requires the linked Google subject for login, sets the session cookie and redirects to `/?google=signed-in` (which the SPA consumes before its route guard) or a safe error code.
      */
     get: operations['getApiAuthGoogleCallback']
     put?: never
@@ -638,6 +638,50 @@ export interface paths {
     get: operations['getApiDashboard']
     put?: never
     post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/databases': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * List the databases in this instance and the active one
+     * @description Root only. The default database is the existing data tree; named databases live under ./data/databases/<name>. Every named database has its own ledger, settings, files and worker, while the owner password and name are shared across all of them.
+     */
+    get: operations['getApiDatabases']
+    put?: never
+    /**
+     * Create a named database
+     * @description Root only. Creates an independent data tree with its own ledger, settings, files and worker, inheriting the instance owner credentials and using the selected base currency. The new database is not active until switched to.
+     */
+    post: operations['postApiDatabases']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/databases/switch': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Switch the active database for this browser
+     * @description Root only. Sets the spenicle_db cookie to a database this instance knows. Switching opens a fresh session inside the target database and revokes the old database's session, so the browser stays signed in with the shared owner password.
+     */
+    post: operations['postApiDatabasesSwitch']
     delete?: never
     options?: never
     head?: never
@@ -1774,6 +1818,10 @@ export interface components {
       authorize_url?: string
       state?: string
     }
+    createDatabaseRequest: {
+      base_currency: string
+      name: string
+    }
     currencyResponse: {
       code?: string
       minor_units?: number
@@ -1821,6 +1869,14 @@ export interface components {
       /** Format: date */
       to?: string
       top_category?: components['schemas']['topCategoryResponse']
+    }
+    databaseItemResponse: {
+      active?: boolean
+      name?: string
+    }
+    databasesResponse: {
+      active?: string
+      databases?: components['schemas']['databaseItemResponse'][]
     }
     entryPatchRequest: {
       note?: string
@@ -2416,6 +2472,9 @@ export interface components {
       rule_ref?: string
       tier?: string
       why?: string
+    }
+    switchDatabaseRequest: {
+      name: string
     }
     testNotificationResponse: {
       queued?: number
@@ -4710,6 +4769,193 @@ export interface operations {
       }
       /** @description Forbidden */
       403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  getApiDatabases: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['databasesResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  postApiDatabases: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description database name and base currency */
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['createDatabaseRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['databasesResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description database_exists */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  postApiDatabasesSwitch: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description database name */
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['switchDatabaseRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['databasesResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Not Found */
+      404: {
         headers: {
           [name: string]: unknown
         }

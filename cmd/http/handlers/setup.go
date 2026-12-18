@@ -1,6 +1,8 @@
 package handlers
 
 import (
+	"context"
+	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -90,5 +92,32 @@ func (s *Server) Setup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if syncErr := s.syncSetupOwner(ctx, r); syncErr != nil {
+		s.InternalError(ctx, w, syncErr)
+
+		return
+	}
+
 	s.writeSettings(ctx, w, settings)
+}
+
+func (s *Server) syncSetupOwner(ctx context.Context, r *http.Request) error {
+	if s.deps.Databases == nil {
+		return nil
+	}
+
+	owner, _, err := s.deps.Auth.User(ctx)
+	if err != nil {
+		return err
+	}
+
+	if syncErr := s.deps.Databases.SyncName(ctx, databaseSlug(r), owner.Name); syncErr != nil {
+		return fmt.Errorf("sync owner name: %w", syncErr)
+	}
+
+	if syncErr := s.deps.Databases.SyncPassword(ctx, databaseSlug(r), owner.PasswordHash); syncErr != nil {
+		return fmt.Errorf("sync owner password: %w", syncErr)
+	}
+
+	return nil
 }

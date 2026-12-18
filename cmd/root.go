@@ -57,14 +57,14 @@ func runAll(cmd *cobra.Command, _ []string) error {
 
 	telemetry.SetIdentity(allServiceName, config.Version, telemetry.ComponentHTTP)
 
-	process, err := config.Start(ctx, allServiceName)
+	manager, err := config.StartManager(ctx, allServiceName)
 	if err != nil {
 		return err
 	}
 
-	defer process.Close(ctx)
+	defer manager.Close(ctx)
 
-	handler, err := httpcmd.Handler(ctx, process)
+	handler, err := httpcmd.Handler(ctx, manager)
 	if err != nil {
 		return fmt.Errorf("api: %w", err)
 	}
@@ -76,10 +76,10 @@ func runAll(cmd *cobra.Command, _ []string) error {
 	go func() {
 		defer running.Done()
 
-		workercmd.Serve(ctx, process)
+		workercmd.ServeManager(ctx, manager)
 	}()
 
-	listenErr := httpcmd.Serve(ctx, process, handler)
+	listenErr := httpcmd.Serve(ctx, manager.DefaultProcess(), handler)
 
 	running.Wait()
 

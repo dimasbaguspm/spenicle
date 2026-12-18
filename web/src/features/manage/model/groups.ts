@@ -1,6 +1,7 @@
 import {
   Bell,
   Coins,
+  Database,
   Compass,
   FileDown,
   FileUp,
@@ -40,6 +41,7 @@ type ManagePath =
   | '/manage/font'
   | '/manage/notifications'
   | '/manage/activity'
+  | '/manage/databases'
   | '/welcome'
 
 type ManageLabelKey =
@@ -61,6 +63,7 @@ type ManageLabelKey =
   | 'manage.items.font'
   | 'manage.items.notifications'
   | 'manage.items.activity'
+  | 'manage.items.databases'
   | 'onboarding.replay'
 
 type ManageCaptionKey =
@@ -82,6 +85,7 @@ type ManageCaptionKey =
   | 'manage.items.fontCaption'
   | 'manage.items.notificationsCaption'
   | 'manage.items.activityCaption'
+  | 'manage.items.databasesCaption'
   | 'onboarding.replayCaption'
 
 type ManageGroupKey =
@@ -246,6 +250,12 @@ export const manageGroups: readonly ManageGroup[] = [
     key: 'instance',
     labelKey: 'manage.groups.instance',
     items: [
+      {
+        to: '/manage/databases',
+        labelKey: 'manage.items.databases',
+        captionKey: 'manage.items.databasesCaption',
+        Icon: Database,
+      },
       {
         to: '/manage/activity',
         labelKey: 'manage.items.activity',

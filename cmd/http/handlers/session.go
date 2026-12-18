@@ -61,10 +61,19 @@ func (s *Server) ChangePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if _, err := s.deps.Auth.SetPassword(ctx, request.CurrentPassword, request.NewPassword); err != nil {
+	user, err := s.deps.Auth.SetPassword(ctx, request.CurrentPassword, request.NewPassword)
+	if err != nil {
 		s.writeClassified(ctx, w, err)
 
 		return
+	}
+
+	if s.deps.Databases != nil {
+		if syncErr := s.deps.Databases.SyncPassword(ctx, databaseSlug(r), user.PasswordHash); syncErr != nil {
+			s.InternalError(ctx, w, syncErr)
+
+			return
+		}
 	}
 
 	settings, err := s.deps.Settings.Load(ctx)
@@ -164,6 +173,14 @@ func (s *Server) PatchSettings(w http.ResponseWriter, r *http.Request) {
 		s.writeClassified(ctx, w, err)
 
 		return
+	}
+
+	if s.deps.Databases != nil {
+		if syncErr := s.deps.Databases.SyncName(ctx, databaseSlug(r), strings.TrimSpace(request.Name)); syncErr != nil {
+			s.InternalError(ctx, w, syncErr)
+
+			return
+		}
 	}
 
 	settings, err := s.deps.Settings.Load(ctx)
@@ -400,6 +417,16 @@ func toSessionResponse(session entity.Session) sessionResponse {
 	}
 
 	return out
+}
+
+func databaseSlug(r *http.Request) string {
+	if cookie, err := r.Cookie(DatabaseCookieName); err == nil {
+		if slug := strings.ToLower(strings.TrimSpace(cookie.Value)); slug != "" {
+			return slug
+		}
+	}
+
+	return defaultDatabase
 }
 
 func deviceOf(r *http.Request) auth.Device {

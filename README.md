@@ -200,7 +200,7 @@ a change has to respect. The design is locked in [`docs/v2-design.md`](./docs/v2
 
 ## What it is not
 
-- **More than one person.** One household, one ledger. No workspace, no shared accounts.
+- **More than one person.** One household, one shared login. Separate databases keep separate ledgers for that owner, but there are no shared accounts or per-person permissions.
 - **Connected to your bank.** No credentials, no scraping. You download the statement and upload it.
 - **A phone app, or a sync.** It is a web page your own computer serves.
 - **Envelope budgets.** There is no "Rp 400k left in Groceries" and no month-end close.

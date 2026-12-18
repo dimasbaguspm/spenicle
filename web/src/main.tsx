@@ -4,6 +4,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { queryClient } from '@/shared/api/query'
+import { adoptGoogleReturn } from '@/shared/lib/session'
 import {
   AppProvider,
   AuthProvider,
@@ -41,6 +42,8 @@ const container = document.getElementById('root')
 if (container === null) {
   throw new Error('index.html is missing #root')
 }
+
+adoptGoogleReturn()
 
 createRoot(container).render(
   <StrictMode>

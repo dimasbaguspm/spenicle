@@ -39,7 +39,7 @@ func openReadStores(dataDir, iconDir string) (*filestore.Parts, *iconstore.Store
 	return parts, icons, nil
 }
 
-func BuildDeps(process *config.Process) (handlers.Deps, error) {
+func BuildDeps(process *config.Process, databases handlers.DatabaseStore) (handlers.Deps, error) {
 	rail := config.NewRail(process.Settings, entity.DefaultSnapToJSONEndpoint,
 		config.DefaultSnapToJSONTimeout, process.Cfg.ArtifactMaxBytes, process.Logger)
 
@@ -94,6 +94,7 @@ func BuildDeps(process *config.Process) (handlers.Deps, error) {
 		Audit:            store,
 		Tokens:           tokens.New(store, process.Sealer, clock.System{}),
 		Connections:      connector,
+		Databases:        databases,
 		Intake:           intaker,
 		Notifications:    process.Notifications,
 		Sealer:           process.Sealer,

@@ -2,7 +2,7 @@
 
 Companion to [`v2-design.md`](./v2-design.md). Operational docs: [`../README.md`](../README.md).
 
-**25 tables plus `schema_migrations`, 60 routes** (two of them public: `/healthz` and `/api/bootstrap`).
+**25 tables plus `schema_migrations`, 94 operations over 76 paths.**
 
 Base path `/api`. No version prefix: we are the only consumer, and an agent can adapt to a
 change faster than a `/v2` namespace can justify itself. Dates `YYYY-MM-DD`, timestamps ISO
@@ -44,6 +44,7 @@ Legend: **live** = shipped and covered by UAT, **partial** = some actions only,
 | 15, 16 | recurring | live: a due rule queues a `captures` row and never posts the ledger; the approval posts it |
 | 17, 18 | `GET /api/analytics/months`, dashboard | live |
 | 19, 20 | `POST/GET /api/tokens`, `POST /api/tokens/{ref}/revoke` | live: root credential only, scoped Bearer credential, digest stored, masked preview, `last_used_at`, revoke never deletes |
+| — | `GET/POST /api/databases`, `POST /api/databases/switch` | live root-only: one shared owner password/name; `default` plus named SQLite data trees under `./data/databases/<name>`, each with its own ledger, settings, files and worker; the `spenicle_db` HttpOnly cookie picks the active database and switching issues a session in the target database |
 | — | `GET /api/audit` | live: the journal, filtered by kind, ref, action, actor and a day range |
 | — | `GET/PATCH /api/intake`, `POST /api/intake/run`, `GET /api/intake/messages`, `GET /api/intake/messages/{ref}`, `POST /api/intake/messages/{ref}/refresh`, `POST /api/intake/messages/{ref}/capture` | live: a watchlist shapes the poll, each mail is stored with its subject, sender, body and the watch that brought it in, and one becomes a capture — by poll or on demand |
 | — | `GET /api/connections`, `POST /api/connections/google`, `GET /api/connections/google/callback`, `POST /api/connections/{ref}/revoke` | live: one sealed credential per provider, re-authorising replaces it |
@@ -494,6 +495,9 @@ because the provider redirects a browser there; the signed `state` is its capabi
 | POST | `/api/auth/sign-out` | public | revoke this device's session, clear the cookie |
 | GET | `/api/sessions` | root only | every device signed in, newest first |
 | POST | `/api/sessions/{ref}/revoke` | root only | sign one device out |
+| GET | `/api/databases` | root only | list databases and the active one |
+| POST | `/api/databases` | root only | create an independent named database |
+| POST | `/api/databases/switch` | root only | switch this browser's active database and session |
 | POST | `/api/setup` | root only | one-shot base currency and optional opening balances |
 | POST | `/api/password` | root only | rotate the instance password |
 | PATCH | `/api/settings` | root only | rename the owner |

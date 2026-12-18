@@ -203,6 +203,7 @@ function DeskHeader() {
 function ThumbBar() {
   const { t } = useTranslation()
   const path = useRouterState({ select: (state) => state.location.pathname })
+  const intake = path === '/ledger/new' || path.startsWith('/ledger/new/')
 
   const active = (section: ThumbSection) =>
     section.prefix ? path === section.to || path.startsWith(`${section.to}/`) : path === section.to
@@ -210,7 +211,10 @@ function ThumbBar() {
   return (
     <nav
       aria-label={t('nav.sections')}
-      className="border-border/70 bg-surface-sunken/95 fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className={cn(
+        'border-border/70 bg-surface-sunken/95 fixed inset-x-0 bottom-0 border-t pb-[env(safe-area-inset-bottom)] lg:hidden',
+        intake ? 'z-[60]' : 'z-30',
+      )}
     >
       <div className="grid grid-cols-5 items-center">
         <ThumbLink {...thumbSections[0]} active={active(thumbSections[0])} />

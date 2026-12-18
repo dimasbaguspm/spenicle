@@ -30,6 +30,9 @@ by hand, and change the page here when you change the block.
 | `POST` | `/api/connections/google/authorize` | start Gmail reading with the stored client (root only) | [`google.md`](./google.md) |
 | `GET` | `/api/sessions` | every device signed in, newest first | [`GET_api_sessions.md`](./GET_api_sessions.md) |
 | `POST` | `/api/sessions/{ref}/revoke` | sign one device out, keep its row | [`POST_api_sessions_ref_revoke.md`](./POST_api_sessions_ref_revoke.md) |
+| `GET` | `/api/databases` | list databases and the active one (root only) | [`GET_api_databases.md`](./GET_api_databases.md) |
+| `POST` | `/api/databases` | create an independent named database (root only) | [`POST_api_databases.md`](./POST_api_databases.md) |
+| `POST` | `/api/databases/switch` | switch this browser's active database and session (root only) | [`POST_api_databases_switch.md`](./POST_api_databases_switch.md) |
 | `GET` | `/healthz` | liveness, build and schema fingerprint | [`GET_healthz.md`](./GET_healthz.md) |
 | `POST` | `/api/password` | rotate the instance password, optionally minting a token | [`POST_api_password.md`](./POST_api_password.md) |
 | `GET` | `/api/settings` | the in-app settings the shell reads | [`GET_api_settings.md`](./GET_api_settings.md) |

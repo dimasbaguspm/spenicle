@@ -15,7 +15,7 @@ by a maintainer.
 | Money on the wire is an integer string in minor units, with an ISO 4217 code beside it | the `validating.Money` tag on every amount, and the snapshot check that money is a string |
 | The schema only moves forwards | every change is a new numbered file in `internal/repository/sqlite/migrations`; a version this build does not embed is refused at boot with `ErrUnsupportedSchema`, so a downgrade cannot half-read a newer file |
 | Your records are never deleted | entries are reversed, captures rejected, accounts archived, and the UAT suite asserts the original row survives each one |
-| One container and one SQLite file, no extra services | the image runs `spenicle http` and `spenicle worker` under runit; there is no Postgres, Redis, queue or sidecar to add |
+| One container, no extra services; one SQLite file for the default database | the image runs `spenicle http` and `spenicle worker` under runit; optional named databases are additional SQLite files under `./data/databases/<name>/`, never an external service, queue or sidecar |
 | The journal keeps the credential and the change | every state change appends an `audit_log` row in the same transaction, through `sqlite.appendAudit` |
 
 A change that breaks one of those gets `feat!:` or `fix!:`, a `BREAKING CHANGE:` footer, and the

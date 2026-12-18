@@ -3,16 +3,12 @@ package config
 import (
 	"context"
 	"crypto/rand"
-	"errors"
 	"fmt"
 	"log/slog"
-	"os"
-	"strings"
 	"time"
 
 	"github.com/dimasbaguspm/spenicle/internal/common/clock"
 	"github.com/dimasbaguspm/spenicle/internal/common/logging"
-	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
 	"github.com/dimasbaguspm/spenicle/internal/common/seal"
 	"github.com/dimasbaguspm/spenicle/internal/constant"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
@@ -48,42 +44,20 @@ type Process struct {
 }
 
 func Start(ctx context.Context, serviceName string) (*Process, error) {
-	startedAt := time.Now().UTC()
-
-	if strings.TrimSpace(serviceName) == "" {
-		return nil, errors.New("service name is required")
-	}
-
-	cfg, err := Load(ctx)
+	rt, err := startRuntime(ctx, serviceName)
 	if err != nil {
 		return nil, err
 	}
 
-	cfg.ServiceName = serviceName
-
-	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo})))
-
-	stopTelemetry, err := telemetry.Setup(ctx, telemetry.Config{
-		ServiceName: cfg.ServiceName,
-		Version:     Version,
-		Endpoint:    cfg.OTLPEndpoint,
-	})
+	process, err := boot(ctx, rt.cfg, rt.logger, bootOptions{ensureOwner: true})
 	if err != nil {
-		return nil, fmt.Errorf("telemetry: %w", err)
-	}
-
-	// after Setup, so the logger knows whether a collector is there to fan out to
-	logger := logging.New(telemetry.CurrentComponent())
-
-	process, err := boot(ctx, cfg, logger)
-	if err != nil {
-		flushTelemetry(ctx, logger, cfg.TelemetryShutdownTimeout, stopTelemetry)
+		flushTelemetry(ctx, rt.logger, rt.cfg.TelemetryShutdownTimeout, rt.stopTelemetry)
 
 		return nil, err
 	}
 
-	process.StartedAt = startedAt
-	process.stopTelemetry = stopTelemetry
+	process.StartedAt = rt.startedAt
+	process.stopTelemetry = rt.stopTelemetry
 
 	if err := process.recordStart(ctx, serviceName); err != nil {
 		process.Close(ctx)
@@ -191,29 +165,23 @@ func generatedPassword() (string, error) {
 	return string(out), nil
 }
 
-func boot(ctx context.Context, cfg entity.AppConfig, logger *logging.Logger) (*Process, error) {
-	store, err := openStore(ctx, cfg)
+func boot(
+	ctx context.Context,
+	cfg entity.AppConfig,
+	logger *logging.Logger,
+	opts bootOptions,
+) (*Process, error) {
+	store, sealer, err := openDatabase(ctx, cfg, logger)
 	if err != nil {
 		return nil, err
 	}
 
-	warnOnIntegrity(ctx, store, logger)
-
-	sealer, err := seal.New(cfg.AppSecret)
-	if err != nil {
-		_ = store.Close(ctx)
-		return nil, fmt.Errorf("sealer: %w", err)
-	}
-
-	settingsService, appSettings, baseCurrency, err := prepare(ctx, cfg, store, sealer)
+	settingsService, appSettings, baseCurrency, err := openSettings(
+		ctx, cfg, store, sealer, logger, opts,
+	)
 	if err != nil {
 		_ = store.Close(ctx)
 		return nil, err
-	}
-
-	if ownerErr := ensureOwner(ctx, store, sealer, logger); ownerErr != nil {
-		_ = store.Close(ctx)
-		return nil, ownerErr
 	}
 
 	location, err := time.LoadLocation(appSettings.Timezone)
@@ -262,6 +230,28 @@ func boot(ctx context.Context, cfg entity.AppConfig, logger *logging.Logger) (*P
 		BaseCurrency:  baseCurrency,
 		Location:      location,
 	}, nil
+}
+
+func openDatabase(
+	ctx context.Context,
+	cfg entity.AppConfig,
+	logger *logging.Logger,
+) (*sqlite.Store, *seal.AES, error) {
+	store, err := openStore(ctx, cfg)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	warnOnIntegrity(ctx, store, logger)
+
+	sealer, err := seal.New(cfg.AppSecret)
+	if err != nil {
+		_ = store.Close(ctx)
+
+		return nil, nil, fmt.Errorf("sealer: %w", err)
+	}
+
+	return store, sealer, nil
 }
 
 func buildServices(
@@ -314,6 +304,67 @@ func openStore(ctx context.Context, cfg entity.AppConfig) (*sqlite.Store, error)
 	}
 
 	return store, nil
+}
+
+func openSettings(
+	ctx context.Context,
+	cfg entity.AppConfig,
+	store *sqlite.Store,
+	sealer seal.Sealer,
+	logger *logging.Logger,
+	opts bootOptions,
+) (*settings.Service, entity.Settings, string, error) {
+	var (
+		service  *settings.Service
+		app      entity.Settings
+		currency string
+		err      error
+	)
+
+	if opts.fresh != nil {
+		service, app, currency, err = initializeFresh(ctx, cfg, store, sealer, *opts.fresh)
+	} else {
+		service, app, currency, err = prepare(ctx, cfg, store, sealer)
+	}
+
+	if err != nil {
+		return nil, entity.Settings{}, "", err
+	}
+
+	if !opts.ensureOwner {
+		return service, app, currency, nil
+	}
+
+	if ownerErr := ensureOwner(ctx, store, sealer, logger); ownerErr != nil {
+		return nil, entity.Settings{}, "", ownerErr
+	}
+
+	return service, app, currency, nil
+}
+
+func initializeFresh(
+	ctx context.Context,
+	_ entity.AppConfig,
+	store *sqlite.Store,
+	sealer seal.Sealer,
+	fresh freshDatabase,
+) (*settings.Service, entity.Settings, string, error) {
+	service := settings.New(store, sealer, clock.System{})
+	appSettings := entity.Settings{
+		BaseCurrency: fresh.BaseCurrency,
+		Timezone:     fresh.Timezone,
+	}
+
+	if err := service.Initialize(ctx, appSettings); err != nil {
+		return nil, entity.Settings{}, "", fmt.Errorf("settings: %w", err)
+	}
+
+	baseCurrency, err := store.EnsureBaseline(ctx, appSettings.BaseCurrency, sealer.Fingerprint())
+	if err != nil {
+		return nil, entity.Settings{}, "", fmt.Errorf("baseline: %w", err)
+	}
+
+	return service, appSettings, baseCurrency, nil
 }
 
 func prepare(

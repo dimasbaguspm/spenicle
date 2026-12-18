@@ -28,17 +28,17 @@ func run(cmd *cobra.Command, _ []string) error {
 
 	telemetry.SetIdentity(serviceName, config.Version, telemetry.ComponentHTTP)
 
-	process, err := config.Start(ctx, serviceName)
+	manager, err := config.StartManager(ctx, serviceName)
 	if err != nil {
 		return err
 	}
 
-	defer process.Close(ctx)
+	defer manager.Close(ctx)
 
-	handler, err := Handler(ctx, process)
+	handler, err := Handler(ctx, manager)
 	if err != nil {
 		return err
 	}
 
-	return Serve(ctx, process, handler)
+	return Serve(ctx, manager.DefaultProcess(), handler)
 }

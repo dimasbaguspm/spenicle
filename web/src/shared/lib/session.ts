@@ -19,3 +19,20 @@ export function markSession(): void {
 export function clearSession(): void {
   localStorage.removeItem(key)
 }
+
+/**
+ * Google sign-in returns from the server as a full-page redirect: the cookie is HttpOnly, so the
+ * server adds `?google=signed-in` to the landing URL. Consume it before the router mounts so the
+ * guard sees the same answer the password form writes, and drop the marker from the URL.
+ */
+export function adoptGoogleReturn(): void {
+  const url = new URL(window.location.href)
+
+  if (url.searchParams.get('google') !== 'signed-in') {
+    return
+  }
+
+  markSession()
+  url.searchParams.delete('google')
+  window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
+}

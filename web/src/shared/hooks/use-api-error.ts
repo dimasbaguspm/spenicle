@@ -37,6 +37,7 @@ const knownCodes = [
   'no_subscription',
   'rate_limited',
   'snaptojson_key_invalid',
+  'database_exists',
 ] as const
 
 type KnownCode = (typeof knownCodes)[number]

@@ -196,6 +196,26 @@ func (s *Service) SignIn(
 	return s.Issue(ctx, device)
 }
 
+// SyncPassword applies the instance password hash to a database's owner copy and revokes every
+// session there; another database's owner change calls it so all databases keep the same password.
+func (s *Service) SyncPassword(ctx context.Context, hash entity.PasswordHash) (entity.User, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Auth.SyncPassword")
+	defer endSpan()
+
+	now := s.clock.Now()
+
+	user, err := s.store.SetUserPassword(ctx, hash, now)
+	if err != nil {
+		return entity.User{}, err
+	}
+
+	if _, err := s.store.RevokeSessions(ctx, user.Ref, now); err != nil {
+		return entity.User{}, err
+	}
+
+	return user, nil
+}
+
 // Issue starts a session for a caller whose identity was proved another way:
 // the setup wizard, which has just written the password it is signing in with.
 func (s *Service) Issue(ctx context.Context, device Device) (entity.Session, string, error) {
