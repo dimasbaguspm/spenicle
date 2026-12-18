@@ -129,8 +129,9 @@ tools/openapi/         the OpenAPI 3.1 generator: `go run ./tools/openapi` reads
                        repo root
 site/                  the landing page: `index.html`, `site.css` (the palette tokens from
                        `web/src/styles/palettes/spenicle.css`, copied; `publicDir` points at
-                       `web/public`, so the favicon is the app's one file and not a copy that
-                       drifts), `src/ledger.js` (a three.js scene: two stacks
+                       `web/public`, so the favicon is the app's one file, used for both the
+                       tab icon and the header mark, and not a copy that drifts), `src/ledger.js`
+                       (a three.js scene: two stacks
                        of plates that always hold the same number, joined by one bar, dust drifting
                        through the light beside them, with the pointer moving the camera and the
                        scroll filling the stacks), `src/main.js` (anime.js reveals and a scroll

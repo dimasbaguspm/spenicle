@@ -45,7 +45,7 @@ export function ShellFooter({
         )}
       >
         <div className="flex items-center gap-3">
-          <Brand size="sm" />
+          <Brand size="xs" />
           <Text as="span" tone="caption" className="text-text-faint">
             {slogan}
           </Text>
