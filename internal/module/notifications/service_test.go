@@ -261,6 +261,54 @@ func TestSendTestRatesAndRequiresSubscription(t *testing.T) {
 	}
 }
 
+func TestSendTestReachesEveryActiveDevice(t *testing.T) {
+	store, sealer, firstSession := testStore(t)
+	ctx := t.Context()
+	now := time.Date(2026, time.December, 17, 10, 0, 0, 0, time.UTC)
+
+	user, found, err := store.User(ctx)
+	requireNoError(t, err, "user")
+	requireTrue(t, "owner exists", found)
+
+	secondSession, err := store.InsertSession(ctx, entity.Session{
+		UserRef:        user.Ref,
+		CredentialHash: "notifications-second-device",
+		UserAgent:      "notifications-test-phone",
+		CreatedAt:      now,
+		ExpiresAt:      now.Add(24 * time.Hour),
+	})
+	requireNoError(t, err, "second session")
+
+	service, _ := testService(t, store, sealer, nil, now)
+
+	endpoint, p256dh, auth := validSubscription(t)
+	first, _, err := service.RegisterSubscription(ctx, notifications.RegisterInput{
+		SessionRef: firstSession.Ref, Endpoint: endpoint, P256dh: p256dh, Auth: auth,
+	})
+	requireNoError(t, err, "first subscription")
+
+	second, _, err := service.RegisterSubscription(ctx, notifications.RegisterInput{
+		SessionRef: secondSession.Ref, Endpoint: endpoint + "-other", P256dh: p256dh, Auth: auth,
+	})
+	requireNoError(t, err, "second subscription")
+
+	queued, err := service.SendTest(ctx, firstSession.Ref)
+	requireNoError(t, err, "send test")
+	requireEqual(t, "queued rows", queued, 2)
+
+	var targets int
+	err = store.DB().QueryRowContext(ctx, `
+		SELECT COUNT(DISTINCT subscription_ref) FROM notification_outbox
+		WHERE kind = ? AND subscription_ref IN (?, ?)`,
+		constant.NotificationKindTest, first.Ref, second.Ref).Scan(&targets)
+	requireNoError(t, err, "outbox targets")
+	requireEqual(t, "targeted subscriptions", targets, 2)
+
+	if _, sendErr := service.SendTest(ctx, secondSession.Ref); !errors.Is(sendErr, notifications.ErrRateLimited) {
+		t.Fatalf("second device rate limit error = %v", sendErr)
+	}
+}
+
 func TestEnqueueRespectsPreferenceAndDedupe(t *testing.T) {
 	store, sealer, session := testStore(t)
 	ctx := t.Context()

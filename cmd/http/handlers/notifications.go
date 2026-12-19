@@ -192,8 +192,8 @@ func (s *Server) RevokePushSubscription(w http.ResponseWriter, r *http.Request) 
 	httpx.WriteJSON(w, http.StatusOK, toPushSubscriptionResponse(revoked))
 }
 
-// @Summary     Queue one test push to this session's devices
-// @Description The only producer in this foundation. One outbox row per active subscription of the calling session, delivered by the worker; limited to one request per 30 seconds per session.
+// @Summary     Queue one test push to every connected device
+// @Description The only producer in this foundation. One outbox row per active subscription across every live session, so every connected device receives the test; delivered by the worker; limited to one request per 30 seconds per session.
 // @Tags        notifications
 // @Produce     json
 // @Success     202 {object} testNotificationResponse

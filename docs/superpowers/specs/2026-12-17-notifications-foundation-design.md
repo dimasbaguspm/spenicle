@@ -68,8 +68,9 @@ rows; cascade revocation rides the session audit.
   16-byte auth secret; upserts by endpoint hash; returns the ref.
 - `POST /api/notifications/subscriptions/{ref}/revoke` → stamps `revoked_at`.
 - `POST /api/notifications/test` → enqueues one test message per active
-  subscription of the calling session; 30-second per-session rate limit; `409
-  no_subscription` when none; `429 rate_limited` when too soon.
+  subscription across every live session (every connected device); 30-second per-session
+  rate limit on the calling session; `409 no_subscription` when none; `429 rate_limited`
+  when too soon.
 
 ## Push protocol and worker
 

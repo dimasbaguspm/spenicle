@@ -4,7 +4,7 @@
 
 ## Purpose
 
-Queue one test Web Push for every active subscription of the calling session. The two action triggers (`capture_ready`, `entry_posted`) enqueue through the same outbox when enabled; this route proves the browser subscription, worker delivery and service worker path end to end.
+Queue one test Web Push for every active subscription of every live session, so every device signed in to the account with notifications enabled receives it. The two action triggers (`capture_ready`, `entry_posted`) enqueue through the same outbox when enabled; this route proves the browser subscription, worker delivery and service worker path end to end.
 
 ## Upstream
 
@@ -12,7 +12,7 @@ The Send test button on `/manage/notifications`.
 
 ## Downstream
 
-`Module.Notifications.SendTest` reads the latest test timestamp for the session, lists active subscriptions, encodes one notification message, and inserts one `notification_outbox` row per subscription. The worker's notification tick claims and sends them within about five seconds.
+`Module.Notifications.SendTest` reads the latest test timestamp for the calling session, lists every active subscription across live sessions, encodes one notification message, and inserts one `notification_outbox` row per subscription. The worker's notification tick claims and sends them within about five seconds.
 
 ## Path / query params
 
@@ -24,14 +24,14 @@ None.
 
 ## Response
 
-**202** `{"queued":1}` — the number of outbox rows inserted.
+**202** `{"queued":1}` — the number of outbox rows inserted; two subscribed devices answer `{"queued":2}`.
 
 ## Errors
 
 - `401 unauthorized` — no browser session.
 - `403 forbidden` — a scoped token reached this root-only route.
-- `409 no_subscription` — this session has no active push subscription; enable the device first.
-- `429 rate_limited` — another test was queued for this session within the last 30 seconds.
+- `409 no_subscription` — no live session has an active push subscription; enable a device first.
+- `429 rate_limited` — another test reached this session's subscription within the last 30 seconds.
 - `500 internal_error` — the outbox write failed.
 
 ## Limitations
@@ -51,7 +51,7 @@ sequenceDiagram
     participant P as Push provider
     UI->>H: POST /api/notifications/test
     H->>M: SendTest(session)
-    M->>DB: latest test + active session subscriptions
+    M->>DB: latest test + all active subscriptions
     alt none
         M-->>H: ErrNoSubscription
         H-->>UI: 409 no_subscription
