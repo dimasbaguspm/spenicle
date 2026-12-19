@@ -185,6 +185,8 @@ export const en = {
       details: 'Setup details',
       hideDetails: 'Hide details',
       stepCreate: 'In Google Cloud Console, create an OAuth client of type Web application.',
+      testUsersHint:
+        'On the OAuth consent screen, add every Google account allowed to sign in as a Test user while publishing status is Testing, or publish the app. A Workspace admin may also need to allow this client.',
       redirectsHint: 'Add both redirect URIs to that client:',
       replace: 'Replace credentials',
       cancel: 'Cancel',
@@ -203,6 +205,7 @@ export const en = {
       linkedOn: 'Linked {{date}}',
       accountFallback: 'Google account',
       connect: 'Connect Google account',
+      change: 'Change account',
       unlink: 'Unlink Google sign-in',
       linkedNote: 'Continue with Google will appear on the login screen.',
       linkedFootnote: 'Password sign-in still works.',
@@ -245,8 +248,9 @@ export const en = {
       orPassword: 'or use your password',
       googleErrors: {
         unlinked:
-          'This Google account is not linked. Sign in with your password, then link it in Manage → Access → Google.',
-        denied: 'Google sign-in was cancelled.',
+          'This Google account is not linked. Sign in with your password, then link or change it in Manage → Access → Google.',
+        denied:
+          'Google sign-in was cancelled or blocked. If another account is not allowed, add it as a Test user in Google Cloud or publish the app; your password always works.',
         failed: 'Google sign-in could not be completed. Try your password.',
       },
       title: 'Welcome back',

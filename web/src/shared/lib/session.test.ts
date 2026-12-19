@@ -49,13 +49,32 @@ describe('adoptGoogleReturn', () => {
     )
   })
 
-  it('leaves a sign-in error and the stored session alone', () => {
+  it('leaves a sign-in error and an empty stored session alone', () => {
     window.history.replaceState(null, '', '/?google=failed')
 
     adoptGoogleReturn()
 
     expect(hasSession()).toBe(false)
     expect(`${window.location.pathname}${window.location.search}`).toBe('/?google=failed')
+  })
+
+  it('clears a remembered session when a Google login returns unlinked', () => {
+    markSession()
+    window.history.replaceState(null, '', '/?google=unlinked')
+
+    adoptGoogleReturn()
+
+    expect(hasSession()).toBe(false)
+    expect(`${window.location.pathname}${window.location.search}`).toBe('/?google=unlinked')
+  })
+
+  it('keeps a remembered session when a link attempt fails on the Google page', () => {
+    markSession()
+    window.history.replaceState(null, '', '/manage/access/google?google=denied')
+
+    adoptGoogleReturn()
+
+    expect(hasSession()).toBe(true)
   })
 
   it('does nothing for other queries when a session is already remembered', () => {

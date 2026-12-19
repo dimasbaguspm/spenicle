@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"strings"
 
@@ -238,24 +239,25 @@ func (s *Server) CompleteGoogleSignIn(w http.ResponseWriter, r *http.Request) {
 	defer endSpan()
 
 	query := r.URL.Query()
-	if query.Get("error") != "" {
-		http.Redirect(w, r, "/?google=denied", http.StatusFound)
+	state := query.Get("state")
+
+	purpose, _, found := strings.Cut(state, ".")
+	if !found || (purpose != "login" && purpose != "link") {
+		purpose = "login"
+	}
+
+	if googleError := query.Get("error"); googleError != "" {
+		s.deps.Logger.Warn(ctx, "google sign-in refused",
+			slog.String("error", googleError),
+			slog.String("description", query.Get("error_description")))
+		http.Redirect(w, r, googleReturnURL(purpose, "denied"), http.StatusFound)
 
 		return
 	}
 
 	code := query.Get("code")
-	state := query.Get("state")
-
 	if code == "" || state == "" {
-		http.Redirect(w, r, "/?google=failed", http.StatusFound)
-
-		return
-	}
-
-	purpose, _, found := strings.Cut(state, ".")
-	if !found || (purpose != "login" && purpose != "link") {
-		http.Redirect(w, r, "/?google=failed", http.StatusFound)
+		http.Redirect(w, r, googleReturnURL(purpose, "failed"), http.StatusFound)
 
 		return
 	}
@@ -272,7 +274,7 @@ func (s *Server) CompleteGoogleSignIn(w http.ResponseWriter, r *http.Request) {
 	clearGoogleStateCookie(w, r)
 
 	if err != nil {
-		http.Redirect(w, r, "/?google=failed", http.StatusFound)
+		http.Redirect(w, r, googleReturnURL(purpose, "failed"), http.StatusFound)
 
 		return
 	}
@@ -293,13 +295,13 @@ func (s *Server) finishGoogleLink(
 	grant connections.Grant,
 ) {
 	if !s.googleLinkSession(ctx, r) {
-		http.Redirect(w, r, "/?google=failed", http.StatusFound)
+		http.Redirect(w, r, googleReturnURL("link", "failed"), http.StatusFound)
 
 		return
 	}
 
 	if _, err := s.deps.Connections.SaveGoogleSignIn(ctx, grant); err != nil {
-		http.Redirect(w, r, "/?google=failed", http.StatusFound)
+		http.Redirect(w, r, googleReturnURL("link", "failed"), http.StatusFound)
 
 		return
 	}
@@ -315,7 +317,8 @@ func (s *Server) finishGoogleLogin(
 ) {
 	matched, err := s.deps.Connections.GoogleSignInMatches(ctx, grant.Sub)
 	if err != nil || !matched {
-		http.Redirect(w, r, "/?google=unlinked", http.StatusFound)
+		s.clearBrowserSession(ctx, w, r)
+		http.Redirect(w, r, googleReturnURL("login", "unlinked"), http.StatusFound)
 
 		return
 	}
@@ -331,6 +334,24 @@ func (s *Server) finishGoogleLogin(
 	// the session cookie is HttpOnly, so the client learns of the server's answer from the URL
 	// and keeps its own local memory before the route guard runs
 	http.Redirect(w, r, "/?google=signed-in", http.StatusFound)
+}
+
+func googleReturnURL(purpose, result string) string {
+	if purpose == "link" {
+		return "/manage/access/google?google=" + result
+	}
+
+	return "/?google=" + result
+}
+
+func (s *Server) clearBrowserSession(ctx context.Context, w http.ResponseWriter, r *http.Request) {
+	if cookie, err := r.Cookie(auth.CookieName); err == nil {
+		if session, found, verifyErr := s.deps.Sessions.Verify(ctx, cookie.Value); verifyErr == nil && found {
+			_, _ = s.deps.Sessions.Revoke(ctx, session.Ref)
+		}
+	}
+
+	clearSessionCookie(w, r)
 }
 
 func (s *Server) googleLinkSession(ctx context.Context, r *http.Request) bool {

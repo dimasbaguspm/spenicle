@@ -633,7 +633,15 @@ credential), and **Mailbox reading** (`POST
 /api/connections/google/authorize`, revoke, status from `GET /api/connections`). The page is one
 client panel above a responsive two-column sign-in/mailbox grid on a desk and one stack on a phone.
 
-`/manage/mail` stays about mail: a compact Google connection card links to Access → Google, while
+The Google client panel carries the Test-user/publishing reminder (while the OAuth app is in
+Testing, add every Google account that signs in as a Test user or publish the app; a Workspace admin
+may also block it), and a linked sign-in card offers **Change account** (starts the link flow and
+replaces the linked subject on success) beside **Unlink**. `/?google=denied` says Google cancelled
+or blocked the sign-in and names the Test-user/password fallback; the callback logs the refused
+Google `error` code. A Google login for a different subject rejects the attempt and revokes/clears
+any existing session cookie, and `adoptGoogleReturn` clears the local session flag on
+`/?google=unlinked|denied|failed` before the guard; link failures return to the Google page and
+show the alert there. `/manage/mail` stays about mail: a compact Google connection card links to Access → Google, while
 the main panel keeps the **Polling** switch, sender watchlist (`PATCH /api/intake`, workers queue
 captures and never post) and Poll now showing `indexed / captured / skipped / failed / unchanged`.
 `/manage/mail/messages` is the inbox reader.

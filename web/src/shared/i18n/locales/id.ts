@@ -169,6 +169,8 @@ export const id: IdCatalogue = {
       details: 'Detail penyiapan',
       hideDetails: 'Sembunyikan detail',
       stepCreate: 'Di Google Cloud Console, buat klien OAuth bertipe Web application.',
+      testUsersHint:
+        'Di layar persetujuan OAuth, tambahkan setiap akun Google yang boleh masuk sebagai Test user selama status publikasi masih Testing, atau publikasikan aplikasinya. Admin Workspace mungkin juga perlu mengizinkan klien ini.',
       redirectsHint: 'Tambahkan kedua URI pengalihan ini ke klien itu:',
       replace: 'Ganti kredensial',
       cancel: 'Batal',
@@ -187,6 +189,7 @@ export const id: IdCatalogue = {
       linkedOn: 'Ditautkan {{date}}',
       accountFallback: 'Akun Google',
       connect: 'Hubungkan akun Google',
+      change: 'Ganti akun',
       unlink: 'Lepas masuk dengan Google',
       linkedNote: 'Lanjut dengan Google akan muncul di layar masuk.',
       linkedFootnote: 'Masuk dengan kata sandi tetap bisa.',
@@ -230,8 +233,9 @@ export const id: IdCatalogue = {
       orPassword: 'atau pakai kata sandi',
       googleErrors: {
         unlinked:
-          'Akun Google ini belum ditautkan. Masuk dengan kata sandi, lalu tautkan di Kelola → Akses → Google.',
-        denied: 'Masuk dengan Google dibatalkan.',
+          'Akun Google ini belum ditautkan. Masuk dengan kata sandi, lalu tautkan atau ganti di Kelola → Akses → Google.',
+        denied:
+          'Masuk dengan Google dibatalkan atau diblokir. Kalau akun lain belum diizinkan, tambahkan sebagai Test user di Google Cloud atau publikasikan aplikasinya; kata sandi selalu bisa dipakai.',
         failed: 'Masuk dengan Google tidak bisa diselesaikan. Coba pakai kata sandi.',
       },
       title: 'Selamat datang kembali',
