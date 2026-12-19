@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "not_found",
+    "message": "not found: no provider connection is stored"
+  }
+}

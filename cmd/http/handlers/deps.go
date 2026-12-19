@@ -11,6 +11,7 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/module/categorization"
 	"github.com/dimasbaguspm/spenicle/internal/module/connections"
 	"github.com/dimasbaguspm/spenicle/internal/module/exports"
+	"github.com/dimasbaguspm/spenicle/internal/module/google"
 	"github.com/dimasbaguspm/spenicle/internal/module/imports"
 	"github.com/dimasbaguspm/spenicle/internal/module/intake"
 	"github.com/dimasbaguspm/spenicle/internal/module/ledger"
@@ -41,6 +42,7 @@ type Deps struct {
 	Tokens           tokens.Contract
 	Auth             auth.Owner
 	Sessions         auth.Sessions
+	Google           google.Contract
 	Connections      connections.Contract
 	Databases        DatabaseStore
 	Intake           intake.Contract

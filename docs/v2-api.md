@@ -51,7 +51,7 @@ Legend: **live** = shipped and covered by UAT, **partial** = some actions only,
 | — | `GET/POST /api/databases`, `POST /api/databases/switch` | live root-only: one shared owner password/name; `default` plus named SQLite data trees under `./data/databases/<name>`, each with its own ledger, settings, files and worker; the `spenicle_db` HttpOnly cookie picks the active database and switching issues a session in the target database |
 | — | `GET /api/audit` | live: the journal, filtered by kind, ref, action, actor and a day range |
 | — | `GET/PATCH /api/intake`, `POST /api/intake/run`, `GET /api/intake/messages`, `GET /api/intake/messages/{ref}`, `POST /api/intake/messages/{ref}/refresh`, `POST /api/intake/messages/{ref}/capture` | live: a watchlist shapes the poll, each mail is stored with its subject, sender, body and the watch that brought it in, and one becomes a capture — by poll or on demand |
-| — | `GET /api/connections`, `POST /api/connections/google`, `GET /api/connections/google/callback`, `POST /api/connections/{ref}/revoke` | live: one sealed credential per provider, re-authorising replaces it |
+| — | `GET /api/google`, `POST /api/google/client`, `POST /api/google/mailbox/authorize`, `POST /api/google/mailbox/revoke`, `POST /api/google/signin/link`, `POST /api/google/signin/unlink`, `GET /api/google/signin`, `GET /api/google/callback` | live: one shared sealed Google client, one mailbox connection row, one linked Google sign-in subject and one browser callback for all three flows |
 | — | `GET /api/notifications`, `PATCH /api/notifications/preferences`, `POST /api/notifications/subscriptions`, `POST /api/notifications/subscriptions/{ref}/revoke`, `POST /api/notifications/test` | live: Web Push subscriptions, test delivery, and the `capture_ready` / `entry_posted` triggers (both default off); spend/report triggers are not wired |
 | — | `GET/POST /api/categorization/rules`, `PATCH /api/categorization/rules/{ref}`, `GET /api/categorization/suggest` | live: deterministic rules suggest a category, the suggestion endpoint explains the tier and never posts |
 
@@ -496,8 +496,9 @@ old file aside and start fresh.
 # 2. Endpoint map
 
 Public routes first; the rest are root-only or require the route scope shown. A token with
-`admin` or `*` reaches every scoped route. `GET /api/connections/google/callback` is public
-because the provider redirects a browser there; the signed `state` is its capability check.
+`admin` or `*` reaches every scoped route. `GET /api/google/callback` is public because the
+provider redirects a browser there; the signed `state` plus the state cookie are its capability
+check.
 `GET /api/openapi.json` is public by design so an agent can read the contract before it holds a
 token.
 
@@ -505,7 +506,8 @@ token.
 | --- | --- | --- | --- |
 | GET | `/healthz` | public | liveness, build, schema and worker heartbeat |
 | GET | `/api/openapi.json` | public | OpenAPI 3.1 document for this build |
-| GET | `/api/connections/google/callback` | public, signed `state` | finish a Google authorisation |
+| GET | `/api/google/signin` | public | start Google sign-in redirect when configured and linked |
+| GET | `/api/google/callback` | public, signed `state` + state cookie | finish mailbox, login or link OAuth redirect |
 | POST | `/api/auth/sign-in` | public | exchange the password for a session cookie |
 | POST | `/api/auth/sign-out` | public | revoke this device's session, clear the cookie |
 | GET | `/api/sessions` | root only | every device signed in, newest first |
@@ -527,9 +529,12 @@ token.
 | GET | `/api/tokens` | root only | list issued tokens |
 | POST | `/api/tokens` | root only | mint a scoped token, plaintext once |
 | POST | `/api/tokens/{ref}/revoke` | root only | revoke without deleting |
-| GET | `/api/connections` | root only | provider connection status |
-| POST | `/api/connections/google` | root only | start the Google authorisation flow |
-| POST | `/api/connections/{ref}/revoke` | root only | revoke a connection |
+| GET | `/api/google` | root only | combined Google client, sign-in and mailbox status |
+| POST | `/api/google/client` | root only | save or replace the shared Google OAuth client |
+| POST | `/api/google/mailbox/authorize` | root only | start Gmail mailbox authorisation |
+| POST | `/api/google/mailbox/revoke` | root only | revoke the Gmail mailbox grant |
+| POST | `/api/google/signin/link` | root only | start linking the owner Google account |
+| POST | `/api/google/signin/unlink` | root only | unlink Google sign-in |
 | GET | `/api/intake` | root only | watchlist and polling state |
 | PATCH | `/api/intake` | root only | set `enabled` and replace the watchlist |
 | POST | `/api/intake/run` | root only | poll the mailbox once |

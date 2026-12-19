@@ -226,14 +226,13 @@ export const id: IdCatalogue = {
       stepCreate: 'Di Google Cloud Console, buat klien OAuth bertipe Web application.',
       testUsersHint:
         'Di layar persetujuan OAuth, tambahkan setiap akun Google yang boleh masuk sebagai Test user selama status publikasi masih Testing, atau publikasikan aplikasinya. Admin Workspace mungkin juga perlu mengizinkan klien ini.',
-      redirectsHint: 'Tambahkan kedua URI pengalihan ini ke klien itu:',
+      redirectsHint: 'Tambahkan URI pengalihan ini ke klien itu:',
       replace: 'Ganti kredensial',
       cancel: 'Batal',
       clientId: 'ID klien',
       clientSecret: 'Rahasia klien',
       save: 'Simpan klien',
-      redirectSignin: 'Untuk masuk',
-      redirectMailbox: 'Untuk baca Gmail',
+      redirect: 'URI pengalihan',
       secretHint: 'Rahasia disegel di server ini dan tidak ditampilkan lagi.',
     },
     signin: {
@@ -254,6 +253,7 @@ export const id: IdCatalogue = {
     mailbox: {
       title: 'Gmail di Kotak Surat',
       body: 'Baca pesan Gmail yang dipantau dan ubah lampirannya jadi item tinjauan.',
+      linked: 'Gmail terhubung.',
       connect: 'Hubungkan Gmail',
       reconnect: 'Hubungkan ulang Gmail',
       disconnect: 'Putuskan Gmail',

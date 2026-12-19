@@ -13,11 +13,12 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/module/connections"
 	"github.com/dimasbaguspm/spenicle/internal/module/export"
 	"github.com/dimasbaguspm/spenicle/internal/module/exports"
+	googlemod "github.com/dimasbaguspm/spenicle/internal/module/google"
 	"github.com/dimasbaguspm/spenicle/internal/module/intake"
 	"github.com/dimasbaguspm/spenicle/internal/module/notifications"
 	"github.com/dimasbaguspm/spenicle/internal/repository/filestore"
 	gmailmail "github.com/dimasbaguspm/spenicle/internal/repository/mailbox/gmail"
-	"github.com/dimasbaguspm/spenicle/internal/repository/oauth/google"
+	oauthgoogle "github.com/dimasbaguspm/spenicle/internal/repository/oauth/google"
 	"github.com/dimasbaguspm/spenicle/internal/repository/push"
 )
 
@@ -33,8 +34,9 @@ func newRunner(process *config.Process) (*handlers.Runner, error) {
 		return nil, fmt.Errorf("import parts: %w", err)
 	}
 
-	connector := connections.New(store, store, process.Sealer, google.New(nil, "", "", ""),
-		clock.System{})
+	googleService := googlemod.New(store, process.Sealer,
+		oauthgoogle.New(nil, "", "", ""), clock.System{})
+	connector := connections.New(store, process.Sealer, googleService, clock.System{})
 
 	rail := config.NewRail(process.Settings, entity.DefaultSnapToJSONEndpoint,
 		config.DefaultSnapToJSONTimeout, process.Cfg.ArtifactMaxBytes, process.Logger)

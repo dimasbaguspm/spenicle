@@ -16,20 +16,17 @@ never edit it by hand, and change the page here when you change the block.
 | method | path | purpose | file |
 | --- | --- | --- | --- |
 | `GET` | `/api/openapi.json` | public OpenAPI 3.1 document for this build | [`GET_api_openapi.md`](./GET_api_openapi.md) |
-| `GET` | `/api/connections` | current Google mailbox connection, or `disconnected` | [`GET_api_connections.md`](./GET_api_connections.md) |
-| `GET` | `/api/connections/google/callback` | finish the Google grant from the browser redirect (public) | [`GET_api_connections_google_callback.md`](./GET_api_connections_google_callback.md) |
-| `POST` | `/api/connections/google` | store OAuth client credentials and start authorisation | [`POST_api_connections_google.md`](./POST_api_connections_google.md) |
-| `POST` | `/api/connections/{ref}/revoke` | disconnect the stored grant, keep the row | [`POST_api_connections_ref_revoke.md`](./POST_api_connections_ref_revoke.md) |
 | `GET` | `/api/bootstrap` | public mode: ledger opened, password still the generated one | [`GET_api_bootstrap.md`](./GET_api_bootstrap.md) |
 | `POST` | `/api/auth/sign-in` | exchange the instance password for a session cookie (public) | [`POST_api_auth_sign-in.md`](./POST_api_auth_sign-in.md) |
 | `POST` | `/api/auth/sign-out` | revoke this device's session and clear the cookie (public) | [`POST_api_auth_sign-out.md`](./POST_api_auth_sign-out.md) |
-| `GET` | `/api/auth/google` | start Google sign-in redirect when configured and linked (public) | [`google.md`](./google.md) |
-| `GET` | `/api/auth/google/callback` | finish Google sign-in/link redirect, state-cookie bound (public) | [`google.md`](./google.md) |
-| `POST` | `/api/auth/google/link` | start linking the owner Google account (root only) | [`google.md`](./google.md) |
-| `DELETE` | `/api/auth/google` | unlink Google sign-in; password remains master (root only) | [`google.md`](./google.md) |
-| `GET` | `/api/google` | shared OAuth client + Google sign-in status (root only) | [`google.md`](./google.md) |
-| `POST` | `/api/google/client` | save the shared Google OAuth client credentials (root only) | [`google.md`](./google.md) |
-| `POST` | `/api/connections/google/authorize` | start Gmail reading with the stored client (root only) | [`google.md`](./google.md) |
+| `GET` | `/api/google` | combined Google client, sign-in and mailbox status (root only) | [`google.md`](./google.md) |
+| `POST` | `/api/google/client` | save or replace the shared Google OAuth client (root only) | [`google.md`](./google.md) |
+| `POST` | `/api/google/mailbox/authorize` | start Gmail mailbox authorisation with the stored client (root only) | [`google.md`](./google.md) |
+| `POST` | `/api/google/mailbox/revoke` | disconnect Gmail, keep the connection row (root only) | [`google.md`](./google.md) |
+| `POST` | `/api/google/signin/link` | start linking the owner Google account (root only) | [`google.md`](./google.md) |
+| `POST` | `/api/google/signin/unlink` | unlink Google sign-in; password remains master (root only) | [`google.md`](./google.md) |
+| `GET` | `/api/google/signin` | start Google sign-in redirect when configured and linked (public) | [`google.md`](./google.md) |
+| `GET` | `/api/google/callback` | finish mailbox, login or link OAuth redirect, state-cookie bound (public) | [`google.md`](./google.md) |
 | `GET` | `/api/sessions` | every device signed in, newest first | [`GET_api_sessions.md`](./GET_api_sessions.md) |
 | `POST` | `/api/sessions/{ref}/revoke` | sign one device out, keep its row | [`POST_api_sessions_ref_revoke.md`](./POST_api_sessions_ref_revoke.md) |
 | `GET` | `/api/databases` | list databases and the active one (root only) | [`GET_api_databases.md`](./GET_api_databases.md) |

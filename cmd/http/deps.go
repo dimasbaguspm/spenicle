@@ -13,13 +13,14 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/module/categorization"
 	"github.com/dimasbaguspm/spenicle/internal/module/connections"
 	"github.com/dimasbaguspm/spenicle/internal/module/exports"
+	googlemod "github.com/dimasbaguspm/spenicle/internal/module/google"
 	"github.com/dimasbaguspm/spenicle/internal/module/imports"
 	"github.com/dimasbaguspm/spenicle/internal/module/intake"
 	"github.com/dimasbaguspm/spenicle/internal/module/tokens"
 	"github.com/dimasbaguspm/spenicle/internal/repository/filestore"
 	"github.com/dimasbaguspm/spenicle/internal/repository/iconstore"
 	gmailmail "github.com/dimasbaguspm/spenicle/internal/repository/mailbox/gmail"
-	"github.com/dimasbaguspm/spenicle/internal/repository/oauth/google"
+	oauthgoogle "github.com/dimasbaguspm/spenicle/internal/repository/oauth/google"
 )
 
 type intakeCaptureAdapter struct{ captures captures.Contract }
@@ -68,8 +69,9 @@ func BuildDeps(process *config.Process, databases handlers.DatabaseStore) (handl
 
 	store := process.Store
 
-	connector := connections.New(store, store, process.Sealer, google.New(nil, "", "", ""),
-		clock.System{})
+	googleService := googlemod.New(store, process.Sealer,
+		oauthgoogle.New(nil, "", "", ""), clock.System{})
+	connector := connections.New(store, process.Sealer, googleService, clock.System{})
 
 	captured := captures.New(
 		store, process.Ledger, process.Sealer, process.Artifacts, store, rail, store,
@@ -111,6 +113,7 @@ func BuildDeps(process *config.Process, databases handlers.DatabaseStore) (handl
 		Health:           store,
 		Audit:            store,
 		Tokens:           tokens.New(store, process.Sealer, clock.System{}, process.Logger),
+		Google:           googleService,
 		Connections:      connector,
 		Databases:        databases,
 		Intake:           intaker,
