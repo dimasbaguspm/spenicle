@@ -20,7 +20,8 @@ type Config struct {
 }
 
 const (
-	dataDirPerm  = 0o750
+	dataDirPerm  = 0o700
+	dbFilePerm   = 0o600
 	maxOpenConns = 4
 	maxIdleConns = 2
 
@@ -45,8 +46,17 @@ func Open(ctx context.Context, cfg Config) (*sql.DB, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.Open")
 	defer endSpan()
 
-	if err := os.MkdirAll(filepath.Dir(cfg.Path), dataDirPerm); err != nil {
+	dir := filepath.Dir(cfg.Path)
+	if err := os.MkdirAll(dir, dataDirPerm); err != nil {
 		return nil, fmt.Errorf("create data dir: %w", err)
+	}
+
+	if err := os.Chmod(dir, dataDirPerm); err != nil {
+		return nil, fmt.Errorf("secure data dir: %w", err)
+	}
+
+	if err := ensureDatabaseFile(cfg.Path); err != nil {
+		return nil, err
 	}
 
 	dsn := "file:" + url.PathEscape(cfg.Path) +
@@ -61,7 +71,46 @@ func Open(ctx context.Context, cfg Config) (*sql.DB, error) {
 		return nil, err
 	}
 
+	if err := tightenDatabaseFiles(cfg.Path); err != nil {
+		_ = db.Close()
+
+		return nil, err
+	}
+
 	return db, nil
+}
+
+func ensureDatabaseFile(path string) error {
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, dbFilePerm)
+	if err != nil {
+		return fmt.Errorf("create database file: %w", err)
+	}
+
+	if err := file.Chmod(dbFilePerm); err != nil {
+		_ = file.Close()
+
+		return fmt.Errorf("secure database file: %w", err)
+	}
+
+	if err := file.Close(); err != nil {
+		return fmt.Errorf("close database file: %w", err)
+	}
+
+	return nil
+}
+
+func tightenDatabaseFiles(path string) error {
+	for _, candidate := range []string{path, path + "-wal", path + "-shm"} {
+		if err := os.Chmod(candidate, dbFilePerm); err != nil {
+			if errors.Is(err, os.ErrNotExist) {
+				continue
+			}
+
+			return fmt.Errorf("secure database file %s: %w", candidate, err)
+		}
+	}
+
+	return nil
 }
 
 func openWithRetry(ctx context.Context, dsn string, cfg Config) (*sql.DB, error) {

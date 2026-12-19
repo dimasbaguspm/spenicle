@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
@@ -50,6 +51,7 @@ type settingsResponse struct {
 // @Failure     401 {object} httpx.ErrorBody
 // @Failure     403 {object} httpx.ErrorBody
 // @Failure     422 {object} httpx.ErrorBody
+// @Failure     429 {object} httpx.ErrorBody "rate_limited"
 // @Failure     500 {object} httpx.ErrorBody
 // @Router      /api/password [post]
 func (s *Server) ChangePassword(w http.ResponseWriter, r *http.Request) {
@@ -61,7 +63,14 @@ func (s *Server) ChangePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	finish, allowed := s.beginPasswordAttempt(w, r)
+	if !allowed {
+		return
+	}
+
 	user, err := s.deps.Auth.SetPassword(ctx, request.CurrentPassword, request.NewPassword)
+	finish(errors.Is(err, entity.ErrPasswordMismatch))
+
 	if err != nil {
 		s.writeClassified(ctx, w, err)
 
@@ -273,6 +282,7 @@ type sessionResponse struct {
 // @Failure     401 {object} httpx.ErrorBody "invalid_password"
 // @Failure     409 {object} httpx.ErrorBody "setup_required"
 // @Failure     422 {object} httpx.ErrorBody
+// @Failure     429 {object} httpx.ErrorBody "rate_limited"
 // @Failure     500 {object} httpx.ErrorBody
 // @Router      /api/auth/sign-in [post]
 func (s *Server) SignIn(w http.ResponseWriter, r *http.Request) {
@@ -284,7 +294,14 @@ func (s *Server) SignIn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	finish, allowed := s.beginPasswordAttempt(w, r)
+	if !allowed {
+		return
+	}
+
 	session, credential, err := s.deps.Sessions.SignIn(ctx, request.Password, deviceOf(r))
+	finish(errors.Is(err, entity.ErrPasswordMismatch))
+
 	if err != nil {
 		s.writeClassified(ctx, w, err)
 
@@ -429,13 +446,17 @@ func databaseSlug(r *http.Request) string {
 	return defaultDatabase
 }
 
-func deviceOf(r *http.Request) auth.Device {
+func clientIP(r *http.Request) string {
 	host := r.RemoteAddr
 	if split, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
 		host = split
 	}
 
-	return auth.Device{UserAgent: r.UserAgent(), IP: host}
+	return host
+}
+
+func deviceOf(r *http.Request) auth.Device {
+	return auth.Device{UserAgent: r.UserAgent(), IP: clientIP(r)}
 }
 
 func setSessionCookie(w http.ResponseWriter, r *http.Request, credential string) {

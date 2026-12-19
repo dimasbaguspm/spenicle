@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/dimasbaguspm/spenicle/internal/common/logging"
+	"github.com/dimasbaguspm/spenicle/internal/common/ratelimit"
 	"github.com/dimasbaguspm/spenicle/internal/common/seal"
 	"github.com/dimasbaguspm/spenicle/internal/module/auth"
 	"github.com/dimasbaguspm/spenicle/internal/module/captures"
@@ -57,5 +58,6 @@ type Deps struct {
 	MaxArtifactBytes int64
 	MaxIconBytes     int64
 	ImportMaxBytes   int64
+	PasswordLimiter  *ratelimit.Limiter
 	Logger           *logging.Logger
 }

@@ -41,7 +41,7 @@ const (
 
 	shaHexLen  = 64
 	shardLen   = 2
-	dirPerm    = 0o750
+	dirPerm    = 0o700
 	tempPrefix = "artifact-"
 )
 
@@ -85,6 +85,10 @@ func New(dir string, secret []byte) (*Store, error) {
 
 	if err := os.MkdirAll(dir, dirPerm); err != nil {
 		return nil, fmt.Errorf("create artifact dir: %w", err)
+	}
+
+	if err := os.Chmod(dir, dirPerm); err != nil {
+		return nil, fmt.Errorf("secure artifact dir: %w", err)
 	}
 
 	return &Store{dir: dir, aead: aead}, nil

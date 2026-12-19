@@ -325,7 +325,8 @@ the box — the capture lands as `pending` and the fields are typed by hand.
 The artifact bytes are stored once, before the vendor is called: content addressed under
 `./data/artifacts/<sha[0:2]>/<sha[2:4]>/<sha256>`, gzipped when the content type is
 compressible, encrypted with AES-256-GCM under an HKDF key derived from `APP_SECRET` and
-the sha as the additional authenticated data. The row keeps `artifact_hash` (sha256) so a
+the sha as the additional authenticated data. Data directories are mode `0700` and SQLite,
+artifact, export, import-part and icon files are `0600`, tightened when each store opens. The row keeps `artifact_hash` (sha256) so a
 re-share of the same image is the same capture, and the same bytes uploaded twice are one
 file. `GET /api/captures/{ref}/artifact` streams the plaintext back; the worker reclaims
 the file of a `rejected` capture once it outlives the retention (`720h`), which is what

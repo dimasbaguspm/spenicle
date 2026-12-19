@@ -3,7 +3,9 @@ package handlers
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 
@@ -24,6 +26,13 @@ func bindBody(w http.ResponseWriter, r *http.Request, limit int64, target any) b
 
 	if err := decoder.Decode(target); err != nil {
 		httpx.WriteError(w, http.StatusBadRequest, "invalid_json", err.Error())
+
+		return false
+	}
+
+	if err := decoder.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
+		httpx.WriteError(w, http.StatusBadRequest, "invalid_json",
+			"request body must contain one JSON value")
 
 		return false
 	}

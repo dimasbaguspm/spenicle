@@ -128,6 +128,7 @@ func New(deps handlers.Deps) http.Handler {
 		httpx.Recover(deps.Logger),
 		httpx.Observe(routeOf(groups.public, groups.root, groups.scoped)),
 		httpx.Log(deps.Logger),
+		httpx.SecurityHeaders(),
 		httpx.CORS(),
 	)
 }

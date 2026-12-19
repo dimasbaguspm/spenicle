@@ -39,7 +39,7 @@ curl -s http://localhost:8080/healthz
 curl -s http://localhost:8080/api/bootstrap
 # {"setup_completed":true,"base_currency":"IDR","timezone":"Asia/Jakarta",
 #  "currencies":["IDR","USD",…],"extraction_enabled":false,"ai_assistance":false,
-#  "version":"<tag>+<sha7>","started_at":"2026-02-14T09:00:00Z","schema_version":4,
+#  "version":"<tag>+<sha7>","started_at":"2026-02-14T09:00:00Z","schema_version":8,
 #  "worker_last_run_at":"2026-02-14T09:41:12Z","artifact_max_bytes":10485760}
 ```
 
@@ -72,9 +72,11 @@ curl -s -b jar -X POST http://localhost:8080/api/tokens \
 ```
 
 Every later call carries `Authorization: Bearer <token>`, which **outranks** a cookie —
-a request that names a token is judged on that token. A missing credential is `401
-unauthorized`; a token missing the route's scope is `403 forbidden` and the message
-names the scope it wanted. Routes by scope:
+a request that names a token is judged on that token. A missing credential, an unknown token
+or a present but malformed/empty `Authorization` header is `401 unauthorized` (it never falls
+back to the cookie); a token missing the route's scope is `403 forbidden` and the message
+names the scope it wanted. Password sign-in is rate limited to 5 failures per IP and 15
+overall per minute (`429 rate_limited` with `Retry-After`). Routes by scope:
 
 | scope | opens |
 | --- | --- |
@@ -99,8 +101,8 @@ curl -s -H "Authorization: Bearer $TOKEN" \
 
 Refs are 32 lowercase hex, and they are the only identifier the API speaks. An integer
 id (`account_id`, `payee_id`, `entry_id`) is an unknown field: `400 invalid_json` on every
-route that binds a JSON body through the shared binder. `POST /api/captures` decodes its
-own body and ignores an unknown key instead of refusing it — send the ref anyway.
+JSON route, `POST /api/captures` included (multipart capture accepts only its named form
+fields) — send the ref anyway.
 
 ### 4. Post one balanced entry
 

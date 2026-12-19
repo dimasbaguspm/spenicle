@@ -46,7 +46,10 @@ Step 3 is why the password is typed once per device: the session is revocable on
 `POST /api/password` rewrites the hash and revokes every session in the same
 transaction. An explicit `Authorization: Bearer` outranks the cookie, so a request that
 names a token is judged on that token instead of quietly falling back — which is what
-makes a revoked token answer `401` while the browser is still signed in.
+makes a revoked token answer `401` while the browser is still signed in, and a malformed or
+empty `Authorization` header is `401` rather than a cookie fallback. Password attempts share a
+bounded in-memory limiter (5 failed attempts per IP and 15 overall per minute, max 2
+concurrent PBKDF2 checks) and answer `429 rate_limited` with `Retry-After`.
 
 ### 2.2 Issue a credential for an agent
 
@@ -125,7 +128,8 @@ GET /api/audit      Handler.Audit.List  → Repository.Sqlite.ListAudit
   never the root one.
 - **A token is a digest.** Only `HMAC-SHA256(APP_SECRET-derived key, "spenicle/token/v1\0"+token)`
   is stored, plus the masked preview. The identity middleware stamps `last_used_at`
-  on every authenticated request, which is why the listing can filter `used|never`.
+  at most once a minute (best-effort, never failing the request), which is why the listing
+  can filter `used|never`.
 - **OAuth state is stateless.** `state` is a Unix stamp plus an `APP_SECRET`-derived HMAC;
   the callback checks the signature and a ±10-minute TTL (`stateTTL`). There is no
   pending-authorisation row, nonce store or replay guard; a valid `state` can be
@@ -323,7 +327,10 @@ Scenario: A capture token cannot approve an entry
 - No password history and no reuse check. Sign-out is per device (`POST /api/auth/sign-out`
   ends the one speaking, `POST /api/sessions/{ref}/revoke` ends another).
 - No per-token rate limit and no un-revoke: `expires_at` is optional on `POST /api/tokens`,
-  a token without it never expires, and a token past it answers `401 unauthorized`.
+  a token without it never expires, and a token past it answers `401 unauthorized`. Password
+  checks (sign-in, password change, database confirmation) are limited in-process to 5 failures
+  per IP and 15 overall per minute with at most 2 concurrent checks; over that is
+  `429 rate_limited` with `Retry-After`.
 - `PATCH /api/settings` changes the owner's `name` and nothing else: the base currency and
   the timezone are fixed at the first boot, and an unknown field is `400 invalid_json`.
 - No `PATCH /api/accounts/{ref}` for `kind`; reparenting and the roll-up ship in [F4](./04-accounts-and-payees.md).

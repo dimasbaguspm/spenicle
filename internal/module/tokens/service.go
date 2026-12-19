@@ -5,11 +5,12 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"log/slog"
 	"strings"
 
+	"github.com/dimasbaguspm/spenicle/internal/common/logging"
 	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
 	"github.com/dimasbaguspm/spenicle/internal/common/validating"
-	"github.com/dimasbaguspm/spenicle/internal/constant"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
 )
 
@@ -22,10 +23,11 @@ type Service struct {
 	store    Store
 	digestor Digestor
 	clock    TimeSource
+	logger   *logging.Logger
 }
 
-func New(store Store, digestor Digestor, clock TimeSource) *Service {
-	return &Service{store: store, digestor: digestor, clock: clock}
+func New(store Store, digestor Digestor, clock TimeSource, logger *logging.Logger) *Service {
+	return &Service{store: store, digestor: digestor, clock: clock, logger: logger}
 }
 
 var _ Contract = (*Service)(nil)
@@ -109,10 +111,14 @@ func (s *Service) Verify(ctx context.Context, plain string) (entity.Token, bool,
 		return entity.Token{}, false, nil
 	}
 
-	stamp := now.Format(constant.TimestampLayout)
-	if token.LastUsedAt == nil || token.LastUsedAt.Format(constant.TimestampLayout) != stamp {
+	if token.LastUsedAt == nil || now.Sub(*token.LastUsedAt) >= TouchInterval {
 		if err := s.store.TouchToken(ctx, token.Ref, now); err != nil {
-			return entity.Token{}, false, err
+			if s.logger != nil {
+				s.logger.Warn(ctx, "touch token failed", slog.String("error", err.Error()))
+			}
+		} else {
+			touched := now
+			token.LastUsedAt = &touched
 		}
 	}
 

@@ -45,7 +45,8 @@ when the instance has no password yet — there is nothing to sign in against, s
 
 `expires_at` is optional: without it a token lives until `POST /api/tokens/{ref}/revoke`; past
 it the credential answers `401 unauthorized`. `last_used_at` is stamped by the identity
-middleware on every authenticated request, not here.
+middleware at most once a minute (a best-effort usage stamp that never fails the request),
+not here.
 
 ## Sequence
 

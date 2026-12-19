@@ -4,10 +4,15 @@
 package handlers
 
 import (
+	"math"
 	"net/http"
+	"strconv"
 	"time"
 
+	"github.com/dimasbaguspm/spenicle/internal/common/clock"
+	"github.com/dimasbaguspm/spenicle/internal/common/config"
 	"github.com/dimasbaguspm/spenicle/internal/common/httpx"
+	"github.com/dimasbaguspm/spenicle/internal/common/ratelimit"
 )
 
 type Server struct {
@@ -16,6 +21,16 @@ type Server struct {
 }
 
 func New(deps Deps) *Server {
+	if deps.PasswordLimiter == nil {
+		deps.PasswordLimiter = ratelimit.New(ratelimit.Config{
+			Window:      config.DefaultAuthWindow,
+			MaxPerKey:   config.DefaultAuthPerIPFailures,
+			MaxGlobal:   config.DefaultAuthGlobalFailures,
+			MaxInFlight: config.DefaultAuthMaxInFlight,
+			MaxKeys:     config.DefaultAuthMaxKeys,
+		}, clock.System{}.Now)
+	}
+
 	return &Server{deps: deps, location: loadLocation(deps.Timezone)}
 }
 
@@ -34,4 +49,18 @@ func loadLocation(name string) *time.Location {
 
 func (s *Server) NotFound(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteError(w, http.StatusNotFound, "not_found", "no route for "+r.Method+" "+r.URL.Path)
+}
+
+func (s *Server) beginPasswordAttempt(w http.ResponseWriter, r *http.Request) (func(bool), bool) {
+	finish, retry, ok := s.deps.PasswordLimiter.Begin(clientIP(r))
+	if ok {
+		return finish, true
+	}
+
+	seconds := max(1, int(math.Ceil(retry.Seconds())))
+	w.Header().Set("Retry-After", strconv.Itoa(seconds))
+	httpx.WriteError(w, http.StatusTooManyRequests, "rate_limited",
+		"too many password attempts; try again later")
+
+	return nil, false
 }

@@ -46,6 +46,7 @@ instance, and a backup recipe in the [README](../README.md#backups).
 
 ## What to do before upgrading
 
-Stop the container, copy `spenicle.db` and the `artifacts/`, `exports/`, `imports/` and `icons/` directories,
-keep a copy of `APP_SECRET`, then start the new image. Migrations run on boot. A downgrade is not
-supported: the older build refuses a schema it does not know rather than guessing.
+Stop the container, copy the entire data directory (`spenicle.db`, `databases/`, `artifacts/`,
+`exports/`, `imports/`, `icons/`), keep a copy of `APP_SECRET`, then start the new image. Migrations
+run on boot. A downgrade is not supported: the older build refuses a schema it does not know rather
+than guessing.

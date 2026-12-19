@@ -89,13 +89,14 @@ structured log, joined to the request by `trace_id`. Codes a client must handle:
 
 | status | codes |
 | --- | --- |
-| `400` | `invalid_json` (unknown or malformed field), `invalid_request` (a body that fails to decode on a route without the shared binder, e.g. `POST /api/captures`) |
+| `400` | `invalid_json` (unknown or malformed field, or trailing JSON), `invalid_request` (an oversized or unparseable multipart body) |
 | `401` | `unauthorized` (no/mismatched credential), `invalid_password`, `invalid_state` (OAuth callback) |
-| `403` | `forbidden` (token without the scope, or a root-only route) |
+| `403` | `forbidden` (token without the scope, a root-only route, or an unsafe cross-origin request) |
 | `404` | `not_found` |
 | `409` | `capture_resolved`, `invalid_state`, `base_currency_locked`, `secret_mismatch`, `duplicate` (name already in use), `setup_conflict` (settings changed during setup), `import_conflict`, `import_closed`, `import_committing`, `export_conflict`, `export_not_ready`, `export_failed`, `intake_disabled`, `reauth_required` |
 | `410` | `gone` (an artifact or export blob the worker reclaimed) |
 | `422` | `invalid_request`, `unknown_currency`, `unknown_reference`, `postings_not_balanced`, `invalid_postings`, `invalid_rate`, `invalid_amount`, `empty_setup`, `empty_patch`, `unsupported_patch`, `weak_password`, `unknown_capture_kind` |
+| `429` | `rate_limited` (password attempts over the limit, with `Retry-After`) |
 | `503` | `degraded` (`GET /healthz` only) |
 
 The promotion rule matters to a client: a field failure inside `422 invalid_request`
@@ -109,9 +110,8 @@ is re-coded to the domain code when the table knows it, so `unknown_currency` an
 - **Refs only.** Every row has a 32-lowercase-hex `ref`; that is the only identifier
   the API speaks. Requests send `account_ref`, `payee_ref`, `category_ref`, `entry_ref`,
   responses carry `ref` (and `resolved_entry_ref`). No route accepts or returns an
-  integer id: an unknown field such as `payee_id` is `400 invalid_json` on every route
-  that binds a JSON body through the shared binder. `POST /api/captures` decodes its own
-  body and ignores an unknown field instead of refusing it.
+  integer id: an unknown field such as `payee_id` is `400 invalid_json` on every JSON
+  route, `POST /api/captures` included; multipart capture accepts only its named form fields.
 - **Dates** are `YYYY-MM-DD`, timestamps RFC3339 in UTC. Every calendar decision
   ("today", "due", "this month") is made in `APP_TIMEZONE`, pinned at the first boot
   and reported by `GET /api/settings` and `GET /api/bootstrap`.
