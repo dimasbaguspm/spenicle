@@ -14,19 +14,6 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/entity"
 )
 
-func placeholdersFor(count int) string {
-	return strings.TrimSuffix(strings.Repeat("?,", count), ",")
-}
-
-func stringArgs(values []string) []any {
-	out := make([]any, 0, len(values))
-	for _, value := range values {
-		out = append(out, value)
-	}
-
-	return out
-}
-
 func analyticsWhere(filter entity.AnalyticsFilter) (string, []any) {
 	const alias = "e"
 
@@ -40,9 +27,9 @@ func analyticsWhere(filter entity.AnalyticsFilter) (string, []any) {
 	if len(filter.AccountRefs) > 0 {
 		clauses = append(clauses, fmt.Sprintf(
 			"EXISTS (SELECT 1 FROM postings fp WHERE fp.entry_ref = %s.ref AND fp.account_ref IN (%s))",
-			alias, placeholdersFor(len(filter.AccountRefs)),
+			alias, placeholders(len(filter.AccountRefs)),
 		))
-		args = append(args, stringArgs(filter.AccountRefs)...)
+		args = append(args, toAny(filter.AccountRefs)...)
 	}
 
 	if len(filter.CategoryRefs) > 0 {
@@ -50,23 +37,23 @@ func analyticsWhere(filter entity.AnalyticsFilter) (string, []any) {
 			"EXISTS (SELECT 1 FROM postings fp JOIN accounts fa ON fa.ref = fp.account_ref "+
 				"WHERE fp.entry_ref = %s.ref AND fp.account_ref IN (%s) "+
 				"AND fa.kind IN ('expense', 'income'))",
-			alias, placeholdersFor(len(filter.CategoryRefs)),
+			alias, placeholders(len(filter.CategoryRefs)),
 		))
-		args = append(args, stringArgs(filter.CategoryRefs)...)
+		args = append(args, toAny(filter.CategoryRefs)...)
 	}
 
 	if len(filter.PayeeRefs) > 0 {
 		clauses = append(clauses, fmt.Sprintf(
-			"%s.payee_ref IN (%s)", alias, placeholdersFor(len(filter.PayeeRefs)),
+			"%s.payee_ref IN (%s)", alias, placeholders(len(filter.PayeeRefs)),
 		))
-		args = append(args, stringArgs(filter.PayeeRefs)...)
+		args = append(args, toAny(filter.PayeeRefs)...)
 	}
 
 	if len(filter.Sources) > 0 {
 		clauses = append(clauses, fmt.Sprintf(
-			"%s.source IN (%s)", alias, placeholdersFor(len(filter.Sources)),
+			"%s.source IN (%s)", alias, placeholders(len(filter.Sources)),
 		))
-		args = append(args, stringArgs(filter.Sources)...)
+		args = append(args, toAny(filter.Sources)...)
 	}
 
 	return strings.Join(clauses, " AND "), args
@@ -82,7 +69,8 @@ func (s *Store) MonthlyTotals(
 	where, args := analyticsWhere(filter)
 
 	//nolint:gosec // where concatenates constant clauses and ? placeholders; every value stays a bound arg
-	rows, err := s.db.QueryContext(ctx, `
+	//nolint:gosec // where concatenates constant clauses and ? placeholders; every value stays a bound arg
+	out, err := scanRows(ctx, s.db, "monthly totals", `
 		SELECT substr(e.occurred_on, 1, 7) AS month,
 		       SUM(CASE WHEN a.kind = 'expense' THEN p.base_amount_minor ELSE 0 END),
 		       SUM(CASE WHEN a.kind = 'income' THEN -p.base_amount_minor ELSE 0 END)
@@ -91,29 +79,19 @@ func (s *Store) MonthlyTotals(
 		JOIN accounts a ON a.ref = p.account_ref
 		WHERE `+where+`
 		GROUP BY month
-		ORDER BY month`, args...)
+		ORDER BY month`, args,
+		func(row rowScanner) (entity.MonthTotal, error) {
+			var total entity.MonthTotal
+			if scanErr := row.Scan(&total.Month, &total.SpendMinor, &total.IncomeMinor); scanErr != nil {
+				return entity.MonthTotal{}, fmt.Errorf("scan monthly total: %w", scanErr)
+			}
+
+			total.NetMinor = total.Net()
+
+			return total, nil
+		})
 	if err != nil {
-		return nil, fmt.Errorf("select monthly totals: %w", err)
-	}
-
-	defer func() { _ = rows.Close() }()
-
-	var out []entity.MonthTotal
-
-	for rows.Next() {
-		var total entity.MonthTotal
-
-		if err := rows.Scan(&total.Month, &total.SpendMinor, &total.IncomeMinor); err != nil {
-			return nil, fmt.Errorf("scan monthly total: %w", err)
-		}
-
-		total.NetMinor = total.Net()
-
-		out = append(out, total)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate monthly totals: %w", err)
+		return nil, err
 	}
 
 	// The series is a calendar, not a list of the months that happened to move: a month
@@ -155,7 +133,7 @@ func (s *Store) CategoryTotals(
 	where, args := analyticsWhere(filter)
 
 	//nolint:gosec // where concatenates constant clauses and ? placeholders; every value stays a bound arg
-	rows, err := s.db.QueryContext(ctx, `
+	return scanRows(ctx, s.db, "category totals", `
 		SELECT a.ref, a.name, a.kind, SUM(p.base_amount_minor),
 		       MIN(e.occurred_on), MAX(e.occurred_on)
 		FROM postings p
@@ -165,14 +143,7 @@ func (s *Store) CategoryTotals(
 		  AND a.kind = ?
 		GROUP BY a.ref
 		HAVING SUM(p.base_amount_minor) <> 0
-		ORDER BY SUM(p.base_amount_minor) DESC`, append(args, kind)...)
-	if err != nil {
-		return nil, fmt.Errorf("select category totals: %w", err)
-	}
-
-	defer func() { _ = rows.Close() }()
-
-	return scanCategoryTotals(rows)
+		ORDER BY SUM(p.base_amount_minor) DESC`, append(args, kind), scanCategoryTotal)
 }
 
 func (s *Store) CategoryTotalsByRoot(
@@ -186,7 +157,7 @@ func (s *Store) CategoryTotalsByRoot(
 	where, args := analyticsWhere(filter)
 
 	//nolint:gosec // where concatenates constant clauses and ? placeholders; every value stays a bound arg
-	rows, err := s.db.QueryContext(ctx, `
+	return scanRows(ctx, s.db, "category roll-up", `
 		WITH RECURSIVE tree(ref, root_ref) AS (
 			SELECT ref, ref FROM accounts WHERE parent_ref IS NULL
 			UNION ALL
@@ -202,14 +173,7 @@ func (s *Store) CategoryTotalsByRoot(
 		  AND root.kind = ?
 		GROUP BY root.ref
 		HAVING SUM(p.base_amount_minor) <> 0
-		ORDER BY SUM(p.base_amount_minor) DESC`, append(args, kind)...)
-	if err != nil {
-		return nil, fmt.Errorf("select category roll-up: %w", err)
-	}
-
-	defer func() { _ = rows.Close() }()
-
-	return scanCategoryTotals(rows)
+		ORDER BY SUM(p.base_amount_minor) DESC`, append(args, kind), scanCategoryTotal)
 }
 
 func (s *Store) CategoryTotalsByMonth(
@@ -222,7 +186,10 @@ func (s *Store) CategoryTotalsByMonth(
 
 	where, args := analyticsWhere(filter)
 
-	rows, err := s.db.QueryContext(ctx, `
+	var out []entity.CategoryMonthlyTotal
+
+	//nolint:gosec // where concatenates constant clauses and ? placeholders; every value stays a bound arg
+	err := scanEach(ctx, s.db, "category months", `
 		SELECT a.ref, a.name, substr(e.occurred_on, 1, 7), SUM(p.base_amount_minor)
 		FROM postings p
 		JOIN entries e ON e.ref = p.entry_ref
@@ -231,59 +198,42 @@ func (s *Store) CategoryTotalsByMonth(
 		  AND a.kind = ?
 		GROUP BY a.ref, substr(e.occurred_on, 1, 7)
 		HAVING SUM(p.base_amount_minor) <> 0
-		ORDER BY a.name, substr(e.occurred_on, 1, 7)`, append(args, kind)...)
+		ORDER BY a.name, substr(e.occurred_on, 1, 7)`, append(args, kind),
+		func(row rowScanner) error {
+			var (
+				ref   string
+				name  string
+				total entity.CategoryMonthTotal
+			)
+
+			if scanErr := row.Scan(&ref, &name, &total.Month, &total.AmountMinor); scanErr != nil {
+				return fmt.Errorf("scan category month: %w", scanErr)
+			}
+
+			if len(out) == 0 || out[len(out)-1].AccountRef != ref {
+				out = append(out, entity.CategoryMonthlyTotal{AccountRef: ref, AccountName: name})
+			}
+
+			out[len(out)-1].Months = append(out[len(out)-1].Months, total)
+
+			return nil
+		})
 	if err != nil {
-		return nil, fmt.Errorf("select category months: %w", err)
-	}
-
-	defer func() { _ = rows.Close() }()
-
-	var out []entity.CategoryMonthlyTotal
-
-	for rows.Next() {
-		var (
-			ref   string
-			name  string
-			total entity.CategoryMonthTotal
-		)
-
-		if scanErr := rows.Scan(&ref, &name, &total.Month, &total.AmountMinor); scanErr != nil {
-			return nil, fmt.Errorf("scan category month: %w", scanErr)
-		}
-
-		if len(out) == 0 || out[len(out)-1].AccountRef != ref {
-			out = append(out, entity.CategoryMonthlyTotal{AccountRef: ref, AccountName: name})
-		}
-
-		out[len(out)-1].Months = append(out[len(out)-1].Months, total)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate category months: %w", err)
+		return nil, err
 	}
 
 	return out, nil
 }
 
-func scanCategoryTotals(rows *sql.Rows) ([]entity.CategoryTotal, error) {
-	var out []entity.CategoryTotal
+func scanCategoryTotal(row rowScanner) (entity.CategoryTotal, error) {
+	var total entity.CategoryTotal
 
-	for rows.Next() {
-		var total entity.CategoryTotal
-
-		if err := rows.Scan(&total.AccountRef, &total.AccountName, &total.Kind,
-			&total.AmountMinor, &total.FirstOccurredOn, &total.LastOccurredOn); err != nil {
-			return nil, fmt.Errorf("scan category total: %w", err)
-		}
-
-		out = append(out, total)
+	if err := row.Scan(&total.AccountRef, &total.AccountName, &total.Kind,
+		&total.AmountMinor, &total.FirstOccurredOn, &total.LastOccurredOn); err != nil {
+		return entity.CategoryTotal{}, fmt.Errorf("scan category total: %w", err)
 	}
 
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate category totals: %w", err)
-	}
-
-	return out, nil
+	return total, nil
 }
 
 func (s *Store) CaptureCount(
@@ -319,7 +269,7 @@ func (s *Store) PayeeTotals(
 
 	where, args := analyticsWhere(filter)
 
-	rows, err := s.db.QueryContext(ctx, `
+	return scanRows(ctx, s.db, "payee totals", `
 		SELECT COALESCE(e.payee_ref, ''), COALESCE(py.name, ''), SUM(p.base_amount_minor)
 		FROM postings p
 		JOIN entries e ON e.ref = p.entry_ref
@@ -329,30 +279,15 @@ func (s *Store) PayeeTotals(
 		  AND a.kind = ?
 		GROUP BY e.payee_ref
 		HAVING SUM(p.base_amount_minor) <> 0
-		ORDER BY SUM(p.base_amount_minor) DESC`, append(args, kind)...)
-	if err != nil {
-		return nil, fmt.Errorf("select payee totals: %w", err)
-	}
+		ORDER BY SUM(p.base_amount_minor) DESC`, append(args, kind),
+		func(row rowScanner) (entity.PayeeTotal, error) {
+			var total entity.PayeeTotal
+			if err := row.Scan(&total.PayeeRef, &total.PayeeName, &total.AmountMinor); err != nil {
+				return entity.PayeeTotal{}, fmt.Errorf("scan payee total: %w", err)
+			}
 
-	defer func() { _ = rows.Close() }()
-
-	var out []entity.PayeeTotal
-
-	for rows.Next() {
-		var total entity.PayeeTotal
-
-		if err := rows.Scan(&total.PayeeRef, &total.PayeeName, &total.AmountMinor); err != nil {
-			return nil, fmt.Errorf("scan payee total: %w", err)
-		}
-
-		out = append(out, total)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate payee totals: %w", err)
-	}
-
-	return out, nil
+			return total, nil
+		})
 }
 
 func (s *Store) AccountFlows(
@@ -366,11 +301,11 @@ func (s *Store) AccountFlows(
 	where += " AND a.kind IN ('asset', 'liability')"
 
 	if len(filter.AccountRefs) > 0 {
-		where += fmt.Sprintf(" AND a.ref IN (%s)", placeholdersFor(len(filter.AccountRefs)))
-		args = append(args, stringArgs(filter.AccountRefs)...)
+		where += fmt.Sprintf(" AND a.ref IN (%s)", placeholders(len(filter.AccountRefs)))
+		args = append(args, toAny(filter.AccountRefs)...)
 	}
 
-	rows, err := s.db.QueryContext(ctx, `
+	return scanRows(ctx, s.db, "account flows", `
 		SELECT a.ref, a.name, a.kind,
 		       SUM(CASE WHEN p.base_amount_minor > 0 THEN p.base_amount_minor ELSE 0 END),
 		       SUM(CASE WHEN p.base_amount_minor < 0 THEN -p.base_amount_minor ELSE 0 END),
@@ -380,31 +315,16 @@ func (s *Store) AccountFlows(
 		JOIN accounts a ON a.ref = p.account_ref
 		WHERE `+where+`
 		GROUP BY a.ref
-		ORDER BY SUM(p.base_amount_minor) DESC`, args...)
-	if err != nil {
-		return nil, fmt.Errorf("select account flows: %w", err)
-	}
+		ORDER BY SUM(p.base_amount_minor) DESC`, args,
+		func(row rowScanner) (entity.AccountFlow, error) {
+			var flow entity.AccountFlow
+			if err := row.Scan(&flow.AccountRef, &flow.AccountName, &flow.Kind,
+				&flow.InflowMinor, &flow.OutflowMinor, &flow.NetMinor); err != nil {
+				return entity.AccountFlow{}, fmt.Errorf("scan account flow: %w", err)
+			}
 
-	defer func() { _ = rows.Close() }()
-
-	var out []entity.AccountFlow
-
-	for rows.Next() {
-		var flow entity.AccountFlow
-
-		if err := rows.Scan(&flow.AccountRef, &flow.AccountName, &flow.Kind,
-			&flow.InflowMinor, &flow.OutflowMinor, &flow.NetMinor); err != nil {
-			return nil, fmt.Errorf("scan account flow: %w", err)
-		}
-
-		out = append(out, flow)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate account flows: %w", err)
-	}
-
-	return out, nil
+			return flow, nil
+		})
 }
 
 func (s *Store) LedgerStats(
@@ -449,7 +369,7 @@ func (s *Store) FocusMonths(
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.FocusMonths")
 	defer endSpan()
 
-	rows, err := s.db.QueryContext(ctx, `
+	return scanRows(ctx, s.db, "focus months", `
 		SELECT substr(e.occurred_on, 1, 7) AS month,
 		       SUM(CASE WHEN money.amount_minor < 0 THEN -money.base_amount_minor ELSE 0 END),
 		       SUM(CASE WHEN money.amount_minor > 0 THEN money.base_amount_minor ELSE 0 END)
@@ -464,30 +384,15 @@ func (s *Store) FocusMonths(
 		  AND e.occurred_on BETWEEN ? AND ?
 		GROUP BY month
 		ORDER BY month`,
-		ref, ref, from.Format(constant.DateLayout), to.Format(constant.DateLayout))
-	if err != nil {
-		return nil, fmt.Errorf("select focus months: %w", err)
-	}
+		[]any{ref, ref, from.Format(constant.DateLayout), to.Format(constant.DateLayout)},
+		func(row rowScanner) (entity.MonthTotal, error) {
+			var total entity.MonthTotal
+			if scanErr := row.Scan(&total.Month, &total.SpendMinor, &total.IncomeMinor); scanErr != nil {
+				return entity.MonthTotal{}, fmt.Errorf("scan focus month: %w", scanErr)
+			}
 
-	defer func() { _ = rows.Close() }()
+			total.NetMinor = total.Net()
 
-	var out []entity.MonthTotal
-
-	for rows.Next() {
-		var total entity.MonthTotal
-
-		if scanErr := rows.Scan(&total.Month, &total.SpendMinor, &total.IncomeMinor); scanErr != nil {
-			return nil, fmt.Errorf("scan focus month: %w", scanErr)
-		}
-
-		total.NetMinor = total.Net()
-
-		out = append(out, total)
-	}
-
-	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate focus months: %w", err)
-	}
-
-	return out, nil
+			return total, nil
+		})
 }

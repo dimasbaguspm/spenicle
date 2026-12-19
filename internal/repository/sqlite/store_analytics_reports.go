@@ -21,7 +21,7 @@ func (s *Store) PayeeInsights(
 
 	where, args := analyticsWhere(filter)
 
-	rows, err := s.db.QueryContext(ctx, `
+	return scanRows(ctx, s.db, "payee insights", `
 		SELECT COALESCE(e.payee_ref, ''), COALESCE(py.name, ''),
 		       SUM(CASE WHEN a.kind = 'expense' THEN p.base_amount_minor ELSE 0 END),
 		       SUM(CASE WHEN a.kind = 'income' THEN -p.base_amount_minor ELSE 0 END),
@@ -39,33 +39,18 @@ func (s *Store) PayeeInsights(
 		    OR SUM(CASE WHEN a.kind = 'income' THEN -p.base_amount_minor ELSE 0 END) <> 0
 		ORDER BY SUM(CASE WHEN a.kind = 'expense' THEN p.base_amount_minor ELSE 0 END) DESC,
 		         SUM(CASE WHEN a.kind = 'income' THEN -p.base_amount_minor ELSE 0 END) DESC`,
-		args...)
-	if err != nil {
-		return nil, fmt.Errorf("select payee insights: %w", err)
-	}
+		args,
+		func(row rowScanner) (entity.PayeeInsight, error) {
+			var insight entity.PayeeInsight
+			if scanErr := row.Scan(&insight.PayeeRef, &insight.PayeeName,
+				&insight.SpendMinor, &insight.IncomeMinor,
+				&insight.SpendEntries, &insight.IncomeEntries,
+				&insight.FirstOccurredOn, &insight.LastOccurredOn); scanErr != nil {
+				return entity.PayeeInsight{}, fmt.Errorf("scan payee insight: %w", scanErr)
+			}
 
-	defer func() { _ = rows.Close() }()
-
-	var out []entity.PayeeInsight
-
-	for rows.Next() {
-		var insight entity.PayeeInsight
-
-		if scanErr := rows.Scan(&insight.PayeeRef, &insight.PayeeName,
-			&insight.SpendMinor, &insight.IncomeMinor,
-			&insight.SpendEntries, &insight.IncomeEntries,
-			&insight.FirstOccurredOn, &insight.LastOccurredOn); scanErr != nil {
-			return nil, fmt.Errorf("scan payee insight: %w", scanErr)
-		}
-
-		out = append(out, insight)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate payee insights: %w", err)
-	}
-
-	return out, nil
+			return insight, nil
+		})
 }
 
 func (s *Store) AccountReport(
@@ -145,8 +130,8 @@ func (s *Store) netWorthPoints(
 	openingArgs := []any{filter.From.Format(constant.DateLayout)}
 
 	if len(filter.AccountRefs) > 0 {
-		openingQuery += fmt.Sprintf(" AND a.ref IN (%s)", placeholdersFor(len(filter.AccountRefs)))
-		openingArgs = append(openingArgs, stringArgs(filter.AccountRefs)...)
+		openingQuery += fmt.Sprintf(" AND a.ref IN (%s)", placeholders(len(filter.AccountRefs)))
+		openingArgs = append(openingArgs, toAny(filter.AccountRefs)...)
 	}
 
 	openingQuery += " GROUP BY a.kind"
@@ -170,8 +155,8 @@ func (s *Store) netWorthPoints(
 	}
 
 	if len(filter.AccountRefs) > 0 {
-		monthlyQuery += fmt.Sprintf(" AND a.ref IN (%s)", placeholdersFor(len(filter.AccountRefs)))
-		monthlyArgs = append(monthlyArgs, stringArgs(filter.AccountRefs)...)
+		monthlyQuery += fmt.Sprintf(" AND a.ref IN (%s)", placeholders(len(filter.AccountRefs)))
+		monthlyArgs = append(monthlyArgs, toAny(filter.AccountRefs)...)
 	}
 
 	monthlyQuery += " GROUP BY substr(e.occurred_on, 1, 7), a.kind"
@@ -207,30 +192,24 @@ func (s *Store) kindBalanceMap(
 	query string,
 	args []any,
 ) (map[string]int64, error) {
-	rows, err := s.db.QueryContext(ctx, query, args...)
-	if err != nil {
-		return nil, fmt.Errorf("query kind balances: %w", err)
-	}
-
-	defer func() { _ = rows.Close() }()
-
 	out := map[string]int64{}
 
-	for rows.Next() {
+	err := scanEach(ctx, s.db, "kind balances", query, args, func(row rowScanner) error {
 		var (
 			kind   string
 			amount int64
 		)
 
-		if scanErr := rows.Scan(&kind, &amount); scanErr != nil {
-			return nil, fmt.Errorf("scan kind balance: %w", scanErr)
+		if scanErr := row.Scan(&kind, &amount); scanErr != nil {
+			return fmt.Errorf("scan kind balance: %w", scanErr)
 		}
 
 		out[kind] = amount
-	}
 
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate kind balances: %w", err)
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
 
 	return out, nil
@@ -241,31 +220,25 @@ func (s *Store) monthlyKindBalanceMap(
 	query string,
 	args []any,
 ) (map[string]int64, error) {
-	rows, err := s.db.QueryContext(ctx, query, args...)
-	if err != nil {
-		return nil, fmt.Errorf("query monthly kind balances: %w", err)
-	}
-
-	defer func() { _ = rows.Close() }()
-
 	out := map[string]int64{}
 
-	for rows.Next() {
+	err := scanEach(ctx, s.db, "monthly kind balances", query, args, func(row rowScanner) error {
 		var (
 			month  string
 			kind   string
 			amount int64
 		)
 
-		if scanErr := rows.Scan(&month, &kind, &amount); scanErr != nil {
-			return nil, fmt.Errorf("scan monthly kind balance: %w", scanErr)
+		if scanErr := row.Scan(&month, &kind, &amount); scanErr != nil {
+			return fmt.Errorf("scan monthly kind balance: %w", scanErr)
 		}
 
 		out[month+"|"+kind] = amount
-	}
 
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate monthly kind balances: %w", err)
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
 
 	return out, nil
@@ -348,7 +321,7 @@ func (s *Store) fillWeekdayBuckets(
 	args []any,
 	report *entity.HabitReport,
 ) error {
-	rows, err := s.db.QueryContext(ctx, `
+	return scanEach(ctx, s.db, "weekday spend", `
 		SELECT (CAST(strftime('%w', e.occurred_on) AS INTEGER) + 6) % 7 AS weekday,
 		       COALESCE(SUM(p.base_amount_minor), 0), COUNT(DISTINCT e.ref)
 		FROM postings p
@@ -356,21 +329,14 @@ func (s *Store) fillWeekdayBuckets(
 		JOIN accounts a ON a.ref = p.account_ref
 		WHERE `+where+`
 		  AND a.kind = 'expense'
-		GROUP BY weekday`, args...)
-	if err != nil {
-		return fmt.Errorf("select weekday spend: %w", err)
-	}
-
-	defer func() { _ = rows.Close() }()
-
-	for rows.Next() {
+		GROUP BY weekday`, args, func(row rowScanner) error {
 		var (
 			weekday int
 			spend   int64
 			entries int
 		)
 
-		if scanErr := rows.Scan(&weekday, &spend, &entries); scanErr != nil {
+		if scanErr := row.Scan(&weekday, &spend, &entries); scanErr != nil {
 			return fmt.Errorf("scan weekday spend: %w", scanErr)
 		}
 
@@ -378,13 +344,9 @@ func (s *Store) fillWeekdayBuckets(
 			report.Weekdays[weekday].SpendMinor = spend
 			report.Weekdays[weekday].Entries = entries
 		}
-	}
 
-	if err := rows.Err(); err != nil {
-		return fmt.Errorf("iterate weekday spend: %w", err)
-	}
-
-	return nil
+		return nil
+	})
 }
 
 func (s *Store) fillDayBuckets(
@@ -393,7 +355,7 @@ func (s *Store) fillDayBuckets(
 	args []any,
 	report *entity.HabitReport,
 ) error {
-	rows, err := s.db.QueryContext(ctx, `
+	return scanEach(ctx, s.db, "day spend", `
 		SELECT CAST(strftime('%d', e.occurred_on) AS INTEGER) AS day,
 		       COALESCE(SUM(p.base_amount_minor), 0), COUNT(DISTINCT e.ref)
 		FROM postings p
@@ -401,21 +363,14 @@ func (s *Store) fillDayBuckets(
 		JOIN accounts a ON a.ref = p.account_ref
 		WHERE `+where+`
 		  AND a.kind = 'expense'
-		GROUP BY day`, args...)
-	if err != nil {
-		return fmt.Errorf("select day spend: %w", err)
-	}
-
-	defer func() { _ = rows.Close() }()
-
-	for rows.Next() {
+		GROUP BY day`, args, func(row rowScanner) error {
 		var (
 			day     int
 			spend   int64
 			entries int
 		)
 
-		if scanErr := rows.Scan(&day, &spend, &entries); scanErr != nil {
+		if scanErr := row.Scan(&day, &spend, &entries); scanErr != nil {
 			return fmt.Errorf("scan day spend: %w", scanErr)
 		}
 
@@ -423,13 +378,9 @@ func (s *Store) fillDayBuckets(
 			report.Days[day-1].SpendMinor = spend
 			report.Days[day-1].Entries = entries
 		}
-	}
 
-	if err := rows.Err(); err != nil {
-		return fmt.Errorf("iterate day spend: %w", err)
-	}
-
-	return nil
+		return nil
+	})
 }
 
 func (s *Store) habitSources(
@@ -437,7 +388,7 @@ func (s *Store) habitSources(
 	where string,
 	args []any,
 ) ([]entity.HabitSource, error) {
-	rows, err := s.db.QueryContext(ctx, `
+	return scanRows(ctx, s.db, "source totals", `
 		SELECT e.source,
 		       COALESCE(SUM(CASE WHEN a.kind = 'expense' THEN p.base_amount_minor ELSE 0 END), 0),
 		       COALESCE(SUM(CASE WHEN a.kind = 'income' THEN -p.base_amount_minor ELSE 0 END), 0),
@@ -448,31 +399,16 @@ func (s *Store) habitSources(
 		WHERE `+where+`
 		  AND a.kind IN ('expense', 'income')
 		GROUP BY e.source
-		ORDER BY e.source`, args...)
-	if err != nil {
-		return nil, fmt.Errorf("select source totals: %w", err)
-	}
+		ORDER BY e.source`, args,
+		func(row rowScanner) (entity.HabitSource, error) {
+			var source entity.HabitSource
+			if scanErr := row.Scan(&source.Source, &source.SpendMinor,
+				&source.IncomeMinor, &source.Entries); scanErr != nil {
+				return entity.HabitSource{}, fmt.Errorf("scan source total: %w", scanErr)
+			}
 
-	defer func() { _ = rows.Close() }()
-
-	var out []entity.HabitSource
-
-	for rows.Next() {
-		var source entity.HabitSource
-
-		if scanErr := rows.Scan(&source.Source, &source.SpendMinor,
-			&source.IncomeMinor, &source.Entries); scanErr != nil {
-			return nil, fmt.Errorf("scan source total: %w", scanErr)
-		}
-
-		out = append(out, source)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate source totals: %w", err)
-	}
-
-	return out, nil
+			return source, nil
+		})
 }
 
 func (s *Store) topExpenses(
@@ -480,7 +416,7 @@ func (s *Store) topExpenses(
 	where string,
 	args []any,
 ) ([]entity.TopExpense, error) {
-	rows, err := s.db.QueryContext(ctx, `
+	return scanRows(ctx, s.db, "largest expenses", `
 		SELECT e.ref, e.occurred_on, COALESCE(e.payee_ref, ''), COALESCE(py.name, ''), e.source,
 		       COALESCE((SELECT ac.ref FROM postings pp
 		                 JOIN accounts ac ON ac.ref = pp.account_ref
@@ -500,32 +436,17 @@ func (s *Store) topExpenses(
 		GROUP BY e.ref
 		HAVING SUM(p.base_amount_minor) > 0
 		ORDER BY SUM(p.base_amount_minor) DESC, e.occurred_on DESC
-		LIMIT 8`, args...)
-	if err != nil {
-		return nil, fmt.Errorf("select largest expenses: %w", err)
-	}
+		LIMIT 8`, args,
+		func(row rowScanner) (entity.TopExpense, error) {
+			var expense entity.TopExpense
+			if scanErr := row.Scan(&expense.EntryRef, &expense.OccurredOn,
+				&expense.PayeeRef, &expense.PayeeName, &expense.Source,
+				&expense.CategoryRef, &expense.CategoryName, &expense.AmountMinor); scanErr != nil {
+				return entity.TopExpense{}, fmt.Errorf("scan largest expense: %w", scanErr)
+			}
 
-	defer func() { _ = rows.Close() }()
-
-	var out []entity.TopExpense
-
-	for rows.Next() {
-		var expense entity.TopExpense
-
-		if scanErr := rows.Scan(&expense.EntryRef, &expense.OccurredOn,
-			&expense.PayeeRef, &expense.PayeeName, &expense.Source,
-			&expense.CategoryRef, &expense.CategoryName, &expense.AmountMinor); scanErr != nil {
-			return nil, fmt.Errorf("scan largest expense: %w", scanErr)
-		}
-
-		out = append(out, expense)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate largest expenses: %w", err)
-	}
-
-	return out, nil
+			return expense, nil
+		})
 }
 
 func (s *Store) averageExpense(

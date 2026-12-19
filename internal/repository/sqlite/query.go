@@ -2,7 +2,6 @@ package sqlite
 
 import (
 	"context"
-	"database/sql"
 	"fmt"
 	"strconv"
 	"strings"
@@ -275,11 +274,11 @@ func escapeLike(value string) string {
 
 func pageScan[T any](
 	ctx context.Context,
-	db *sql.DB,
+	db sqlQuerier,
 	what string,
 	builder *listQuery,
 	limit int,
-	scan func(interface{ Scan(dest ...any) error }) (T, error),
+	scan func(rowScanner) (T, error),
 ) ([]T, error) {
 	query, args := builder.page(limit)
 
@@ -288,32 +287,53 @@ func pageScan[T any](
 
 func scanRows[T any](
 	ctx context.Context,
-	db *sql.DB,
+	db sqlQuerier,
 	what, query string,
 	args []any,
-	scan func(interface{ Scan(dest ...any) error }) (T, error),
+	scan func(rowScanner) (T, error),
 ) ([]T, error) {
+	out := make([]T, 0)
+
+	err := scanEach(ctx, db, what, query, args, func(row rowScanner) error {
+		item, scanErr := scan(row)
+		if scanErr != nil {
+			return scanErr
+		}
+
+		out = append(out, item)
+
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return out, nil
+}
+
+func scanEach(
+	ctx context.Context,
+	db sqlQuerier,
+	what, query string,
+	args []any,
+	visit func(rowScanner) error,
+) error {
 	rows, err := db.QueryContext(ctx, query, args...)
 	if err != nil {
-		return nil, fmt.Errorf("select %s: %w", what, err)
+		return fmt.Errorf("select %s: %w", what, err)
 	}
 
 	defer func() { _ = rows.Close() }()
 
-	out := make([]T, 0)
-
 	for rows.Next() {
-		item, scanErr := scan(rows)
-		if scanErr != nil {
-			return nil, scanErr
+		if visitErr := visit(rows); visitErr != nil {
+			return visitErr
 		}
-
-		out = append(out, item)
 	}
 
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate %s: %w", what, err)
+		return fmt.Errorf("iterate %s: %w", what, err)
 	}
 
-	return out, nil
+	return nil
 }

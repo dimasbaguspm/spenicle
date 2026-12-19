@@ -15,30 +15,9 @@ func (s *Store) ImportRows(ctx context.Context, batchRef string) ([]entity.Impor
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.ImportRows")
 	defer endSpan()
 
-	rows, err := s.db.QueryContext(ctx,
-		`SELECT `+importRowColumns+` FROM import_rows WHERE batch_ref = ? ORDER BY row_index`, batchRef)
-	if err != nil {
-		return nil, fmt.Errorf("select import rows: %w", err)
-	}
-
-	defer func() { _ = rows.Close() }()
-
-	out := make([]entity.ImportRow, 0)
-
-	for rows.Next() {
-		row, scanErr := scanImportRowRow(rows)
-		if scanErr != nil {
-			return nil, scanErr
-		}
-
-		out = append(out, row)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate import rows: %w", err)
-	}
-
-	return out, nil
+	return scanRows(ctx, s.db, "import rows",
+		`SELECT `+importRowColumns+` FROM import_rows WHERE batch_ref = ? ORDER BY row_index`,
+		[]any{batchRef}, scanImportRowRow)
 }
 
 func (s *Store) EditImportRow(
@@ -111,7 +90,7 @@ func (s *Store) ExpiredImportBatches(
 			now.UTC().Format(constant.TimestampLayout),
 			clampLimit(limit),
 		},
-		func(scanner interface{ Scan(dest ...any) error }) (entity.ImportBatch, error) {
+		func(scanner rowScanner) (entity.ImportBatch, error) {
 			var batch entity.ImportBatch
 
 			err := scanner.Scan(&batch.Ref, &batch.FileHash, &batch.TraceParent)

@@ -7,25 +7,11 @@ import (
 	"math/big"
 	"time"
 
+	"github.com/dimasbaguspm/spenicle/internal/common/notify"
 	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
 	"github.com/dimasbaguspm/spenicle/internal/constant"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
-	"github.com/dimasbaguspm/spenicle/internal/module/notifications"
 )
-
-// ledger only reads those two tables, so nothing here can invalidate the cache: a
-// rename shows up on the next write of the day, or within this window.
-const accountTTL = time.Minute
-
-type payeeResult struct {
-	found    bool
-	archived bool
-}
-
-type accountResult struct {
-	account entity.Account
-	found   bool
-}
 
 func (s *Service) Post(ctx context.Context, in PostInput) (entity.Entry, bool, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Ledger.Post")
@@ -57,8 +43,8 @@ func (s *Service) Post(ctx context.Context, in PostInput) (entity.Entry, bool, e
 	telemetry.RecordLedgerPost(ctx, saved.Source, int64(len(saved.Postings)))
 
 	if saved.Source != constant.EntrySourceStatement {
-		notifications.Publish(ctx, s.notifier,
-			notifications.EntryPosted(saved.Ref, s.EntrySummary(ctx, saved)))
+		notify.Publish(ctx, s.notifier,
+			notify.EntryPosted(saved.Ref, s.EntrySummary(ctx, saved)))
 	}
 
 	return saved, true, nil
@@ -531,20 +517,16 @@ func (s *Service) requirePayee(ctx context.Context, ref string) error {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Ledger.RequirePayee")
 	defer endSpan()
 
-	result, err := s.known.Load(ctx, ref, func(ctx context.Context) (payeeResult, error) {
-		payee, found, loadErr := s.payees.PayeeByRef(ctx, ref)
-
-		return payeeResult{found: found, archived: payee.ArchivedAt != nil}, loadErr
-	})
+	payee, found, err := s.payees.PayeeByRef(ctx, ref)
 	if err != nil {
 		return fmt.Errorf("payee: %w", err)
 	}
 
-	if !result.found {
+	if !found {
 		return fmt.Errorf("%w: payee %s", entity.ErrNotFound, ref)
 	}
 
-	if result.archived {
+	if payee.ArchivedAt != nil {
 		return fmt.Errorf("%w: payee %s", entity.ErrArchived, ref)
 	}
 
@@ -552,11 +534,5 @@ func (s *Service) requirePayee(ctx context.Context, ref string) error {
 }
 
 func (s *Service) accountFor(ctx context.Context, ref string) (entity.Account, bool, error) {
-	result, err := s.found.Load(ctx, ref, func(ctx context.Context) (accountResult, error) {
-		account, found, loadErr := s.accounts.AccountByRef(ctx, ref)
-
-		return accountResult{account: account, found: found}, loadErr
-	})
-
-	return result.account, result.found, err
+	return s.accounts.AccountByRef(ctx, ref)
 }

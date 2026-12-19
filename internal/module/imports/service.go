@@ -11,7 +11,6 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/common/uuid"
 	"github.com/dimasbaguspm/spenicle/internal/constant"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
-	"github.com/dimasbaguspm/spenicle/internal/module/ledger"
 	"github.com/dimasbaguspm/spenicle/internal/repository"
 )
 
@@ -31,7 +30,7 @@ type Service struct {
 	events     repository.ImportEvents
 	entries    repository.Ledger
 	accounts   repository.Accounts
-	postings   ledger.Contract
+	postings   Poster
 	blobs      ArtifactStore
 	parts      PartFiles
 	base       BaseCurrencySource
@@ -52,7 +51,7 @@ func New(
 	events repository.ImportEvents,
 	entries repository.Ledger,
 	accounts repository.Accounts,
-	postings ledger.Contract,
+	postings Poster,
 	blobs ArtifactStore,
 	parts PartFiles,
 	base BaseCurrencySource,

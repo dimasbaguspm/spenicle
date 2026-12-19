@@ -30,6 +30,10 @@ type ArtifactStore interface {
 	Put(ctx context.Context, artifact extraction.Artifact) (filestore.Record, error)
 }
 
+type Poster interface {
+	Post(ctx context.Context, in entity.PostInput) (entity.Entry, bool, error)
+}
+
 type Contract interface {
 	Create(ctx context.Context, in CreateInput) (entity.ImportBatch, bool, error)
 	AppendChunk(ctx context.Context, in ChunkInput) (ChunkResult, error)

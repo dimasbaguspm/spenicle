@@ -198,28 +198,22 @@ func (s *Store) reconciledRunning(
 		SELECT entry_ref, reconciled_minor FROM walked
 		WHERE entry_ref IN (` + placeholders(len(entryRefs)) + `)`
 
-	rows, err := s.db.QueryContext(ctx, query, args...)
-	if err != nil {
-		return nil, fmt.Errorf("select reconciled running balances: %w", err)
-	}
-
-	defer func() { _ = rows.Close() }()
-
-	for rows.Next() {
+	err := scanEach(ctx, s.db, "reconciled running balances", query, args, func(row rowScanner) error {
 		var (
 			ref     string
 			balance int64
 		)
 
-		if scanErr := rows.Scan(&ref, &balance); scanErr != nil {
-			return nil, fmt.Errorf("scan reconciled running balance: %w", scanErr)
+		if scanErr := row.Scan(&ref, &balance); scanErr != nil {
+			return fmt.Errorf("scan reconciled running balance: %w", scanErr)
 		}
 
 		out[ref] = balance
-	}
 
-	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate reconciled running balances: %w", err)
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
 
 	return out, nil
@@ -268,28 +262,22 @@ func (s *Store) RunningBalances(
 		SELECT entry_ref, balance_minor FROM entry_balances
 		WHERE account_ref = ? AND entry_ref IN (` + placeholders(len(entryRefs)) + `)`
 
-	rows, err := s.db.QueryContext(ctx, query, args...)
-	if err != nil {
-		return nil, fmt.Errorf("select running balances: %w", err)
-	}
-
-	defer func() { _ = rows.Close() }()
-
-	for rows.Next() {
+	err = scanEach(ctx, s.db, "running balances", query, args, func(row rowScanner) error {
 		var (
 			entryRef string
 			balance  int64
 		)
 
-		if scanErr := rows.Scan(&entryRef, &balance); scanErr != nil {
-			return nil, fmt.Errorf("scan running balance: %w", scanErr)
+		if scanErr := row.Scan(&entryRef, &balance); scanErr != nil {
+			return fmt.Errorf("scan running balance: %w", scanErr)
 		}
 
 		balances[entryRef] = balance
-	}
 
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate running balances: %w", err)
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
 
 	return balances, nil
@@ -310,7 +298,7 @@ func (s *Store) rebuildDirtyBalances(ctx context.Context) error {
 
 	refs, err := scanRows(ctx, s.db, "dirty accounts",
 		`SELECT ref FROM accounts WHERE balance_dirty = 1`, nil,
-		func(scanner interface{ Scan(dest ...any) error }) (string, error) {
+		func(scanner rowScanner) (string, error) {
 			var ref string
 
 			if scanErr := scanner.Scan(&ref); scanErr != nil {
@@ -413,31 +401,25 @@ func (s *Store) postingsByEntryIDs(
 		WHERE p.entry_ref IN (` + placeholders(len(refs)) + `)
 		ORDER BY p.entry_ref, p.id`
 
-	rows, err := s.db.QueryContext(ctx, query, args...)
-	if err != nil {
-		return nil, fmt.Errorf("select postings: %w", err)
-	}
-
-	defer func() { _ = rows.Close() }()
-
-	for rows.Next() {
+	err := scanEach(ctx, s.db, "postings", query, args, func(row rowScanner) error {
 		var (
 			entryRef string
 			p        entity.Posting
 			rateDay  sql.NullString
 		)
 
-		if err := rows.Scan(&entryRef, &p.AccountRef, &p.AmountMinor,
-			&p.BaseAmountMinor, &p.FXRate, &rateDay, &p.FXSource); err != nil {
-			return nil, fmt.Errorf("scan posting: %w", err)
+		if scanErr := row.Scan(&entryRef, &p.AccountRef, &p.AmountMinor,
+			&p.BaseAmountMinor, &p.FXRate, &rateDay, &p.FXSource); scanErr != nil {
+			return fmt.Errorf("scan posting: %w", scanErr)
 		}
 
 		p.FXRateDate = rateDay.String
 		byEntry[entryRef] = append(byEntry[entryRef], p)
-	}
 
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate postings: %w", err)
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
 
 	return byEntry, nil

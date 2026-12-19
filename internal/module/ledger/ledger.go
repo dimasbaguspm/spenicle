@@ -6,10 +6,9 @@ import (
 	"context"
 	"time"
 
+	"github.com/dimasbaguspm/spenicle/internal/common/notify"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
-	"github.com/dimasbaguspm/spenicle/internal/module/notifications"
 	"github.com/dimasbaguspm/spenicle/internal/repository"
-	"github.com/dimasbaguspm/spenicle/internal/repository/cache"
 )
 
 type Contract interface {
@@ -32,9 +31,7 @@ type Service struct {
 	base     BaseCurrencySource
 	rates    RateSource
 	clock    TimeSource
-	notifier notifications.Notifier
-	found    *cache.Cache[string, accountResult]
-	known    *cache.Cache[string, payeeResult]
+	notifier notify.Notifier
 }
 
 type BaseCurrencySource interface {
@@ -62,7 +59,7 @@ func New(
 	base BaseCurrencySource,
 	rates RateSource,
 	clock TimeSource,
-	notifier notifications.Notifier,
+	notifier notify.Notifier,
 ) *Service {
 	return &Service{
 		entries:  entries,
@@ -72,8 +69,6 @@ func New(
 		rates:    rates,
 		clock:    clock,
 		notifier: notifier,
-		found:    cache.New[string, accountResult](accountTTL, nil),
-		known:    cache.New[string, payeeResult](accountTTL, nil),
 	}
 }
 
@@ -86,21 +81,7 @@ type CorrectInput struct {
 	Postings   []PostingInput
 	Reason     string
 }
-type PostInput struct {
-	IdempotencyKey   string
-	OccurredOn       time.Time
-	PayeeRef         string
-	Note             string
-	Currency         string
-	Source           string
-	RecurringRuleRef string
-	Postings         []PostingInput
-	KnownAccounts    map[string]entity.Account
-}
 
-type PostingInput struct {
-	AccountRef  string
-	AmountMinor int64
-	FXRate      string
-	FXRateDate  string
-}
+type PostInput = entity.PostInput
+
+type PostingInput = entity.PostingInput

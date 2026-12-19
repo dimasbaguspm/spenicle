@@ -216,24 +216,18 @@ func (s *Store) KnownMailRefs(
 		args = append(args, ref)
 	}
 
-	rows, err := s.db.QueryContext(ctx, query, args...)
-	if err != nil {
-		return nil, fmt.Errorf("select known mail refs: %w", err)
-	}
-
-	defer func() { _ = rows.Close() }()
-
-	for rows.Next() {
+	if err := scanEach(ctx, s.db, "known mail refs", query, args, func(row rowScanner) error {
 		var ref string
-		if scanErr := rows.Scan(&ref); scanErr != nil {
-			return nil, fmt.Errorf("scan known mail ref: %w", scanErr)
+
+		if scanErr := row.Scan(&ref); scanErr != nil {
+			return fmt.Errorf("scan known mail ref: %w", scanErr)
 		}
 
 		known[ref] = true
-	}
 
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate known mail refs: %w", err)
+		return nil
+	}); err != nil {
+		return nil, err
 	}
 
 	return known, nil
@@ -287,7 +281,7 @@ func (s *Store) ListMailMessages(
 	return scanRows(ctx, s.db, "mail messages", query, args, scanMailMessageRow)
 }
 
-func scanMailMessageRow(rows interface{ Scan(dest ...any) error }) (entity.MailMessage, error) {
+func scanMailMessageRow(rows rowScanner) (entity.MailMessage, error) {
 	var (
 		message      entity.MailMessage
 		thread       sql.NullString

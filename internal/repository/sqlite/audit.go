@@ -84,7 +84,7 @@ func (s *Store) ListAudit(ctx context.Context, filter entity.AuditFilter) ([]ent
 	return scanRows(ctx, s.db, "audit", query, args, scanAuditRow)
 }
 
-func scanAuditRow(scanner interface{ Scan(dest ...any) error }) (entity.Audit, error) {
+func scanAuditRow(scanner rowScanner) (entity.Audit, error) {
 	var (
 		record    entity.Audit
 		entityRef sql.NullString

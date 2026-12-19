@@ -169,7 +169,7 @@ func (s *Store) SetUserName(ctx context.Context, name, _ string) (entity.User, e
 	return user, nil
 }
 
-func scanUserRow(scanner interface{ Scan(dest ...any) error }) (entity.User, error) {
+func scanUserRow(scanner rowScanner) (entity.User, error) {
 	var (
 		user       entity.User
 		hash       string

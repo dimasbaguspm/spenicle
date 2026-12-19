@@ -11,12 +11,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/dimasbaguspm/spenicle/internal/common/notify"
 	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
 	"github.com/dimasbaguspm/spenicle/internal/common/seal"
 	"github.com/dimasbaguspm/spenicle/internal/constant"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
-	"github.com/dimasbaguspm/spenicle/internal/module/ledger"
-	"github.com/dimasbaguspm/spenicle/internal/module/notifications"
 	"github.com/dimasbaguspm/spenicle/internal/repository"
 	"github.com/dimasbaguspm/spenicle/internal/repository/extraction"
 	"github.com/dimasbaguspm/spenicle/internal/repository/filestore"
@@ -24,28 +23,28 @@ import (
 
 type Service struct {
 	captures  repository.Captures
-	entries   ledger.Contract
+	entries   Ledger
 	sealer    seal.Sealer
 	blobs     ArtifactStore
 	artifacts ArtifactRows
 	recurring RecurringSource
 	clock     TimeSource
 	provider  extraction.Provider
-	notifier  notifications.Notifier
+	notifier  notify.Notifier
 }
 
 type TimeSource interface{ Now() time.Time }
 
 func New(
 	captures repository.Captures,
-	entries ledger.Contract,
+	entries Ledger,
 	sealer seal.Sealer,
 	blobs ArtifactStore,
 	artifacts ArtifactRows,
 	provider extraction.Provider,
 	recurring RecurringSource,
 	clock TimeSource,
-	notifier notifications.Notifier,
+	notifier notify.Notifier,
 ) *Service {
 	return &Service{
 		captures: captures, entries: entries, sealer: sealer, blobs: blobs, artifacts: artifacts,
@@ -192,24 +191,10 @@ func (s *Service) Approve(
 			body = s.entries.EntrySummary(ctx, saved)
 		}
 
-		notifications.Publish(ctx, s.notifier, notifications.EntryPosted(saved.Ref, body))
+		notify.Publish(ctx, s.notifier, notify.EntryPosted(saved.Ref, body))
 	}
 
 	return saved, resolved, err
-}
-
-func approvalPostings(postings []PostingInput) []ledger.PostingInput {
-	out := make([]ledger.PostingInput, 0, len(postings))
-	for _, posting := range postings {
-		out = append(out, ledger.PostingInput{
-			AccountRef:  posting.AccountRef,
-			AmountMinor: posting.AmountMinor,
-			FXRate:      posting.FXRate,
-			FXRateDate:  posting.FXRateDate,
-		})
-	}
-
-	return out
 }
 
 func approvable(capture *entity.Capture) error {
@@ -538,8 +523,8 @@ func (s *Service) notifyReady(ctx context.Context, capture entity.Capture) {
 		return
 	}
 
-	notifications.Publish(ctx, s.notifier,
-		notifications.CaptureReady(capture.Ref, captureSummary(capture)))
+	notify.Publish(ctx, s.notifier,
+		notify.CaptureReady(capture.Ref, captureSummary(capture)))
 }
 
 func (s *Service) open(ctx context.Context, capture entity.Capture) (entity.Capture, error) {
@@ -625,14 +610,14 @@ func (s *Service) buildApproval(
 		return entity.Entry{}, err
 	}
 
-	entry, created, err := s.entries.Build(ctx, ledger.PostInput{
+	entry, created, err := s.entries.Build(ctx, entity.PostInput{
 		OccurredOn:       in.OccurredOn,
 		Note:             in.Note,
 		PayeeRef:         in.PayeeRef,
 		Currency:         in.Currency,
 		Source:           sourceOf(capture.Kind),
 		RecurringRuleRef: ruleRef,
-		Postings:         approvalPostings(in.Postings),
+		Postings:         in.Postings,
 	})
 	if err != nil {
 		return entity.Entry{}, err

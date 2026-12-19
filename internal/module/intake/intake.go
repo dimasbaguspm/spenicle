@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/dimasbaguspm/spenicle/internal/entity"
-	"github.com/dimasbaguspm/spenicle/internal/module/captures"
+	"github.com/dimasbaguspm/spenicle/internal/repository/extraction"
 )
 
 var (
@@ -95,5 +95,15 @@ type Store interface {
 }
 
 type Captures interface {
-	Create(ctx context.Context, in captures.CreateInput) (entity.Capture, bool, error)
+	Create(ctx context.Context, in CaptureInput) (entity.Capture, bool, error)
+}
+
+type CaptureInput struct {
+	IdempotencyKey string
+	Kind           string
+	RawText        string
+	ArtifactHash   string
+	GroupLabel     string
+	ReceivedAt     time.Time
+	Artifact       *extraction.Artifact
 }

@@ -17,39 +17,26 @@ func (s *Store) postingsByEntryID(ctx context.Context, entryRef string) ([]entit
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.postingsByEntryID")
 	defer endSpan()
 
-	rows, err := s.db.QueryContext(ctx, `
+	return scanRows(ctx, s.db, "postings", `
 		SELECT p.account_ref, p.amount_minor, p.base_amount_minor,
 		       p.fx_rate, p.fx_rate_date, p.fx_source
 		FROM postings p
 		JOIN accounts a ON a.ref = p.account_ref
-		WHERE p.entry_ref = ? ORDER BY p.id`, entryRef)
-	if err != nil {
-		return nil, fmt.Errorf("select postings: %w", err)
-	}
+		WHERE p.entry_ref = ? ORDER BY p.id`, []any{entryRef},
+		func(row rowScanner) (entity.Posting, error) {
+			var (
+				p       entity.Posting
+				rateDay sql.NullString
+			)
+			if scanErr := row.Scan(&p.AccountRef, &p.AmountMinor, &p.BaseAmountMinor,
+				&p.FXRate, &rateDay, &p.FXSource); scanErr != nil {
+				return entity.Posting{}, fmt.Errorf("scan posting: %w", scanErr)
+			}
 
-	defer func() { _ = rows.Close() }()
+			p.FXRateDate = rateDay.String
 
-	var postings []entity.Posting
-
-	for rows.Next() {
-		var (
-			p       entity.Posting
-			rateDay sql.NullString
-		)
-		if err := rows.Scan(&p.AccountRef, &p.AmountMinor, &p.BaseAmountMinor,
-			&p.FXRate, &rateDay, &p.FXSource); err != nil {
-			return nil, fmt.Errorf("scan posting: %w", err)
-		}
-
-		p.FXRateDate = rateDay.String
-		postings = append(postings, p)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate postings: %w", err)
-	}
-
-	return postings, nil
+			return p, nil
+		})
 }
 
 func insertPostings(

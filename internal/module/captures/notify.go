@@ -5,9 +5,9 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/dimasbaguspm/spenicle/internal/common/notify"
 	"github.com/dimasbaguspm/spenicle/internal/constant"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
-	"github.com/dimasbaguspm/spenicle/internal/module/notifications"
 )
 
 const (
@@ -111,7 +111,7 @@ func formatMinor(raw, code string) (string, bool) {
 		return "", false
 	}
 
-	return notifications.FormatMoney(minor, code), true
+	return notify.FormatMoney(minor, code), true
 }
 
 func joinLines(first, second string) string {

@@ -167,31 +167,9 @@ func (s *Store) ListLiveRules(ctx context.Context) ([]entity.CategorizationRule,
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.ListLiveRules")
 	defer endSpan()
 
-	rows, err := s.db.QueryContext(ctx, `SELECT `+ruleColumns+` `+ruleFrom+`
+	return scanRows(ctx, s.db, "live rules", `SELECT `+ruleColumns+` `+ruleFrom+`
 		WHERE r.archived_at IS NULL AND a.archived_at IS NULL
-		ORDER BY r.priority DESC, r.id`)
-	if err != nil {
-		return nil, fmt.Errorf("select live rules: %w", err)
-	}
-
-	defer func() { _ = rows.Close() }()
-
-	var out []entity.CategorizationRule
-
-	for rows.Next() {
-		rule, scanErr := scanRuleRow(rows)
-		if scanErr != nil {
-			return nil, scanErr
-		}
-
-		out = append(out, rule)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate live rules: %w", err)
-	}
-
-	return out, nil
+		ORDER BY r.priority DESC, r.id`, nil, scanRuleRow)
 }
 
 func rulePayload(rule entity.CategorizationRule) entity.RuleChanged {
@@ -209,7 +187,7 @@ func normalizePattern(pattern string) string {
 	return strings.ToLower(strings.TrimSpace(pattern))
 }
 
-func scanRuleRow(scanner interface{ Scan(dest ...any) error }) (entity.CategorizationRule, error) {
+func scanRuleRow(scanner rowScanner) (entity.CategorizationRule, error) {
 	var (
 		rule       entity.CategorizationRule
 		archivedAt sql.NullString

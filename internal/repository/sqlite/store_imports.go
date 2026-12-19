@@ -379,7 +379,7 @@ func scanImportBatch(row *sql.Row) (entity.ImportBatch, bool, error) {
 	return batch, true, nil
 }
 
-func scanImportBatchRow(scanner interface{ Scan(dest ...any) error }) (entity.ImportBatch, error) {
+func scanImportBatchRow(scanner rowScanner) (entity.ImportBatch, error) {
 	var (
 		batch      entity.ImportBatch
 		createdRaw string
@@ -422,7 +422,7 @@ func scanImportBatchRow(scanner interface{ Scan(dest ...any) error }) (entity.Im
 	return batch, nil
 }
 
-func scanImportRowRow(scanner interface{ Scan(dest ...any) error }) (entity.ImportRow, error) {
+func scanImportRowRow(scanner rowScanner) (entity.ImportRow, error) {
 	var (
 		row          entity.ImportRow
 		occurredRaw  string

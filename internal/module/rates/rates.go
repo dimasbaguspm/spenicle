@@ -6,20 +6,22 @@ import (
 	"context"
 	"math/big"
 	"sort"
-	"sync"
 	"time"
 
 	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
 	"github.com/dimasbaguspm/spenicle/internal/constant"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
 	"github.com/dimasbaguspm/spenicle/internal/repository"
+	"github.com/dimasbaguspm/spenicle/internal/repository/cache"
 )
 
 const (
 	sheetDays = 30
 	// the sheet is published against one currency, so every other base is a division.
-	eurCode     = "EUR"
-	crossDigits = 12
+	eurCode        = "EUR"
+	crossDigits    = 12
+	rateCacheTTL   = time.Minute
+	rateCacheLimit = 512
 )
 
 type Report struct {
@@ -41,9 +43,7 @@ type Service struct {
 	source repository.RateSource
 	store  repository.RateStore
 	clock  TimeSource
-
-	mu    sync.RWMutex
-	cache map[string]entity.Rate
+	cache  *cache.Cache[string, entity.Rate]
 }
 
 func New(source repository.RateSource, store repository.RateStore, clock TimeSource) *Service {
@@ -51,7 +51,7 @@ func New(source repository.RateSource, store repository.RateStore, clock TimeSou
 		source: source,
 		store:  store,
 		clock:  clock,
-		cache:  make(map[string]entity.Rate),
+		cache:  cache.New[string, entity.Rate](rateCacheTTL, rateCacheLimit, clock.Now),
 	}
 }
 
@@ -70,7 +70,7 @@ func (s *Service) Refresh(ctx context.Context) (Report, error) {
 		return Report{}, err
 	}
 
-	s.remember(s.stored(ctx, rates))
+	s.Clear()
 
 	report := Report{Source: constant.FXSourceECB, Stored: len(rates)}
 	if len(rates) > 0 {
@@ -92,7 +92,8 @@ func (s *Service) Rate(
 		on = s.clock.Now()
 	}
 
-	if cached, ok := s.cached(base, quote, on); ok {
+	key := rateKey(base, quote, on)
+	if cached, ok := s.cache.Get(key); ok {
 		return cached, true, nil
 	}
 
@@ -102,14 +103,15 @@ func (s *Service) Rate(
 	}
 
 	if !found {
-		return s.crossed(ctx, base, quote, on)
-	}
-
-	if rate.OnDate.Format(constant.DateLayout) != on.Format(constant.DateLayout) {
+		rate, found, err = s.crossed(ctx, base, quote, on)
+		if err != nil || !found {
+			return rate, found, err
+		}
+	} else if rate.OnDate.Format(constant.DateLayout) != on.Format(constant.DateLayout) {
 		rate.Source = constant.FXSourceCached
 	}
 
-	s.remember([]entity.Rate{rate})
+	s.cache.Set(key, rate)
 
 	return rate, true, nil
 }
@@ -227,45 +229,7 @@ func cross(perBase, perQuote string) (string, error) {
 }
 
 func (s *Service) Clear() {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	s.cache = make(map[string]entity.Rate)
-}
-
-func (s *Service) stored(ctx context.Context, rates []entity.Rate) []entity.Rate {
-	saved := make([]entity.Rate, 0, len(rates))
-
-	for _, rate := range rates {
-		row, found, err := s.store.RateOn(ctx, rate.Base, rate.Quote, rate.OnDate)
-		if err != nil || !found {
-			saved = append(saved, rate)
-
-			continue
-		}
-
-		saved = append(saved, row)
-	}
-
-	return saved
-}
-
-func (s *Service) remember(rates []entity.Rate) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	for _, rate := range rates {
-		s.cache[rateKey(rate.Base, rate.Quote, rate.OnDate)] = rate
-	}
-}
-
-func (s *Service) cached(base, quote string, on time.Time) (entity.Rate, bool) {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-
-	rate, ok := s.cache[rateKey(base, quote, on)]
-
-	return rate, ok
+	s.cache.Clear()
 }
 
 func rateKey(base, quote string, on time.Time) string {
@@ -303,8 +267,6 @@ func (s *Service) crossed(
 		Source:    constant.FXSourceCrossed,
 		FetchedAt: perQuote.FetchedAt,
 	}
-
-	s.remember([]entity.Rate{rate})
 
 	return rate, true, nil
 }

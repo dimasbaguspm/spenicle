@@ -1,6 +1,7 @@
 package httpcmd
 
 import (
+	"context"
 	"fmt"
 	"path/filepath"
 
@@ -20,6 +21,23 @@ import (
 	gmailmail "github.com/dimasbaguspm/spenicle/internal/repository/mailbox/gmail"
 	"github.com/dimasbaguspm/spenicle/internal/repository/oauth/google"
 )
+
+type intakeCaptureAdapter struct{ captures captures.Contract }
+
+func (a intakeCaptureAdapter) Create(
+	ctx context.Context,
+	in intake.CaptureInput,
+) (entity.Capture, bool, error) {
+	return a.captures.Create(ctx, captures.CreateInput{
+		IdempotencyKey: in.IdempotencyKey,
+		Kind:           in.Kind,
+		RawText:        in.RawText,
+		ArtifactHash:   in.ArtifactHash,
+		GroupLabel:     in.GroupLabel,
+		ReceivedAt:     in.ReceivedAt,
+		Artifact:       in.Artifact,
+	})
+}
 
 // BuildDeps wires the handler graph. Everything that is not the shared process graph
 // — the extraction rail, the two filestores the routes read from, and the three
@@ -58,7 +76,7 @@ func BuildDeps(process *config.Process, databases handlers.DatabaseStore) (handl
 		clock.System{}, process.Notifications,
 	)
 
-	intaker := intake.New(store, captured, store, process.Sealer,
+	intaker := intake.New(store, intakeCaptureAdapter{captured}, store, process.Sealer,
 		gmailmail.New(nil, "", connector), process.Cfg.MailRetention, process.Cfg.ArtifactMaxBytes)
 
 	return handlers.Deps{

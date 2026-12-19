@@ -12,7 +12,6 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/common/seal"
 	"github.com/dimasbaguspm/spenicle/internal/constant"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
-	"github.com/dimasbaguspm/spenicle/internal/module/captures"
 	"github.com/dimasbaguspm/spenicle/internal/repository/extraction"
 )
 
@@ -269,7 +268,7 @@ func (s *Service) Capture(
 		return entity.MailMessage{}, ErrNothingToCapture
 	}
 
-	created, _, err := s.queue.Create(ctx, captures.CreateInput{
+	created, _, err := s.queue.Create(ctx, CaptureInput{
 		IdempotencyKey: clientIDOf(known),
 		Kind:           captureKind,
 		RawText:        buildTextOf(known),
@@ -393,7 +392,7 @@ func (s *Service) capture(
 			constant.MailSkipNoBody, "")
 	}
 
-	created, fresh, err := s.queue.Create(ctx, captures.CreateInput{
+	created, fresh, err := s.queue.Create(ctx, CaptureInput{
 		IdempotencyKey: clientID(message),
 		Kind:           captureKind,
 		RawText:        buildText(message, parsed.Body),

@@ -35,6 +35,25 @@ type Posting struct {
 	FXSource        string
 }
 
+type PostInput struct {
+	IdempotencyKey   string
+	OccurredOn       time.Time
+	PayeeRef         string
+	Note             string
+	Currency         string
+	Source           string
+	RecurringRuleRef string
+	Postings         []PostingInput
+	KnownAccounts    map[string]Account
+}
+
+type PostingInput struct {
+	AccountRef  string
+	AmountMinor int64
+	FXRate      string
+	FXRateDate  string
+}
+
 type Entry struct {
 	ID                     int64
 	Ref                    string

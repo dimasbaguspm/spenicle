@@ -216,34 +216,23 @@ func (s *Store) parentChain(ctx context.Context, tx *sql.Tx, ref string) ([]enti
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.ParentChain")
 	defer endSpan()
 
-	rows, err := tx.QueryContext(ctx, `
+	out, err := scanRows(ctx, tx, "parent chain", `
 		WITH RECURSIVE chain(ref, kind, parent_ref, depth) AS (
 			SELECT ref, kind, parent_ref, 1 FROM accounts WHERE ref = ?
 			UNION ALL
 			SELECT a.ref, a.kind, a.parent_ref, chain.depth + 1
 			FROM accounts a JOIN chain ON a.ref = chain.parent_ref
 		)
-		SELECT ref, kind FROM chain ORDER BY depth`, ref)
+		SELECT ref, kind FROM chain ORDER BY depth`, []any{ref},
+		func(scanner rowScanner) (entity.Account, error) {
+			var account entity.Account
+
+			err := scanner.Scan(&account.Ref, &account.Kind)
+
+			return account, err
+		})
 	if err != nil {
-		return nil, fmt.Errorf("select parent chain %q: %w", ref, err)
-	}
-
-	defer func() { _ = rows.Close() }()
-
-	var out []entity.Account
-
-	for rows.Next() {
-		var account entity.Account
-
-		if scanErr := rows.Scan(&account.Ref, &account.Kind); scanErr != nil {
-			return nil, fmt.Errorf("scan parent chain: %w", scanErr)
-		}
-
-		out = append(out, account)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate parent chain: %w", err)
+		return nil, fmt.Errorf("parent chain %q: %w", ref, err)
 	}
 
 	if len(out) == 0 {
@@ -320,36 +309,30 @@ func (s *Store) ReconciledByAccount(ctx context.Context) (map[string]int64, erro
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.ReconciledByAccount")
 	defer endSpan()
 
-	rows, err := s.db.QueryContext(ctx, `
+	out := make(map[string]int64)
+
+	err := scanEach(ctx, s.db, "reconciled balances", `
 		SELECT p.account_ref, SUM(p.base_amount_minor)
 		FROM postings p
 		JOIN entries e ON e.ref = p.entry_ref
 		WHERE e.reversed_at IS NULL AND e.reversal_of_ref IS NULL
 		  AND e.reconciled_at IS NOT NULL
-		GROUP BY p.account_ref`)
-	if err != nil {
-		return nil, fmt.Errorf("select reconciled balances: %w", err)
-	}
-
-	defer func() { _ = rows.Close() }()
-
-	out := make(map[string]int64)
-
-	for rows.Next() {
+		GROUP BY p.account_ref`, nil, func(row rowScanner) error {
 		var (
 			ref     string
 			balance int64
 		)
 
-		if scanErr := rows.Scan(&ref, &balance); scanErr != nil {
-			return nil, fmt.Errorf("scan reconciled balance: %w", scanErr)
+		if scanErr := row.Scan(&ref, &balance); scanErr != nil {
+			return fmt.Errorf("scan reconciled balance: %w", scanErr)
 		}
 
 		out[ref] = balance
-	}
 
-	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate reconciled balances: %w", err)
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
 
 	return out, nil
@@ -363,36 +346,31 @@ func (s *Store) BalancesByAccount(ctx context.Context) (map[string]int64, error)
 		return nil, err
 	}
 
-	rows, err := s.db.QueryContext(ctx, `SELECT ref, balance_minor FROM accounts`)
-	if err != nil {
-		return nil, fmt.Errorf("select balances: %w", err)
-	}
-
-	defer func() { _ = rows.Close() }()
-
 	balances := map[string]int64{}
 
-	for rows.Next() {
-		var (
-			accountRef string
-			total      int64
-		)
+	err := scanEach(ctx, s.db, "balances",
+		`SELECT ref, balance_minor FROM accounts`, nil, func(row rowScanner) error {
+			var (
+				accountRef string
+				total      int64
+			)
 
-		if err := rows.Scan(&accountRef, &total); err != nil {
-			return nil, fmt.Errorf("scan balance: %w", err)
-		}
+			if scanErr := row.Scan(&accountRef, &total); scanErr != nil {
+				return fmt.Errorf("scan balance: %w", scanErr)
+			}
 
-		balances[accountRef] = total
-	}
+			balances[accountRef] = total
 
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate balances: %w", err)
+			return nil
+		})
+	if err != nil {
+		return nil, err
 	}
 
 	return balances, nil
 }
 
-func scanAccountRow(scanner interface{ Scan(dest ...any) error }) (entity.Account, error) {
+func scanAccountRow(scanner rowScanner) (entity.Account, error) {
 	var (
 		account     entity.Account
 		icon        sql.NullString

@@ -236,7 +236,7 @@ func (s *Store) scanEntry(ctx context.Context, row *sql.Row) (entity.Entry, erro
 	return scanEntryRow(row)
 }
 
-func scanEntryRow(scanner interface{ Scan(dest ...any) error }) (entity.Entry, error) {
+func scanEntryRow(scanner rowScanner) (entity.Entry, error) {
 	var (
 		entry         entity.Entry
 		payeeRef      sql.NullString
@@ -314,27 +314,21 @@ func (s *Store) EntryRefsByIdempotencyKeys(
 	}
 
 	//nolint:gosec // G202: placeholders() emits only "?" and commas, never caller text
-	rows, err := s.db.QueryContext(ctx, `
+	err := scanEach(ctx, s.db, "idempotent entries", `
 		SELECT idempotency_key, ref FROM entries
-		WHERE idempotency_key IN (`+placeholders(len(keys))+`)`, args...)
-	if err != nil {
-		return nil, fmt.Errorf("select idempotent entries: %w", err)
-	}
-
-	defer func() { _ = rows.Close() }()
-
-	for rows.Next() {
+		WHERE idempotency_key IN (`+placeholders(len(keys))+`)`, args, func(row rowScanner) error {
 		var key, ref string
 
-		if scanErr := rows.Scan(&key, &ref); scanErr != nil {
-			return nil, fmt.Errorf("scan idempotent entry: %w", scanErr)
+		if scanErr := row.Scan(&key, &ref); scanErr != nil {
+			return fmt.Errorf("scan idempotent entry: %w", scanErr)
 		}
 
 		out[key] = ref
-	}
 
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate idempotent entries: %w", err)
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
 
 	return out, nil
@@ -370,7 +364,7 @@ func (s *Store) ClashCandidates(
 }
 
 func scanClashCandidate(
-	scanner interface{ Scan(dest ...any) error },
+	scanner rowScanner,
 ) (entity.ClashCandidate, error) {
 	var (
 		candidate entity.ClashCandidate
@@ -417,41 +411,33 @@ func (s *Store) EntryRefsByImportFileHash(
 
 	prefix := escapeLike("import:"+fileHash+":") + "%"
 
-	rows, err := s.db.QueryContext(ctx, `
-		SELECT ref, idempotency_key FROM entries
-		WHERE idempotency_key LIKE ? ESCAPE '\'`, prefix)
-	if err != nil {
-		return nil, fmt.Errorf("import file entries: %w", err)
-	}
-
-	defer func() { _ = rows.Close() }()
-
 	refs := map[int]string{}
 
-	for rows.Next() {
+	err := scanEach(ctx, s.db, "import file entries", `
+		SELECT ref, idempotency_key FROM entries
+		WHERE idempotency_key LIKE ? ESCAPE '\'`, []any{prefix}, func(row rowScanner) error {
 		var (
 			ref string
 			key string
 		)
-		if scanErr := rows.Scan(&ref, &key); scanErr != nil {
-			return nil, fmt.Errorf("scan import file entry: %w", scanErr)
+		if scanErr := row.Scan(&ref, &key); scanErr != nil {
+			return fmt.Errorf("scan import file entry: %w", scanErr)
 		}
 
 		lastColon := strings.LastIndexByte(key, ':')
 		if lastColon < 0 {
-			continue
+			return nil
 		}
 
 		index, convErr := strconv.Atoi(key[lastColon+1:])
-		if convErr != nil {
-			continue
+		if convErr == nil {
+			refs[index] = ref
 		}
 
-		refs[index] = ref
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate import file entries: %w", err)
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
 
 	return refs, nil

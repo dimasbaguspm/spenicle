@@ -9,7 +9,6 @@ import (
 
 	"github.com/dimasbaguspm/spenicle/internal/constant"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
-	"github.com/dimasbaguspm/spenicle/internal/repository/cache"
 )
 
 type sheetRate struct {
@@ -135,11 +134,7 @@ func TestResolveRate(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			service := &Service{
-				rates: tc.rates,
-				found: cache.New[string, accountResult](accountTTL, nil),
-				known: cache.New[string, payeeResult](accountTTL, nil),
-			}
+			service := &Service{rates: tc.rates}
 
 			rate, err := service.resolveRate(t.Context(), tc.on, tc.native, tc.base)
 			if tc.wantErr {
@@ -275,42 +270,30 @@ func (s *countingPayees) PayeeByRef(context.Context, string) (entity.Payee, bool
 	return s.payee, true, nil
 }
 
-func TestPostingResolvesEachSourceOnce(t *testing.T) {
-	tests := []struct {
-		name  string
-		found bool
-	}{
-		{name: "a funded account is cached", found: true},
-		{name: "a missing account is cached too"},
+func TestPostingResolvesEachSourceOnEveryCall(t *testing.T) {
+	accounts := &countingAccounts{
+		account: entity.Account{Ref: "0123456789abcdef0123456789abcdef"},
+		found:   true,
+	}
+	payees := &countingPayees{payee: entity.Payee{Ref: "0123456789abcdef0123456789abcdef"}}
+
+	service := New(nil, accounts, payees, nil, nil, nil, nil)
+
+	for range 3 {
+		if _, _, err := service.accountFor(t.Context(), accounts.account.Ref); err != nil {
+			t.Fatalf("account: %v", err)
+		}
+
+		if err := service.requirePayee(t.Context(), payees.payee.Ref); err != nil {
+			t.Fatalf("payee: %v", err)
+		}
 	}
 
-	for _, testCase := range tests {
-		t.Run(testCase.name, func(t *testing.T) {
-			accounts := &countingAccounts{
-				account: entity.Account{Ref: "0123456789abcdef0123456789abcdef"},
-				found:   testCase.found,
-			}
-			payees := &countingPayees{payee: entity.Payee{Ref: "0123456789abcdef0123456789abcdef"}}
+	if accounts.calls != 3 {
+		t.Fatalf("AccountByRef calls = %d, want 3", accounts.calls)
+	}
 
-			service := New(nil, accounts, payees, nil, nil, nil, nil)
-
-			for range 3 {
-				if _, _, err := service.accountFor(t.Context(), accounts.account.Ref); err != nil {
-					t.Fatalf("account: %v", err)
-				}
-
-				if err := service.requirePayee(t.Context(), payees.payee.Ref); err != nil {
-					t.Fatalf("payee: %v", err)
-				}
-			}
-
-			if accounts.calls != 1 {
-				t.Fatalf("AccountByRef calls = %d, want 1", accounts.calls)
-			}
-
-			if payees.calls != 1 {
-				t.Fatalf("PayeeByRef calls = %d, want 1", payees.calls)
-			}
-		})
+	if payees.calls != 3 {
+		t.Fatalf("PayeeByRef calls = %d, want 3", payees.calls)
 	}
 }

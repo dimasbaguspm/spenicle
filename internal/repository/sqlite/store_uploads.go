@@ -68,7 +68,7 @@ func insertImportEvent(
 	return event, nil
 }
 
-func scanImportEventRow(scanner interface{ Scan(dest ...any) error }) (entity.ImportEvent, error) {
+func scanImportEventRow(scanner rowScanner) (entity.ImportEvent, error) {
 	var (
 		event    entity.ImportEvent
 		rowIndex sql.NullInt64
@@ -324,7 +324,7 @@ func scanImportUpload(row *sql.Row) (entity.ImportUpload, bool, error) {
 	return upload, true, nil
 }
 
-func scanImportUploadRow(scanner interface{ Scan(dest ...any) error }) (entity.ImportUpload, error) {
+func scanImportUploadRow(scanner rowScanner) (entity.ImportUpload, error) {
 	var (
 		upload      entity.ImportUpload
 		createdRaw  string

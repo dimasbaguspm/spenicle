@@ -203,26 +203,21 @@ func alreadyApplied(ctx context.Context, tx *sql.Tx, version int) (bool, error) 
 }
 
 func appliedVersions(ctx context.Context, db *sql.DB) (map[int]bool, error) {
-	rows, err := db.QueryContext(ctx, `SELECT version FROM schema_migrations`)
-	if err != nil {
-		return nil, fmt.Errorf("read applied migrations: %w", err)
-	}
-
-	defer func() { _ = rows.Close() }()
-
 	applied := map[int]bool{}
 
-	for rows.Next() {
-		var version int
-		if scanErr := rows.Scan(&version); scanErr != nil {
-			return nil, fmt.Errorf("scan migration version: %w", scanErr)
-		}
+	err := scanEach(ctx, db, "migrations", `SELECT version FROM schema_migrations`, nil,
+		func(row rowScanner) error {
+			var version int
+			if scanErr := row.Scan(&version); scanErr != nil {
+				return fmt.Errorf("scan migration version: %w", scanErr)
+			}
 
-		applied[version] = true
-	}
+			applied[version] = true
 
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate migrations: %w", err)
+			return nil
+		})
+	if err != nil {
+		return nil, err
 	}
 
 	return applied, nil

@@ -399,7 +399,7 @@ func (s *Store) scanCapture(ctx context.Context, row *sql.Row) (entity.Capture, 
 	return capture, true, nil
 }
 
-func scanCaptureRow(scanner interface{ Scan(dest ...any) error }) (entity.Capture, error) {
+func scanCaptureRow(scanner rowScanner) (entity.Capture, error) {
 	var (
 		capture     entity.Capture
 		clientID    sql.NullString
@@ -529,7 +529,7 @@ func (s *Store) ClaimExtractions(ctx context.Context, limit int) ([]entity.Captu
 
 	staleBefore := time.Now().UTC().Add(-constant.ExtractionClaimStale).Format(constant.TimestampLayout)
 
-	rows, err := s.db.QueryContext(ctx, `SELECT `+captureColumns+` FROM captures `+captureJoin+`
+	return scanRows(ctx, s.db, "captures to extract", `SELECT `+captureColumns+` FROM captures `+captureJoin+`
 		WHERE COALESCE(captures.extraction_job_ref, '') = ''
 		  AND (captures.status = ?
 		       OR (captures.status = ? AND captures.received_at < ?))
@@ -537,12 +537,12 @@ func (s *Store) ClaimExtractions(ctx context.Context, limit int) ([]entity.Captu
 		              WHERE a.capture_ref = captures.ref AND a.deleted_at IS NULL)
 		       OR COALESCE(p.raw_text, '') <> '')
 		ORDER BY captures.id ASC LIMIT ?`,
-		constant.CaptureStatusPending, constant.CaptureStatusExtracting, staleBefore, clampLimit(limit))
-	if err != nil {
-		return nil, fmt.Errorf("select captures to extract: %w", err)
-	}
-
-	return scanCaptures(rows)
+		[]any{
+			constant.CaptureStatusPending,
+			constant.CaptureStatusExtracting,
+			staleBefore,
+			clampLimit(limit),
+		}, scanCaptureRow)
 }
 
 // ClaimPolls is the second half: a capture the rail already accepted, waiting for its answer.
@@ -550,35 +550,10 @@ func (s *Store) ClaimPolls(ctx context.Context, limit int) ([]entity.Capture, er
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.ClaimPolls")
 	defer endSpan()
 
-	rows, err := s.db.QueryContext(ctx, `SELECT `+captureColumns+` FROM captures `+captureJoin+`
+	return scanRows(ctx, s.db, "captures to poll", `SELECT `+captureColumns+` FROM captures `+captureJoin+`
 		WHERE captures.status = ? AND COALESCE(captures.extraction_job_ref, '') <> ''
-		ORDER BY captures.id ASC LIMIT ?`, constant.CaptureStatusExtracting, clampLimit(limit))
-	if err != nil {
-		return nil, fmt.Errorf("select captures to poll: %w", err)
-	}
-
-	return scanCaptures(rows)
-}
-
-func scanCaptures(rows *sql.Rows) ([]entity.Capture, error) {
-	defer func() { _ = rows.Close() }()
-
-	var claimed []entity.Capture
-
-	for rows.Next() {
-		capture, err := scanCaptureRow(rows)
-		if err != nil {
-			return nil, fmt.Errorf("scan claimed capture: %w", err)
-		}
-
-		claimed = append(claimed, capture)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate claimed captures: %w", err)
-	}
-
-	return claimed, nil
+		ORDER BY captures.id ASC LIMIT ?`,
+		[]any{constant.CaptureStatusExtracting, clampLimit(limit)}, scanCaptureRow)
 }
 
 func insertCapturePayload(ctx context.Context, tx *sql.Tx, capture entity.Capture) error {
