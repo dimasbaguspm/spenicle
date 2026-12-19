@@ -75,6 +75,9 @@ web-check:
 site:
 	cd site && pnpm install --frozen-lockfile && pnpm run build
 
+site-check:
+	cd site && pnpm install --frozen-lockfile && pnpm run check
+
 dev-site:
 	cd site && pnpm install --frozen-lockfile && pnpm run dev
 

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en" class="api-doc" data-palette="spenicle" data-font="jakarta">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>API docs | Spenicle</title>
+    <meta
+      name="description"
+      content="OpenAPI 3.1 reference and Swagger UI playground for Spenicle. Point it at your own instance and try a route."
+    />
+    <meta name="robots" content="noindex,follow" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#1e1b18" />
+    <link id="favicon" rel="icon" href="./palettes/spenicle/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="scene-wrap" aria-hidden="true" style="--atmosphere-opacity: 0.305">
+      <span class="scene-orb scene-orb-a"></span>
+      <span class="scene-orb scene-orb-b"></span>
+      <span class="scene-orb scene-orb-c"></span>
+      <canvas id="atmosphere"></canvas>
+    </div>
+
+    <div class="page">
+      <header class="site-header">
+        <div class="header-inner">
+          <a class="brand" href="./">
+            <img class="brand-mark" src="./favicon.svg" alt="" width="30" height="30" />
+            <span>Spenicle</span>
+          </a>
+          <nav class="nav-links" aria-label="API docs">
+            <button type="button" data-nav-target="overview" class="is-current" aria-current="location">Overview</button>
+            <button type="button" data-nav-target="base-url">Base URL</button>
+            <button type="button" data-nav-target="endpoints">Endpoints</button>
+          </nav>
+          <div class="header-actions">
+            <div class="lang-menu" data-lang-menu data-no-i18n></div>
+            <a class="repo-link" href="https://github.com/dimasbaguspm/spenicle" aria-label="Spenicle on GitHub">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.13 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.11.16 1.93.08 2.13.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+              <span>GitHub</span>
+            </a>
+            <a class="btn btn-primary btn-small" href="./#next">Get it free</a>
+          </div>
+        </div>
+      </header>
+
+      <main id="main" class="api api-standalone" data-api aria-labelledby="api-title">
+        <div class="api-head" id="overview">
+          <div>
+            <p class="section-kicker">Agent ready</p>
+            <h2 id="api-title">Point an agent at your ledger.</h2>
+            <p class="section-lede">
+              The API is the same one the app uses. Read the schema, set your base URL, and try a
+              route below.
+            </p>
+          </div>
+          <a class="btn btn-quiet btn-small" data-openapi-link href="#" download="spenicle-openapi.json">
+            <svg class="download-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0l-4-4m4 4l4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Download OpenAPI JSON</span>
+          </a>
+        </div>
+
+        <div class="api-controls" id="base-url">
+          <label class="api-url-field" for="api-base-url">
+            <span class="micro-label">Base URL</span>
+            <input
+              id="api-base-url"
+              data-api-base
+              type="url"
+              value="http://localhost:8080"
+              spellcheck="false"
+              autocomplete="off"
+            />
+          </label>
+          <button class="btn btn-primary btn-small" type="button" data-api-apply>Apply</button>
+          <p class="api-status" data-api-status>
+            Embedded schema. Requests go to http://localhost:8080.
+          </p>
+        </div>
+
+        <div class="api-panel" id="endpoints">
+          <div class="api-panel-bar">
+            <span>OpenAPI 3.1</span>
+            <span>Swagger UI</span>
+          </div>
+          <div id="swagger" class="swagger-host" data-swagger data-no-i18n>
+            <p class="swagger-loading">Loading the API playground...</p>
+          </div>
+        </div>
+
+      </main>
+
+      <footer class="mockup-footer">
+        <a class="footer-brand" href="./" aria-label="Spenicle home">
+          <img src="./favicon.svg" alt="" width="26" height="26" />
+          <span>Capture. Keep. Know.</span>
+        </a>
+        <a class="author-link" href="https://github.com/dimasbaguspm">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.13 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.11.16 1.93.08 2.13.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+          <span>Built by Dimas Mukti</span>
+        </a>
+        <a class="footer-link footer-api" href="./api.html">API docs</a>
+      </footer>
+    </div>
+
+    <script type="module" src="./src/api-page.js"></script>
+  </body>
+</html>

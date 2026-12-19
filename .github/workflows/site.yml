@@ -1,6 +1,6 @@
 name: site
 
-# The landing page is one static entry plus a three.js scene, so it is built and then published.
+# Two static entries (landing + API docs), tests and build run before Pages publishes them.
 # `site/vite.config.js` sets `base` to `/spenicle/`, which makes the artifact self-contained and
 # reusable if the page ever moves to a custom domain.
 on:
@@ -37,7 +37,7 @@ jobs:
           cache: pnpm
           cache-dependency-path: site/pnpm-lock.yaml
       - run: pnpm --dir site install --frozen-lockfile
-      - run: pnpm --dir site run build
+      - run: pnpm --dir site run check
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

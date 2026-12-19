@@ -146,20 +146,40 @@ tools/openapi/         the OpenAPI 3.1 generator: `go run ./tools/openapi` reads
                        annotations on the handlers and writes `openapi.json` at the
                        repo root plus the embedded copy `cmd/http/handlers/openapi.json`
                        served publicly at `GET /api/openapi.json`
-site/                  the landing page: `index.html`, `site.css` (the palette tokens from
-                       `web/src/styles/palettes/spenicle.css`, copied; `publicDir` points at
-                       `web/public`, so the favicon is the app's one file, used for both the
-                       tab icon and the header mark, and not a copy that drifts), `src/ledger.js`
-                       (a three.js scene: two stacks
-                       of plates that always hold the same number, joined by one bar, dust drifting
-                       through the light beside them, with the pointer moving the camera and the
-                       scroll filling the stacks), `src/main.js` (anime.js reveals and a scroll
-                       progress bar), `src/i18n.js` (English and Indonesian, chosen from
-                       `?lang=`, then a past click, then `navigator.languages`, never the user
-                       agent) and the three phone screenshots. Vite builds it to `site/dist`,
-                       `base` is `/spenicle/` because this is a project page, and
-                       `.github/workflows/site.yml` publishes that folder to Pages. `make site`
-                       builds it, `make dev-site` serves it.
+site/                  two static Vite entries published to Pages: `index.html` (the landing
+                       page) and `api.html` (API docs and Swagger UI playground). `src/styles/`
+                       imports the app's real palette CSS (`web/src/styles/palettes/*.css`) and
+                       the Fontsource font pairs; the framework-agnostic atmosphere catalog and
+                       engine come from `web/src` through the `@` alias, so the page runs the
+                       same 24 palettes, 8 font pairs, 29 scenes and 4 styles as the app.
+                       `src/look.js` owns the default look (Spenicle palette, Jakarta type,
+                       Embers scene) and URL/localStorage state; `src/i18n.js` holds English and
+                       Indonesian visible text and meta, chosen from `?lang=`, a past click, then
+                       `navigator.languages`; `src/language-menu.js` owns the shared EN/ID flag
+                       dropdown on both `index.html` and `api.html`; `src/previews.js` holds the 8 desktop/phone preview
+                       slides in both languages. `src/main.js` mounts the glassy TopBar scroll
+                       focus, app-matched ambient scene layers (panning pattern, drifting orbs and
+                       WebGL canvas), hero preview carousel (auto-swaps every 5s, click opens a
+                       focus dialog with wrap-around chevrons, keyboard/swipe navigation and
+                       thumbnail strip, fixed frame for portrait phone slide), EN/ID flag dropdown,
+translated API page chrome,
+                       promise progression, Appearance Lab (palette/type/scene pickers,
+                       4 styles, density/velocity/visibility), feature rail, comparison rows,
+                       terms clauses, code snippet copy and the star/contribute CTA. Scroll
+                       geometry is measured on resize/font/lang changes and painted from cached
+                       offsets so mobile scrolling does not force layout per frame.
+                       `src/assets/previews/` holds real app screenshots; `og-image.png`,
+                       `robots.txt` and `sitemap.xml` are emitted by a Vite config plugin.
+                       `api.html` + `src/api-page.js` inherit the landing page's saved palette,
+                       font and scene (`spenicle.site.look`), so the shell and background match,
+                       and embed the root `openapi.json` in Swagger UI with native Swagger colours
+                       inside a fixed neutral panel that does not follow the theme; an editable
+                       Base URL persists in `?base=` and `spenicle.site.api-base`, with a
+                       downloadable `spenicle-openapi.json`; the page is `noindex,follow`.
+                       Vite builds both entries into `site/dist` with `base: /spenicle/` by
+                       default (`SITE_BASE=/` override); `.github/workflows/site.yml` runs
+                       `pnpm --dir site run check` (node:test + build) and publishes to Pages.
+                       `make site`, `make site-check`, `make dev-site`.
                        Deliberately not served by the binary: `/` in the container is the
                        product's own door, and a marketing page inside it is an advertisement
                        shown to someone who already installed it

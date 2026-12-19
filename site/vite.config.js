@@ -1,22 +1,67 @@
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 
+const siteRoot = fileURLToPath(new URL('.', import.meta.url))
+const repoRoot = fileURLToPath(new URL('..', import.meta.url))
+const staticFiles = ['og-image.png', 'robots.txt', 'sitemap.xml']
+
+const contentTypes = {
+  'og-image.png': 'image/png',
+  'robots.txt': 'text/plain; charset=utf-8',
+  'sitemap.xml': 'application/xml; charset=utf-8',
+}
+
+const siteStatic = {
+  name: 'site-static',
+  configureServer(server) {
+    server.middlewares.use((request, response, next) => {
+      const path = (request.url ?? '').split('?')[0]
+      const file = staticFiles.find((name) => path === `/${name}` || path === `/spenicle/${name}`)
+      if (!file) {
+        next()
+        return
+      }
+      response.setHeader('Content-Type', contentTypes[file])
+      response.end(readFileSync(new URL(`./${file}`, import.meta.url)))
+    })
+  },
+  generateBundle() {
+    for (const file of staticFiles) {
+      this.emitFile({
+        type: 'asset',
+        fileName: file,
+        source: readFileSync(new URL(`./${file}`, import.meta.url)),
+      })
+    }
+  },
+}
+
 /**
- * The landing page is one entry, one stylesheet and one scene. No framework, no SSR, no router.
- *
- * `base` matters: this is a GitHub *project* page, served from `/spenicle/`, so every asset URL has
- * to carry that prefix or the page loads with no CSS and no scene. A custom domain passes
- * `SITE_BASE=/` and gets root-relative URLs instead.
+ * Two static entries: the landing page and the API docs page. It stays framework-free; the
+ * landing shares the app's palette CSS, font stacks and atmosphere shader engine from web/src.
  */
 export default defineConfig({
-  // the mark is one file, the one the app ships: a copy in here would drift the day it changes
-  publicDir: '../web/public',
+  root: siteRoot,
+  publicDir: fileURLToPath(new URL('../web/public', import.meta.url)),
   base: process.env.SITE_BASE ?? '/spenicle/',
+  plugins: [siteStatic],
+  resolve: {
+    alias: { '@': fileURLToPath(new URL('../web/src', import.meta.url)) },
+  },
+  server: {
+    fs: { allow: [repoRoot] },
+  },
   build: {
     outDir: 'dist',
     emptyOutDir: true,
+    chunkSizeWarningLimit: 900,
     rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        api: fileURLToPath(new URL('./api.html', import.meta.url)),
+      },
       output: {
-        // three in its own file, so the copy paints while the scene is still being parsed
         manualChunks: (id) => (id.includes('node_modules/three') ? 'three' : undefined),
       },
     },

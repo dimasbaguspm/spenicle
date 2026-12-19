@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /api.html
+Sitemap: https://dimasbaguspm.github.io/spenicle/sitemap.xml

@@ -1,494 +1,1008 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-palette="spenicle" data-font="jakarta">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title data-i18n="meta.title">Spenicle: a self-hosted expense tracker for one person</title>
+    <title>Spenicle | A private spending diary for one person</title>
     <meta
       name="description"
-      data-i18n-attr="content:meta.description"
-      content="Expense trackers fail because they ask you to sort things while you are paying for them. Spenicle keeps the two apart: log it in two seconds, decide later."
+      content="A personal spending diary for your own computer. Note it in two seconds, sort it out later, and keep your records balanced. Free for your own use."
     />
+    <meta name="author" content="Dimas Mukti" />
+    <meta name="robots" content="index,follow,max-image-preview:large" />
     <meta name="color-scheme" content="dark light" />
-    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="./site.css" />
+    <meta name="theme-color" content="#1e1b18" />
+    <link rel="canonical" href="https://dimasbaguspm.github.io/spenicle/" />
+    <link rel="alternate" hreflang="en" href="https://dimasbaguspm.github.io/spenicle/" />
+    <link rel="alternate" hreflang="id" href="https://dimasbaguspm.github.io/spenicle/?lang=id" />
+    <link rel="alternate" hreflang="x-default" href="https://dimasbaguspm.github.io/spenicle/" />
+    <link id="favicon" rel="icon" href="./palettes/spenicle/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./palettes/spenicle/apple-touch-icon.png" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Spenicle. Capture. Keep. Know." />
+    <meta property="og:site_name" content="Spenicle" />
+    <meta property="og:title" content="Spenicle | Capture. Keep. Know." />
     <meta
       property="og:description"
-      content="Log a coffee in two seconds and sort it out later, on your own computer."
+      content="A personal spending diary for your own computer. Note it in two seconds, sort it out later, and keep your records balanced."
     />
+    <meta property="og:url" content="https://dimasbaguspm.github.io/spenicle/" />
+    <meta property="og:image" content="https://dimasbaguspm.github.io/spenicle/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta
-      property="og:image"
-      content="https://dimasbaguspm.github.io/spenicle/phone-check.webp"
+      property="og:image:alt"
+      content="Spenicle dashboard with a monthly balance, a six-month trend and entries waiting for review."
     />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="id_ID" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Spenicle | Capture. Keep. Know." />
+    <meta
+      name="twitter:description"
+      content="A personal spending diary for your own computer. Note it in two seconds, sort it out later, and keep your records balanced."
+    />
+    <meta name="twitter:image" content="https://dimasbaguspm.github.io/spenicle/og-image.png" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Spenicle",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Docker, Linux, macOS, Windows",
+        "description": "A private spending diary for one person. Save spending in one inbox, sort it later, and see clear reports.",
+        "url": "https://dimasbaguspm.github.io/spenicle/",
+        "sameAs": ["https://github.com/dimasbaguspm/spenicle"],
+        "license": "https://github.com/dimasbaguspm/spenicle/blob/main/LICENSE",
+        "isAccessibleForFree": true,
+        "author": {
+          "@type": "Person",
+          "name": "Dimas Mukti",
+          "url": "https://github.com/dimasbaguspm"
+        },
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      }
+    </script>
   </head>
   <body>
-    <a class="skip" href="#problem" data-i18n="a11y.skip">Skip to the content</a>
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="scene-wrap" aria-hidden="true" style="--atmosphere-opacity: 0.305">
+      <span class="scene-orb scene-orb-a"></span>
+      <span class="scene-orb scene-orb-b"></span>
+      <span class="scene-orb scene-orb-c"></span>
+      <canvas id="atmosphere"></canvas>
+    </div>
 
-    <canvas id="ledger" aria-hidden="true"></canvas>
-    <div class="veil" aria-hidden="true"></div>
-    <div class="progress" aria-hidden="true"><span data-progress></span></div>
-
-    <div class="wrap">
-      <header class="top">
-        <a class="brand" href="./">
-          <img class="mark" src="./favicon.svg" alt="" width="32" height="32" />
-          Spenicle
-        </a>
-        <nav class="top-links" aria-label="Elsewhere">
-          <a href="https://github.com/dimasbaguspm/spenicle#readme" data-i18n="nav.readme">Readme</a>
-          <a href="https://github.com/dimasbaguspm/spenicle/releases" data-i18n="nav.releases"
-            >Releases</a
-          >
-          <a href="https://github.com/dimasbaguspm/spenicle" data-i18n="nav.github">GitHub</a>
-        </nav>
-        <div class="lang" role="group" aria-label="Language">
-          <button type="button" data-lang="en" aria-pressed="true">EN</button>
-          <button type="button" data-lang="id" aria-pressed="false">ID</button>
+    <div class="page">
+      <header class="site-header">
+        <div class="header-inner">
+          <a class="brand" href="#">
+            <img class="brand-mark" src="./favicon.svg" alt="" width="30" height="30" />
+            <span>Spenicle</span>
+          </a>
+          <nav class="nav-links" aria-label="Primary">
+            <a href="#promise">How it works</a>
+            <a href="#appearance">Look</a>
+            <a href="#features">Features</a>
+            <a href="#difference">Compare</a>
+            <a href="#terms">Terms</a>
+            <a href="#next">Install</a>
+          </nav>
+          <div class="header-actions">
+            <div class="lang-menu" data-lang-menu data-no-i18n></div>
+            <a
+              class="repo-link"
+              href="https://github.com/dimasbaguspm/spenicle"
+              aria-label="Spenicle on GitHub"
+            >
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path
+                  d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.13 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.11.16 1.93.08 2.13.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"
+                />
+              </svg>
+              <span>GitHub</span>
+            </a>
+            <a class="btn btn-primary btn-small" href="#next">Get it free</a>
+          </div>
         </div>
       </header>
 
-      <section class="hero">
-        <p class="slogan" data-i18n="hero.slogan">Capture. Keep. Know.</p>
-        <h1 data-i18n="hero.title">Free to use. Yours to keep. Nowhere else.</h1>
-        <p class="lede" data-i18n="hero.lede">
-          A spending diary that runs on your own computer. No subscription, no sign-up, no server of
-          ours. Your history lives on your machine and never travels anywhere you did not send it.
-        </p>
-
-        <div class="cta">
-          <a class="button primary" href="#run" data-i18n="hero.run">Get it free</a>
-          <a
-            class="button ghost"
-            href="https://github.com/dimasbaguspm/spenicle"
-            data-i18n="hero.source"
-            >Read the code first</a
-          >
-        </div>
-
-        <ul class="trust" data-i18n-role="trust">
-          <li>
-            <strong data-i18n="hero.free.title">Free for your own use</strong>
-            <span data-i18n="hero.free.body">No subscription, no per-seat fee, no upsell.</span>
-          </li>
-          <li>
-            <strong data-i18n="hero.privacy.title">Your data stays at home</strong>
-            <span data-i18n="hero.privacy.body"
-              >One file on your disk. Nothing is uploaded to us, because there is no us.</span
-            >
-          </li>
-          <li>
-            <strong data-i18n="hero.readable.title">Nothing to take on trust</strong>
-            <span data-i18n="hero.readable.body"
-              >The whole program is readable, so you can check what it sends. It sends
-              nothing.</span
-            >
-          </li>
-        </ul>
-      </section>
-    </div>
-
-    <div class="wrap">
-      <section class="section" id="problem" data-reveal>
-        <p class="step" data-rise data-i18n="p01.step">01 / The problem</p>
-        <h2 class="section-title" data-rise data-i18n="p01.title">
-          Every tracker asks you to sort things while you are paying for them.
-        </h2>
-        <p class="section-lede" data-rise data-i18n="p01.lede">
-          A coffee is two seconds of attention. Pick a category, a person, an account, and those two
-          seconds are gone. So the app goes quiet for a week, and the week is what makes people quit.
-        </p>
-
-        <ul class="claims" data-rise>
-          <li>
-            <strong data-i18n="p01.a.title">Filling the form is the work.</strong>
-            <span data-i18n="p01.a.body"
-              >You were standing at a counter. You did not want to file a receipt. Most apps spend
-              your two seconds deciding a category for you.</span
-            >
-          </li>
-          <li>
-            <strong data-i18n="p01.b.title">Silent guesses.</strong>
-            <span data-i18n="p01.b.body"
-              >The sorting gets invented quietly. Then it is wrong, and you have to notice, and
-              noticing is another job you did not ask for.</span
-            >
-          </li>
-          <li>
-            <strong data-i18n="p01.c.title">Your history is not yours.</strong>
-            <span data-i18n="p01.c.body"
-              >A subscription holds the data, the bank login and the backup. One price change and ten
-              years of your life sit on someone else's disk.</span
-            >
-          </li>
-        </ul>
-      </section>
-    </div>
-
-    <div class="wrap">
-      <section class="section" id="why" data-reveal>
-        <p class="step" data-rise data-i18n="p02.step">02 / Why this one</p>
-        <h2 class="section-title" data-rise data-i18n="p02.title">
-          Saving it and sorting it out are two different jobs.
-        </h2>
-        <p class="section-lede" data-rise data-i18n="p02.lede">
-          That is the whole idea, and the app cannot quietly break it.
-        </p>
-
-        <ul class="claims" data-rise>
-          <li>
-            <strong data-i18n="p02.a.title">Saving is not recording.</strong>
-            <span data-i18n="p02.a.body"
-              >A photo, a sentence or a forwarded email waits in a queue. Only you can turn one into a
-              real entry, so a wrong guess costs one correction instead of one receipt.</span
-            >
-          </li>
-          <li>
-            <strong data-i18n="p02.b.title">It never decides for you.</strong>
-            <span data-i18n="p02.b.body"
-              >The app may suggest where something belongs. It never fills it in behind your back.
-              Ignore every suggestion and your books are still right.</span
-            >
-          </li>
-          <li>
-            <strong data-i18n="p02.c.title">Nothing disappears.</strong>
-            <span data-i18n="p02.c.body"
-              >A mistake is cancelled, not erased. Both the mistake and its cancellation stay in the
-              history, and the totals stop counting it.</span
-            >
-          </li>
-          <li>
-            <strong data-i18n="p02.d.title">Every number adds up.</strong>
-            <span data-i18n="p02.d.body"
-              >Money leaves one place and arrives in another, always in the same amount, and the app
-              refuses a record that does not balance.</span
-            >
-          </li>
-          <li>
-            <strong data-i18n="p02.e.title">One small box, in your house.</strong>
-            <span data-i18n="p02.e.body"
-              >One program, one file, nothing else to run. No database to babysit, no queue server, no
-              sidecar.</span
-            >
-          </li>
-        </ul>
-      </section>
-    </div>
-
-    <div class="wrap">
-      <section class="section" id="how" data-reveal>
-        <p class="step" data-rise data-i18n="p03.step">03 / How it works</p>
-        <h2 class="section-title" data-rise data-i18n="p03.title">
-          Three steps, and the middle one is yours.
-        </h2>
-
-        <div class="jobs">
-          <div class="card" data-rise>
-            <span class="tag" data-i18n="p03.a.tag">Save it</span>
-            <h3 data-i18n="p03.a.title">Anything, in two seconds</h3>
-            <p data-i18n="p03.a.body">
-              Type the amount, photograph the receipt, or say it out loud. A forwarded email and a
-              bank statement land in the same place.
+      <main id="main">
+        <section class="hero" data-hero>
+          <div class="hero-copy">
+            <p class="eyebrow">A private spending diary for one person</p>
+            <h1>Capture.<br />Keep.<br /><span class="accent-word">Know.</span></h1>
+            <p class="hero-lede">
+              Log what you spend in seconds, sort it later, and keep it all on your own computer.
             </p>
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="#next">Set it up</a>
+              <a class="btn btn-quiet" href="#appearance">
+                Try the look
+                <span class="btn-swatch" aria-hidden="true"></span>
+              </a>
+            </div>
+            <ul class="trust-row" aria-label="Why Spenicle">
+              <li>Free for your own use</li>
+              <li>One small app, one backup file</li>
+              <li>No account, no tracking</li>
+              <li>Works with Your Agent</li>
+              <li>Code you can read</li>
+            </ul>
           </div>
-          <div class="card" data-rise>
-            <span class="tag" data-i18n="p03.b.tag">Sort it</span>
-            <h3 data-i18n="p03.b.title">A pile you clear later</h3>
-            <p data-i18n="p03.b.body">
-              Everything waits as a card: what arrived, what was read from it, two choices. Ten
-              minutes on Sunday, or whenever you feel like it.
-            </p>
-          </div>
-          <div class="card" data-rise>
-            <span class="tag" data-i18n="p03.c.tag">Keep it</span>
-            <h3 data-i18n="p03.c.title">A book that balances</h3>
-            <p data-i18n="p03.c.body">
-              What you confirm becomes a proper record: both sides of the money, the same amount, and
-              the app checks it adds up before saving.
-            </p>
-          </div>
-        </div>
 
-        <div class="shots">
-          <figure data-rise>
-            <img
-              src="./phone-add.webp"
-              width="720"
-              height="1560"
-              loading="lazy"
-              alt="A plus button spreading into three ways to add something: type it, photograph it, say it."
+          <div class="hero-visual">
+            <figure class="preview-shell" data-preview>
+              <div class="preview-bar">
+                <span class="traffic-lights" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="preview-title">App preview</span>
+                <span class="preview-bar-spacer" aria-hidden="true"></span>
+              </div>
+              <div class="app-shot">
+                <button
+                  class="preview-open"
+                  type="button"
+                  data-preview-open
+                  aria-label="Open larger preview"
+                >
+                  <img
+                    src="./src/assets/previews/dashboard.webp"
+                    width="1200"
+                    height="833"
+                    loading="eager"
+                    decoding="async"
+                    alt="Spenicle dashboard with a month summary, a six-month trend, and items waiting for review."
+                    data-preview-image
+                  />
+                  <span class="preview-hint" aria-hidden="true">Click to enlarge</span>
+                </button>
+              </div>
+            </figure>
+            <div class="preview-meta">
+              <div>
+                <strong data-preview-title>Your month at a glance</strong>
+                <p data-preview-description>
+                  See what came in, what went out, and what you have left. The dashboard shows the
+                  current month first, with a six-month trend and anything waiting for your review.
+                </p>
+              </div>
+              <span class="preview-count" data-preview-count>1 / 8</span>
+            </div>
+            <div class="look-summary" aria-label="Current look">
+              <span class="look-summary-title">Your look</span>
+              <div class="look-summary-parts">
+                <div class="look-part">
+                  <span class="look-part-label">Colours</span>
+                  <strong data-look-hero-palette>Spenicle</strong>
+                </div>
+                <div class="look-part">
+                  <span class="look-part-label">Font</span>
+                  <strong data-look-hero-font>Plus Jakarta Sans and JetBrains Mono</strong>
+                </div>
+                <div class="look-part">
+                  <span class="look-part-label">Background</span>
+                  <strong data-look-hero-scene>Embers</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="promise" id="promise" data-promise aria-label="How it works">
+          <div class="promise-inner">
+            <p class="promise-kicker">How it works</p>
+            <div class="promise-steps">
+              <div class="promise-step" data-step="0">
+                <span class="step-no">01</span>
+                <strong>Note it</strong>
+                <span>Type it, take a photo, say it, or forward an email.</span>
+              </div>
+              <div class="promise-step" data-step="1">
+                <span class="step-no">02</span>
+                <strong>Check it</strong>
+                <span>Nothing is saved to your records until you say yes.</span>
+              </div>
+              <div class="promise-step" data-step="2">
+                <span class="step-no">03</span>
+                <strong>Know</strong>
+                <span>See where your money went and what is left.</span>
+              </div>
+            </div>
+            <div class="promise-track" aria-hidden="true"><span></span></div>
+          </div>
+        </section>
+
+        <section class="lab" id="appearance" data-lab aria-labelledby="lab-title">
+          <div class="section-heading">
+            <div>
+              <p class="section-kicker">Look</p>
+              <h2 id="lab-title">Make it feel like yours.</h2>
+              <p class="section-lede">
+                Pick colours, a font, and a background. It is the same look you get in the app.
+              </p>
+            </div>
+            <button class="reset-all" type="button" data-reset-all>Back to default</button>
+          </div>
+
+          <div class="lab-grid">
+            <aside class="preview-column" aria-label="Preview">
+              <div class="preview-column-head">
+                <span class="micro-label">Preview</span>
+                <span class="preview-hint">Changes as you pick</span>
+              </div>
+
+              <div class="look-card">
+                <div class="look-card-head">
+                  <div>
+                    <strong data-look-palette>Spenicle</strong>
+                    <span class="look-caption" data-look-caption
+                      >Warm paper and cherry, the default.</span
+                    >
+                  </div>
+                  <span class="palette-dots" aria-hidden="true">
+                    <i class="dot-primary"></i>
+                    <i class="dot-accent"></i>
+                    <i class="dot-surface"></i>
+                  </span>
+                </div>
+
+                <div class="swatch-strip" aria-hidden="true">
+                  <span style="background: var(--app-surface)"></span>
+                  <span style="background: var(--app-surface-raised)"></span>
+                  <span style="background: var(--app-primary)"></span>
+                  <span style="background: var(--app-accent)"></span>
+                  <span style="background: var(--app-success)"></span>
+                  <span style="background: var(--app-danger)"></span>
+                </div>
+
+                <div class="specimen">
+                  <p class="specimen-display">Your money, easy to read.</p>
+                  <p class="specimen-body">This is how text looks in the app.</p>
+                  <div class="specimen-row">
+                    <span class="money specimen-amount">IDR 35,000</span>
+                    <span class="specimen-chip">Coffee</span>
+                  </div>
+                </div>
+
+                <div class="look-meta">
+                  <div>
+                    <span class="micro-label">Font</span>
+                    <strong data-look-font>Jakarta</strong>
+                  </div>
+                  <div>
+                    <span class="micro-label">Scene</span>
+                    <strong data-look-scene>Embers</strong>
+                  </div>
+                  <div>
+                    <span class="micro-label">Style</span>
+                    <strong data-look-style>Organic</strong>
+                  </div>
+                </div>
+              </div>
+
+              <p class="preview-note">
+                Colours cover the whole page. Fonts cover headings, body and numbers. The scene
+                stays in the back.
+              </p>
+            </aside>
+
+            <div class="lab-panel">
+              <div class="tabs" role="tablist" aria-label="Appearance controls">
+                <button
+                  class="tab is-active"
+                  type="button"
+                  role="tab"
+                  aria-selected="true"
+                  aria-controls="panel-colours"
+                  id="tab-colours"
+                  data-tab="colours"
+                >
+                  Colours <span>24</span>
+                </button>
+                <button
+                  class="tab"
+                  type="button"
+                  role="tab"
+                  aria-selected="false"
+                  aria-controls="panel-type"
+                  id="tab-type"
+                  data-tab="type"
+                  tabindex="-1"
+                >
+                  Fonts <span>8</span>
+                </button>
+                <button
+                  class="tab"
+                  type="button"
+                  role="tab"
+                  aria-selected="false"
+                  aria-controls="panel-scene"
+                  id="tab-scene"
+                  data-tab="scene"
+                  tabindex="-1"
+                >
+                  Backgrounds <span>29</span>
+                </button>
+              </div>
+
+              <div
+                class="tab-panel"
+                id="panel-colours"
+                role="tabpanel"
+                aria-labelledby="tab-colours"
+                data-panel="colours"
+              >
+                <div class="panel-intro">
+                  <h3>Colours</h3>
+                  <p>Pick a colour set for text, buttons, cards, and charts.</p>
+                </div>
+                <div class="palette-grid" data-palette-grid></div>
+              </div>
+
+              <div
+                class="tab-panel"
+                id="panel-type"
+                role="tabpanel"
+                aria-labelledby="tab-type"
+                data-panel="type"
+                hidden
+              >
+                <div class="panel-intro">
+                  <h3>Font pair</h3>
+                  <p>Choose how headings, text, and numbers look. All fonts are included.</p>
+                </div>
+                <div class="font-grid" data-font-grid></div>
+              </div>
+
+              <div
+                class="tab-panel"
+                id="panel-scene"
+                role="tabpanel"
+                aria-labelledby="tab-scene"
+                data-panel="scene"
+                hidden
+              >
+                <div class="panel-intro">
+                  <h3>Background</h3>
+                  <p>Choose a calm background that stays behind your content.</p>
+                </div>
+                <div
+                  class="category-tabs"
+                  role="group"
+                  aria-label="Scene group"
+                  data-category-tabs
+                ></div>
+                <div class="scene-grid" data-scene-grid></div>
+
+                <div class="scene-tuning">
+                  <div class="tuning-block">
+                    <div class="panel-intro">
+                      <h3>Background style</h3>
+                      <p>Changes the look of the background, not its colours.</p>
+                    </div>
+                    <div
+                      class="segmented"
+                      role="group"
+                      aria-label="Scene style"
+                      data-style-picker
+                    ></div>
+                  </div>
+                  <div class="tuning-block">
+                    <div class="panel-intro">
+                      <h3>Adjust</h3>
+                      <p>Saved on this device for each background.</p>
+                    </div>
+                    <div class="sliders">
+                      <label>
+                        <span>Detail</span>
+                        <input type="range" min="0" max="100" step="1" data-control="density" />
+                        <output data-output="density">45</output>
+                      </label>
+                      <label>
+                        <span>Speed</span>
+                        <input type="range" min="0" max="100" step="1" data-control="velocity" />
+                        <output data-output="velocity">45</output>
+                      </label>
+                      <label>
+                        <span>Strength</span>
+                        <input type="range" min="0" max="100" step="1" data-control="opacity" />
+                        <output data-output="opacity">55</output>
+                      </label>
+                    </div>
+                    <button class="reset-scene" type="button" data-reset-scene>
+                      Reset this background
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="features" id="features" data-features aria-labelledby="features-title">
+          <div class="features-inner">
+            <div class="features-head">
+              <div>
+                <p class="section-kicker">Features</p>
+                <h2 id="features-title">More than a form and a list.</h2>
+                <p class="section-lede">
+                  From the receipt in your hand to the report at the end of the year.
+                </p>
+              </div>
+              <nav class="feature-rail" aria-label="Feature groups" data-feature-rail>
+                <a href="#feature-entries" data-feature-link="entries">Entries</a>
+                <a href="#feature-analytics" data-feature-link="analytics">Analytics</a>
+                <a href="#feature-capture" data-feature-link="capture">Save and review</a>
+                <a href="#feature-mailbox" data-feature-link="mailbox">Email and receipts</a>
+                <a href="#feature-imports" data-feature-link="imports"
+                  >Bank files, exports, and rates</a
+                >
+                <a href="#feature-accounts" data-feature-link="accounts"
+                  >Accounts and repeating bills</a
+                >
+                <a href="#feature-agent" data-feature-link="agent">Your Agent and keys</a>
+                <a href="#feature-notifications" data-feature-link="notifications">Notifications</a>
+                <a href="#feature-extras" data-feature-link="extras">Small things</a>
+              </nav>
+            </div>
+
+            <div class="feature-list">
+              <article class="feature-row" id="feature-entries" data-feature="entries">
+                <span class="feature-num">01</span>
+                <div class="feature-copy">
+                  <h3>Entries</h3>
+                  <p>Every payment is written down on both sides, so your records stay balanced.</p>
+                  <ul>
+                    <li>
+                      Split one payment across categories and watch the running balance update.
+                    </li>
+                    <li>
+                      Switch between List and Compact views. Search and filter, or fix a mistake by
+                      reversing it instead of deleting history.
+                    </li>
+                  </ul>
+                </div>
+              </article>
+
+              <article class="feature-row" id="feature-analytics" data-feature="analytics">
+                <span class="feature-num">02</span>
+                <div class="feature-copy">
+                  <h3>Analytics</h3>
+                  <p>Seven clear reports for the same date range.</p>
+                  <ul>
+                    <li>Overview, Cash flow, Spending, Income, Payees, Accounts, and Habits.</li>
+                    <li>
+                      Compare two periods, switch between bars and lines, and focus on one account,
+                      category, or person.
+                    </li>
+                  </ul>
+                </div>
+              </article>
+
+              <article class="feature-row" id="feature-capture" data-feature="capture">
+                <span class="feature-num">03</span>
+                <div class="feature-copy">
+                  <h3>Save and review</h3>
+                  <p>
+                    Four quick ways to add something. Nothing enters your records until you approve
+                    it.
+                  </p>
+                  <ul>
+                    <li>
+                      Type it, take a photo, say it, or forward an email. Bank statement files and
+                      repeating bills wait in the same inbox.
+                    </li>
+                    <li>Check the inbox, fix the details, and turn it into one balanced entry.</li>
+                  </ul>
+                </div>
+              </article>
+
+              <article class="feature-row" id="feature-mailbox" data-feature="mailbox">
+                <span class="feature-num">04</span>
+                <div class="feature-copy">
+                  <h3>Email and receipts</h3>
+                  <p>Receipts in your email can come to you instead of the other way around.</p>
+                  <ul>
+                    <li>
+                      Connect a Google mailbox, choose senders or subjects to watch, and read
+                      matching mail in one inbox.
+                    </li>
+                    <li>
+                      Turn a message into a draft. Optional receipt reading fills in the details
+                      from a photo or document.
+                    </li>
+                  </ul>
+                </div>
+              </article>
+
+              <article class="feature-row" id="feature-imports" data-feature="imports">
+                <span class="feature-num">05</span>
+                <div class="feature-copy">
+                  <h3>Bank files, exports, and rates</h3>
+                  <p>Bring in a bank statement file. Take your data out whenever you want.</p>
+                  <ul>
+                    <li>
+                      Review every line, skip duplicates, and pick up where you left off if
+                      something interrupts you.
+                    </li>
+                    <li>
+                      Check exchange rates, convert currencies, and keep the original rate on each
+                      foreign payment.
+                    </li>
+                  </ul>
+                </div>
+              </article>
+
+              <article class="feature-row" id="feature-accounts" data-feature="accounts">
+                <span class="feature-num">06</span>
+                <div class="feature-copy">
+                  <h3>Accounts and repeating bills</h3>
+                  <p>Your accounts and the parts of each month that repeat.</p>
+                  <ul>
+                    <li>Cash, cards, categories, people, and subcategories in one place.</li>
+                    <li>
+                      Rules learn from what you approve. Repeating bills can pause or be split
+                      across payments. Keep separate books under one password.
+                    </li>
+                  </ul>
+                </div>
+              </article>
+
+              <article class="feature-row" id="feature-agent" data-feature="agent">
+                <span class="feature-num">07</span>
+                <div class="feature-copy">
+                  <h3>Your Agent and keys</h3>
+                  <p>Use Spenicle from Your Agent or a script, not just the app.</p>
+                  <ul>
+                    <li>
+                      Give Your Agent or each tool its own key and choose what it can do. The API
+                      guide is public at /api/openapi.json.
+                      <a class="inline-link" href="./api.html">Open the API docs</a>.
+                    </li>
+                    <li>
+                      See every signed-in device, sign one out, or change your password. Every
+                      change is saved in the history log.
+                    </li>
+                  </ul>
+                </div>
+              </article>
+
+              <article class="feature-row" id="feature-notifications" data-feature="notifications">
+                <span class="feature-num">08</span>
+                <div class="feature-copy">
+                  <h3>Notifications</h3>
+                  <p>Gentle reminders on your phone or computer.</p>
+                  <ul>
+                    <li>
+                      Get a ping when something is ready to review or when a new entry is saved.
+                    </li>
+                    <li>Off by default. Turn it on for each device and send a test first.</li>
+                  </ul>
+                </div>
+              </article>
+
+              <article class="feature-row" id="feature-extras" data-feature="extras">
+                <span class="feature-num">09</span>
+                <div class="feature-copy">
+                  <h3>Small things</h3>
+                  <p>The little things you notice after a week.</p>
+                  <ul>
+                    <li>
+                      English and Bahasa Indonesia. 24 colour themes, 8 font pairs, and 29
+                      backgrounds.
+                    </li>
+                    <li>
+                      Install it like an app, use quick search, and hide dashboard amounts with one
+                      tap.
+                    </li>
+                  </ul>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section
+          class="difference"
+          id="difference"
+          data-difference
+          aria-labelledby="difference-title"
+        >
+          <div class="difference-inner">
+            <div class="difference-head">
+              <p class="section-kicker">Why it stands apart</p>
+              <h2 id="difference-title">How it is different from most money apps.</h2>
+              <p class="section-lede">
+                In short: save first, keep honest records, and make backups easy.
+              </p>
+            </div>
+
+            <div class="diff-list">
+              <article class="diff-row" data-diff-row>
+                <div class="diff-topic">
+                  <span class="diff-num">01</span>
+                  <h3>Save it first, sort it later</h3>
+                </div>
+                <div class="diff-compare">
+                  <div class="diff-side diff-others">
+                    <span class="diff-label">Most apps</span>
+                    <p>Ask for a category, account, and person before they will save anything.</p>
+                  </div>
+                  <div class="diff-side diff-ours">
+                    <span class="diff-label">With Spenicle</span>
+                    <p>
+                      Take the photo, sentence, email, or statement line first. Sort it out later.
+                    </p>
+                  </div>
+                </div>
+              </article>
+
+              <article class="diff-row" data-diff-row>
+                <div class="diff-topic">
+                  <span class="diff-num">02</span>
+                  <h3>Built like a real ledger</h3>
+                </div>
+                <div class="diff-compare">
+                  <div class="diff-side diff-others">
+                    <span class="diff-label">Most apps</span>
+                    <p>
+                      A simple list that can drift when you move money between accounts or fix a
+                      mistake.
+                    </p>
+                  </div>
+                  <div class="diff-side diff-ours">
+                    <span class="diff-label">With Spenicle</span>
+                    <p>
+                      Every entry has two matching sides. Fixing something adds a correction instead
+                      of erasing history.
+                    </p>
+                  </div>
+                </div>
+              </article>
+
+              <article class="diff-row" data-diff-row>
+                <div class="diff-topic">
+                  <span class="diff-num">03</span>
+                  <h3>One app, one backup</h3>
+                </div>
+                <div class="diff-compare">
+                  <div class="diff-side diff-others">
+                    <span class="diff-label">Most apps</span>
+                    <p>Need a database, a queue, and extra services to look after.</p>
+                  </div>
+                  <div class="diff-side diff-ours">
+                    <span class="diff-label">With Spenicle</span>
+                    <p>One small app runs everything. Back up one folder and one secret key.</p>
+                  </div>
+                </div>
+              </article>
+
+              <article class="diff-row" data-diff-row>
+                <div class="diff-topic">
+                  <span class="diff-num">04</span>
+                  <h3>Made for one person</h3>
+                </div>
+                <div class="diff-compare">
+                  <div class="diff-side diff-others">
+                    <span class="diff-label">Most apps</span>
+                    <p>Add members, roles, and shared workspaces for a personal budget.</p>
+                  </div>
+                  <div class="diff-side diff-ours">
+                    <span class="diff-label">With Spenicle</span>
+                    <p>
+                      One owner and one set of books. Device sign-ins, limited keys, and change
+                      history are still there.
+                    </p>
+                  </div>
+                </div>
+              </article>
+
+              <article class="diff-row" data-diff-row>
+                <div class="diff-topic">
+                  <span class="diff-num">05</span>
+                  <h3>Email and paper are welcome</h3>
+                </div>
+                <div class="diff-compare">
+                  <div class="diff-side diff-others">
+                    <span class="diff-label">Most apps</span>
+                    <p>You type every line by hand.</p>
+                  </div>
+                  <div class="diff-side diff-ours">
+                    <span class="diff-label">With Spenicle</span>
+                    <p>
+                      Email watching, receipt reading, bank statement files, dictation, and
+                      repeating bills feed one inbox.
+                    </p>
+                  </div>
+                </div>
+              </article>
+
+              <article class="diff-row" data-diff-row>
+                <div class="diff-topic">
+                  <span class="diff-num">06</span>
+                  <h3>Ready for Your Agent from day one</h3>
+                </div>
+                <div class="diff-compare">
+                  <div class="diff-side diff-others">
+                    <span class="diff-label">Most apps</span>
+                    <p>No API, or one master key that can do everything.</p>
+                  </div>
+                  <div class="diff-side diff-ours">
+                    <span class="diff-label">With Spenicle</span>
+                    <p>
+                      Give Your Agent its own limited key, read the public API guide, and see every
+                      move in the history log.
+                    </p>
+                  </div>
+                </div>
+              </article>
+
+              <article class="diff-row" data-diff-row>
+                <div class="diff-topic">
+                  <span class="diff-num">07</span>
+                  <h3>Clear about the licence</h3>
+                </div>
+                <div class="diff-compare">
+                  <div class="diff-side diff-others">
+                    <span class="diff-label">Most apps</span>
+                    <p>
+                      Call themselves open source without a plain answer about what you may do with
+                      the code.
+                    </p>
+                  </div>
+                  <div class="diff-side diff-ours">
+                    <span class="diff-label">With Spenicle</span>
+                    <p>
+                      PolyForm Strict 1.0.0. Read it and run it for yourself. It is not OSI open
+                      source, and we say so.
+                    </p>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section class="terms" id="terms" data-terms aria-labelledby="terms-title">
+          <div class="terms-inner">
+            <div class="terms-head">
+              <p class="section-kicker">Terms</p>
+              <h2 id="terms-title">The deal, in plain words.</h2>
+              <p class="section-lede">
+                The short version below. The full licence is PolyForm Strict 1.0.0 in the project
+                files.
+              </p>
+            </div>
+            <div class="terms-sheet">
+              <aside class="terms-aside">
+                <span class="micro-label">Licence</span>
+                <strong>PolyForm Strict 1.0.0</strong>
+                <p>You can read and run the code, but it is not open source.</p>
+                <a
+                  href="https://github.com/dimasbaguspm/spenicle/blob/main/LICENSE"
+                  target="_blank"
+                  rel="noreferrer"
+                  >Read the full licence</a
+                >
+              </aside>
+              <ol class="terms-clauses">
+                <li class="term-clause" data-term-clause>
+                  <span class="term-num">01</span>
+                  <div>
+                    <h3>Use it for yourself</h3>
+                    <p>
+                      You can read the code and run an unchanged copy on your own computer. You are
+                      in charge of keeping it safe and deciding who can open it.
+                    </p>
+                  </div>
+                </li>
+                <li class="term-clause" data-term-clause>
+                  <span class="term-num">02</span>
+                  <div>
+                    <h3>Keep your backup and secret key together</h3>
+                    <p>
+                      When you back up, copy your data folder and your secret key (APP_SECRET)
+                      together. Without the key, saved receipts and exports cannot be opened.
+                    </p>
+                  </div>
+                </li>
+                <li class="term-clause" data-term-clause>
+                  <span class="term-num">03</span>
+                  <div>
+                    <h3>Do not change or share the code</h3>
+                    <p>
+                      You cannot change the code, share it, sell it, or use it for a business. That
+                      is what the PolyForm Strict licence says.
+                    </p>
+                  </div>
+                </li>
+                <li class="term-clause" data-term-clause>
+                  <span class="term-num">04</span>
+                  <div>
+                    <h3>No warranty</h3>
+                    <p>
+                      It is provided as it is. If something goes wrong, there is no promise of
+                      support or recovery.
+                    </p>
+                  </div>
+                </li>
+                <li class="term-clause" data-term-clause>
+                  <span class="term-num">05</span>
+                  <div>
+                    <h3>Optional outside services</h3>
+                    <p>
+                      Google sign-in, receipt reading, exchange rates, and email watching are off
+                      unless you turn them on. Their own rules apply too.
+                    </p>
+                  </div>
+                </li>
+              </ol>
+            </div>
+          </div>
+        </section>
+        <section class="next-peek" id="next" data-peek aria-label="Next sections">
+          <div class="next-peek-inner">
+            <p class="section-kicker">Good to know</p>
+            <div class="peek-grid">
+              <div class="peek-card">
+                <span class="peek-num">01</span>
+                <strong>Android and iPhone</strong>
+                <span
+                  >Open it in your phone's browser, or add it to your home screen and use it like a
+                  regular app.</span
+                >
+              </div>
+              <div class="peek-card">
+                <span class="peek-num">02</span>
+                <strong>How it runs</strong>
+                <span>One small app on your computer. No extra servers to manage.</span>
+              </div>
+              <div class="peek-card">
+                <span class="peek-num">03</span>
+                <strong>One command</strong>
+                <span>Start with Docker, keep one folder, and get a first-run password.</span>
+              </div>
+            </div>
+            <div class="snippet">
+              <div class="snippet-bar">
+                <span class="snippet-lang">shell</span>
+                <button class="copy-button" type="button" data-copy-snippet>
+                  <span data-copy-label>Copy</span>
+                </button>
+              </div>
+              <pre
+                class="snippet-code"
+                data-snippet
+                data-no-i18n
+              ><code><span class="snippet-line"><span class="snippet-ln">1</span><span class="snippet-text"><span class="tok-cmd">docker</span> <span class="tok-arg">run</span> -d --name spenicle -p 8080:8080 -v spenicle-data:/data \</span></span><span class="snippet-line"><span class="snippet-ln">2</span><span class="snippet-text">  <span class="tok-flag">-e</span> <span class="tok-var">APP_SECRET</span>=<span class="tok-str">"$(openssl rand -base64 32)"</span> \</span></span><span class="snippet-line"><span class="snippet-ln">3</span><span class="snippet-text">  <span class="tok-arg">ghcr.io/dimasbaguspm/spenicle:latest</span></span></span></code></pre>
+            </div>
+            <div class="install-cta">
+              <div>
+                <strong>Help make it better.</strong>
+                <span
+                  >Give it a star on GitHub, or read the guide if you want to help fix
+                  something.</span
+                >
+              </div>
+              <div class="install-cta-actions">
+                <a
+                  class="btn btn-primary btn-small star-action"
+                  href="https://github.com/dimasbaguspm/spenicle"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <svg class="star-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M12 2.5l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.52l-5.88 3.09 1.12-6.55L2.48 9.42l6.58-.96L12 2.5z"
+                    />
+                  </svg>
+                  <span>Star on GitHub</span>
+                </a>
+                <a
+                  class="btn btn-quiet btn-small"
+                  href="https://github.com/dimasbaguspm/spenicle/blob/main/CONTRIBUTING.md"
+                  target="_blank"
+                  rel="noreferrer"
+                  >Contribute</a
+                >
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="mockup-footer">
+        <a class="footer-brand" href="./" aria-label="Spenicle home">
+          <img src="./favicon.svg" alt="" width="26" height="26" />
+          <span>Capture. Keep. Know.</span>
+        </a>
+        <a class="author-link" href="https://github.com/dimasbaguspm">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.13 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.11.16 1.93.08 2.13.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"
             />
-            <figcaption data-i18n="p03.shot1">Three ways in. No form first.</figcaption>
-          </figure>
-          <figure data-rise>
-            <img
-              src="./phone-check.webp"
-              width="720"
-              height="1560"
-              loading="lazy"
-              alt="One saved receipt: what arrived, what was read from it, and two decisions within thumb reach."
+          </svg>
+          <span>Built by Dimas Mukti</span>
+        </a>
+        <a class="footer-link footer-api" href="./api.html">API docs</a>
+      </footer>
+    </div>
+
+    <dialog class="preview-dialog" data-preview-dialog aria-labelledby="preview-dialog-title">
+      <div class="preview-dialog-inner">
+        <button class="preview-close" type="button" data-preview-close aria-label="Close preview">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M6 6l12 12M18 6L6 18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
             />
-            <figcaption data-i18n="p03.shot2">
-              A receipt waits until you say what it was.
-            </figcaption>
-          </figure>
-          <figure data-rise>
-            <img
-              src="./phone-analytics.webp"
-              width="720"
-              height="1560"
-              loading="lazy"
-              alt="A year of money in and out, the biggest day, and the categories that took it."
+          </svg>
+        </button>
+        <button
+          class="preview-nav preview-prev"
+          type="button"
+          data-preview-prev
+          aria-label="Previous preview"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M15 5l-7 7 7 7"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
             />
-            <figcaption data-i18n="p03.shot3">The year, once there is a year.</figcaption>
-          </figure>
-        </div>
-      </section>
-    </div>
-
-    <div class="wrap">
-      <section class="section" id="features" data-reveal>
-        <p class="step" data-rise data-i18n="p04.step">04 / Everything in it</p>
-        <h2 class="section-title" data-rise data-i18n="p04.title">
-          Small enough to learn in an evening, complete enough to keep for years.
-        </h2>
-
-        <div class="grid">
-          <div class="cell" data-rise>
-            <h3 data-i18n="f.intake.title">Four ways to add something</h3>
-            <p data-i18n="f.intake.body">
-              Type it, photograph it, say it out loud, or forward the email. A statement file works
-              too.
+          </svg>
+        </button>
+        <figure class="preview-stage" data-preview-stage>
+          <img
+            src="./src/assets/previews/dashboard.webp"
+            width="1200"
+            height="833"
+            decoding="async"
+            alt="Preview of Spenicle"
+            data-preview-dialog-image
+          />
+          <figcaption>
+            <span class="preview-dialog-count" data-preview-dialog-count>1 / 8</span>
+            <h3 id="preview-dialog-title" data-preview-dialog-title>Your month at a glance</h3>
+            <p data-preview-dialog-description>
+              See what came in, what went out, and what you have left.
             </p>
-          </div>
-          <div class="cell" data-rise>
-            <h3 data-i18n="f.statements.title">Bank statements</h3>
-            <p data-i18n="f.statements.body">
-              Upload the file your bank gives you. Every line arrives as a draft you accept or skip,
-              one by one.
-            </p>
-          </div>
-          <div class="cell" data-rise>
-            <h3 data-i18n="f.recurring.title">Bills that come back</h3>
-            <p data-i18n="f.recurring.body">
-              Rent, subscriptions, salary. They appear in your queue on the day they are due, waiting
-              for your yes.
-            </p>
-          </div>
-          <div class="cell" data-rise>
-            <h3 data-i18n="f.rules.title">It learns your shops</h3>
-            <p data-i18n="f.rules.body">
-              Tell it once that the corner shop is groceries, and next time it offers that. You still
-              confirm.
-            </p>
-          </div>
-          <div class="cell" data-rise>
-            <h3 data-i18n="f.reconcile.title">Match the statement</h3>
-            <p data-i18n="f.reconcile.body">
-              Tick off what your bank already shows, so the gap between your books and reality is a
-              number you can see.
-            </p>
-          </div>
-          <div class="cell" data-rise>
-            <h3 data-i18n="f.reports.title">Where the month went</h3>
-            <p data-i18n="f.reports.body">
-              Months, categories, people, accounts. What came in, what went out, and what stayed.
-            </p>
-          </div>
-          <div class="cell" data-rise>
-            <h3 data-i18n="f.money.title">More than one currency</h3>
-            <p data-i18n="f.money.body">
-              Travel spending converts at the day's rate and keeps that rate forever. Amounts stay
-              exact to the cent.
-            </p>
-          </div>
-          <div class="cell" data-rise>
-            <h3 data-i18n="f.export.title">Take it with you</h3>
-            <p data-i18n="f.export.body">
-              Ask for everything as one file, or as spreadsheets. It is yours, and no one can switch
-              it off.
-            </p>
-          </div>
-          <div class="cell" data-rise>
-            <h3 data-i18n="f.lang.title">Two languages</h3>
-            <p data-i18n="f.lang.body">
-              English or Bahasa Indonesia, chosen per device, remembered on that device.
-            </p>
-          </div>
-          <div class="cell" data-rise>
-            <h3 data-i18n="f.theme.title">Day or night</h3>
-            <p data-i18n="f.theme.body">
-              Light, dark, or whatever your phone prefers. It follows you without a reload.
-            </p>
-          </div>
-        </div>
-      </section>
-    </div>
-
-    <div class="wrap">
-      <section class="section" id="highlights" data-reveal>
-        <p class="step" data-rise data-i18n="p05.step">05 / Worth pointing out</p>
-        <h2 class="section-title" data-rise data-i18n="p05.title">
-          Four things you will not find in the usual app.
-        </h2>
-
-        <div class="jobs">
-          <div class="card tall" data-rise>
-            <span class="tag" data-i18n="h.intake.tag">Four doors, one room</span>
-            <h3 data-i18n="h.intake.title">Photograph, speak, type, forward</h3>
-            <p data-i18n="h.intake.body">
-              Most apps have one way in, and it is a form. Here the camera reads the receipt, the
-              microphone takes a sentence, a forwarded email becomes a card, and a statement becomes
-              lines you tick off. All four land in the same queue, and none of them touches your books
-              until you say so.
-            </p>
-          </div>
-          <div class="card tall" data-rise>
-            <span class="tag" data-i18n="h.audit.tag">Nothing lost</span>
-            <h3 data-i18n="h.audit.title">A diary of every change</h3>
-            <p data-i18n="h.audit.body">
-              Every edit, approval, cancellation and rename is written down, with what changed and
-              who changed it. Nothing is ever deleted, so a year from now you can still answer why a
-              number moved, and when it moved.
-            </p>
-          </div>
-          <div class="card tall" data-rise>
-            <span class="tag" data-i18n="h.agent.tag">Scripts welcome</span>
-            <h3 data-i18n="h.agent.title">A key for your own tools</h3>
-            <p data-i18n="h.agent.body">
-              If you write scripts, give one its own key that can only do what you allow, and revoke
-              it later without touching your password. Your phone stays signed in while a forgotten
-              script stops working.
-            </p>
-          </div>
-          <div class="card tall" data-rise>
-            <span class="tag" data-i18n="h.own.tag">Yours</span>
-            <h3 data-i18n="h.own.title">No account, no server, no expiry</h3>
-            <p data-i18n="h.own.body">
-              There is no sign-up and nothing phones home. Your history lives in one file you can copy
-              to a stick, and the app keeps working on a laptop with no internet, for as long as you
-              keep the file.
-            </p>
-          </div>
-        </div>
-      </section>
-    </div>
-
-    <div class="wrap">
-      <section class="section" id="run" data-reveal>
-        <p class="step" data-rise data-i18n="p06.step">06 / Put it on your computer</p>
-        <h2 class="section-title" data-rise data-i18n="p06.title">
-          One command. Then it is yours.
-        </h2>
-        <p class="section-lede" data-rise data-i18n="p06.lede">
-          You need Docker, and one password of your own. The first start prints a temporary password,
-          and the welcome screen replaces it with yours.
-        </p>
-
-        <div class="install" data-rise>
-          <div class="bar"><span data-i18n="p06.bar">Run it</span></div>
-          <pre><code>docker run -d --name spenicle -p 8080:8080 -v spenicle-data:/data \
-  -e APP_SECRET="$(openssl rand -base64 32)" \
-  ghcr.io/dimasbaguspm/spenicle:latest</code></pre>
-        </div>
-
-        <ul class="facts" data-rise>
-          <li data-i18n="p06.a">One program</li>
-          <li data-i18n="p06.b">One file of your own</li>
-          <li data-i18n="p06.c">No extra services</li>
-          <li data-i18n="p06.d">English or Bahasa Indonesia</li>
-        </ul>
-      </section>
-    </div>
-
-    <div class="wrap">
-      <section class="section" id="result" data-reveal>
-        <p class="step" data-rise data-i18n="p07.step">07 / What you get</p>
-        <h2 class="section-title" data-rise data-i18n="p07.title">A year you can read.</h2>
-        <p class="section-lede" data-rise data-i18n="p07.lede">
-          Not a wall of guesses. Twelve months, both directions, by category and by person, built only
-          from what you confirmed.
-        </p>
-
-        <ul class="claims" data-rise>
-          <li>
-            <strong data-i18n="p07.a.title">What a month really cost.</strong>
-            <span data-i18n="p07.a.body">Money out, money in, and the part of your income that stayed.</span>
-          </li>
-          <li>
-            <strong data-i18n="p07.b.title">Where it went.</strong>
-            <span data-i18n="p07.b.body"
-              >Each category and each person against its own biggest, in both directions.</span
-            >
-          </li>
-          <li>
-            <strong data-i18n="p07.c.title">What is still waiting.</strong>
-            <span data-i18n="p07.c.body"
-              >The pile to sort, and the spending no bank statement has matched yet.</span
-            >
-          </li>
-          <li>
-            <strong data-i18n="p07.d.title">A file, whenever you want one.</strong>
-            <span data-i18n="p07.d.body"
-              >Everything as one document, or as spreadsheets you can open in any office app.</span
-            >
-          </li>
-        </ul>
-
-        <div class="limits-block" data-rise>
-          <h3 data-i18n="not.title">What it is not</h3>
-          <ul class="limits">
-            <li data-i18n="not.a">One person. No shared accounts, no family plan, no workspace.</li>
-            <li data-i18n="not.b">
-              No bank login. You download the statement and upload it yourself.
-            </li>
-            <li data-i18n="not.c">
-              No phone app and no sync. It is a web page your own computer serves.
-            </li>
-            <li data-i18n="not.d">
-              No budgeting envelopes, no bill detection, no month-end closing ceremony.
-            </li>
-            <li data-i18n="not.e">No tracking. Nothing leaves your computer unless you ask.</li>
-          </ul>
-        </div>
-      </section>
-    </div>
-
-    <div class="wrap">
-      <section class="section" id="licence" data-reveal>
-        <div class="licence" data-rise>
-          <h3 data-i18n="lic.title">Free to use, not open source</h3>
-          <p data-i18n="lic.body">
-            You may read the code and run an unchanged copy for yourself. You may not modify it, share
-            it, or sell it. That is the PolyForm Strict License 1.0.0, used as written.
-          </p>
-          <p>
-            <a
-              href="https://github.com/dimasbaguspm/spenicle/blob/main/LICENSE"
-              data-i18n="lic.link"
-              >Read the full licence</a
-            >
-          </p>
-        </div>
-
-        <div class="cta" data-rise>
-          <a
-            class="button primary"
-            href="https://github.com/dimasbaguspm/spenicle/releases"
-            data-i18n="cta.get"
-            >Get it</a
-          >
-          <a
-            class="button ghost"
-            href="https://github.com/dimasbaguspm/spenicle"
-            data-i18n="cta.source"
-            >See the code</a
-          >
-        </div>
-      </section>
-    </div>
+          </figcaption>
+        </figure>
+        <button
+          class="preview-nav preview-next"
+          type="button"
+          data-preview-next
+          aria-label="Next preview"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M9 5l7 7-7 7"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+        <div
+          class="preview-thumbs"
+          data-preview-thumbs
+          role="tablist"
+          aria-label="Preview thumbnails"
+        ></div>
+      </div>
+    </dialog>
 
     <script type="module" src="./src/main.js"></script>
   </body>
