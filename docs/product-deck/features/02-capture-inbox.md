@@ -33,19 +33,21 @@ is visible in it:
 
 1. the payload is sealed (AES-256-GCM, `v1:` envelope) before it touches a column;
 2. the row is inserted and the artifact written;
-3. when SnapToJSON is configured, the request itself submits what the rail reads — the uploaded
+3. when an extraction provider is active, the request itself submits what the rail reads — the uploaded
    file, or, when the capture carries no file, the sealed line as `dictation.txt` — so the `202`
    already carries what the rail said: `extracting` with a `job_ref`, or `pending` with the sealed `draft_json`
    written when the rail answered in one call. A refused document comes back `pending` with
-   `extraction_error`. `retry` polls a `job_ref` the rail accepted.
+   `extraction_error`. `retry` polls a `job_ref` the rail accepted, using the provider recorded on
+   the capture.
 
 The insertion order is what makes the submit safe: the row goes `pending → extracting`
 through a compare-and-swap that only succeeds while the row has no `job_ref`, so the
 request and the worker's five-second sweep can never send the same document twice. A claim
 whose holder died before the rail answered is retried by that sweep once
-`ExtractionClaimStale` (10 minutes) has passed. SnapToJSON is the only production rail;
-OpenAI is not a fallback, so an instance without a saved SnapToJSON key (Manage → Receipt reading)
-keeps every capture manual and never claims one.
+`ExtractionClaimStale` (10 minutes) has passed. Providers are SnapToJSON and the
+OpenAI-compatible OpenAI, OpenRouter and OpenCode Go presets, saved under Manage → Receipt
+reading with exactly one active; there is no vendor fallback, so an instance without an active
+provider keeps every capture manual and never claims one.
 
 Malformed JSON on `POST /api/captures` maps to `400 invalid_request`; unknown fields on
 `PATCH /api/captures/{ref}` map to `400 invalid_json`.

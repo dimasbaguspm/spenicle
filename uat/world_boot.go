@@ -265,7 +265,9 @@ func (w *world) boot(ctx context.Context) error {
 	}
 
 	logger := logging.From(slog.New(w.logs), telemetry.ComponentHTTP)
-	rail := config.NewRail(settingsService, w.railEndpoint, vendorTimeout, limits.ArtifactMaxBytes, logger)
+	rail := config.NewRouter(
+		settingsService, w.railEndpoints(), vendorTimeout, limits.ArtifactMaxBytes, logger,
+	)
 	queue := captures.New(
 		store, ledgerService, sealer, artifacts, store, rail, store,
 		clockSystem, notificationsService,

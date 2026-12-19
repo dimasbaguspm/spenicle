@@ -131,7 +131,8 @@ internal/module/       business logic: ledger, captures, imports, exports, expor
                        boot wires the concrete services. `internal/module/architecture_test.go`
                        enforces that rule.
 internal/repository/   contracts, plus the adapters: sqlite, ecb, filestore, mailbox/gmail,
-                       oauth/google, extraction/snaptojson, push (Web Push VAPID + aes128gcm), and `cache` — the one
+                       oauth/google, extraction/snaptojson, extraction/openai, extraction/draft,
+                       push (Web Push VAPID + aes128gcm), and `cache` — the one
                        bounded in-process TTL primitive (`Get`/`Set`/`Load`/`Delete`/`Clear`,
                        a single flight per key, expired-entry sweep and soonest-expiry eviction
                        at its capacity cap, context-aware waiter). Modules that hold a cache own
@@ -302,7 +303,8 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       (the review desk: a queue beside the reader pane on a desk and one screen at
                       a time on a phone, URL-backed `needs | reading | settled | all` tabs plus
                       search and cursor Load more, and `/new` signing posts to
-                      `/ledger/new?mode=photo`; `/{ref}` shows what arrived, what SnapToJSON read,
+                      `/ledger/new?mode=photo`; `/{ref}` shows what arrived, what the extraction
+                      provider read,
                       and the decisions — review the entry or reject — with technical facts and the
                       timeline folded underneath; **Review entry** opens
                       `/ledger/new?mode=manual&capture={ref}`, the same composer prefilled from the
@@ -310,11 +312,15 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       then the payee default, category from `suggest` / payee default / fallback,
                       day, note, amount) with source captions; the legacy `/{ref}/draft` redirects
                       there, and saving approves the capture and lands on the created entry),
-                      `/manage/reading` (Receipt reading: status On/Manual, one SnapToJSON API key
-                      field, Save and a confirmation-gated Remove; the endpoint is fixed to the
-                      server's vendor route and cannot be set through the API or UI; the key is never
-                      echoed, logged or journaled, and both processes resolve the saved key on their
-                      next pass without a restart),
+                      `/manage/reading` (Receipt reading: provider cards from a fixed catalog
+                      — SnapToJSON and OpenAI-compatible OpenAI, OpenRouter and OpenCode Go —
+                      each with a mutually exclusive switch that activates a saved provider or
+                      turns reading off without dropping keys, a Set up/Edit key button opening
+                      a credentials dialog with API key, model field/suggestions for compatible
+                      providers and confirmation-gated Remove key; provider base URLs are
+                      server-side presets and cannot be set through the API or UI; keys are never
+                      echoed, logged or journaled, and every process resolves changes without a
+                      restart),
                       `/manage/imports` (+ `/new`, and `/{ref}` to review a statement's
                       draft), `/manage/exports` (+ `/new`, and `/{ref}` for one job and its events),
                       `/manage/rates` (read-only exchange-rate explorer: URL state for day, search,
@@ -589,7 +595,17 @@ stores and every timeout are constants in `internal/common/config/config.go`.
 | `APP_TIMEZONE` | `UTC` | IANA name for every calendar decision (the worker's "today"); set once, at the first boot |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | — | OTLP/HTTP collector for all three signals (spans, metrics, logs); empty = all three are no-ops. A port in the URL wins; without one `https://` means 443 and `http://` means the collector's 4318 |
 
-SnapToJSON is product config, not an env var: the root-only `GET`/`PATCH`/`DELETE /api/settings/snaptojson` routes save the key in the sealed `snaptojson` setting, the endpoint stays fixed to the server's vendor route, and the response carries only `enabled` — never the key. Both processes resolve the saved key on their next pass through `config.NewRail`, so a UI change needs no restart. The key is never echoed, logged, or written to the journal.
+Extraction is product config, not an env var. The root-only `GET`/`PATCH`/`DELETE
+/api/settings/extraction` routes save several provider entries (a key and optional model each)
+under the sealed `extraction` setting with one active; `GET`/`PATCH`/`DELETE
+/api/settings/snaptojson` stay as a SnapToJSON alias over the same map, and the legacy
+`snaptojson` row is read as fallback until the first new save. Provider base URLs are fixed
+server-side presets. Responses never carry a key, and the key is never echoed, logged, or written
+to the journal. Both processes resolve the saved providers on their next pass through
+`config.Router`; a capture is polled with the provider recorded on its `extraction_rail`, so the
+active provider can change without misrouting a queued job. The prompt, embedded draft schema
+(`internal/repository/extraction/draft`) and validation are backend-owned (`draft-v1`); BYOK
+supplies provider and model only.
 
 `APP_SECRET` is mandatory: `config.Load` fails without it, and `EnsureBaseline`
 fails when its fingerprint does not match `settings.secret_fingerprint`. There is no
@@ -917,9 +933,9 @@ the OpenTelemetry modules for traces,
 metrics and their instrumentation (`otelhttp` on every vendor client, `runtime` for the Go
 collector), `cucumber/godog` and `testcontainers-go` for UAT, and `go.uber.org/mock` for the
 generated mocks (`mockgen`, pinned by `tools/tools.go`), and `swaggo/swag/v2` for the
-OpenAPI document the annotations above each handler are rendered from. `config.NewRail` resolves
-the saved SnapToJSON config on each pass and uses SnapToJSON only today. A new dependency needs a
-reason in the MR, not a `go get`.
+OpenAPI document the annotations above each handler are rendered from. `config.Router` resolves
+the saved extraction providers on each pass and builds a SnapToJSON or OpenAI-compatible client
+from the static catalog. A new dependency needs a reason in the MR, not a `go get`.
 
 ## Testing
 

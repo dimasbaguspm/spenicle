@@ -167,7 +167,7 @@ GET /api/audit      Handler.Audit.List  → Repository.Sqlite.ListAudit
 4. `GET /api/settings` and the `settings` object in `GET /api/meta` always carry
    `base_currency`, `timezone`, `extraction_enabled` and `ai_assistance` — no
    `omitempty`, so a client never guesses a default.
-   `extraction_enabled` is the flag that matters: it says SnapToJSON has a saved key (Manage → Receipt reading).
+   `extraction_enabled` is the flag that matters: it says the active extraction provider has a saved key (Manage → Receipt reading).
    `ai_assistance` is reserved and always `false` — the field is published so a client's
    shape does not change when a chat endpoint lands
    ([F9](./09-gaps-and-next.md) G11), so nothing may gate a feature on it.

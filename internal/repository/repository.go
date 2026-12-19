@@ -58,6 +58,7 @@ type Captures interface {
 	ClaimExtraction(ctx context.Context, ref string) (entity.Capture, bool, error)
 	ClaimExtractions(ctx context.Context, limit int) ([]entity.Capture, error)
 	ClaimPolls(ctx context.Context, limit int) ([]entity.Capture, error)
+	AnyExtractingOnRail(ctx context.Context, rail string) (bool, error)
 }
 
 type Accounts interface {

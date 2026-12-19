@@ -117,6 +117,12 @@ export type RecurringRule = Omitted<
 export type Settings = Fixed<Schemas['settingsResponse']>
 export type SnapToJSON = Fixed<Schemas['snapToJSONResponse']>
 export type SnapToJSONPatch = Schemas['snapToJSONPatchRequest']
+export type ExtractionProviderInfo = Omitted<Fixed<Schemas['extractionProviderResponse']>, 'model'>
+export type Extraction = Omit<Fixed<Schemas['extractionResponse']>, 'active' | 'providers'> & {
+  active?: string
+  providers: ExtractionProviderInfo[]
+}
+export type ExtractionPatch = Schemas['extractionPatchRequest']
 export type NotificationAction = Fixed<Schemas['notificationActionResponse']>
 export type Notifications = Fixed<Schemas['notificationsResponse']>
 export type PushSubscriptionInfo = Omitted<Fixed<Schemas['pushSubscriptionResponse']>, 'revoked_at'>

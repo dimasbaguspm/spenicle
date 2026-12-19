@@ -59,8 +59,8 @@ func openReadStores(dataDir, iconDir string) (*filestore.Parts, *iconstore.Store
 }
 
 func BuildDeps(process *config.Process, databases handlers.DatabaseStore) (handlers.Deps, error) {
-	rail := config.NewRail(process.Settings, entity.DefaultSnapToJSONEndpoint,
-		config.DefaultSnapToJSONTimeout, process.Cfg.ArtifactMaxBytes, process.Logger)
+	rail := config.NewRouter(process.Settings, nil,
+		config.DefaultExtractionTimeout, process.Cfg.ArtifactMaxBytes, process.Logger)
 
 	parts, icons, err := openReadStores(process.Cfg.DataDir, process.Cfg.IconDir)
 	if err != nil {

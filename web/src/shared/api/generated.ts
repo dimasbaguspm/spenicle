@@ -1460,6 +1460,34 @@ export interface paths {
     patch: operations['patchApiSettings']
     trace?: never
   }
+  '/api/settings/extraction': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * The extraction provider configuration
+     * @description Root credential only. Lists the built-in providers with whether each one has a saved key and which one is active, plus the model hints and media each provider accepts. A saved key is never echoed. `active` is empty when receipt reading is off.
+     */
+    get: operations['getApiSettingsExtraction']
+    put?: never
+    post?: never
+    /**
+     * Remove a saved extraction provider
+     * @description Root credential only. Clears one saved provider (or every provider when `provider` is omitted) and clears `active` when the removed provider was active. Refuses while a capture is still waiting for that provider to answer, because its credential is needed to finish the poll.
+     */
+    delete: operations['deleteApiSettingsExtraction']
+    options?: never
+    head?: never
+    /**
+     * Save an extraction provider, make it active, or turn it off
+     * @description Root credential only. Saves or replaces one provider's API key and optional model in the sealed extraction setting, and makes that provider the one new captures use. Switching to an already-saved provider may omit `api_key`; a new provider needs one. A model is required for OpenAI-compatible providers. `active:false` on the active provider turns receipt reading off without removing its key. The response never carries a key.
+     */
+    patch: operations['patchApiSettingsExtraction']
+    trace?: never
+  }
   '/api/settings/snaptojson': {
     parameters: {
       query?: never
@@ -1921,6 +1949,26 @@ export interface components {
       status?: string
       /** Format: date */
       to?: string
+    }
+    extractionPatchRequest: {
+      active?: boolean
+      api_key?: string
+      model?: string
+      provider: string
+    }
+    extractionProviderResponse: {
+      active?: boolean
+      id?: string
+      kind?: string
+      label?: string
+      media?: string[]
+      model?: string
+      models?: string[]
+      saved?: boolean
+    }
+    extractionResponse: {
+      active?: string
+      providers?: components['schemas']['extractionProviderResponse'][]
     }
     focusResponse: {
       income_minor?: string
@@ -7962,6 +8010,182 @@ export interface operations {
         }
       }
       /** @description empty_patch */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  getApiSettingsExtraction: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['extractionResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  deleteApiSettingsExtraction: {
+    parameters: {
+      query?: {
+        /** @description provider id to remove; omit to remove every saved provider */
+        provider?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['extractionResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  patchApiSettingsExtraction: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description the provider configuration */
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['extractionPatchRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['extractionResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
       422: {
         headers: {
           [name: string]: unknown

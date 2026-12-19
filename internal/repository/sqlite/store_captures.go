@@ -556,6 +556,23 @@ func (s *Store) ClaimPolls(ctx context.Context, limit int) ([]entity.Capture, er
 		[]any{constant.CaptureStatusExtracting, clampLimit(limit)}, scanCaptureRow)
 }
 
+// AnyExtractingOnRail answers whether a provider still owns an in-flight poll, which is what
+// keeps its saved credential from being removed mid-job.
+func (s *Store) AnyExtractingOnRail(ctx context.Context, rail string) (bool, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.AnyExtractingOnRail")
+	defer endSpan()
+
+	var exists int
+
+	if err := s.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM captures
+		WHERE status = ? AND extraction_rail = ?)`,
+		constant.CaptureStatusExtracting, rail).Scan(&exists); err != nil {
+		return false, fmt.Errorf("extracting captures on rail: %w", err)
+	}
+
+	return exists == 1, nil
+}
+
 func insertCapturePayload(ctx context.Context, tx *sql.Tx, capture entity.Capture) error {
 	if _, err := tx.ExecContext(ctx, `
 		INSERT INTO capture_payloads

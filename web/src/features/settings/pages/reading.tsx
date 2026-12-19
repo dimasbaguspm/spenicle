@@ -1,57 +1,42 @@
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useOptionalApiError } from '@/shared/hooks/use-api-error'
 import { reportStatus } from '@/shared/lib/status'
-import type { SnapToJSONPatch } from '@/shared/api/types'
-import { Button } from '@/shared/ui/primitives/button'
-import { Dialog } from '@/shared/ui/primitives/dialog'
-import { Field } from '@/shared/ui/primitives/field'
+import type { ExtractionProviderInfo } from '@/shared/api/types'
 import { PageHeader } from '@/shared/ui/primitives/page-header'
 import { Panel } from '@/shared/ui/primitives/panel'
-import { PasswordInput } from '@/shared/ui/primitives/password-input'
 import { Text } from '@/shared/ui/primitives/text'
-import { useClearSnapToJSON, useSaveSnapToJSON, useSnapToJSON } from '../queries'
+import { ExtractionProviderCard } from '../components/extraction-provider-card'
+import { useExtraction, useSaveExtraction } from '../queries'
 import { useReadingCopy } from '../copy'
 
-/** Receipt reading: the SnapToJSON key, saved without a restart. */
+/** Receipt reading: each provider card has a switch; setup/credentials live in a dialog. */
 export function ReadingPage() {
   const { t } = useTranslation()
   const copy = useReadingCopy()
   const apiError = useOptionalApiError()
-  const config = useSnapToJSON()
-  const save = useSaveSnapToJSON()
-  const clear = useClearSnapToJSON()
+  const config = useExtraction()
+  const toggle = useSaveExtraction()
 
-  const [apiKey, setApiKey] = useState('')
-  const [confirmOpen, setConfirmOpen] = useState(false)
+  const providers = config.data?.providers ?? []
+  const activeProvider = providers.find((provider) => provider.id === (config.data?.active ?? ''))
 
-  const enabled = config.data?.enabled === true
-  const canSave = !save.isPending && !config.isPending && apiKey.trim() !== ''
-
-  const submit = () => {
-    const body: SnapToJSONPatch = { api_key: apiKey.trim() }
-
-    save.mutate(body, {
+  const toggleProvider = (provider: ExtractionProviderInfo, on: boolean) => {
+    toggle.mutate(on ? { provider: provider.id } : { provider: provider.id, active: false }, {
       onSuccess: () => {
-        setApiKey('')
-        reportStatus({ tone: 'done', message: t('reading.savedToast') })
-      },
-    })
-  }
-
-  const remove = () => {
-    clear.mutate(undefined, {
-      onSuccess: () => {
-        setConfirmOpen(false)
-        setApiKey('')
-        reportStatus({ tone: 'done', message: t('reading.removedToast') })
+        reportStatus({
+          tone: 'done',
+          message: t(on ? 'reading.activeToast' : 'reading.inactiveToast', {
+            provider: provider.label,
+          }),
+        })
       },
     })
   }
 
   const loadError = apiError(config.error)
-  const mutationError = apiError(save.error) ?? apiError(clear.error)
+  const toggleError = apiError(toggle.error)
+  const busy = toggle.isPending
 
   return (
     <div className="space-y-6">
@@ -71,93 +56,46 @@ export function ReadingPage() {
                 {t('reading.cardTitle')}
               </Text>
               <Text as="p" tone="muted" className="max-w-prose leading-relaxed">
-                {t(enabled ? 'reading.cardOnBody' : 'reading.cardOffBody')}
+                {t(activeProvider === undefined ? 'reading.cardOffBody' : 'reading.cardOnBody', {
+                  provider: activeProvider?.label ?? '',
+                })}
               </Text>
             </div>
             <span
               className={
-                enabled
-                  ? 'border-accent/50 bg-accent/10 text-accent shrink-0 rounded-full border px-2.5 py-1 font-mono text-[0.625rem] tracking-[0.14em] uppercase'
-                  : 'border-border bg-surface-sunken text-text-muted shrink-0 rounded-full border px-2.5 py-1 font-mono text-[0.625rem] tracking-[0.14em] uppercase'
+                activeProvider === undefined
+                  ? 'border-border bg-surface-sunken text-text-muted shrink-0 rounded-full border px-2.5 py-1 font-mono text-[0.625rem] tracking-[0.14em] uppercase'
+                  : 'border-accent/50 bg-accent/10 text-accent shrink-0 rounded-full border px-2.5 py-1 font-mono text-[0.625rem] tracking-[0.14em] uppercase'
               }
             >
-              {t(enabled ? 'reading.statusOn' : 'reading.statusOff')}
+              {t(activeProvider === undefined ? 'reading.statusOff' : 'reading.statusOn')}
             </span>
           </div>
 
-          <form
-            className="space-y-4"
-            onSubmit={(event) => {
-              event.preventDefault()
-              submit()
-            }}
-          >
-            <div className="space-y-1.5">
-              <Field label={t('reading.apiKey')}>
-                <PasswordInput
-                  name="snaptojson-api-key"
-                  autoComplete="off"
-                  value={apiKey}
-                  placeholder={t(
-                    enabled ? 'reading.apiKeyReplacePlaceholder' : 'reading.apiKeyPlaceholder',
-                  )}
-                  aria-label={t('reading.apiKey')}
-                  onChange={(event) => {
-                    setApiKey(event.target.value)
-                  }}
-                />
-              </Field>
-              <Text as="p" tone="caption" className="text-text-faint">
-                {t(enabled ? 'reading.apiKeySavedHint' : 'reading.apiKeyHint')}
-              </Text>
-            </div>
-
-            {mutationError === undefined ? null : (
+          <div className="space-y-2">
+            <Text as="h3" tone="title" className="text-base">
+              {t('reading.providerLabel')}
+            </Text>
+            <Text as="p" tone="caption" className="text-text-faint">
+              {t('reading.providerHint')}
+            </Text>
+            {toggleError === undefined ? null : (
               <Text as="p" tone="caption" className="text-danger" role="alert">
-                {mutationError}
+                {toggleError}
               </Text>
             )}
 
-            <div className="flex flex-wrap items-center gap-2">
-              <Button type="submit" size="sm" loading={save.isPending} disabled={!canSave}>
-                {t('reading.save')}
-              </Button>
-
-              {enabled ? (
-                <Dialog
-                  open={confirmOpen}
-                  onOpenChange={setConfirmOpen}
-                  title={t('reading.removeTitle')}
-                  description={t('reading.removeBody')}
-                  trigger={
-                    <Button tone="danger" size="sm" disabled={clear.isPending}>
-                      {t('reading.remove')}
-                    </Button>
-                  }
-                  footer={
-                    <>
-                      <Button
-                        tone="quiet"
-                        size="sm"
-                        onClick={() => {
-                          setConfirmOpen(false)
-                        }}
-                      >
-                        {t('common.cancel')}
-                      </Button>
-                      <Button tone="danger" size="sm" loading={clear.isPending} onClick={remove}>
-                        {t('reading.removeConfirm')}
-                      </Button>
-                    </>
-                  }
-                >
-                  <Text as="p" tone="muted" className="leading-relaxed">
-                    {t('reading.removeNote')}
-                  </Text>
-                </Dialog>
-              ) : null}
+            <div className="grid gap-3 pt-1 sm:grid-cols-2">
+              {providers.map((provider) => (
+                <ExtractionProviderCard
+                  key={provider.id}
+                  provider={provider}
+                  busy={busy}
+                  onToggle={toggleProvider}
+                />
+              ))}
             </div>
-          </form>
+          </div>
 
           <Text as="p" tone="caption" className="text-text-faint">
             {t('reading.applyNote')}

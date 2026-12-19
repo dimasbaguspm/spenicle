@@ -65,21 +65,23 @@ func (s *Service) PollExtracting(ctx context.Context, limit int) (ExtractionRun,
 
 	run := ExtractionRun{}
 
-	extractor, err := s.currentExtractor(ctx)
-	if err != nil {
-		return run, err
-	}
-
-	if extractor == nil {
-		return run, nil
-	}
-
 	claimed, err := s.captures.ClaimPolls(ctx, limit)
 	if err != nil {
 		return run, err
 	}
 
 	for _, capture := range claimed {
+		extractor, extractorErr := s.extractorFor(ctx, capture.ExtractionRail)
+		if extractorErr != nil {
+			run.Failed++
+
+			continue
+		}
+
+		if extractor == nil {
+			continue
+		}
+
 		report, pollErr := extractor.Poll(ctx, capture.JobRef)
 		if pollErr != nil {
 			if errors.Is(pollErr, extraction.ErrNoPolling) {

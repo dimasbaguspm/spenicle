@@ -557,7 +557,7 @@ IDR balance — a rule the API leaves open on purpose, because a currency belong
 so an approved or rejected capture stays readable after the decision, with the kind and the status
 as uppercase chips. On a desk the queue sits beside the selected capture; on a phone the queue and
 the reader are one screen at a time. `/manage/captures/{ref}` is the review screen: what arrived,
-what SnapToJSON read and the decisions — **Review entry** (or **Enter manually** when extraction
+what the extraction provider read and the decisions — **Review entry** (or **Enter manually** when extraction
 failed) and **Reject**, with an optional reason asked for only once someone reaches for it — with
 technical facts and the timeline folded underneath. **Review entry** opens
 `/ledger/new?mode=manual&capture={ref}`, the same composer as a new entry prefilled from the rail:
@@ -682,15 +682,26 @@ Between the form and the list is **Try a line**: type a payee name or a raw stat
 (`payee_default`, `rule_exact`, `rule_contains`, `none`). It writes nothing, which is what makes it
 safe to poke at while tuning a pattern.
 
-## Receipt reading — SnapToJSON in Manage
+## Receipt reading — BYOK providers in Manage
 
-`/manage/reading` is the root-only Receipt reading screen: status `On` / `Manual` and one SnapToJSON
-API key field, blank on arrival. Saving a key or removing it with the confirmation dialog calls
-`PATCH /api/settings/snaptojson` or `DELETE /api/settings/snaptojson`; the response carries only
-`enabled`, never the key. The endpoint is fixed to the server's vendor route and cannot be changed
-through the API or screen. A save or clear invalidates `settings`, `meta` and `bootstrap`, so
+`/manage/reading` is the root-only Receipt reading screen, laid out as one straight column:
+a status card saying who reads new receipts (`On` with the provider name / `Manual`), then a
+responsive two-column grid (one column on phones) of provider cards with an icon, a one-line
+description, an `In use` / `Saved` badge, a `Set up key` / `Edit key` button and a switch on the
+right whose semantics are mutually exclusive — turning one on turns the previous one off, and
+turning the active one off leaves its key saved while receipt reading goes manual; switches on
+unsaved providers stay disabled until a key exists. Opening a card's button shows a credentials
+dialog for that provider: API key (blank for a new provider, optional replacement for a saved
+one), a model input with tappable suggestion chips for OpenAI-compatible providers, a primary
+button (`Save and use`, `Use this provider` when switching to a saved inactive one, or `Save
+changes`) and a confirmation-gated `Remove key` step inside the same dialog. The dialog closes on
+success; saving calls `PATCH /api/settings/extraction` with `provider`, an optional `api_key`,
+`model` where required, and `active:false` when a switch turns the active provider off. Providers
+stay saved across switches; no response ever carries a key, and provider base URLs are server-side
+presets. A save, switch or clear invalidates `extraction`, `settings`, `meta` and `bootstrap`, so
 `/ledger/new`'s `extraction_enabled` hint and the whole shell update immediately. Both processes
-pick up the change on the next request or worker pass, with no restart.
+pick up the change on the next request or worker pass, with no restart, and in-flight polls keep
+the rail recorded on the capture.
 
 ## Activity — one journal for the instance
 

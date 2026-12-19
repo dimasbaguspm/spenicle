@@ -255,22 +255,38 @@ actions and cannot be reopened.
 
 ## Extraction contract
 
-Two rails are implemented, and they share one contract
-(`internal/repository/extraction`): `Rail()`, `Submit`, `Poll`. A rail owns its vendor's
-wire format and answers the unified `extraction.Report` — rail name, status
-(`running`/`completed`/`failed`), job ref, JSON data, violations, error. Nothing
-upstream knows which vendor produced a draft, and the rail name is stored on the
-capture.
+Extraction is provider-agnostic under one contract (`internal/repository/extraction`):
+`Rail()`, `Model()`, `Submit`, `Poll`. A rail owns its vendor's wire format and answers the
+unified `extraction.Report` — rail name, model, status (`running`/`completed`/`failed`), job
+ref, JSON data, violations, error. Nothing upstream knows which vendor produced a draft, and
+the rail name and model are stored on the capture.
 
 | rail | call shape | polling | span |
 | --- | --- | --- | --- |
 | `snaptojson` | multipart, one partner route | yes (`snap_id`) | `Repository.Snaptojson.Posting` / `.Polling` |
-| `openai` | one vision chat completion, JSON answer | no (`ErrNoPolling`) | `Repository.OpenAI.Posting` — adapter kept for the chat rail, not wired by `config.NewRail` today |
+| `openai`, `openrouter`, `opencode_go` | one synchronous OpenAI-compatible chat completion, JSON answer | no (`ErrNoPolling`) | `Repository.OpenAI.Posting` |
 
-Selection is the saved sealed `snaptojson` setting: `config.NewRail` resolves its key on each pass
-against the server's fixed vendor route, and without a key extraction is off and every capture
-stays manual. The OpenAI adapter is **not** a fallback — one vendor reads email, text and PDF, and
-the second code path is kept for the chat rail.
+The provider catalog is static product config in `internal/entity`: each id carries its label,
+kind (`snaptojson` or `openai_compatible`), server-owned base URL, model suggestions and media
+it accepts. `config.Router` resolves the saved providers from the sealed `extraction` setting
+on each pass, caches one client per provider configuration, and exposes `For(rail)` so a
+capture is always polled with the provider that produced its `job_ref` even after the active
+provider changes. The legacy sealed `snaptojson` row is read as a fallback until the first new
+save.
+
+**Several providers can be saved; exactly one is active.** New captures go to the active
+provider only; there is no automatic fallback to another vendor. Removing a provider that still
+has an `extracting` capture with its rail is refused. Without an active provider extraction is
+off and every capture stays manual.
+
+**Prompt and schema are backend-owned.** `internal/repository/extraction/draft` embeds the
+draft schema (`schema.json`, parity-tested with `docs/snaptojson-schema.json`), builds the
+system prompt (`draft-v1`) and validates any answer into `valid`/`violations` without
+rewriting it. BYOK supplies provider credentials and model; it does not supply a prompt.
+
+Routes (root only): `GET`/`PATCH`/`DELETE /api/settings/extraction` manage the provider map
+and active choice without ever echoing a key. `GET`/`PATCH`/`DELETE /api/settings/snaptojson`
+remain as a SnapToJSON-only alias with their original request and response shapes.
 
 ### SnapToJSON
 
@@ -311,7 +327,7 @@ polling and writes the report through a conditional update, so an approval that 
 during the vendor call wins.
 
 A vendor outage never loses the receipt: the capture row is written before the call,
-and every failure is recorded on it. With no SnapToJSON key saved nothing leaves
+and every failure is recorded on it. With no active provider saved nothing leaves
 the box — the capture lands as `pending` and the fields are typed by hand.
 
 The artifact bytes are stored once, before the vendor is called: content addressed under

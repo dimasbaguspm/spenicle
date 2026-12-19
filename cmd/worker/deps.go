@@ -38,8 +38,8 @@ func newRunner(process *config.Process) (*handlers.Runner, error) {
 		oauthgoogle.New(nil, "", "", ""), clock.System{})
 	connector := connections.New(store, process.Sealer, googleService, clock.System{})
 
-	rail := config.NewRail(process.Settings, entity.DefaultSnapToJSONEndpoint,
-		config.DefaultSnapToJSONTimeout, process.Cfg.ArtifactMaxBytes, process.Logger)
+	rail := config.NewRouter(process.Settings, nil,
+		config.DefaultExtractionTimeout, process.Cfg.ArtifactMaxBytes, process.Logger)
 
 	captured := captures.New(store, process.Ledger, process.Sealer, process.Artifacts, store,
 		rail, store, clock.System{}, process.Notifications)

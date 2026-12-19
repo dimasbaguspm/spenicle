@@ -246,7 +246,7 @@ func (s *Service) Retry(ctx context.Context, ref string) (entity.Capture, error)
 		return entity.Capture{}, err
 	}
 
-	extractor, err := s.currentExtractor(ctx)
+	extractor, err := s.extractorFor(ctx, capture.ExtractionRail)
 	if err != nil {
 		return entity.Capture{}, err
 	}
@@ -286,6 +286,13 @@ func (s *Service) Retry(ctx context.Context, ref string) (entity.Capture, error)
 
 func (s *Service) Enqueue(ctx context.Context, in EnqueueInput) (entity.Capture, bool, error) {
 	return enqueue(ctx, s.captures, s.sealer, s.clock, in, s.notifier)
+}
+
+func (s *Service) AnyExtractingOnRail(ctx context.Context, rail string) (bool, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Captures.AnyExtractingOnRail")
+	defer endSpan()
+
+	return s.captures.AnyExtractingOnRail(ctx, rail)
 }
 
 // submitNow sends the document in the request that stored it, so the person reads the draft
@@ -332,6 +339,24 @@ func (s *Service) currentExtractor(ctx context.Context) (extraction.Extractor, e
 	}
 
 	return s.provider.Current(ctx)
+}
+
+// extractorFor keeps a capture with the rail that produced its job ref, so switching the
+// active provider never sends an old job's poll to the new vendor.
+//
+//nolint:ireturn // the provider seam returns the extractor interface by design
+func (s *Service) extractorFor(ctx context.Context, rail string) (extraction.Extractor, error) {
+	if rail == "" {
+		return s.currentExtractor(ctx)
+	}
+
+	if resolver, ok := s.provider.(interface {
+		For(ctx context.Context, rail string) (extraction.Extractor, error)
+	}); ok {
+		return resolver.For(ctx, rail)
+	}
+
+	return s.currentExtractor(ctx)
 }
 
 // pendingInput is what the rail reads. A photographed receipt is the document; a dictated line is

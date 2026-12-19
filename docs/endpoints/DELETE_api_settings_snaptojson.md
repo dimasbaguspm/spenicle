@@ -12,7 +12,7 @@ The confirmation-gated Remove button on Manage → Receipt reading (`/manage/rea
 
 ## Downstream
 
-`Module.Settings.ClearSnapToJSON` writes the sealed disabled configuration under `settings.snaptojson`, which appends the existing `setting` update audit row (`SettingChanged`) without the key. The next request and worker pass see no configured rail through `config.NewRail`.
+`Module.Settings.ClearSnapToJSON` removes only the `snaptojson` entry from the sealed `settings.extraction` provider map (clearing `active` when it named that provider), which appends the existing `setting` update audit row (`SettingChanged`) without the key. Other saved providers are untouched. The next request and worker pass see the change through `config.Router`.
 
 ## Path / query params
 
@@ -32,13 +32,14 @@ None.
 
 ## Errors
 
-- `401 unauthorized` — no session.
-- `403 forbidden` — a scoped token reached this root-only route.
-- `500 internal_error` — the sealed row could not be written.
+- `401 unauthorized` - no session.
+- `403 forbidden` - a scoped token reached this root-only route.
+- `409 extraction_provider_in_use` - a capture is still extracting on this provider and needs its key to finish polling.
+- `500 internal_error` - the sealed row could not be written.
 
 ## Limitations
 
-Clearing does not delete captures already in the review queue; they stay available for manual entry (or keep polling if they were already submitted while a key existed). The audit row records the change of the `snaptojson` setting key, never the key value.
+Clearing does not delete captures already in the review queue; those with a `job_ref` still poll while their provider entry is kept, and an `extracting` capture blocks removal. Other saved providers stay available and the active provider becomes empty when it was the one removed. The audit row records a change of the `extraction` setting key, never a key value.
 
 ## Sequence
 
@@ -51,6 +52,6 @@ sequenceDiagram
     participant DB as SQLite
     UI->>H: DELETE /api/settings/snaptojson
     H->>S: ClearSnapToJSON()
-    S->>DB: seal disabled default + SET settings.snaptojson + audit row
+    S->>DB: update sealed provider map (drop snaptojson) + SET settings.extraction + audit row
     H-->>UI: 200 enabled false
 ```

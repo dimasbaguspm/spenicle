@@ -1,26 +1,57 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { I18nextProvider } from 'react-i18next'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { i18n } from '@/shared/i18n'
+import type { Extraction, ExtractionProviderInfo } from '@/shared/api/types'
 
 import { ReadingPage } from './reading'
 
+type MockQuery = {
+  data: Extraction | undefined
+  isPending: boolean
+  error: unknown
+}
+
 const state = vi.hoisted(() => ({
-  config: { data: { enabled: false }, isPending: false, error: null as unknown },
+  config: {
+    data: undefined as Extraction | undefined,
+    isPending: false,
+    error: null,
+  } as MockQuery,
   save: vi.fn<(body: unknown, options?: unknown) => void>(),
-  clear: vi.fn<(body: unknown, options?: unknown) => void>(),
+  clear: vi.fn<(provider: unknown, options?: unknown) => void>(),
 }))
 
 vi.mock('../queries', () => ({
-  useSnapToJSON: () => state.config,
-  useSaveSnapToJSON: () => ({ mutate: state.save, isPending: false, error: null }),
-  useClearSnapToJSON: () => ({ mutate: state.clear, isPending: false, error: null }),
+  useExtraction: () => state.config,
+  useSaveExtraction: () => ({ mutate: state.save, isPending: false, error: null }),
+  useClearExtraction: () => ({ mutate: state.clear, isPending: false, error: null }),
 }))
 
 vi.mock('@/shared/ui/primitives/page-header', () => ({
   PageHeader: ({ title }: { title: string }) => <h1>{title}</h1>,
 }))
+
+const snaptojson: ExtractionProviderInfo = {
+  id: 'snaptojson',
+  label: 'SnapToJSON',
+  kind: 'snaptojson',
+  models: [],
+  media: ['image', 'text'],
+  saved: false,
+  active: false,
+}
+const openai: ExtractionProviderInfo = {
+  id: 'openai',
+  label: 'OpenAI',
+  kind: 'openai_compatible',
+  models: ['gpt-4o-mini', 'gpt-4o'],
+  media: ['image', 'text'],
+  saved: false,
+  active: false,
+}
+const catalog: ExtractionProviderInfo[] = [snaptojson, openai]
 
 function renderPage() {
   return render(
@@ -30,44 +61,119 @@ function renderPage() {
   )
 }
 
+async function openProvider(label: string, saved: boolean) {
+  fireEvent.click(
+    screen.getByRole('button', {
+      name: i18n.t(saved ? 'reading.editKeyFor' : 'reading.setupKeyFor', { provider: label }),
+    }),
+  )
+
+  return within(await screen.findByRole('dialog'))
+}
+
 beforeEach(() => {
-  state.config = { data: { enabled: false }, isPending: false, error: null }
+  state.config = { data: { providers: catalog }, isPending: false, error: null }
   state.save.mockClear()
   state.clear.mockClear()
 })
 
 describe('ReadingPage', () => {
-  it('keeps Save off until a key is typed, then sends only the key', () => {
+  it('opens the credentials dialog and sends the provider and key', async () => {
     renderPage()
 
     expect(screen.getByText(i18n.t('reading.statusOff'))).toBeInTheDocument()
+    const dialog = await openProvider('SnapToJSON', false)
 
-    const save = screen.getByRole('button', { name: i18n.t('reading.save') })
+    const save = dialog.getByRole('button', { name: i18n.t('reading.saveNew') })
     expect(save).toBeDisabled()
 
-    fireEvent.change(screen.getByLabelText(i18n.t('reading.apiKey')), {
+    fireEvent.change(dialog.getByLabelText(i18n.t('reading.apiKey')), {
       target: { value: ' sjs_test_key ' },
     })
-
     expect(save).toBeEnabled()
     fireEvent.click(save)
 
-    expect(state.save).toHaveBeenCalledWith({ api_key: 'sjs_test_key' }, expect.anything())
+    expect(state.save).toHaveBeenCalledWith(
+      { provider: 'snaptojson', api_key: 'sjs_test_key' },
+      expect.anything(),
+    )
   })
 
-  it('keeps Save off for a blank key and offers remove when on', async () => {
-    state.config.data = { enabled: true }
+  it('picks a model suggestion for an OpenAI-compatible provider', async () => {
+    renderPage()
+
+    const dialog = await openProvider('OpenAI', false)
+    expect(dialog.getByLabelText(i18n.t('reading.model'))).toHaveValue('gpt-4o-mini')
+
+    fireEvent.change(dialog.getByLabelText(i18n.t('reading.apiKey')), {
+      target: { value: 'sk-test' },
+    })
+    fireEvent.click(dialog.getByRole('button', { name: 'gpt-4o' }))
+    fireEvent.click(dialog.getByRole('button', { name: i18n.t('reading.saveNew') }))
+
+    expect(state.save).toHaveBeenCalledWith(
+      { provider: 'openai', api_key: 'sk-test', model: 'gpt-4o' },
+      expect.anything(),
+    )
+  })
+
+  it('turns on an already saved provider from its dialog without asking for its key', async () => {
+    state.config.data = {
+      active: 'openai',
+      providers: [
+        { ...snaptojson, saved: true },
+        { ...openai, saved: true, active: true, model: 'gpt-4o-mini' },
+      ],
+    }
 
     renderPage()
 
     expect(screen.getByText(i18n.t('reading.statusOn'))).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: i18n.t('reading.save') })).toBeDisabled()
+    const dialog = await openProvider('SnapToJSON', true)
+    fireEvent.click(dialog.getByRole('button', { name: i18n.t('reading.useProvider') }))
 
-    fireEvent.click(screen.getByRole('button', { name: i18n.t('reading.remove') }))
-    fireEvent.click(await screen.findByRole('button', { name: i18n.t('reading.removeConfirm') }))
+    expect(state.save).toHaveBeenCalledWith({ provider: 'snaptojson' }, expect.anything())
+  })
+
+  it('toggles a saved provider with the card switch', async () => {
+    state.config.data = {
+      active: 'openai',
+      providers: [
+        { ...snaptojson, saved: true },
+        { ...openai, saved: true, active: true, model: 'gpt-4o-mini' },
+      ],
+    }
+
+    renderPage()
+
+    const toggle = screen.getByRole('checkbox', {
+      name: i18n.t('reading.toggleProvider', { provider: 'OpenAI' }),
+    })
+    expect(toggle).toBeChecked()
+    fireEvent.click(toggle)
 
     await waitFor(() => {
-      expect(state.clear).toHaveBeenCalled()
+      expect(state.save).toHaveBeenCalledWith(
+        { provider: 'openai', active: false },
+        expect.anything(),
+      )
+    })
+  })
+
+  it('removes a saved provider key through the dialog confirmation', async () => {
+    state.config.data = {
+      active: 'openai',
+      providers: [snaptojson, { ...openai, saved: true, active: true, model: 'gpt-4o-mini' }],
+    }
+
+    renderPage()
+    const dialog = await openProvider('OpenAI', true)
+
+    fireEvent.click(dialog.getByRole('button', { name: i18n.t('reading.remove') }))
+    fireEvent.click(await dialog.findByRole('button', { name: i18n.t('reading.removeConfirm') }))
+
+    await waitFor(() => {
+      expect(state.clear).toHaveBeenCalledWith('openai', expect.anything())
     })
   })
 })

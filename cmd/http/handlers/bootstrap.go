@@ -42,7 +42,7 @@ func (s *Server) Bootstrap(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	extractionConfig, err := s.deps.Settings.LoadSnapToJSON(ctx)
+	extractionConfig, err := s.deps.Settings.LoadExtraction(ctx)
 	if err != nil {
 		s.writeClassified(ctx, w, err)
 
