@@ -561,11 +561,12 @@ Gmail mailbox the user controls and turns a message into a capture.
 
 Live routes: `GET/PATCH /api/intake`, `POST /api/intake/run`,
 `GET /api/intake/messages`, `GET /api/intake/messages/{ref}` and
-`POST /api/intake/messages/{ref}/refresh` are root-only; the root-only connections
-surface is `GET /api/connections`, `POST /api/connections/google` and
-`POST /api/connections/{ref}/revoke`. `GET /api/connections/google/callback` is the
-public provider redirect. The earlier `POST /api/connections/google/callback` route was
-superseded by `GET`.
+`POST /api/intake/messages/{ref}/refresh` are root-only; the root-only Google surface is
+`GET /api/google`, `POST /api/google/client`, `POST /api/google/mailbox/authorize`,
+`POST /api/google/mailbox/revoke`, `POST /api/google/signin/link` and
+`POST /api/google/signin/unlink`. `GET /api/google/callback` is the public provider redirect
+for mailbox, login and link, and `GET /api/google/signin` starts sign-in. The older
+`/api/connections*` and `/api/auth/google*` routes were superseded by this namespace.
 
 ## Notifications foundation
 
@@ -581,5 +582,7 @@ payloads carry a short summary — amount/merchant or raw snippet for a capture,
 payee/note, category and account for an entry — plus up to two same-origin deep-link actions
 (`Review`/`Draft`, `View`/`Edit`) handled by the service worker where the browser supports
 notification actions. The test route
-`POST /api/notifications/test` and both triggers share a per-subscription outbox delivered by the
-worker's 5-second tick; `PATCH /api/notifications/preferences` stores each action's preference.
+`POST /api/notifications/test` enqueues one row per active subscription across every live
+session — every connected device — and both triggers share the same per-subscription outbox
+delivered by the worker's 5-second tick; `PATCH /api/notifications/preferences` stores each
+action's preference.

@@ -2,7 +2,6 @@ import { api } from '../../shared/api/client'
 import { unwrap } from '../../shared/api/unwrap'
 import type {
   Connection,
-  ConnectionStart,
   IntakeConfig,
   IntakeResult,
   MailMessage,
@@ -11,24 +10,39 @@ import type {
   Paths,
 } from '../../shared/api/types'
 
-export type ConnectionStartRequest =
-  Paths['/api/connections/google']['post']['requestBody']['content']['application/json']
+type GoogleStatus = Paths['/api/google']['get']['responses'][200]['content']['application/json']
+
+function toConnection(mailbox: GoogleStatus['mailbox']): Connection {
+  if (mailbox === undefined) {
+    return { provider: 'google', status: 'disconnected' }
+  }
+
+  return {
+    provider: mailbox.provider ?? 'google',
+    status: mailbox.status ?? 'disconnected',
+    ...(mailbox.account === undefined ? {} : { account: mailbox.account }),
+    ...(mailbox.scopes === undefined ? {} : { scopes: mailbox.scopes }),
+    ...(mailbox.access_expires_at === undefined
+      ? {}
+      : { access_expires_at: mailbox.access_expires_at }),
+    ...(mailbox.last_refreshed_at === undefined
+      ? {}
+      : { last_refreshed_at: mailbox.last_refreshed_at }),
+    ...(mailbox.revoked_at === undefined ? {} : { revoked_at: mailbox.revoked_at }),
+  }
+}
 
 /** Root-only: the session cookie is the credential, so there is nothing to pass. */
 export async function getConnection(): Promise<Connection> {
-  return unwrap<Connection>(api.GET('/api/connections'))
+  const status = await unwrap<GoogleStatus>(api.GET('/api/google'))
+
+  return toConnection(status.mailbox)
 }
 
-export async function startConnection(body: ConnectionStartRequest): Promise<ConnectionStart> {
-  return unwrap<ConnectionStart>(api.POST('/api/connections/google', { body }))
-}
+export async function revokeConnection(): Promise<Connection> {
+  const status = await unwrap<GoogleStatus>(api.POST('/api/google/mailbox/revoke'))
 
-export async function revokeConnection(ref: string): Promise<Connection> {
-  return unwrap<Connection>(
-    api.POST('/api/connections/{ref}/revoke', {
-      params: { path: { ref } },
-    }),
-  )
+  return toConnection(status.mailbox)
 }
 
 type MessagesPage =

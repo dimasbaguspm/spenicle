@@ -2,8 +2,6 @@ import { ExternalLink, Mail, ShieldAlert } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
-import type { Connection } from '@/shared/api/types'
-import { useConnection, useRevokeConnection } from '@/features/intake'
 import { useOptionalApiError } from '@/shared/hooks/use-api-error'
 import { DateFormat, formatDate } from '@/shared/lib/date'
 import { deeplink } from '@/shared/lib/deeplink'
@@ -11,22 +9,24 @@ import { Button } from '@/shared/ui/primitives/button'
 import { Panel } from '@/shared/ui/primitives/panel'
 import { Text } from '@/shared/ui/primitives/text'
 
-import { useStartMailboxAuth } from '../../google-queries'
+import { useRevokeMailbox, useStartMailboxAuth } from '../../google-queries'
 import type { GoogleStatus } from '../../google-api'
+
+type GoogleMailbox = NonNullable<GoogleStatus['mailbox']>
 
 export function GoogleMailboxPanel({ status }: { status: GoogleStatus | undefined }) {
   const { t } = useTranslation()
   const optionalError = useOptionalApiError()
-  const connection = useConnection()
+  const mailbox = status?.mailbox
   const start = useStartMailboxAuth()
-  const revoke = useRevokeConnection()
-  const configured = status?.client_configured === true
-  const active = connection.data?.status === 'active'
-  const expired = connection.data?.status === 'reauth_required'
+  const revoke = useRevokeMailbox()
+  const configured = status?.client?.configured === true
+  const active = mailbox?.status === 'active'
+  const expired = mailbox?.status === 'reauth_required'
   const connect = () => {
-    start.mutate(`${window.location.origin}/api/connections/google/callback`, {
+    start.mutate(undefined, {
       onSuccess: (answer) => {
-        window.location.assign(answer.authorize_url)
+        window.location.assign(answer.authorize_url ?? '')
       },
     })
   }
@@ -66,21 +66,21 @@ export function GoogleMailboxPanel({ status }: { status: GoogleStatus | undefine
           </span>
         </div>
 
-        {active && connection.data !== undefined ? (
+        {active && mailbox !== undefined ? (
           <>
             <div className="border-border bg-surface-sunken/50 space-y-3 rounded-lg border p-3.5">
               <div className="flex items-start gap-2.5">
                 <Mail className="text-success mt-0.5 size-4 shrink-0" aria-hidden="true" />
                 <div className="min-w-0">
                   <Text as="p" tone="body" className="font-medium break-all">
-                    {connection.data.account ?? t('google.signin.accountFallback')}
+                    {mailbox.account ?? t('google.signin.accountFallback')}
                   </Text>
                   <Text as="p" tone="caption" className="text-text-faint mt-0.5">
                     {t('google.mailbox.readOnly')}
                   </Text>
                 </div>
               </div>
-              <ConnectionFacts connection={connection.data} />
+              <ConnectionFacts mailbox={mailbox} />
             </div>
             {revoke.error === null && start.error === null ? null : (
               <Text as="p" tone="caption" className="text-danger" role="alert">
@@ -102,11 +102,7 @@ export function GoogleMailboxPanel({ status }: { status: GoogleStatus | undefine
                   tone="quiet"
                   size="sm"
                   loading={revoke.isPending}
-                  onClick={() => {
-                    if (connection.data?.ref !== undefined) {
-                      revoke.mutate(connection.data.ref)
-                    }
-                  }}
+                  onClick={() => revoke.mutate()}
                 >
                   {t('google.mailbox.disconnect')}
                 </Button>
@@ -165,9 +161,9 @@ export function GoogleMailboxPanel({ status }: { status: GoogleStatus | undefine
   )
 }
 
-function ConnectionFacts({ connection }: { connection: Connection }) {
+function ConnectionFacts({ mailbox }: { mailbox: GoogleMailbox }) {
   const { t } = useTranslation()
-  const last = connection.last_refreshed_at
+  const last = mailbox.last_refreshed_at
 
   if (last === undefined) {
     return null

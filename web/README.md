@@ -98,7 +98,8 @@ inherited from the parent's `text-*` token.
 ### Forms
 
 `shared/ui/primitives/form/` is the form layer: `Form` owns the `FormProvider`, resolver, submit
-binding and `ActionBar`; `DebounceForm` saves on a quiet window; `QueryForm` binds URL filters; and
+binding and `ActionBar` (`ActionBar` is a plain static row at the end of the form on every screen:
+no sticky positioning, fill, blur or hairline); `DebounceForm` saves on a quiet window; `QueryForm` binds URL filters; and
 the `*Field` bindings (`TextField`, `SelectField`, `DateField`, `MoneyField`, …) read the enclosing
 form via `useFormProvider()`. A screen declares the value shape once (usually with an Effect Schema
 resolver) and composes fields without wiring `Controller`s. Effect validates values at the form
@@ -260,7 +261,8 @@ with **Home**, which is the dashboard), the title, one sentence and one action. 
 sentence are shown on a phone too, one size down (`1.5rem` and `0.8125rem`), because a crumb says
 where you are and not what you are looking at. The title never repeats the last crumb — `PAYEES / Who you pay`, not
 `PAYEES / Payees` — and a detail page drops its own name from the trail so the name is said once, in
-the title. The sentence under it says what the screen is for (`Every entry, newest first. Search or
+the title. The crumb for the current page carries no link, while every ancestor — including a
+detail page's final list crumb — links back. The sentence under it says what the screen is for (`Every entry, newest first. Search or
 filter to narrow it down.`), is desktop-only like the title, and is a sentence, not a hint. Page actions are
 the transparent `quiet` button, never a filled one.
 
@@ -488,7 +490,7 @@ account**, **To account**, **Amount**, **What was it**, **Day** and posts two mo
 categories, an income only income categories, and the two ref labels flip with them. Account
 selectors spell the kind (`Cash (asset)`, `Visa (liability)`), because "paid from Savings" does
 not say whether that account is money you had or money you owe. A phone stacks the fields in
-that reading order and keeps the action bar at the bottom of the screen.
+that reading order and keeps the action row after the last field.
 
 What is typed is kept in `sessionStorage` under `spenicle.entry-draft`, so a reload, a back gesture
 or a crash restores the half-typed entry; posting or cancelling throws it away.
@@ -634,16 +636,19 @@ active-database cookie. There is no delete or rename in this slice.
 
 ## Google and Mailbox — one Google setup, separate jobs
 
-`/manage/access/google` owns everything Google, root-only: one shared Google OAuth client
-(`GET /api/google`, `POST /api/google/client`, secret sealed and never returned), two copyable
-redirect URIs (`<origin>/api/auth/google/callback` and `<origin>/api/connections/google/callback`),
-**Sign in with Google** (`POST /api/auth/google/link`, `DELETE /api/auth/google`, public
-`GET /api/auth/google` and its callback with a browser-bound state cookie and subject matching —
-a successful login issues the session cookie and redirects to `/?google=signed-in`, which the SPA
-consumes before the router guard marks its local session memory; the root password stays the master
-credential), and **Mailbox reading** (`POST
-/api/connections/google/authorize`, revoke, status from `GET /api/connections`). The page is one
-client panel above a responsive two-column sign-in/mailbox grid on a desk and one stack on a phone.
+`/manage/access/google` owns everything Google under one namespace, root-only except the two
+public redirect routes: one shared Google OAuth client (`GET /api/google`, `POST /api/google/client`,
+secret sealed and never returned), one copyable redirect URI
+(`<origin>/api/google/callback`), **Sign in with Google**
+(`POST /api/google/signin/link`, `POST /api/google/signin/unlink`, public `GET /api/google/signin`
+and the shared callback with a browser-bound state cookie and subject matching — a successful
+login issues the session cookie and redirects to `/?google=signed-in`, which the SPA consumes
+before the router guard marks its local session memory; the root password stays the master
+credential), and **Mailbox reading** (`POST /api/google/mailbox/authorize`,
+`POST /api/google/mailbox/revoke`, status from the `mailbox` object of `GET /api/google`; the
+callback redirects to `/manage/access/google?google=mailbox-linked`). Every mutating route answers
+the aggregate `{client, signin, mailbox}` document. The page is one client panel above a
+responsive two-column sign-in/mailbox grid on a desk and one stack on a phone.
 
 The Google client panel carries the Test-user/publishing reminder (while the OAuth app is in
 Testing, add every Google account that signs in as a Test user or publish the app; a Workspace admin

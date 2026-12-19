@@ -124,7 +124,7 @@ internal/constant/     every fixed value shared by more than one package: enums,
                        audit kinds/actions/actors, the token scopes
 internal/entity/       shared structs + invariants; imports stdlib + constant only
 internal/module/       business logic: ledger, captures, imports, exports, export, rates,
-                       settings, tokens, connections, intake, categorization, notifications.
+                       settings, tokens, google, connections, intake, categorization, notifications.
                        A module never imports a sibling module: each defines the narrow port
                        it calls (or uses `common/notify` for notification events), and the
                        composition root in `cmd/http/deps.go`, `cmd/worker/deps.go` or the UAT
@@ -655,24 +655,35 @@ entry points (`sign-in`/`sign-out`/Google redirects) — which is why the shell 
 instance from a sign-in screen before it holds anything and an agent can read the contract
 before it holds a token.
 
-Google sign-in is additive and off by default: the root password always works, `/api/auth/sign-in` is
-unchanged, and the login screen shows Continue with Google only when a sealed shared Google OAuth
-client and a linked owner Google subject (`settings.google_signin`, never returned) both exist.
-`/api/bootstrap` publishes only the boolean `google_signin_enabled`; `/manage/access/google` is
-root-only and reuses the Gmail client credentials with a second redirect URI. Login/link OAuth state
-is signed with `APP_SECRET`, bound to a short-lived HttpOnly `spenicle_google_state` cookie, and the
-callback matches the stored Google `sub` (no email-only auto-link); a successful login issues the
-same session row/cookie via `Module.Auth.Issue`, then redirects to `/?google=signed-in`, which the
-SPA consumes before the route guard to remember the HttpOnly session, so rotation revokes Google
-sessions too. `/manage/access/google` explains that a Testing OAuth app only authorizes Google
-accounts listed as Test users (or a published app; a Workspace admin may still block it), offers
-**Change account** while linked (the link flow replaces the stored subject only when the callback
-succeeds), and logs Google's refused `error` code; `/?google=denied` names the blocked/cancelled
-possibilities and the password fallback. A login callback for a different Google subject rejects
-the attempt, revokes and clears any existing session cookie, and the SPA clears its local session
-memory on `/?google=unlinked|denied|failed` before the guard, so an old session cannot paper over
-the rejection; link failures return to `/manage/access/google` with the alert. Mailbox
-grants stay in the separate `connections` row, and `/manage/mail` links to the unified Google page.
+All Google routes live under `/api/google`: the root-only `GET /api/google` combined status,
+`POST /api/google/client`, `POST /api/google/mailbox/authorize`,
+`POST /api/google/mailbox/revoke`, `POST /api/google/signin/link` and
+`POST /api/google/signin/unlink`, plus the public `GET /api/google/signin` redirect and the one
+browser callback `GET /api/google/callback`. The `module/google` package owns the shared sealed
+Google OAuth client (`settings.google_client`), OAuth state and the linked owner Google subject
+(`settings.google_signin`); its signed state carries the purpose (`mailbox|login|link`) and is
+bound to the short-lived HttpOnly `spenicle_google_state` cookie (path `/api/google`). One
+redirect URI is registered on the Google client: `<origin>/api/google/callback`. The
+`connections` module owns only the mailbox grant row and consumes `module/google` through its
+`OAuth` port. Status responses aggregate `{client, signin, mailbox}`; every mutating route answers
+the same document. Google sign-in is additive and off by default: the root password always works,
+`/api/auth/sign-in` is unchanged, and the login screen shows Continue with Google only when the
+client and a linked subject both exist. `/api/bootstrap` publishes only the boolean
+`google_signin_enabled`. Login/link/mailbox callbacks validate the state cookie; a successful
+login matches the stored Google `sub` (no email-only auto-link) and issues the same session
+row/cookie via `Module.Auth.Issue`, then redirects to `/?google=signed-in`, which the SPA
+consumes before the route guard to remember the HttpOnly session, so rotation revokes Google
+sessions too. A successful mailbox callback redirects to
+`/manage/access/google?google=mailbox-linked`; link success redirects to
+`/manage/access/google?google=linked`. `/manage/access/google` explains that a Testing OAuth app
+only authorizes Google accounts listed as Test users (or a published app; a Workspace admin may
+still block it), offers **Change account** while linked (the link flow replaces the stored
+subject only when the callback succeeds), and logs Google's refused `error` code;
+`/?google=denied` names the blocked/cancelled possibilities and the password fallback. A login
+callback for a different Google subject rejects the attempt, revokes and clears any existing
+session cookie, and the SPA clears its local session memory on `/?google=unlinked|denied|failed`
+before the guard, so an old session cannot paper over the rejection; link and mailbox failures
+return to `/manage/access/google` with the alert. `/manage/mail` links to the unified Google page.
 
 Named databases are managed by the root-only `/api/databases` routes and the `/manage/databases`
 screen. `default` stays `./data/spenicle.db`; each name is a separate `./data/databases/<name>/`

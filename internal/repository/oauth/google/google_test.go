@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dimasbaguspm/spenicle/internal/module/connections"
+	googlemod "github.com/dimasbaguspm/spenicle/internal/module/google"
 	"github.com/dimasbaguspm/spenicle/internal/repository/oauth/google"
 )
 
@@ -56,9 +56,9 @@ func TestAuthorizeBuildsAnOfflineConsentURL(t *testing.T) {
 
 	client := google.New(nil, "", "", "")
 
-	raw := client.Authorize(connections.AuthorizeParams{
+	raw := client.Authorize(googlemod.AuthorizeParams{
 		ClientID:    "the-client",
-		RedirectURL: "http://localhost:8080/api/connections/google/callback",
+		RedirectURL: "http://localhost:8080/api/google/callback",
 		State:       "the-state",
 		Scopes:      client.Scopes(),
 	})
@@ -97,7 +97,7 @@ func TestExchangeSendsTheCodeAndReadsTheGrant(t *testing.T) {
 
 	client := google.New(nil, server.URL+"/authorize", server.URL+"/token", server.URL+"/revoke")
 
-	grant, err := client.Exchange(context.Background(), connections.ExchangeParams{
+	grant, err := client.Exchange(context.Background(), googlemod.ExchangeParams{
 		ClientID: "id", ClientSecret: "secret", RedirectURL: "https://x/cb", Code: "the-code",
 	})
 	if err != nil {
@@ -132,9 +132,9 @@ func TestExchangeMapsInvalidGrantToReauth(t *testing.T) {
 	server, _ := stubServer(t, `{"error":"invalid_grant","error_description":"Token expired"}`)
 	client := google.New(nil, server.URL+"/authorize", server.URL+"/token", server.URL+"/revoke")
 
-	if _, err := client.Exchange(context.Background(), connections.ExchangeParams{
+	if _, err := client.Exchange(context.Background(), googlemod.ExchangeParams{
 		ClientID: "id", ClientSecret: "secret", Code: "code",
-	}); !errors.Is(err, connections.ErrReauthRequired) {
+	}); !errors.Is(err, googlemod.ErrReauthRequired) {
 		t.Fatalf("err = %v, want ErrReauthRequired", err)
 	}
 }
@@ -145,14 +145,14 @@ func TestExchangeRefusesAFailureTheCallerCannotFix(t *testing.T) {
 	server, _ := stubServer(t, `{"error":"invalid_client"}`)
 	client := google.New(nil, server.URL+"/authorize", server.URL+"/token", server.URL+"/revoke")
 
-	_, err := client.Exchange(context.Background(), connections.ExchangeParams{
+	_, err := client.Exchange(context.Background(), googlemod.ExchangeParams{
 		ClientID: "id", ClientSecret: "secret", Code: "code",
 	})
-	if !errors.Is(err, connections.ErrProviderFailed) {
+	if !errors.Is(err, googlemod.ErrProviderFailed) {
 		t.Fatalf("err = %v, want ErrProviderFailed", err)
 	}
 
-	if errors.Is(err, connections.ErrReauthRequired) {
+	if errors.Is(err, googlemod.ErrReauthRequired) {
 		t.Fatal("invalid_client needs a new client, not a new consent")
 	}
 }
@@ -163,7 +163,7 @@ func TestRefreshSendsTheRefreshToken(t *testing.T) {
 	server, calls := stubServer(t, `{"access_token":"fresh","expires_in":3599}`)
 	client := google.New(nil, server.URL+"/authorize", server.URL+"/token", server.URL+"/revoke")
 
-	grant, err := client.Refresh(context.Background(), connections.RefreshParams{
+	grant, err := client.Refresh(context.Background(), googlemod.RefreshParams{
 		ClientID: "id", ClientSecret: "secret", RefreshToken: "the-refresh",
 	})
 	if err != nil {

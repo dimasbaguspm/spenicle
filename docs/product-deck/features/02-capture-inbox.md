@@ -110,7 +110,7 @@ Approving it posts with `recurring_rule_ref` set, and the unique index
 
 | # | call | notes |
 | --- | --- | --- |
-| 1 | `GET /api/connections` | is a mailbox authorised at all |
+| 1 | `GET /api/google` | the `mailbox` object says whether a mailbox is authorised at all |
 | 2 | `GET /api/intake` | `{"enabled":false,"watchlist":[]}` on a fresh instance |
 | 3 | `PATCH /api/intake {"enabled":true,"watchlist":[{"kind":"sender","pattern":"bank.example"}]}` | the watchlist *is* the provider query: sender domains, exact addresses and subject phrases, up to 50 |
 | 4 | `POST /api/intake/run` | `{"indexed":1,"captured":1,"skipped":0,"failed":0,"unchanged":0}` |

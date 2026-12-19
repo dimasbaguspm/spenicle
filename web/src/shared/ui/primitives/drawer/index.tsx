@@ -37,7 +37,7 @@ type DrawerProps = {
  * stays an anchored list instead of stacking a second sheet.
  *
  * The backdrop and the panel are portalled to the body, not left where the trigger sits. A trigger
- * lives in a row that is often blurred (`backdrop-blur` on the action bar) or sticky, and either
+ * lives in a row that can sit near a sticky header or a form action row, and either
  * one makes that row the containing block for a `position: fixed` descendant: the sheet would then
  * be sized and placed by the row instead of by the window.
  */

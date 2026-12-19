@@ -239,14 +239,13 @@ export const en = {
       stepCreate: 'In Google Cloud Console, create an OAuth client of type Web application.',
       testUsersHint:
         'On the OAuth consent screen, add every Google account allowed to sign in as a Test user while publishing status is Testing, or publish the app. A Workspace admin may also need to allow this client.',
-      redirectsHint: 'Add both redirect URIs to that client:',
+      redirectsHint: 'Add this redirect URI to that client:',
       replace: 'Replace credentials',
       cancel: 'Cancel',
       clientId: 'Client ID',
       clientSecret: 'Client secret',
       save: 'Save client',
-      redirectSignin: 'For sign-in',
-      redirectMailbox: 'For Gmail reading',
+      redirect: 'Redirect URI',
       secretHint: 'The secret is sealed on this server and never shown again.',
     },
     signin: {
@@ -267,6 +266,7 @@ export const en = {
     mailbox: {
       title: 'Gmail in Mailbox',
       body: 'Read watched Gmail messages and turn their attachments into review items.',
+      linked: 'Gmail connected.',
       connect: 'Connect Gmail',
       reconnect: 'Reconnect Gmail',
       disconnect: 'Disconnect Gmail',

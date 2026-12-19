@@ -51,7 +51,7 @@ export function EntryDetail({
     <div className="space-y-6">
       <Panel>
         <div className="space-y-4 p-5 sm:p-6">
-          <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
             <div className="min-w-0 space-y-1">
               <Text as="p" tone="section">
                 {row.day}
@@ -75,7 +75,7 @@ export function EntryDetail({
                 )}
               </div>
             </div>
-            <div className="text-right">
+            <div className="text-left sm:text-right">
               <Text
                 as="p"
                 tone="figure"
