@@ -12,8 +12,22 @@
 
 **Capture. Keep. Know.**
 
-Your own spending diary, on your own computer. One container, one file, no subscription, and
-nothing leaves your machine.
+A private spending diary for one person. Log what you spend in seconds, sort it later, and keep it
+all on your own computer.
+
+- Free for your own use
+- One small app, one backup file
+- No account, no tracking
+- Works with Your Agent
+- Code you can read
+
+<p align="center">
+  <img src="site/og-image.png" alt="Spenicle dashboard showing the month summary, six-month trend and review queue." width="820" />
+</p>
+
+## Set it up
+
+One command:
 
 ```bash
 docker run -d --name spenicle -p 8080:8080 -v spenicle-data:/data \
@@ -25,68 +39,96 @@ Open `http://localhost:8080`. The first start prints a one-time password to the 
 it and finish the wizard: your own password, the currency you think in, and one opening account if
 you want one.
 
-That is the whole install. No database to run, no queue, no account on anyone's server.
+That is the whole install. One small app on your computer. No database to run, no queue, no account
+on anyone's server.
 
-## The idea, in one paragraph
+## How it works
+
+1. **Note it.** Type it, take a photo, say it, or forward an email. Bank statement files and
+   repeating bills wait in the same inbox.
+2. **Check it.** Nothing is saved to your records until you say yes.
+3. **Know.** See where your money went and what is left.
 
 Most expense trackers ask you to sort things while you are paying for them. That is where the two
 seconds you had goes, and it is why the app goes quiet for a week and then gets deleted. Spenicle
-splits the two jobs. **Capture** is one number: typed, photographed, said out loud, forwarded, or
-dropped in as a bank statement. **Organizing** is a queue you clear later, when you feel like it. A
-capture is not an entry, and approving one is the only thing that touches your books.
+splits the two jobs. A capture is not an entry, and approving one is the only thing that touches
+your books. Every entry is written on both sides, so your records stay balanced.
 
-## What that looks like
+## App previews
 
-| Add it in two seconds | Decide when you want to | See the year |
+| | |
+| --- | --- |
+| ![Your month at a glance](./site/src/assets/previews/dashboard.webp) <br/> *Your month at a glance* | ![Every expense in one calm list](./site/src/assets/previews/entries.webp) <br/> *Every expense in one calm list* |
+| ![Save now, sort it out later](./site/src/assets/previews/captures.webp) <br/> *Save now, sort it out later* | ![See where the money went](./site/src/assets/previews/analytics.webp) <br/> *See where the money went* |
+| ![Make it feel like yours](./site/src/assets/previews/appearance.webp) <br/> *Make it feel like yours* | ![Same app, lighter look](./site/src/assets/previews/dashboard-daybreak.webp) <br/> *Same app, lighter look* |
+| ![Fits in your hand too](./site/src/assets/previews/dashboard-mobile.webp) <br/> *Fits in your hand too* | ![Dark, bright, or retro](./site/src/assets/previews/analytics-dracula.webp) <br/> *Dark, bright, or retro* |
+
+## Make it feel like yours
+
+Pick colours, a font and a background. It is the same look you get in the app.
+
+- **24 colour themes**, 8 font pairs and 29 backgrounds.
+- **4 background styles**, with detail, speed and strength saved on this device for each background.
+- **English or Bahasa Indonesia**, chosen from the language dropdown and kept per device.
+- The default is **Spenicle + Jakarta + Embers**: warm paper and cherry, with one of the app's own
+  atmosphere scenes behind it.
+
+Open `/manage/appearance` for the look and `/manage/font` for typography. Colours change the whole
+page. Fonts change headings, text and numbers. The background stays behind everything.
+
+## Features
+
+- **Entries.** Every payment is written down on both sides, so your records stay balanced. Split one
+  payment across categories and watch the running balance update. Switch between List and Compact
+  views, search and filter, or fix a mistake by reversing it instead of deleting history.
+- **Analytics.** Seven clear reports for the same date range: Overview, Cash flow, Spending, Income,
+  Payees, Accounts and Habits. Compare two periods, switch between bars and lines, and focus on one
+  account, category or person.
+- **Save and review.** Four quick ways to add something. Nothing enters your records until you
+  approve it. Type it, take a photo, say it, or forward an email. Bank statement files and repeating
+  bills wait in the same inbox. Check the inbox, fix the details, and turn it into one balanced entry.
+- **Email and receipts.** Receipts in your email can come to you instead of the other way around.
+  Connect a Google mailbox, choose senders or subjects to watch, and read matching mail in one
+  inbox. Turn a message into a draft. Optional receipt reading, through your own SnapToJSON key,
+  fills in the details from a photo or document.
+- **Bank files, exports and rates.** Bring in a bank statement file. Review every line, skip
+  duplicates, and pick up where you left off if something interrupts you. Export everything as one
+  JSON document or CSV sheets in a zip. Check exchange rates, convert currencies, and keep the
+  original rate on each foreign payment.
+- **Accounts and repeating bills.** Cash, cards, categories, people and subcategories in one place.
+  Rules learn from what you approve. Repeating bills can pause or be split across payments. Keep
+  separate books under one password.
+- **Your Agent and keys.** Use Spenicle from Your Agent or a script, not just the app. Give Your
+  Agent or each tool its own limited key and choose what it can do. The API guide is public at
+  `/api/openapi.json`; open [`site/api.html`](./site/api.html) for the browsable docs. See every
+  signed-in device, sign one out, or change your password. Every change is saved in the history log.
+- **Notifications.** Gentle reminders on your phone or computer. Get a ping when something is ready
+  to review or when a new entry is saved. Off by default. Turn it on for each device and send a test
+  first.
+- **Small things.** English and Bahasa Indonesia, 24 colour themes, 8 font pairs and 29 backgrounds.
+  Install it like an app, use quick search, and hide dashboard amounts with one tap.
+
+## Why it stands apart
+
+| | Most apps | With Spenicle |
 | --- | --- | --- |
-| ![The plus in the bottom bar spread into three ways in](./docs/screens/phone-add.webp) | ![One capture: what arrived, what was read from it, and two decisions](./docs/screens/phone-check.webp) | ![A year of money in and out, the biggest day, and the categories](./docs/screens/phone-analytics.webp) |
+| **Save first, sort later** | Ask for a category, account and person before they will save anything. | Take the photo, sentence, email or statement line first. Sort it out later. |
+| **Built like a real ledger** | A simple list that can drift when you move money between accounts or fix a mistake. | Every entry has two matching sides. Fixing something adds a correction instead of erasing history. |
+| **One app, one backup** | Need a database, a queue and extra services to look after. | One small app runs everything. Back up one folder and one secret key. |
+| **Made for one person** | Add members, roles and shared workspaces for a personal budget. | One owner and one set of books. Device sign-ins, limited keys and change history are still there. |
+| **Email and paper are welcome** | You type every line by hand. | Email watching, receipt reading, bank statement files, dictation and repeating bills feed one inbox. |
+| **Ready for Your Agent from day one** | No API, or one master key that can do everything. | Give Your Agent its own limited key, read the public API guide, and see every move in the history log. |
+| **Clear about the licence** | Call themselves open source without a plain answer about what you may do with the code. | PolyForm Strict 1.0.0. Read it and run it for yourself. It is not OSI open source, and we say so. |
 
-## What is in it
+## Good to know
 
-- **Four ways to save something.** Type it, photograph it, say it, or forward the email. A PDF or a
-  CSV statement lands in the same queue. Add a SnapToJSON key under Manage → Receipt reading and the
-  reading is automated; without it you type what the receipt says.
-- **A real ledger.** Every entry is two or more postings that balance, in its own currency and in
-  yours. Balances come from the postings, never from a number someone typed.
-- **Nothing is deleted.** A mistake is reversed: a mirror entry cancels it, both stay in the
-  history, and the totals stop counting it.
-- **Your own accounts, categories and payees**, each with an entries view and an archive. Two rows
-  that turned out to be one can be merged, and the history follows.
-- **One analytics workspace, seven questions.** Overview, cash flow, spending, income, payees,
-  accounts and habits share one date range and account/category/payee/source filter, with a
-  compare-with-previous toggle; every report reads live entries and excludes reversal pairs.
-- **Three ways to read your entries.** Switch the entries list between a month-grouped list, a
-  compact scan view and a card feed; the choice stays on your device while filters stay shareable.
-- **A payee can remember where it is.** You save the spot while standing in it, and the entry form
-  offers that payee when you are nearby.
-- **Recurring bills**, including a total split across occurrences. The worker stages a capture on
-  the due day and never posts it.
-- **Bank statements, two phase.** Upload the file, review every line, accept or skip, then commit.
-  Duplicates are spotted on upload, and replaying a commit posts nothing twice.
-- **Rules that suggest.** "Indomaret is groceries" is written once. It never files anything on its
-  own.
-- **Reconciliation.** Tick off what your bank statement already shows, so the gap between your books
-  and reality is a number you can look at.
-- **Rates** from the ECB sheet the worker keeps fresh, or a rate you type on the posting. The rate
-  an entry was posted with never moves afterwards.
-- **Exports.** Everything as one JSON document, or as CSV sheets in a zip.
-- **Mail intake** through your own Google OAuth client.
-- **Web Push notifications.** Turn notifications on for a browser under `/manage/notifications`,
-  see a live preview, send a test notification, and switch on capture-ready and new-entry-posted
-  pushes in the palette and language of the device.
-- **Two kinds of credential.** A session cookie for your browser, scoped tokens for scripts. A token
-  can only do what its scopes allow, and can never mint another token.
-- **A journal of every change**, on `/manage/activity`, each line a link to the row it changed.
-- **Glance-safe balances.** One eye toggle hides Dashboard assets and account balances without
-  hiding category, payee or transaction amounts.
-- **English or Bahasa Indonesia**, per device, plus twenty-four palettes (Spenicle, Dracula,
-  Catppuccin, Gruvbox, Nord, Solarized, Rosé Pine, Tokyo Night, Kanagawa Wave, Everforest,
-  Monokai Pro, Ayu Mirage, Snowfall, Rainfall, Terracotta, Daybreak, Afterglow, Midnight,
-  Moonlit, Meadow, Riviera, Cinder, Velvet, Harbor) and eight typography pairs per browser,
-  each palette with its own matching app icon. The background can be a different scene from
-  the palette: twenty-nine scenes in four styles (Minimalist, Glassy, Organic, Graphic), each
-  with its own density, speed and visibility on `/manage/appearance`; typography is its own
-  device-local choice at `/manage/font`.
+- **Android and iPhone.** Open it in your phone's browser, or add it to your home screen and use it
+  like a regular app. It is the same web page your own computer serves, not a separate store app or
+  cloud sync.
+- **How it runs.** One small app on your computer. No extra servers to manage. One container runs
+  the web app and its worker against one SQLite file.
+- **One command.** Start with Docker, keep one folder, and get a first-run password. Keep the data
+  folder and `APP_SECRET` together when you back up.
 
 ## Compose
 
@@ -121,11 +163,11 @@ There is no open mode. A fresh container writes the owner row with a password it
 prints it once, at `warn`, with the owner's ref beside it. From that moment the instance answers
 nothing without a credential.
 
-Open `/setup` and finish the wizard: its first field takes the password the boot printed, its
-second names you and replaces that password with your own, then the currency, then the opening
-balances. Nonzero opening balances post as a balanced entry against `Opening balance`, and the
-currency locks for good. If the printed password is lost before you finish, the only way back is a
-fresh database, so finish the wizard.
+Open `/setup` and finish the wizard: its first field takes the password the boot printed, its second
+names you and replaces that password with your own, then the currency, then the opening balances.
+Nonzero opening balances post as a balanced entry against `Opening balance`, and the currency locks
+for good. If the printed password is lost before you finish, the only way back is a fresh database,
+so finish the wizard.
 
 ## Environment
 
@@ -169,8 +211,8 @@ not the books.
 
 ## Talking to it from a script
 
-Every screen is the same HTTP API an agent would use. Mint a token in `/manage/access/token/new`,
-then:
+Every screen is the same HTTP API Your Agent can use. Mint a token in `/manage/access/token/new`,
+choose its scopes, then:
 
 ```bash
 # queue a receipt
@@ -185,8 +227,9 @@ curl 'http://localhost:8080/api/dashboard?from=2026-02-01&to=2026-02-28' \
 A token answers only the routes its scopes cover. The root routes (`/api/tokens`, `/api/password`,
 `PATCH /api/settings`) are unreachable with one, so a token can never mint another token.
 `/healthz`, `GET /api/bootstrap` and `GET /api/openapi.json` are the public reads; the last
-serves the same generated OpenAPI document as [`openapi.json`](./openapi.json), so an agent can
-discover the API before it holds a credential.
+serves the same generated OpenAPI document as [`openapi.json`](./openapi.json), so Your Agent can
+discover the API before it holds a credential. The API page at [`site/api.html`](./site/api.html)
+ships that schema in a Swagger UI panel and lets you point requests at your instance.
 
 ## Working on it
 
@@ -195,22 +238,26 @@ mise install          # go, golangci-lint, lefthook, node and pnpm
 make dev              # API and worker in one process, SPA on :8080, database in ./data
 make dev-web          # SPA with HMR on :5173, proxying /api to :8080
 make dev-site         # the landing page on :5173, from site/
+make site-check       # site unit tests plus production build
 make fresh            # stop, delete ./data, rebuild the SPA, boot a fresh instance
 ```
 
 `make dev` keeps one secret per checkout in `.dev-secret`, so an existing database stays readable
 across runs. Go side: `make test`, `make uat` (Gherkin over a real SQLite file, needs Docker),
-`make lint`. Web side: `make web-check`. `make hooks` installs the pre-commit hook that runs the
-same checks CI does.
+`make lint`. Web side: `make web-check`. Site side: `make site-check` and `make site`. `make hooks`
+installs the pre-commit hook that runs the same checks CI does.
 
 Read [`CONTRIBUTING.md`](./CONTRIBUTING.md) first, then [`AGENTS.md`](./AGENTS.md) for the invariants
 a change has to respect. The design is locked in [`docs/v2-design.md`](./docs/v2-design.md).
 
 ## What it is not
 
-- **More than one person.** One household, one shared login. Separate databases keep separate ledgers for that owner, but there are no shared accounts or per-person permissions.
+- **More than one person.** One owner and one set of books. Separate databases keep separate
+  ledgers under one password, but there are no shared accounts or per-person permissions.
 - **Connected to your bank.** No credentials, no scraping. You download the statement and upload it.
-- **A phone app, or a sync.** It is a web page your own computer serves.
+- **A native phone app or a sync.** Open it in your phone's browser, or add it to your home screen
+  and use it like a regular app. It is still the web page your own computer serves, and there is no
+  cloud sync.
 - **Envelope budgets.** There is no "Rp 400k left in Groceries" and no month-end close.
 - **Talking to anyone.** No telemetry, no update check, no account. Point it at a collector or it
   sends nothing at all.
@@ -232,12 +279,24 @@ The full promise is in [`docs/stability.md`](./docs/stability.md).
 
 ## Read more
 
-[Design](./docs/v2-design.md) · [schema and API](./docs/v2-api.md) ·
+[Landing page](https://dimasbaguspm.github.io/spenicle/) · [API docs](./site/api.html) ·
+[site source](./site) · [design](./docs/v2-design.md) · [schema and API](./docs/v2-api.md) ·
 [endpoints](./docs/endpoints/README.md) · [stability](./docs/stability.md) ·
 [observability](./docs/observability.md) · [releasing](./docs/releasing.md) ·
-[landing page](./site) · [docs checked against the code](./docs/alignment.md).
+[docs checked against the code](./docs/alignment.md).
 
-## Licence
+## Terms in plain words
 
-Free to use, not open source. Read the code, run an unchanged copy for yourself. No modification,
-no redistribution, no commercial use: that is the [PolyForm Strict License 1.0.0](./LICENSE).
+- **Use it for yourself.** You can read the code and run an unchanged copy on your own computer. You
+  are in charge of keeping it safe and deciding who can open it.
+- **Keep your backup and secret key together.** When you back up, copy your data folder and your
+  secret key (`APP_SECRET`) together. Without the key, saved receipts and exports cannot be opened.
+- **Do not change or share the code.** You cannot change the code, share it, sell it, or use it for
+  a business. That is what the PolyForm Strict licence says.
+- **No warranty.** It is provided as it is. If something goes wrong, there is no promise of support
+  or recovery.
+- **Optional outside services.** Google sign-in, receipt reading, exchange rates and email watching
+  are off unless you turn them on. Their own rules apply too.
+
+You can read and run the code, but it is not open source. The full licence is the
+[PolyForm Strict License 1.0.0](./LICENSE).
