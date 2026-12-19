@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -125,18 +124,8 @@ func (s *Server) CreateCapture(w http.ResponseWriter, r *http.Request) {
 	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.Captures.Create")
 	defer endSpan()
 
-	r.Body = http.MaxBytesReader(w, r.Body, s.deps.MaxBodyBytes)
-
-	request, err := readCapture(ctx, w, r, s.deps.MaxArtifactBytes)
-	if err != nil {
-		writeInvalid(w, err)
-
-		return
-	}
-
-	if err = validating.Struct(request); err != nil {
-		writeInvalid(w, err)
-
+	request, ok := s.readCaptureRequest(ctx, w, r)
+	if !ok {
 		return
 	}
 
@@ -159,6 +148,38 @@ func (s *Server) CreateCapture(w http.ResponseWriter, r *http.Request) {
 	}
 
 	s.respond(ctx, w, status, capture)
+}
+
+// readCaptureRequest is the one body reader for the capture route: multipart gets the artifact
+// cap (plus envelope room) and JSON gets the strict shared binder with the ordinary body cap.
+func (s *Server) readCaptureRequest(
+	ctx context.Context,
+	w http.ResponseWriter,
+	r *http.Request,
+) (captureRequest, bool) {
+	if !strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
+		var request captureRequest
+		if !bindBody(w, r, s.deps.MaxBodyBytes, &request) {
+			return captureRequest{}, false
+		}
+
+		return request, true
+	}
+
+	request, err := readCaptureForm(ctx, w, r, s.deps.MaxArtifactBytes)
+	if err != nil {
+		writeInvalid(w, err)
+
+		return captureRequest{}, false
+	}
+
+	if err = validating.Struct(request); err != nil {
+		writeInvalid(w, err)
+
+		return captureRequest{}, false
+	}
+
+	return request, true
 }
 
 // respond is the second half of the create: the suggestion, the envelope and the bytes on the wire.
@@ -336,27 +357,6 @@ func attachmentFilename(name string) string {
 	}
 
 	return cleaned
-}
-
-func readCapture(
-	ctx context.Context,
-	w http.ResponseWriter,
-	r *http.Request,
-	limit int64,
-) (captureRequest, error) {
-	ctx, endSpan := telemetry.StartSpan(ctx, "Handler.Captures.Read")
-	defer endSpan()
-
-	if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
-		return readCaptureForm(ctx, w, r, limit)
-	}
-
-	var request captureRequest
-	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
-		return captureRequest{}, fmt.Errorf("decode capture: %w", err)
-	}
-
-	return request, nil
 }
 
 func (c captureRequest) input() captures.CreateInput {

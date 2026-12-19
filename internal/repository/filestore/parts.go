@@ -16,7 +16,7 @@ import (
 
 const (
 	partSuffix   = ".part"
-	partDirPerm  = 0o750
+	partDirPerm  = 0o700
 	partFilePerm = 0o600
 )
 
@@ -29,6 +29,10 @@ func NewParts(dir string) (*Parts, error) {
 
 	if err := os.MkdirAll(dir, partDirPerm); err != nil {
 		return nil, fmt.Errorf("create import dir: %w", err)
+	}
+
+	if err := os.Chmod(dir, partDirPerm); err != nil {
+		return nil, fmt.Errorf("secure import dir: %w", err)
 	}
 
 	return &Parts{dir: dir}, nil

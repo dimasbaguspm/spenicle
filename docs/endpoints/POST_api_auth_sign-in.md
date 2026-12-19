@@ -48,16 +48,21 @@ The credential is **never** in the body:
 ## Errors
 
 `401 invalid_password` (wrong password); `422 invalid_request` (missing or empty `password`);
-`400 invalid_json`. There is no `409` here: the boot always writes an owner row, so there is
-always a password to check against. `409 setup_required` on other routes only fires when that
-row is missing anyway, which means the database was replaced under a running process.
+`400 invalid_json`; `429 rate_limited` with `Retry-After` after 5 failed attempts from one IP
+or 15 overall within a minute, or while 2 PBKDF2 checks are already in flight. There is no `409`
+here: the boot always writes an owner row, so there is always a password to check against.
+`409 setup_required` on other routes only fires when that row is missing anyway, which means the
+database was replaced under a running process.
 
 ## Limitations
 
-One account, so there is no username and no second factor. There is no rate limit inside
-the process: put the instance behind a reverse proxy if it is reachable from an untrusted
-network. `last_used_at` and `expires_at` are rewritten at most every five minutes, so a
-busy tab does not take the SQLite write lock on every request. The email and the
+One account, so there is no username and no second factor. Password checks share an in-memory
+limiter with password changes and database confirmation: 5 failed attempts per client IP and 15
+overall per minute, at most 2 concurrent PBKDF2 checks; a blocked attempt answers
+`429 rate_limited` with `Retry-After`. It resets on restart, and behind a reverse proxy every
+client shares the proxy's `RemoteAddr`, so keep that in mind if the instance is exposed to an
+untrusted network. Session `last_used_at` and `expires_at` are rewritten at most every five
+minutes, so a busy tab does not take the SQLite write lock on every request. The email and the
 `user_agent` are recorded as sent — the IP is `r.RemoteAddr`, so behind a proxy that is the
 proxy's address.
 

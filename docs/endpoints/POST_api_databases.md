@@ -48,7 +48,7 @@ The password confirmation was added after the route shipped in v1.15.0: older `{
 
 ## Errors
 
-`400 invalid_json`; `401 unauthorized`; `403 forbidden` (not root); `403 invalid_password` (wrong confirmation password, no database created); `409 database_exists`; `422 invalid_request` (bad name or currency); `500 internal_error`.
+`400 invalid_json`; `401 unauthorized`; `403 forbidden` (not root); `403 invalid_password` (wrong confirmation password, no database created); `409 database_exists`; `422 invalid_request` (bad name or currency); `429 rate_limited` with `Retry-After` after repeated wrong confirmation passwords (same limiter as sign-in: 5 per IP / 15 global per minute); `500 internal_error`.
 
 ## Limitations
 

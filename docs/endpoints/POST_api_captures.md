@@ -57,11 +57,14 @@ draft.
 
 ## Errors
 
-`422 unknown_capture_kind`; `400 invalid_request` (a body that does not parse — this
-route decodes with a plain decoder, so an unknown field is ignored rather than refused —
-or a multipart body without a `file` part, which is refused before validation runs);
-`422 invalid_request` for a `raw_text` over its limit.
-Vendor failures are recorded on its payload row as `extraction_error`, not raised.
+`422 unknown_capture_kind`; `400 invalid_json` (JSON that does not parse, contains an unknown
+field or carries trailing data — the route uses the shared strict binder); `400 invalid_request`
+(a multipart body without a `file` part or a body larger than the artifact cap plus envelope
+room); `422 invalid_request` for a `raw_text` over its limit or a file above
+`APP_ARTIFACT_MAX_BYTES`. Both transports are bounded: JSON by `APP_MAX_BODY_BYTES`, multipart
+by the artifact ceiling (plus envelope room), not by the smaller JSON cap. Vendor failures are
+recorded on its payload row as
+`extraction_error`, not raised.
 
 ## Limitations
 

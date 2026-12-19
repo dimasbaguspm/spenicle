@@ -76,6 +76,12 @@ const (
 	DefaultHealthTimeout            = 2 * time.Second
 	DefaultWorkerInterval           = time.Hour
 
+	DefaultAuthWindow         = time.Minute
+	DefaultAuthPerIPFailures  = 5
+	DefaultAuthGlobalFailures = 15
+	DefaultAuthMaxInFlight    = 2
+	DefaultAuthMaxKeys        = 1024
+
 	DefaultMaxBodyBytes   int64 = 1 << 20
 	DefaultDBMaxOpenConns       = 4
 	DefaultDBMaxIdleConns       = 2

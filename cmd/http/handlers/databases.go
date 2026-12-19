@@ -132,6 +132,7 @@ func (s *Server) GetDatabases(w http.ResponseWriter, r *http.Request) {
 // @Failure     403 {object} httpx.ErrorBody "forbidden or invalid_password"
 // @Failure     409 {object} httpx.ErrorBody "database_exists"
 // @Failure     422 {object} httpx.ErrorBody
+// @Failure     429 {object} httpx.ErrorBody "rate_limited"
 // @Failure     500 {object} httpx.ErrorBody
 // @Router      /api/databases [post]
 func (s *Server) CreateDatabase(w http.ResponseWriter, r *http.Request) {
@@ -143,7 +144,7 @@ func (s *Server) CreateDatabase(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !s.confirmPassword(ctx, w, request.Password) {
+	if !s.confirmPassword(ctx, w, r, request.Password) {
 		return
 	}
 
@@ -190,6 +191,7 @@ func (s *Server) CreateDatabase(w http.ResponseWriter, r *http.Request) {
 // @Failure     403 {object} httpx.ErrorBody "forbidden or invalid_password"
 // @Failure     404 {object} httpx.ErrorBody
 // @Failure     422 {object} httpx.ErrorBody
+// @Failure     429 {object} httpx.ErrorBody "rate_limited"
 // @Failure     500 {object} httpx.ErrorBody
 // @Router      /api/databases/switch [post]
 func (s *Server) SwitchDatabase(w http.ResponseWriter, r *http.Request) {
@@ -201,7 +203,7 @@ func (s *Server) SwitchDatabase(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !s.confirmPassword(ctx, w, request.Password) {
+	if !s.confirmPassword(ctx, w, r, request.Password) {
 		return
 	}
 
@@ -259,8 +261,21 @@ func (s *Server) SwitchDatabase(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, response)
 }
 
-func (s *Server) confirmPassword(ctx context.Context, w http.ResponseWriter, password string) bool {
-	if _, err := s.deps.Auth.Authenticate(ctx, password); err != nil {
+func (s *Server) confirmPassword(
+	ctx context.Context,
+	w http.ResponseWriter,
+	r *http.Request,
+	password string,
+) bool {
+	finish, allowed := s.beginPasswordAttempt(w, r)
+	if !allowed {
+		return false
+	}
+
+	_, err := s.deps.Auth.Authenticate(ctx, password)
+	finish(errors.Is(err, entity.ErrPasswordMismatch))
+
+	if err != nil {
 		if errors.Is(err, entity.ErrPasswordMismatch) {
 			httpx.WriteError(w, http.StatusForbidden, "invalid_password", "password does not match")
 

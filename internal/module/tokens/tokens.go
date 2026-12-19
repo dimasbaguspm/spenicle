@@ -10,6 +10,13 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/entity"
 )
 
+const (
+	// TouchInterval is how stale last_used_at must be before an authenticated request
+	// rewrites it. A write per request would take the SQLite write lock for every GET an
+	// agent makes; one minute keeps the listing fresh without turning reads into writes.
+	TouchInterval = time.Minute
+)
+
 type Store interface {
 	InsertToken(ctx context.Context, token entity.Token) (entity.Token, error)
 	TokenByDigest(ctx context.Context, digest string) (entity.Token, bool, error)

@@ -601,8 +601,12 @@ password change rewrites the hash and revokes every session in the same transact
 `Authorization: Bearer` header, which is an agent's API token and reaches only the scoped
 routes it names, and the `spenicle_session` cookie, which is the browser and is the root
 credential. **An explicit header outranks the cookie**: a request that names a token is
-judged on that token, so a revoked one is refused instead of quietly falling back. The
-instance password is never a header — it only ever buys a session at
+judged on that token, so a revoked one is refused instead of quietly falling back; a present
+but malformed or empty `Authorization` is `401 unauthorized`, never a cookie fallback. Password
+checks (sign-in, password change and database create/switch confirmation) share a bounded
+in-memory limiter — 5 failed attempts per client IP and 15 overall per minute, at most 2
+concurrent PBKDF2 checks — and answer `429 rate_limited` with `Retry-After`; it resets on
+process restart. The instance password is never a header — it only ever buys a session at
 `POST /api/auth/sign-in`. `POST /api/auth/sign-out` revokes one device, and `GET /api/sessions`
 with `POST /api/sessions/{ref}/revoke` is how the others are ended.
 
@@ -661,8 +665,12 @@ table); the root-only mux (`/api/tokens*`, `/api/password`, `PATCH /api/settings
 unreachable for a token, so a token can never mint a token. `admin` and `*` cover every scoped route.
 Revoking is `POST /api/tokens/{ref}/revoke`: a token is never deleted, `revoked_at`
 stamps it, the row and its journal entries stay and the credential stops working. The
-middleware stamps `last_used_at` on every authenticated request, and the listing filters
-on it (`?status=active|revoked&used=used|never`).
+middleware stamps `last_used_at` at most once a minute (the write is best-effort and never fails
+an authenticated request), and the listing filters on it (`?status=active|revoked&used=used|never`).
+Every response carries `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
+`X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'` and a same-origin
+`Permissions-Policy`; an unsafe request with a mismatched `Origin` is `403 forbidden`, while a
+preflight still answers `204` without CORS headers for a foreign origin.
 
 Uploaded capture artifacts live **outside** the database, under
 `./data/artifacts/<sha[0:2]>/<sha[2:4]>/<sha256>`: the bytes are gzipped when the
@@ -674,8 +682,10 @@ missing document, never a broken capture. The worker reclaims the artifact of a
 `rejected` capture once it is older than `ArtifactRetention` (default `720h`, 200 rows
 per run) and stamps `deleted_at`, which is what makes the download route answer `410`.
 `ArtifactMaxBytes` (default `10 << 20`) is the upload ceiling the API refuses above;
-`ArtifactDir` is `DataDir/artifacts`, so none of the three is an environment
-variable.
+multipart capture bodies are capped at that limit plus envelope slack (JSON uses the strict
+`MaxBodyBytes` binder); `ArtifactDir` is `DataDir/artifacts`, so none of the three is an
+environment variable. Data directories are created `0700` and SQLite, artifact, export, import
+part and icon files are `0600`, tightened when stores open.
 
 **Statement import is two-phase, and the file is the client's.** `POST /api/imports`
 takes a multipart `file`, a `idempotency_key` (≤ 64) and an optional `account_ref`, parses a
@@ -736,7 +746,7 @@ is the build you think it is.
 `/healthz` is a probe and nothing else: `status` and `version`. `200` means the store answered
 its ping, `503` means it did not. Everything else it used to publish moved to `/api/bootstrap`,
 and the sealed secret's fingerprint moved to `GET /api/meta`, where a credential is required —
-an 8-hex fingerprint is not the secret, but it is not a public fact either. The heartbeat is the
+a 16-hex fingerprint is not the secret, but it is not a public fact either. The heartbeat is the
 `worker_last_run_at` row the worker writes into `settings`, so the `http` process reports it
 even though it never runs the worker itself.
 
@@ -877,6 +887,11 @@ reason in the MR, not a `go get`.
 - Unit tests sit next to the code they test (`internal/entity/money_test.go`,
   `internal/repository/sqlite/store_test.go`). Use `t.Context()`, never
   `context.Background()`.
+- The CI `test` job also runs `go test -race ./cmd/http/... ./internal/module/...
+  ./internal/repository/sqlite/...`. The route guard matrix reads `Routes()` and checks every
+  public/root/scoped entry against the real middleware; the concurrent create tests fire
+  parallel duplicate `POST`s for entries, captures and exports and assert one row + replay
+  statuses + one ref, no 500.
 - **Table-driven tests are mandatory** for anything with more than one case: one `tests :=
   []struct{ name string; ... }` slice, `t.Run(tc.name, ...)`, no repeated arrange blocks. A
   single happy-path assertion does not need a table; a second case does.

@@ -20,12 +20,17 @@ func CORS() Middleware {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			origin := r.Header.Get("Origin")
-			if sameOrigin(origin, r.Host) {
+			allowed := sameOrigin(origin, r.Host)
+
+			if origin != "" {
 				w.Header().Add("Vary", "Origin")
+			}
+
+			if allowed {
 				w.Header().Set("Access-Control-Allow-Origin", origin)
 				w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PATCH, OPTIONS")
 				w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type")
-				w.Header().Set("Access-Control-Expose-Headers", "Content-Disposition")
+				w.Header().Set("Access-Control-Expose-Headers", "Content-Disposition, X-Request-Id")
 				w.Header().Set("Access-Control-Max-Age", maxAge)
 			}
 
@@ -34,6 +39,38 @@ func CORS() Middleware {
 
 				return
 			}
+
+			if origin != "" && !allowed && unsafeMethod(r.Method) {
+				WriteError(w, http.StatusForbidden, "forbidden", "cross-origin request refused")
+
+				return
+			}
+
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
+func unsafeMethod(method string) bool {
+	switch method {
+	case http.MethodPost, http.MethodPatch, http.MethodPut, http.MethodDelete:
+		return true
+	default:
+		return false
+	}
+}
+
+// SecurityHeaders adds the browser defenses that apply to every response: no MIME
+// sniffing, no framing, no referrer leakage and no device permission beyond this origin.
+func SecurityHeaders() Middleware {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			header := w.Header()
+			header.Set("X-Content-Type-Options", "nosniff")
+			header.Set("Referrer-Policy", "no-referrer")
+			header.Set("X-Frame-Options", "DENY")
+			header.Set("Content-Security-Policy", "frame-ancestors 'none'")
+			header.Set("Permissions-Policy", "camera=(self), microphone=(self), geolocation=(self)")
 
 			next.ServeHTTP(w, r)
 		})

@@ -126,8 +126,6 @@ func (s *Server) CreateImport(w http.ResponseWriter, r *http.Request) {
 	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.Imports.Create")
 	defer endSpan()
 
-	r.Body = http.MaxBytesReader(w, r.Body, s.deps.ImportMaxBytes)
-
 	request, chunk, chunked, err := readImportUpload(w, r, s.deps.ImportMaxBytes)
 	if err != nil {
 		httpx.WriteError(w, http.StatusUnprocessableEntity, "invalid_request", err.Error())

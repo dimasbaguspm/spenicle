@@ -294,3 +294,36 @@ func proveTheStoreEncrypts(t *testing.T, dir string) {
 		t.Fatalf("another secret answered %v, want ErrCorrupt", err)
 	}
 }
+
+func TestStoreTightensDirectoryAndFilePermissions(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "artifacts")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+
+	store, err := filestore.New(dir, []byte(testSecret))
+	if err != nil {
+		t.Fatalf("new store: %v", err)
+	}
+
+	info, err := os.Stat(dir)
+	if err != nil {
+		t.Fatalf("stat dir: %v", err)
+	}
+	if got := info.Mode().Perm(); got != 0o700 {
+		t.Fatalf("dir mode = %o, want 700", got)
+	}
+
+	record, err := store.Put(t.Context(), opaquePayload())
+	if err != nil {
+		t.Fatalf("put: %v", err)
+	}
+
+	fileInfo, err := os.Stat(artifactPath(dir, record.SHA256))
+	if err != nil {
+		t.Fatalf("stat artifact: %v", err)
+	}
+	if got := fileInfo.Mode().Perm(); got != 0o600 {
+		t.Fatalf("artifact mode = %o, want 600", got)
+	}
+}

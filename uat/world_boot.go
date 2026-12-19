@@ -309,7 +309,7 @@ func (w *world) boot(ctx context.Context) error {
 		Icons:          w.icons,
 		Health:         store,
 		Audit:          store,
-		Tokens:         tokens.New(store, sealer, settingsClock{at: w.apiAsOf}),
+		Tokens:         tokens.New(store, sealer, settingsClock{at: w.apiAsOf}, logger),
 		Auth:           authService,
 		Sessions:       authService,
 		Connections: connections.New(store, store, sealer,

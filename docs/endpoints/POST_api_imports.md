@@ -57,7 +57,8 @@ None.
 | `chunk_index` | no | zero-based index; send it together with `chunk_total` |
 | `chunk_total` | no | how many chunks the statement was split into (≥ 1) |
 
-The multipart body is capped at the same `APP_IMPORT_MAX_BYTES` before parsing, so a larger
+The multipart body is capped at `APP_IMPORT_MAX_BYTES` plus one MiB of envelope room before
+parsing, while the statement bytes themselves stay capped at `APP_IMPORT_MAX_BYTES`, so a larger
 file fails while the form is read and answers `422 invalid_request` with a `multipart:`
 message.
 
@@ -65,7 +66,7 @@ message.
 
 Without the two chunk fields the request is the single-shot upload described
 above. With them the request appends **one chunk** to
-`<DATA_DIR>/imports/<sha256(idempotency_key)>.part` (directory created on demand, `0750`),
+`<DATA_DIR>/imports/<sha256(idempotency_key)>.part` (directory created on demand, `0700`),
 records the chunk in `import_uploads` + `import_upload_chunks` idempotently
 (`UNIQUE (upload_id, chunk_index)`), and answers `202` with the progress:
 

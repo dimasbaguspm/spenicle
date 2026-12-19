@@ -92,7 +92,7 @@ func BuildDeps(process *config.Process, databases handlers.DatabaseStore) (handl
 		),
 		Health:           store,
 		Audit:            store,
-		Tokens:           tokens.New(store, process.Sealer, clock.System{}),
+		Tokens:           tokens.New(store, process.Sealer, clock.System{}, process.Logger),
 		Connections:      connector,
 		Databases:        databases,
 		Intake:           intaker,

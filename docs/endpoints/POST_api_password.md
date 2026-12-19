@@ -39,7 +39,9 @@ With `token`, the settings block plus the minted credential:
 `401 invalid_password` (wrong current, or no password set); `422 invalid_request` for a
 `new_password` under 8 or over 200 characters, and for one that leaves out a character
 class (binding rejects it before the hash is made); `422 weak_password` when the trimmed
-value fails the same rule; `400 invalid_json`.
+value fails the same rule; `400 invalid_json`; `429 rate_limited` with `Retry-After` after
+repeated wrong `current_password` attempts (same limiter as sign-in: 5 per IP / 15 global per
+minute, max 2 concurrent checks).
 
 ## Limitations
 

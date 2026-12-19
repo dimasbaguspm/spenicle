@@ -81,6 +81,9 @@ jobs:
       - name: Unit and integration tests
         run: make test
 
+      - name: Race tests for request, module and SQLite paths
+        run: go test -race ./cmd/http/... ./internal/module/... ./internal/repository/sqlite/...
+
   uat:
     name: uat
     runs-on: ubuntu-latest

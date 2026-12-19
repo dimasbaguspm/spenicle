@@ -92,6 +92,24 @@ func TestActionScopesAreRequired(t *testing.T) {
 			call:   (*Server).GetMeta,
 		},
 		{
+			name: "meta needs the payees scope too",
+			scopes: []string{
+				constant.ScopeSettingsRead, constant.ScopeAccountsRead, constant.ScopeRecurringRead,
+			},
+			method: http.MethodGet,
+			path:   "/api/meta",
+			call:   (*Server).GetMeta,
+		},
+		{
+			name: "meta needs the recurring scope too",
+			scopes: []string{
+				constant.ScopeSettingsRead, constant.ScopeAccountsRead, constant.ScopePayeesRead,
+			},
+			method: http.MethodGet,
+			path:   "/api/meta",
+			call:   (*Server).GetMeta,
+		},
+		{
 			name:   "export download needs ledger read",
 			scopes: []string{constant.ScopeExportsRead},
 			method: http.MethodGet,

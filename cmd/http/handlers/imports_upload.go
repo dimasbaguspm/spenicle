@@ -99,7 +99,8 @@ func readImportUpload(
 	r *http.Request,
 	limit int64,
 ) (importUploadRequest, importChunkFields, bool, error) {
-	r.Body = http.MaxBytesReader(w, r.Body, limit)
+	bodyCap := limit + captureEnvelopeSlack
+	r.Body = http.MaxBytesReader(w, r.Body, bodyCap)
 
 	//nolint:gosec // G120: r.Body is capped by the MaxBytesReader above.
 	if err := r.ParseMultipartForm(limit); err != nil {
@@ -114,9 +115,14 @@ func readImportUpload(
 
 	defer func() { _ = file.Close() }()
 
-	body, err := io.ReadAll(io.LimitReader(file, limit))
+	body, err := io.ReadAll(io.LimitReader(file, limit+1))
 	if err != nil {
 		return importUploadRequest{}, importChunkFields{}, false, fmt.Errorf("read statement: %w", err)
+	}
+
+	if int64(len(body)) > limit {
+		return importUploadRequest{}, importChunkFields{}, false,
+			fmt.Errorf("statement is larger than %d bytes", limit)
 	}
 
 	chunk, chunked, err := readChunkFields(r)

@@ -44,7 +44,7 @@ No deep checks (no FX fetch, no vendor ping, no queue state). The facts this rou
 publish — `started_at`, `schema_version`, `base_currency`, `timezone`, `worker_last_run_at` and
 the `app_secret` fingerprint — moved on purpose: boot state belongs to `/api/bootstrap`, where a
 client already looks before it holds a credential, and the fingerprint belongs to `/api/meta`,
-because an 8-hex digest is not the secret but it is not a public fact either. `started_at`
+because a 16-hex digest is not the secret but it is not a public fact either. `started_at`
 changes on every restart; the durable history of earlier boots is in `/api/audit`
 (`entity_kind=system`, `action=start`).
 

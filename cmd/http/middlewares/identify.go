@@ -10,6 +10,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"strings"
 
 	"github.com/dimasbaguspm/spenicle/cmd/http/handlers"
 	"github.com/dimasbaguspm/spenicle/internal/common/access"
@@ -61,7 +62,17 @@ func (i Identify) Middleware() func(http.Handler) http.Handler {
 func (i Identify) identify(w http.ResponseWriter, r *http.Request) (Credential, bool) {
 	ctx := r.Context()
 
-	presented := handlers.Bearer(r)
+	presented := ""
+	if strings.TrimSpace(r.Header.Get("Authorization")) != "" {
+		presented = handlers.Bearer(r)
+		if presented == "" {
+			httpx.WriteError(w, http.StatusUnauthorized, "unauthorized",
+				"Authorization must be Bearer <token>")
+
+			return Credential{}, false
+		}
+	}
+
 	if presented == "" {
 		return i.identifyCookie(w, r)
 	}

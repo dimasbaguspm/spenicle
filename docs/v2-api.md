@@ -11,7 +11,10 @@ never floats. Errors: `{"error":{"code":"...","message":"...","details":{}}}`. A
 carries the generic message `internal error` plus the `trace_id` of the request: the cause
 is written to the structured log, never to the client. Every response carries
 `X-Request-Id`, the same id (`<32 hex>`): quote it and the span, the log lines and the
-`trace_id` all resolve to the one request.
+`trace_id` all resolve to the one request. Every response also carries `X-Content-Type-Options:
+nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, `Content-Security-Policy:
+frame-ancestors 'none'` and `Permissions-Policy: camera=(self), microphone=(self),
+geolocation=(self)`.
 
 Implemented contract, one entry per live route with upstream/downstream, params, body,
 limitations and a sequence diagram: [`endpoints.md`](./endpoints.md).
@@ -164,7 +167,14 @@ approve them without `entries:write`.
 The plaintext token is returned exactly once, by the `201` that created it. Only
 `HMAC-SHA256(APP_SECRET-derived key, "spenicle/token/v1\\x00" + token)` is stored, the same
 way a password hash is stored. Revoking stamps `revoked_at`: the row stays (and its journal
-entry stays), and the credential answers `401 unauthorized` at once.
+entry stays), and the credential answers `401 unauthorized` at once. `last_used_at` is rewritten
+at most once a minute, so an agent's reads do not turn into writes; a usage-stamp failure never
+fails the request. A present but malformed or empty `Authorization` header is `401 unauthorized`
+and never falls back to the session cookie. Password checks (sign-in, password change, database
+confirmation) allow 5 failed attempts per client IP and 15 globally per minute, with at most 2
+concurrent PBKDF2 checks; beyond that they answer `429 rate_limited` with `Retry-After`. The
+limiter is in-memory and resets on restart; behind a reverse proxy every client shares the
+proxy's `RemoteAddr`.
 
 ## Conventions
 
@@ -177,7 +187,7 @@ entry stays), and the credential answers `401 unauthorized` at once.
 | month close | no lock and no snapshot: the diff is computed from the ledger on every read |
 | concurrency | SQLite `BEGIN IMMEDIATE` for writes, WAL for readers, `synchronous=FULL` for durable commits |
 | deprecated verbs | approve/reject/retry/reverse/detect are **body actions** on `PATCH` |
-| browser clients | `OPTIONS` preflight is answered with `204` before auth; only an `Origin` whose host is the host this process is serving is echoed, with `Vary: Origin`, `GET, POST, PATCH, OPTIONS` and `Authorization, Content-Type` allowed and `Content-Disposition` exposed. Any other origin gets no CORS headers at all: with a session cookie in play, reflecting an arbitrary origin would be a cross-site write |
+| browser clients | `OPTIONS` preflight is answered with `204` before auth; only an `Origin` whose host is the host this process is serving is echoed, with `Vary: Origin`, `GET, POST, PATCH, OPTIONS` and `Authorization, Content-Type` allowed and `Content-Disposition, X-Request-Id` exposed. Any other origin gets no CORS headers, and an unsafe actual request (`POST`, `PATCH`, `PUT`, `DELETE`) with a foreign `Origin` is `403 forbidden`: with a session cookie in play, reflecting an arbitrary origin would be a cross-site write |
 
 ---
 
@@ -247,7 +257,7 @@ One row per signed-in device. Revoking stamps `revoked_at`; the row stays for th
 | `token_hash` | TEXT UNIQUE | HMAC-SHA256 under `APP_SECRET` |
 | `scopes` | TEXT | space-separated |
 | `created_at` | TEXT | |
-| `last_used_at` | TEXT NULL | |
+| `last_used_at` | TEXT NULL | rewritten at most once a minute on authenticated use; a best-effort usage stamp |
 | `revoked_at` | TEXT NULL | revoked, never deleted |
 | `expires_at` | TEXT NULL | optional expiry, checked on authentication |
 
@@ -1137,7 +1147,7 @@ sequenceDiagram
 A probe and nothing else: `status` and `version`, no schema query and no settings read. The
 boot state it used to publish — `started_at`, `schema_version`, `base_currency`, `timezone`,
 `worker_last_run_at` and the capability flags — is on the public `GET /api/bootstrap`, and
-the sealer's 8-hex fingerprint is on the credentialed `GET /api/meta`.
+the sealer's 16-hex fingerprint is on the credentialed `GET /api/meta`.
 
 `config.Start` also appends one `audit_log` row (`entity_kind=system`, `action=start`,
 `actor_kind=system`) with the service name, build version, schema version and UTC start

@@ -12,7 +12,7 @@ import (
 	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
 )
 
-const dirPermission = 0o750
+const dirPermission = 0o700
 
 var ErrNotFound = errors.New("icon not found")
 
@@ -23,6 +23,10 @@ type Store struct {
 func New(dir string) (*Store, error) {
 	if err := os.MkdirAll(dir, dirPermission); err != nil {
 		return nil, fmt.Errorf("icon dir: %w", err)
+	}
+
+	if err := os.Chmod(dir, dirPermission); err != nil {
+		return nil, fmt.Errorf("secure icon dir: %w", err)
 	}
 
 	return &Store{dir: dir}, nil

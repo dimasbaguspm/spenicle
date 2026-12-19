@@ -91,6 +91,12 @@ func TestPatchSettingsRefusesTheBaseCurrency(t *testing.T) {
 			status: http.StatusUnprocessableEntity,
 			code:   "empty_patch",
 		},
+		{
+			name:   "trailing JSON is refused",
+			body:   `{"name":"A"} {"name":"B"}`,
+			status: http.StatusBadRequest,
+			code:   "invalid_json",
+		},
 	}
 
 	server := New(Deps{MaxBodyBytes: 1 << 20})

@@ -152,13 +152,17 @@ Everything, together:
 
 ```bash
 docker stop spenicle
-tar czf spenicle-$(date +%F).tar.gz -C ./data spenicle.db artifacts/ exports/ imports/ icons/
+tar czf spenicle-$(date +%F).tar.gz -C ./data .
 docker start spenicle
 ```
 
-The database, the `artifacts/`, `exports/`, `imports/` and `icons/` directories, and **the `APP_SECRET`
-value**. Without that secret the sealed settings and the receipt images are unrecoverable. The
-ledger itself stays readable in `sqlite3`, so a lost secret costs the documents, not the books.
+That is the default `spenicle.db`, every named database under `databases/` (its SQLite file and
+its own `artifacts/`, `exports/`, `imports/` and `icons/`), and the default stores beside it.
+The process keeps data directories `0700` and database/artifact files `0600`. Restore with the
+container stopped, extracting the archive into `./data` with its original owner, and keep **the
+`APP_SECRET` value**. Without that secret the sealed settings and the receipt images are
+unrecoverable. The ledger itself stays readable in `sqlite3`, so a lost secret costs the documents,
+not the books.
 
 ## Talking to it from a script
 
