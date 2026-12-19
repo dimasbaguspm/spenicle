@@ -47,7 +47,12 @@ export default defineConfig({
   base: process.env.SITE_BASE ?? '/spenicle/',
   plugins: [siteStatic],
   resolve: {
-    alias: { '@': fileURLToPath(new URL('../web/src', import.meta.url)) },
+    alias: {
+      '@': fileURLToPath(new URL('../web/src', import.meta.url)),
+      three: fileURLToPath(
+        new URL('./node_modules/three/build/three.module.js', import.meta.url),
+      ),
+    },
   },
   server: {
     fs: { allow: [repoRoot] },
