@@ -627,7 +627,12 @@ loop. The owner password hash and display name are copied from `default` when a 
 created and synced to every database on password change, setup or rename; `spenicle_db` (HttpOnly,
 SameSite=Lax, one year) selects the active database for a browser, and `POST
 /api/databases/switch` creates a fresh session inside the target database, revokes the old session
-and sets both cookies. Other tabs share the active database, and API tokens remain per database.
+and sets both cookies. Both `POST /api/databases` and `POST /api/databases/switch` require the
+owner `password` field as confirmation before any create/switch/cookie change; wrong password is
+`403 invalid_password` (never `401`, so the browser client keeps its valid session), and the
+frontend asks in a dialog before Switch or Create and switch. This added `password` to bodies that
+shipped in v1.15.0; older callers without it get `422 invalid_request`. Other tabs share the
+active database, and API tokens remain per database.
 
 An instance claimed by an older build keeps its password: `settings.MigratePassword`
 reads the hash out of the sealed settings blob and rewrites that row without it, then

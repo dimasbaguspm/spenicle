@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -33,10 +34,12 @@ type DatabaseStore interface {
 type createDatabaseRequest struct {
 	Name         string `json:"name"          validate:"required,min=2,max=32,alphanum"`
 	BaseCurrency string `json:"base_currency" validate:"required,currency"`
+	Password     string `json:"password"      validate:"required,min=1,max=200"`
 }
 
 type switchDatabaseRequest struct {
-	Name string `json:"name" validate:"required,min=2,max=32,alphanum"`
+	Name     string `json:"name"     validate:"required,min=2,max=32,alphanum"`
+	Password string `json:"password" validate:"required,min=1,max=200"`
 }
 
 type databaseItemResponse struct {
@@ -119,14 +122,14 @@ func (s *Server) GetDatabases(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary     Create a named database
-// @Description Root only. Creates an independent data tree with its own ledger, settings, files and worker, inheriting the instance owner credentials and using the selected base currency. The new database is not active until switched to.
+// @Description Root only. Requires the owner password as confirmation, then creates an independent data tree with its own ledger, settings, files and worker, inheriting the instance owner credentials and using the selected base currency. The new database is not active until switched to.
 // @Tags        databases
 // @Accept      json
-// @Param       body body createDatabaseRequest true "database name and base currency"
+// @Param       body body createDatabaseRequest true "database name, base currency and owner password"
 // @Produce     json
 // @Success     201 {object} databasesResponse
 // @Failure     401 {object} httpx.ErrorBody
-// @Failure     403 {object} httpx.ErrorBody
+// @Failure     403 {object} httpx.ErrorBody "forbidden or invalid_password"
 // @Failure     409 {object} httpx.ErrorBody "database_exists"
 // @Failure     422 {object} httpx.ErrorBody
 // @Failure     500 {object} httpx.ErrorBody
@@ -137,6 +140,10 @@ func (s *Server) CreateDatabase(w http.ResponseWriter, r *http.Request) {
 
 	var request createDatabaseRequest
 	if !bindBody(w, r, s.deps.MaxBodyBytes, &request) {
+		return
+	}
+
+	if !s.confirmPassword(ctx, w, request.Password) {
 		return
 	}
 
@@ -173,14 +180,14 @@ func (s *Server) CreateDatabase(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary     Switch the active database for this browser
-// @Description Root only. Sets the spenicle_db cookie to a database this instance knows. Switching opens a fresh session inside the target database and revokes the old database's session, so the browser stays signed in with the shared owner password.
+// @Description Root only. Requires the owner password as confirmation, then sets the spenicle_db cookie to a database this instance knows. Switching opens a fresh session inside the target database and revokes the old database's session, so the browser stays signed in with the shared owner password.
 // @Tags        databases
 // @Accept      json
-// @Param       body body switchDatabaseRequest true "database name"
+// @Param       body body switchDatabaseRequest true "database name and owner password"
 // @Produce     json
 // @Success     200 {object} databasesResponse
 // @Failure     401 {object} httpx.ErrorBody
-// @Failure     403 {object} httpx.ErrorBody
+// @Failure     403 {object} httpx.ErrorBody "forbidden or invalid_password"
 // @Failure     404 {object} httpx.ErrorBody
 // @Failure     422 {object} httpx.ErrorBody
 // @Failure     500 {object} httpx.ErrorBody
@@ -191,6 +198,10 @@ func (s *Server) SwitchDatabase(w http.ResponseWriter, r *http.Request) {
 
 	var request switchDatabaseRequest
 	if !bindBody(w, r, s.deps.MaxBodyBytes, &request) {
+		return
+	}
+
+	if !s.confirmPassword(ctx, w, request.Password) {
 		return
 	}
 
@@ -246,6 +257,22 @@ func (s *Server) SwitchDatabase(w http.ResponseWriter, r *http.Request) {
 	}
 
 	httpx.WriteJSON(w, http.StatusOK, response)
+}
+
+func (s *Server) confirmPassword(ctx context.Context, w http.ResponseWriter, password string) bool {
+	if _, err := s.deps.Auth.Authenticate(ctx, password); err != nil {
+		if errors.Is(err, entity.ErrPasswordMismatch) {
+			httpx.WriteError(w, http.StatusForbidden, "invalid_password", "password does not match")
+
+			return false
+		}
+
+		s.writeClassified(ctx, w, err)
+
+		return false
+	}
+
+	return true
 }
 
 func setDatabaseCookie(w http.ResponseWriter, r *http.Request, name string) {

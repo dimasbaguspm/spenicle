@@ -21,6 +21,8 @@ type DialogProps = {
   size?: 'md' | 'lg' | 'full' | undefined
   /** `palette` is the top-anchored jump list: no chrome, its own footer and palette ornament */
   variant?: 'dialog' | 'palette' | undefined
+  /** Some prompts provide their own footer actions and hide the default Close button. */
+  showClose?: boolean | undefined
 }
 
 /**
@@ -42,6 +44,7 @@ export function Dialog({
   onOpenChange,
   size = 'md',
   variant = 'dialog',
+  showClose = true,
 }: DialogProps) {
   const { t } = useTranslation()
 
@@ -114,12 +117,14 @@ export function Dialog({
             </div>
             <div className="flex items-center justify-end gap-2">
               {footer}
-              <ArkDialog.CloseTrigger asChild>
-                <Button tone="quiet" size="sm">
-                  <X className="size-4" aria-hidden="true" strokeWidth={1.75} />
-                  {t('common.close')}
-                </Button>
-              </ArkDialog.CloseTrigger>
+              {showClose ? (
+                <ArkDialog.CloseTrigger asChild>
+                  <Button tone="quiet" size="sm">
+                    <X className="size-4" aria-hidden="true" strokeWidth={1.75} />
+                    {t('common.close')}
+                  </Button>
+                </ArkDialog.CloseTrigger>
+              ) : null}
             </div>
           </ArkDialog.Content>
         </ArkDialog.Positioner>
