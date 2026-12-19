@@ -19,13 +19,15 @@ func TestSpecIsCurrent(t *testing.T) {
 		t.Fatalf("render: %v", err)
 	}
 
-	committed, err := os.ReadFile(specFile)
-	if err != nil {
-		t.Fatalf("read %s: %v", specFile, err)
-	}
+	for _, path := range []string{specFile, embeddedSpecFile} {
+		committed, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatalf("read %s: %v", path, err)
+		}
 
-	if !bytes.Equal(committed, document) {
-		t.Fatal("openapi.json is stale: run make openapi")
+		if !bytes.Equal(committed, document) {
+			t.Fatalf("%s is stale: run make openapi", path)
+		}
 	}
 }
 

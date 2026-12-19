@@ -101,6 +101,24 @@ func responseBodyHashesTo(ctx context.Context, want string) (context.Context, er
 	return ctx, nil
 }
 
+func responseBodyContains(ctx context.Context, want string) (context.Context, error) {
+	w, err := worldFrom(ctx)
+	if err != nil {
+		return ctx, err
+	}
+
+	if expanded, expandErr := w.expand(want); expandErr == nil {
+		want = expanded
+	}
+
+	if !strings.Contains(string(w.body), want) {
+		return ctx, fmt.Errorf("the body does not contain %q (body %s)",
+			want, preview(string(w.body)))
+	}
+
+	return ctx, nil
+}
+
 func theLastRefIsRemembered(ctx context.Context, name string) (context.Context, error) {
 	w, err := worldFrom(ctx)
 	if err != nil {

@@ -1252,6 +1252,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/openapi.json': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Serve the published OpenAPI document
+     * @description The generated OpenAPI 3.1 document for every route in this build, served without a credential so an agent can discover the API before it holds a token. The document is the same `openapi.json` shipped at the repository root; it includes this route and its own response.
+     */
+    get: operations['getApiOpenapi.json']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/password': {
     parameters: {
       query?: never
@@ -7220,6 +7240,26 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  'getApiOpenapi.json': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': Record<string, never>
         }
       }
     }
