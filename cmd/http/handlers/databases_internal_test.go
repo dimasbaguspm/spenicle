@@ -1,6 +1,9 @@
 package handlers
 
 import (
+	"crypto/pbkdf2"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -31,12 +34,9 @@ func databaseServerFixture(t *testing.T) (*Server, *config.Manager) {
 	})
 
 	process := manager.DefaultProcess()
-	hash, err := entity.NewPasswordHash("KnownPass123!")
-	if err != nil {
-		t.Fatalf("hash password: %v", err)
-	}
 
-	if _, err := process.Auth.SyncPassword(t.Context(), hash); err != nil {
+	if _, err := process.Auth.SyncPassword(t.Context(),
+		cheapPasswordHash(t, "KnownPass123!")); err != nil {
 		t.Fatalf("set password: %v", err)
 	}
 
@@ -50,6 +50,21 @@ func databaseServerFixture(t *testing.T) (*Server, *config.Manager) {
 	})
 
 	return server, manager
+}
+
+func cheapPasswordHash(t *testing.T, password string) entity.PasswordHash {
+	t.Helper()
+
+	salt := []byte("0123456789abcdef")
+
+	key, err := pbkdf2.Key(sha256.New, password, salt, 1, 32)
+	if err != nil {
+		t.Fatalf("cheap hash: %v", err)
+	}
+
+	return entity.PasswordHash("pbkdf2-sha256$1$" +
+		base64.RawStdEncoding.EncodeToString(salt) + "$" +
+		base64.RawStdEncoding.EncodeToString(key))
 }
 
 func postDatabaseJSON(

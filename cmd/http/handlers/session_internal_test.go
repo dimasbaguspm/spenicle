@@ -25,8 +25,9 @@ func TestSignInRateLimitsRepeatedFailures(t *testing.T) {
 	}
 
 	authService := auth.New(store, sealer, clock.System{})
-	if _, _, ensureErr := authService.EnsureUser(t.Context(), "Uat-password-1234"); ensureErr != nil {
-		t.Fatalf("ensure user: %v", ensureErr)
+	if _, adopted, adoptErr := authService.AdoptLegacyPassword(t.Context(),
+		cheapPasswordHash(t, "Uat-password-1234")); adoptErr != nil || !adopted {
+		t.Fatalf("ensure user: adopted=%v err=%v", adopted, adoptErr)
 	}
 
 	limiter := ratelimit.New(ratelimit.Config{
