@@ -887,6 +887,11 @@ reason in the MR, not a `go get`.
 - Unit tests sit next to the code they test (`internal/entity/money_test.go`,
   `internal/repository/sqlite/store_test.go`). Use `t.Context()`, never
   `context.Background()`.
+- The CI `test` job also runs `go test -race ./cmd/http/... ./internal/module/...
+  ./internal/repository/sqlite/...`. The route guard matrix reads `Routes()` and checks every
+  public/root/scoped entry against the real middleware; the concurrent create tests fire
+  parallel duplicate `POST`s for entries, captures and exports and assert one row + replay
+  statuses + one ref, no 500.
 - **Table-driven tests are mandatory** for anything with more than one case: one `tests :=
   []struct{ name string; ... }` slice, `t.Run(tc.name, ...)`, no repeated arrange blocks. A
   single happy-path assertion does not need a table; a second case does.
