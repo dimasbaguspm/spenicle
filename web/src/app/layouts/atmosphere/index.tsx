@@ -1,7 +1,7 @@
-import { memo, useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState, type CSSProperties } from 'react'
 
-import { usePalette } from '@/app/providers'
-import { sceneIndex } from './scenes'
+import { useAtmosphere, usePalette } from '@/app/providers'
+import type { SceneProfile } from '@/shared/theme/atmosphere'
 import type { AtmosphereController } from './engine'
 
 function preferredReduced(): boolean {
@@ -17,16 +17,21 @@ function webglAvailable(): boolean {
 }
 
 /**
- * One fixed, non-interactive layer behind the shell. CSS supplies the palette pattern and aura
- * fallback; three.js draws the palette's signature scene on top when it can, and reduced motion
- * leaves the still CSS layer alone.
+ * One fixed, non-interactive layer behind the shell. The chosen scene owns the
+ * canvas plus its style and fine tuning; CSS supplies the palette fallback and
+ * reduced motion leaves the still layer alone.
  */
 export const ShellAtmosphere = memo(function ShellAtmosphere() {
   const { palette } = usePalette()
+  const { scene, profile } = useAtmosphere()
   const canvas = useRef<HTMLCanvasElement>(null)
   const handle = useRef<AtmosphereController | null>(null)
-  const paletteRef = useRef(palette)
+  const latest = useRef({ scene, profile })
   const [reduced, setReduced] = useState(preferredReduced)
+
+  useEffect(() => {
+    latest.current = { scene, profile }
+  }, [scene, profile])
 
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') {
@@ -58,7 +63,11 @@ export const ShellAtmosphere = memo(function ShellAtmosphere() {
         const { startAtmosphere } = await import('./engine')
 
         if (!cancelled) {
-          controller = startAtmosphere(target, sceneIndex(paletteRef.current))
+          const current = latest.current
+          controller = startAtmosphere(target, {
+            scene: current.scene,
+            ...current.profile,
+          })
           handle.current = controller
         }
       } catch {
@@ -77,19 +86,32 @@ export const ShellAtmosphere = memo(function ShellAtmosphere() {
   }, [reduced])
 
   useEffect(() => {
-    paletteRef.current = palette
     const controller = handle.current
 
     if (controller === null) {
       return
     }
 
-    controller.setScene(sceneIndex(palette))
+    controller.setScene(scene)
     controller.refreshColors()
-  }, [palette])
+  }, [scene, palette])
+
+  useEffect(() => {
+    const controller = handle.current
+
+    if (controller === null) {
+      return
+    }
+
+    controller.setControls(profile as SceneProfile)
+  }, [profile])
+
+  const style = {
+    '--atmosphere-opacity': String(profile.opacity / 180),
+  } as CSSProperties
 
   return (
-    <div aria-hidden="true" className="shell-atmosphere">
+    <div aria-hidden="true" className="shell-atmosphere" style={style}>
       <span className="shell-atmosphere-orb shell-atmosphere-orb-a" />
       <span className="shell-atmosphere-orb shell-atmosphere-orb-b" />
       <span className="shell-atmosphere-orb shell-atmosphere-orb-c" />

@@ -23,6 +23,11 @@ const paletteIDs = [
   'afterglow',
   'midnight',
   'moonlit',
+  'meadow',
+  'riviera',
+  'cinder',
+  'velvet',
+  'harbor',
 ] as const
 const requiredSemanticTokens = [
   'surface',
