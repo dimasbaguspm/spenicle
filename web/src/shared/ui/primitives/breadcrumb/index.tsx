@@ -8,8 +8,9 @@ type Crumb = {
 }
 
 /**
- * Where a screen sits, instead of an eyebrow saying it twice. The last crumb is the page and is
- * never a link; the ones before it are the trail back.
+ * Where a screen sits, instead of an eyebrow saying it twice. A crumb without a `to` is the page
+ * being read and never a link; every ancestor carries its `to`, including a detail page's final
+ * list crumb, whose own title stands in for the missing current crumb.
  */
 export function Breadcrumb({ items }: { items: readonly Crumb[] }) {
   const { t } = useTranslation()

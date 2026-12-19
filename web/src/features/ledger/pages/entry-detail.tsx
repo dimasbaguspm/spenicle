@@ -30,7 +30,10 @@ export function EntryDetailPage() {
   const { t } = useTranslation()
   const apiError = useApiError()
   const { ref } = useParams({ from: '/ledger/$ref' })
-  const entryCrumbs = [{ label: t('common.home'), to: '/dashboard' }, { label: t('nav.register') }]
+  const entryCrumbs = [
+    { label: t('common.home'), to: '/dashboard' },
+    { label: t('nav.register'), to: '/ledger' },
+  ]
   const entry = useEntry(ref)
   const meta = useMeta()
   const money = useMoney()

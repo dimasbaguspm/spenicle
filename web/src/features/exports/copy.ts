@@ -43,7 +43,7 @@ export function useNewExportCopy() {
   const { t } = useTranslation()
 
   return {
-    items: useExportCrumbs(),
+    items: [...useExportCrumbs(), { label: t('credential.newExport') }],
     title: t('export.create.title'),
     subtitle: t('export.create.subtitle'),
   }

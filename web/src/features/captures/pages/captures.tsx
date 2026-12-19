@@ -12,7 +12,7 @@ import { SkeletonRows } from '@/shared/ui/primitives/skeleton'
 import { Text } from '@/shared/ui/primitives/text'
 import { TextInput } from '@/shared/ui/primitives/text-input'
 import { useApiError } from '@/shared/hooks/use-api-error'
-import { useCapturePages } from '../queries'
+import { useCapturePages, useCaptures } from '../queries'
 import { useMeta } from '@/shared/hooks/use-meta'
 import { useMoney } from '@/shared/hooks/use-money'
 import { deeplink } from '@/shared/lib/deeplink'
@@ -28,8 +28,9 @@ import {
   type CaptureSearch,
   type CaptureView,
 } from '../model/filters'
-import { captureRow } from '../model/row'
-import { useCapturesCopy } from '../copy'
+import { captureRow, captureTitle } from '../model/row'
+import { captureStatus } from '../model/status'
+import { useCapturesCopy, useReviewCopy } from '../copy'
 
 const limit = 50
 
@@ -75,7 +76,11 @@ export function CapturesLayout() {
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      <PageHeader {...copy} />
+      {selectedRef === '' ? (
+        <PageHeader {...copy} />
+      ) : (
+        <CaptureReviewHeader captureRef={selectedRef} />
+      )}
 
       <Panel className="overflow-hidden">
         <div className="grid lg:grid-cols-[minmax(19rem,23rem)_minmax(0,1fr)]">
@@ -209,4 +214,21 @@ export function CapturesLayout() {
 /** The desk with no capture chosen: on a wide screen the reader side waits for a row. */
 export function CapturesIndexPage() {
   return <CaptureReaderEmpty />
+}
+
+/** One capture selected: the trail names it and the queue crumb is the way back. */
+function CaptureReviewHeader({ captureRef }: { captureRef: string }) {
+  const { t } = useTranslation()
+  const held = useCaptures({ refs: captureRef, limit: 1 })
+  const capture = held.data?.captures[0]
+  const title = capture === undefined ? t('capture.review.paneLabel') : captureTitle(capture, t)
+  const copy = useReviewCopy({
+    title,
+    extractionError: capture?.extraction_error,
+    pending:
+      capture === undefined || capture.status === 'extracting' || capture.status === 'pending',
+    status: capture === undefined ? '' : captureStatus(capture.status, t).label,
+  })
+
+  return <PageHeader {...copy} />
 }

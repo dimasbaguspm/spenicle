@@ -59,7 +59,7 @@ export function useReviewCopy({
         ? t('capture.review.pending')
         : t('capture.review.isStatus', { status })
 
-  return { items: useCaptureCrumbs(), title, subtitle }
+  return { items: [...useCaptureCrumbs(), { label: title }], title, subtitle }
 }
 
 /** A settled capture: there is nothing left to confirm. */
