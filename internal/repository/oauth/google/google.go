@@ -15,8 +15,8 @@ import (
 	"time"
 
 	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
-	"github.com/dimasbaguspm/spenicle/internal/constant"
-	"github.com/dimasbaguspm/spenicle/internal/module/connections"
+	"github.com/dimasbaguspm/spenicle/internal/entity"
+	"github.com/dimasbaguspm/spenicle/internal/module/google"
 )
 
 const (
@@ -56,13 +56,11 @@ func New(httpClient *http.Client, authorize, token, revoke string) *Client {
 	}
 }
 
-var _ connections.Authorizer = (*Client)(nil)
-
-func (c *Client) Name() string { return constant.ProviderGoogle }
+var _ google.Authorizer = (*Client)(nil)
 
 func (c *Client) Scopes() []string { return append([]string{}, c.scopes...) }
 
-func (c *Client) Authorize(params connections.AuthorizeParams) string {
+func (c *Client) Authorize(params google.AuthorizeParams) string {
 	query := url.Values{
 		"client_id":              {params.ClientID},
 		"redirect_uri":           {params.RedirectURL},
@@ -84,8 +82,8 @@ func (c *Client) Authorize(params connections.AuthorizeParams) string {
 
 func (c *Client) Exchange(
 	ctx context.Context,
-	params connections.ExchangeParams,
-) (connections.Grant, error) {
+	params google.ExchangeParams,
+) (entity.OAuthGrant, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Oauth.Google.Exchange")
 	defer endSpan()
 
@@ -100,8 +98,8 @@ func (c *Client) Exchange(
 
 func (c *Client) Refresh(
 	ctx context.Context,
-	params connections.RefreshParams,
-) (connections.Grant, error) {
+	params google.RefreshParams,
+) (entity.OAuthGrant, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Oauth.Google.Refresh")
 	defer endSpan()
 
@@ -141,46 +139,46 @@ func (c *Client) Revoke(ctx context.Context, token string) error {
 	return nil
 }
 
-func (c *Client) post(ctx context.Context, form url.Values) (connections.Grant, error) {
+func (c *Client) post(ctx context.Context, form url.Values) (entity.OAuthGrant, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, c.token,
 		strings.NewReader(form.Encode()))
 	if err != nil {
-		return connections.Grant{}, fmt.Errorf("token request: %w", err)
+		return entity.OAuthGrant{}, fmt.Errorf("token request: %w", err)
 	}
 
 	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 
 	response, err := c.http.Do(request)
 	if err != nil {
-		return connections.Grant{}, fmt.Errorf("token call: %w", err)
+		return entity.OAuthGrant{}, fmt.Errorf("token call: %w", err)
 	}
 
 	defer func() { _ = response.Body.Close() }()
 
 	var payload tokenResponse
 	if err := json.NewDecoder(io.LimitReader(response.Body, maxBodyBytes)).Decode(&payload); err != nil {
-		return connections.Grant{}, fmt.Errorf("token answer: %w", err)
+		return entity.OAuthGrant{}, fmt.Errorf("token answer: %w", err)
 	}
 
 	if payload.Error != "" {
 		if payload.Error == invalidGrant {
-			return connections.Grant{}, connections.ErrReauthRequired
+			return entity.OAuthGrant{}, google.ErrReauthRequired
 		}
 
-		return connections.Grant{}, fmt.Errorf("%w: %s", connections.ErrProviderFailed,
+		return entity.OAuthGrant{}, fmt.Errorf("%w: %s", google.ErrProviderFailed,
 			strings.TrimSpace(payload.Error+": "+payload.ErrorDescription))
 	}
 
 	if payload.AccessToken == "" {
-		return connections.Grant{}, fmt.Errorf("%w: no access token", connections.ErrProviderFailed)
+		return entity.OAuthGrant{}, fmt.Errorf("%w: no access token", google.ErrProviderFailed)
 	}
 
 	claims, claimsErr := parseIDToken(payload.IDToken)
 	if claimsErr != nil && payload.IDToken != "" {
-		return connections.Grant{}, claimsErr
+		return entity.OAuthGrant{}, claimsErr
 	}
 
-	return connections.Grant{
+	return entity.OAuthGrant{
 		AccessToken:  payload.AccessToken,
 		RefreshToken: payload.RefreshToken,
 		Scopes:       strings.Fields(payload.Scope),

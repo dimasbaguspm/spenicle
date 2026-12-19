@@ -634,16 +634,19 @@ active-database cookie. There is no delete or rename in this slice.
 
 ## Google and Mailbox — one Google setup, separate jobs
 
-`/manage/access/google` owns everything Google, root-only: one shared Google OAuth client
-(`GET /api/google`, `POST /api/google/client`, secret sealed and never returned), two copyable
-redirect URIs (`<origin>/api/auth/google/callback` and `<origin>/api/connections/google/callback`),
-**Sign in with Google** (`POST /api/auth/google/link`, `DELETE /api/auth/google`, public
-`GET /api/auth/google` and its callback with a browser-bound state cookie and subject matching —
-a successful login issues the session cookie and redirects to `/?google=signed-in`, which the SPA
-consumes before the router guard marks its local session memory; the root password stays the master
-credential), and **Mailbox reading** (`POST
-/api/connections/google/authorize`, revoke, status from `GET /api/connections`). The page is one
-client panel above a responsive two-column sign-in/mailbox grid on a desk and one stack on a phone.
+`/manage/access/google` owns everything Google under one namespace, root-only except the two
+public redirect routes: one shared Google OAuth client (`GET /api/google`, `POST /api/google/client`,
+secret sealed and never returned), one copyable redirect URI
+(`<origin>/api/google/callback`), **Sign in with Google**
+(`POST /api/google/signin/link`, `POST /api/google/signin/unlink`, public `GET /api/google/signin`
+and the shared callback with a browser-bound state cookie and subject matching — a successful
+login issues the session cookie and redirects to `/?google=signed-in`, which the SPA consumes
+before the router guard marks its local session memory; the root password stays the master
+credential), and **Mailbox reading** (`POST /api/google/mailbox/authorize`,
+`POST /api/google/mailbox/revoke`, status from the `mailbox` object of `GET /api/google`; the
+callback redirects to `/manage/access/google?google=mailbox-linked`). Every mutating route answers
+the aggregate `{client, signin, mailbox}` document. The page is one client panel above a
+responsive two-column sign-in/mailbox grid on a desk and one stack on a phone.
 
 The Google client panel carries the Test-user/publishing reminder (while the OAuth app is in
 Testing, add every Google account that signs in as a Test user or publish the app; a Workspace admin

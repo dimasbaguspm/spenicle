@@ -1,7 +1,7 @@
 # F1 — Open the instance, then keep it closed
 
 **Status** partial (bootstrap, the public boot probe and tokens live; OAuth state is stateless HMAC+TTL with no replay guard) · **Client** first-run wizard, sign-in screen, token screen, audit drawer
-**Routes** `GET /healthz` · `GET /api/bootstrap` · `GET /api/openapi.json` · `POST /api/auth/sign-in` · `POST /api/auth/sign-out` · `GET /api/sessions` · `POST /api/sessions/{ref}/revoke` · `POST /api/setup` · `GET /api/settings` · `GET /api/meta` · `POST /api/password` · `POST /api/tokens` · `GET /api/tokens` · `POST /api/tokens/{ref}/revoke` · `GET /api/audit` · `GET /api/connections` · `POST /api/connections/google` · `GET /api/connections/google/callback` · `POST /api/connections/{ref}/revoke`
+**Routes** `GET /healthz` · `GET /api/bootstrap` · `GET /api/openapi.json` · `POST /api/auth/sign-in` · `POST /api/auth/sign-out` · `GET /api/sessions` · `POST /api/sessions/{ref}/revoke` · `POST /api/setup` · `GET /api/settings` · `GET /api/meta` · `POST /api/password` · `POST /api/tokens` · `GET /api/tokens` · `POST /api/tokens/{ref}/revoke` · `GET /api/audit` · `GET /api/google` · `POST /api/google/client` · `POST /api/google/mailbox/authorize` · `POST /api/google/mailbox/revoke` · `POST /api/google/signin/link` · `POST /api/google/signin/unlink` · `GET /api/google/signin` · `GET /api/google/callback`
 
 ## 1. The job the user has
 
@@ -63,7 +63,7 @@ concurrent PBKDF2 checks) and answer `429 rate_limited` with `Retry-After`.
 | 4 | `POST /api/tokens/{ref}/revoke` | `200` with `revoked_at`; the row and its journal entry stay, and a second revoke is `404 not_found` |
 
 A token can never mint another token or lock the ledger: `/api/setup`, `/api/tokens*`,
-`/api/password`, `PATCH /api/settings`, `/api/intake*` and `/api/connections*` live in
+`/api/password`, `PATCH /api/settings`, `/api/intake*` and `/api/google*` live in
 the root-only mux, so a token reaching them gets `403 forbidden` with "this route needs
 the root credential".
 
@@ -84,10 +84,11 @@ route): `entries:read|write`, `captures:read|write`, `accounts:read|write`,
 
 | # | call | notes |
 | --- | --- | --- |
-| 1 | `GET /api/connections` | `{"provider":"google","status":"disconnected"}` until one exists |
-| 2 | `POST /api/connections/google {idempotency_key, client_secret, redirect_url}` | `201 {authorize_url, state}`; the client opens `authorize_url` |
-| 3 | `GET /api/connections/google/callback?code&state` | the provider redirect lands here; answers the connection (`account`, `scopes`, `access_expires_at`) |
-| 4 | `POST /api/connections/{ref}/revoke` | stamps `revoked_at`; the row stays, the credential stops working |
+| 1 | `GET /api/google` | the `mailbox` object is `{"provider":"google","status":"disconnected"}` until one exists |
+| 2 | `POST /api/google/client {client_id, client_secret}` | `200` combined status; `client.configured` becomes `true` |
+| 3 | `POST /api/google/mailbox/authorize` | `201 {authorize_url, state}` with the state cookie; the client opens `authorize_url` |
+| 4 | `GET /api/google/callback?code&state` | the provider redirect lands here and returns to `/manage/access/google?google=mailbox-linked`; the status mailbox carries `account`, `scopes`, `access_expires_at` |
+| 5 | `POST /api/google/mailbox/revoke` | stamps `revoked_at`; the row stays, the credential stops working |
 
 `status` is `active` or `reauth_required`; a provider refusal during refresh surfaces on
 every intake call as `409 reauth_required` until the user authorises again.
@@ -132,9 +133,10 @@ GET /api/audit      Handler.Audit.List  → Repository.Sqlite.ListAudit
   is stored, plus the masked preview. The identity middleware stamps `last_used_at`
   at most once a minute (best-effort, never failing the request), which is why the listing
   can filter `used|never`.
-- **OAuth state is stateless.** `state` is a Unix stamp plus an `APP_SECRET`-derived HMAC;
-  the callback checks the signature and a ±10-minute TTL (`stateTTL`). There is no
-  pending-authorisation row, nonce store or replay guard; a valid `state` can be
+- **OAuth state is stateless.** `state` is a purpose, Unix stamp, nonce and an
+  `APP_SECRET`-derived HMAC, bound to the `spenicle_google_state` cookie; the callback
+  checks the signature, the cookie and a ±10-minute TTL (`stateTTL`). There is no
+  pending-authorisation row or one-time replay guard; a valid `state` and cookie can be
   replayed inside the TTL.
 - **Journal in the same transaction.** Every account/payee/rule/entry/capture/token/
   setting change appends its `audit_log` row inside the write transaction
@@ -191,7 +193,7 @@ GET /api/audit      Handler.Audit.List  → Repository.Sqlite.ListAudit
 | a reachable unclaimed instance is an instance nobody configured | it is protected (no open mode, no anonymous read), but the password belongs to whoever holds the boot log | the [README](../../../README.md) says to claim it before publishing the port; `POST /api/setup` is the write that does it, and `GET /api/bootstrap` reports `setup_completed: false` until then |
 | token sprawl | a leaked shortcut token can dump receipts or post entries | scopes are a closed set, the handler checks action scopes before side effects (`approve` needs `entries:write`), `last_used_at` makes an unused token visible, and revoke keeps the row so the history is intact |
 | every device holds a 90-day session | a lost phone stays signed in until it is revoked | `GET /api/sessions` lists them with `last_used_at`, `POST /api/sessions/{ref}/revoke` ends one, and a password change ends all of them in the same transaction |
-| OAuth callback is a public route | the provider redirect carries no bearer header, so the route skips auth entirely | `state` is a Unix stamp with an `APP_SECRET`-derived HMAC; the callback checks the signature and ±10-minute TTL and answers `401 invalid_state` on a bad or expired stamp. There is no pending-authorisation or nonce store and no one-time replay guard; a valid `state` can be replayed inside the TTL |
+| OAuth callback is a public route | the provider redirect carries no bearer header, so the route skips auth entirely | `state` is a purpose, Unix stamp, nonce and an `APP_SECRET`-derived HMAC, matched against the HttpOnly state cookie; the callback checks signature, cookie and ±10-minute TTL and redirects to a safe failure code on a bad stamp. There is no pending-authorisation store or one-time replay guard; a valid `state` and cookie can be replayed inside the TTL |
 | the bootstrap payload grows with every payee and rule | a cold start slows down as pickers accumulate | the server follows cursor pages and returns one complete response; the client caches it after sign-in and uses focused list routes for later refreshes |
 
 ### Rollout

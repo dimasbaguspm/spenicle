@@ -12,14 +12,11 @@ import (
 // is here because a client holding a cookie that already stopped verifying must
 // still be able to clear it.
 func PublicRoutes(api *handlers.Server) []Route {
-	return []Route{
+	return append([]Route{
 		public(http.MethodGet, "/api/openapi.json", api.OpenAPI),
 		public(http.MethodGet, "/healthz", api.Health),
 		public(http.MethodGet, "/api/bootstrap", api.Bootstrap),
-		public(http.MethodGet, "/api/connections/google/callback", api.CompleteConnection),
 		public(http.MethodPost, "/api/auth/sign-in", api.SignIn),
 		public(http.MethodPost, "/api/auth/sign-out", api.SignOut),
-		public(http.MethodGet, "/api/auth/google", api.StartGoogleSignIn),
-		public(http.MethodGet, "/api/auth/google/callback", api.CompleteGoogleSignIn),
-	}
+	}, googlePublicRoutes(api)...)
 }
