@@ -30,7 +30,7 @@ type DialogProps = {
  * labelling; we own the dimmed backdrop, the panel and the button row.
  *
  * The backdrop and the panel are portalled to the body, not left where the trigger sits. A dialog
- * trigger lives in a row that is often blurred (`backdrop-blur` on the action bar) or sticky, and
+ * trigger lives in a row that can sit near a sticky header or a form action row, and
  * either one makes that row the containing block for a `position: fixed` descendant: the panel
  * would then be centred in the bar at the bottom of the screen instead of in the window.
  */
