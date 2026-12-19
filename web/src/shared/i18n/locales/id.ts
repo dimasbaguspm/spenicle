@@ -1155,6 +1155,17 @@ export const id: IdCatalogue = {
       submit: 'Buat dan pindah',
       creating: 'Membuat…',
     },
+    confirm: {
+      title: 'Konfirmasi kata sandimu',
+      switchBody: 'Masukkan kata sandi akunmu untuk pindah ke {{name}}.',
+      createBody:
+        'Masukkan kata sandi akunmu untuk membuat {{name}} ({{currency}}) lalu pindah ke sana.',
+      password: 'Kata sandi',
+      passwordPlaceholder: 'Masukkan kata sandimu',
+      cancel: 'Batal',
+      switchSubmit: 'Konfirmasi',
+      createSubmit: 'Buat dan pindah',
+    },
   },
   account: {
     accounts: 'Akun',

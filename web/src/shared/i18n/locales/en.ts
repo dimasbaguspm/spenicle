@@ -1172,6 +1172,16 @@ export const en = {
       submit: 'Create and switch',
       creating: 'Creating…',
     },
+    confirm: {
+      title: 'Confirm your password',
+      switchBody: 'Enter your account password to switch to {{name}}.',
+      createBody: 'Enter your account password to create {{name}} ({{currency}}) and switch to it.',
+      password: 'Password',
+      passwordPlaceholder: 'Enter your password',
+      cancel: 'Cancel',
+      switchSubmit: 'Confirm',
+      createSubmit: 'Create and switch',
+    },
   },
   account: {
     accounts: 'Accounts',

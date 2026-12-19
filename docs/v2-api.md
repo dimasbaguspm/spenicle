@@ -496,8 +496,8 @@ because the provider redirects a browser there; the signed `state` is its capabi
 | GET | `/api/sessions` | root only | every device signed in, newest first |
 | POST | `/api/sessions/{ref}/revoke` | root only | sign one device out |
 | GET | `/api/databases` | root only | list databases and the active one |
-| POST | `/api/databases` | root only | create an independent named database |
-| POST | `/api/databases/switch` | root only | switch this browser's active database and session |
+| POST | `/api/databases` | root only | create an independent named database after password confirmation |
+| POST | `/api/databases/switch` | root only | switch this browser's active database and session after password confirmation |
 | POST | `/api/setup` | root only | one-shot base currency and optional opening balances |
 | POST | `/api/password` | root only | rotate the instance password |
 | PATCH | `/api/settings` | root only | rename the owner |

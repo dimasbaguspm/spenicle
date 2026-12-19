@@ -610,15 +610,18 @@ capture and `/manage/captures` is where it becomes one.
 ## Databases — separate ledgers, one login
 
 `/manage/databases` is root-only and lists `default` plus every named database with the active
-marker. **Create and switch** posts `POST /api/databases` with a 2–32 lowercase alphanumeric name
-and a base currency from the bootstrap catalogue, then switches into the new database; **Switch**
-posts `POST /api/databases/switch`. Switching sets the HttpOnly `spenicle_db` cookie, opens a fresh
-session in the target database, revokes the old database's session and reloads to `/dashboard`.
-Each name lives under `./data/databases/<name>/` with its own SQLite file, artifacts, exports,
-imports, icons, settings, ledger and worker loop; `default` stays the original `./data` tree. The
-owner password and name are shared (copied on create, synced on password change, setup and rename);
-API tokens and Google settings remain per database, and every open tab shares the active-database
-cookie. There is no delete or rename in this slice.
+marker. **Create and switch** posts `POST /api/databases` with a 2–32 lowercase alphanumeric name,
+a base currency from the bootstrap catalogue and the owner password, then switches into the new
+database; **Switch** posts `POST /api/databases/switch` with the target name and owner password.
+Both buttons open one `DatabasePasswordDialog` first; a wrong password stays inline with the
+API's `403 invalid_password` error, leaves the active session drawn by the existing cookie, and
+creates/switches nothing (clears on close). Switching sets the HttpOnly `spenicle_db` cookie, opens
+a fresh session in the target database, revokes the old database's session and reloads to
+`/dashboard`. Each name lives under `./data/databases/<name>/` with its own SQLite file, artifacts,
+exports, imports, icons, settings, ledger and worker loop; `default` stays the original `./data`
+tree. The owner password and name are shared (copied on create, synced on password change, setup
+and rename); API tokens and Google settings remain per database, and every open tab shares the
+active-database cookie. There is no delete or rename in this slice.
 
 ## Google and Mailbox — one Google setup, separate jobs
 

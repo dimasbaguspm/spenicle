@@ -12,7 +12,7 @@ The Switch button and the Create-and-switch flow on `/manage/databases`.
 
 ## Downstream
 
-`Manager.Exists` checks the target; `Manager.IssueSession` opens the target database lazily and calls `Module.Auth.Issue`, which inserts a session row in that database; the active database's current session is revoked by `Module.Auth.Revoke`; both cookies are written on the response.
+`Module.Auth.Authenticate` verifies the owner password first (403 `invalid_password` on mismatch, before any cookie or session changes); then `Manager.Exists` checks the target; `Manager.IssueSession` opens the target database lazily and calls `Module.Auth.Issue`, which inserts a session row in that database; the active database's current session is revoked by `Module.Auth.Revoke`; both cookies are written on the response.
 
 ## Path / query params
 
@@ -23,6 +23,9 @@ None.
 | field | type | required | notes |
 | --- | --- | --- | --- |
 | `name` | string | yes | 2–32 ASCII letters or digits, normalized to lowercase; must already exist |
+| `password` | string | yes | 1–200 characters; the current owner password, checked before any switch |
+
+The password confirmation was added after the route shipped in v1.15.0: older `{name}` callers now get `422 invalid_request` until they include `password`. Use the instance/root password (shared across databases), never an API token; `403 invalid_password` leaves the current session, cookie and active database unchanged.
 
 ## Response
 
@@ -42,7 +45,7 @@ None.
 
 ## Errors
 
-`400 invalid_json`; `401 unauthorized`; `403 forbidden`; `404 not_found` (target database does not exist); `422 invalid_request`; `500 internal_error`.
+`400 invalid_json`; `401 unauthorized`; `403 forbidden` (not root); `403 invalid_password` (wrong confirmation password); `404 not_found` (target database does not exist); `422 invalid_request`; `500 internal_error`.
 
 ## Limitations
 
@@ -60,7 +63,8 @@ sequenceDiagram
     participant M as Manager
     participant A as Active DB
     participant T as Target DB
-    UI->>H: POST /api/databases/switch {name} (cookie)
+    UI->>H: POST /api/databases/switch {name, password} (cookie)
+    H->>H: Auth.Authenticate(password) or 403 invalid_password
     H->>M: Exists(name)
     alt same database
         H-->>UI: 200 {active, databases}

@@ -659,7 +659,7 @@ export interface paths {
     put?: never
     /**
      * Create a named database
-     * @description Root only. Creates an independent data tree with its own ledger, settings, files and worker, inheriting the instance owner credentials and using the selected base currency. The new database is not active until switched to.
+     * @description Root only. Requires the owner password as confirmation, then creates an independent data tree with its own ledger, settings, files and worker, inheriting the instance owner credentials and using the selected base currency. The new database is not active until switched to.
      */
     post: operations['postApiDatabases']
     delete?: never
@@ -679,7 +679,7 @@ export interface paths {
     put?: never
     /**
      * Switch the active database for this browser
-     * @description Root only. Sets the spenicle_db cookie to a database this instance knows. Switching opens a fresh session inside the target database and revokes the old database's session, so the browser stays signed in with the shared owner password.
+     * @description Root only. Requires the owner password as confirmation, then sets the spenicle_db cookie to a database this instance knows. Switching opens a fresh session inside the target database and revokes the old database's session, so the browser stays signed in with the shared owner password.
      */
     post: operations['postApiDatabasesSwitch']
     delete?: never
@@ -1821,6 +1821,7 @@ export interface components {
     createDatabaseRequest: {
       base_currency: string
       name: string
+      password: string
     }
     currencyResponse: {
       code?: string
@@ -2475,6 +2476,7 @@ export interface components {
     }
     switchDatabaseRequest: {
       name: string
+      password: string
     }
     testNotificationResponse: {
       queued?: number
@@ -4850,7 +4852,7 @@ export interface operations {
       path?: never
       cookie?: never
     }
-    /** @description database name and base currency */
+    /** @description database name, base currency and owner password */
     requestBody: {
       content: {
         'application/json': components['schemas']['createDatabaseRequest']
@@ -4875,7 +4877,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorBody']
         }
       }
-      /** @description Forbidden */
+      /** @description forbidden or invalid_password */
       403: {
         headers: {
           [name: string]: unknown
@@ -4920,7 +4922,7 @@ export interface operations {
       path?: never
       cookie?: never
     }
-    /** @description database name */
+    /** @description database name and owner password */
     requestBody: {
       content: {
         'application/json': components['schemas']['switchDatabaseRequest']
@@ -4945,7 +4947,7 @@ export interface operations {
           'application/json': components['schemas']['ErrorBody']
         }
       }
-      /** @description Forbidden */
+      /** @description forbidden or invalid_password */
       403: {
         headers: {
           [name: string]: unknown
