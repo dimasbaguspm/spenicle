@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useState } from 'react'
 
 import { PageHeader } from '@/shared/ui/primitives/page-header'
+import { Anchor } from '@/shared/ui/primitives/anchor'
 import { Panel, PanelBody } from '@/shared/ui/primitives/panel'
 import { Text } from '@/shared/ui/primitives/text'
 import { Form } from '@/shared/ui/primitives/form'
@@ -11,6 +12,7 @@ import { useMeta } from '@/shared/hooks/use-meta'
 import { usePatchRecurring, useRecurring } from '../queries'
 import { useMoney } from '@/shared/hooks/use-money'
 import { absent } from '@/shared/lib/text'
+import { deeplink } from '@/shared/lib/deeplink'
 import { RecurringFields } from '../components/rule-form'
 import { recurringPatch, recurringResolver, recurringValues } from '../model/form'
 import { useEditRecurringCopy } from '../copy'
@@ -64,7 +66,11 @@ export function EditRecurringPage() {
                       {income ? t('recurring.detail.receivedFrom') : t('recurring.detail.paidTo')}
                     </Text>
                     <Text as="p" tone="body" className="truncate">
-                      {payee?.name ?? t('recurring.form.nobody')}
+                      {payee === undefined ? (
+                        t('recurring.form.nobody')
+                      ) : (
+                        <Anchor {...deeplink.payee(payee.ref)}>{payee.name}</Anchor>
+                      )}
                     </Text>
                   </div>
                   <div className="min-w-0 space-y-0.5">
@@ -72,7 +78,11 @@ export function EditRecurringPage() {
                       {income ? t('recurring.detail.paidInto') : t('recurring.detail.paidFrom')}
                     </Text>
                     <Text as="p" tone="body" className="truncate">
-                      {account?.name ?? absent}
+                      {account === undefined ? (
+                        absent
+                      ) : (
+                        <Anchor {...deeplink.account(account.ref)}>{account.name}</Anchor>
+                      )}
                     </Text>
                   </div>
                   <div className="min-w-0 space-y-0.5">
@@ -80,7 +90,11 @@ export function EditRecurringPage() {
                       {t('recurring.detail.category')}
                     </Text>
                     <Text as="p" tone="body" className="truncate">
-                      {category?.name ?? t('recurring.detail.uncategorised')}
+                      {category === undefined ? (
+                        t('recurring.detail.uncategorised')
+                      ) : (
+                        <Anchor {...deeplink.category(category.ref)}>{category.name}</Anchor>
+                      )}
                     </Text>
                   </div>
                 </div>

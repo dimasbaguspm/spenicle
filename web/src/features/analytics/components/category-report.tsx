@@ -1,8 +1,10 @@
 import { useApiError } from '@/shared/hooks/use-api-error'
 import { useMoney } from '@/shared/hooks/use-money'
+import { Anchor } from '@/shared/ui/primitives/anchor'
 import { Panel } from '@/shared/ui/primitives/panel'
 import { SegmentGroup } from '@/shared/ui/primitives/segment-group'
 import { Text } from '@/shared/ui/primitives/text'
+import { deeplink } from '@/shared/lib/deeplink'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -97,11 +99,15 @@ export function CategoryReport({
       label: kind === 'expense' ? t('analytics.spending.top') : t('analytics.income.top'),
       value: top === undefined ? '—' : displayMinor(top.total, scale),
       caption:
-        top === undefined
-          ? undefined
-          : `${top.name} · ${t('analytics.report.share', {
+        top === undefined ? undefined : (
+          <>
+            <Anchor {...deeplink.category(top.ref)}>{top.name}</Anchor>
+            {' · '}
+            {t('analytics.report.share', {
               share: sharePercent(top.total, total),
-            })}`,
+            })}
+          </>
+        ),
     },
     {
       key: 'active',
@@ -254,7 +260,11 @@ export function CategoryReport({
                       aria-hidden="true"
                     />
                     <Text as="span" tone="caption" className="text-text-muted text-[0.6875rem]">
-                      {item.label}
+                      {item.key === 'other' ? (
+                        item.label
+                      ) : (
+                        <Anchor {...deeplink.category(item.key)}>{item.label}</Anchor>
+                      )}
                     </Text>
                   </span>
                 ))}

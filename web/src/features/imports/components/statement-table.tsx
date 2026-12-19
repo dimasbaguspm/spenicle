@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
+import { Anchor } from '@/shared/ui/primitives/anchor'
 import { List, ListItem } from '@/shared/ui/primitives/list'
 import { buttonStyles } from '@/shared/ui/primitives/button'
 import { Text } from '@/shared/ui/primitives/text'
@@ -48,9 +49,24 @@ export function StatementTable({
             <span className="min-w-0 space-y-0.5">
               <span className="text-text block truncate">{row.description}</span>
               <Text as="span" tone="caption" className="text-text-faint block">
-                {row.category === absent
-                  ? t('import.table.noCategory')
-                  : `${row.category}${row.suggested ? t('import.table.suggested') : ''}`}
+                {row.category === absent ? (
+                  t('import.table.noCategory')
+                ) : row.categoryRef === undefined ? (
+                  row.category
+                ) : (
+                  <Anchor {...deeplink.category(row.categoryRef)}>{row.category}</Anchor>
+                )}
+                {row.payee === undefined ? null : (
+                  <>
+                    {', '}
+                    {row.payeeRef === undefined ? (
+                      row.payee
+                    ) : (
+                      <Anchor {...deeplink.payee(row.payeeRef)}>{row.payee}</Anchor>
+                    )}
+                  </>
+                )}
+                {row.suggested ? t('import.table.suggested') : ''}
               </Text>
             </span>
 

@@ -1,20 +1,15 @@
-import { Link } from '@tanstack/react-router'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 
 import type { Entry } from '@/shared/api/types'
-import { Icon } from '@/shared/ui/primitives/icon'
+import { Anchor } from '@/shared/ui/primitives/anchor'
 import { List, ListItem } from '@/shared/ui/primitives/list'
 import { Panel, PanelBody, PanelHead } from '@/shared/ui/primitives/panel'
 import { Text } from '@/shared/ui/primitives/text'
 import { formatMoney, type MoneyScale } from '@/shared/lib/money'
-import {
-  accountName,
-  isCategoryKind,
-  isMoneyKind,
-  kindIcon,
-  type AccountIndex,
-} from '@/shared/lib/account'
+import { accountName, isCategoryKind, isMoneyKind, type AccountIndex } from '@/shared/lib/account'
+
+import { AccountGlyph } from './entry-glyph'
 
 /** One posting as a readable row: account, signed figure, optional human exchange-rate note. */
 function postingLine(
@@ -43,6 +38,7 @@ function postingLine(
 
   return {
     ref: posting.account_ref,
+    account,
     name: accountName(account),
     rawKind: kind,
     to: isMoneyKind(kind)
@@ -109,24 +105,15 @@ export function PostingsPanel({
                   key={`${line.ref}-${line.amount}-${line.fxText ?? ''}`}
                   className="flex flex-wrap items-center gap-3 px-3 py-2.5 text-sm"
                 >
-                  <Icon
-                    as={kindIcon(line.rawKind === '' ? undefined : line.rawKind)}
-                    size="sm"
-                    variant="muted"
-                    aria-hidden="true"
-                  />
+                  <AccountGlyph account={line.account} size="xs" />
                   <span className="min-w-0 flex-1">
                     <span className="text-text block truncate">
                       {line.to === undefined ? (
                         line.name
                       ) : (
-                        <Link
-                          to={line.to}
-                          params={{ ref: line.ref }}
-                          className="hover:text-accent underline-offset-4 hover:underline"
-                        >
+                        <Anchor to={line.to} params={{ ref: line.ref }}>
                           {line.name}
-                        </Link>
+                        </Anchor>
                       )}
                     </span>
                     {line.fxText === undefined ? null : (

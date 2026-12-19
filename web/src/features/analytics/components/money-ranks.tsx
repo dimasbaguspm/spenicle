@@ -1,6 +1,6 @@
-import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
+import { Anchor } from '@/shared/ui/primitives/anchor'
 import { List, ListItem } from '@/shared/ui/primitives/list'
 import { Text } from '@/shared/ui/primitives/text'
 import { formatMoney, type MoneyScale } from '@/shared/lib/money'
@@ -95,13 +95,13 @@ export function MoneyRanks({
                 {row.ref === undefined ? (
                   name
                 ) : (
-                  <Link
+                  <Anchor
                     to={target === 'category' ? '/manage/categories/$ref' : '/manage/payees/$ref'}
                     params={{ ref: row.ref }}
-                    className="hover:text-text block min-w-0 truncate transition-colors"
+                    className="block min-w-0 truncate"
                   >
                     {row.name}
-                  </Link>
+                  </Anchor>
                 )}
               </Text>
 

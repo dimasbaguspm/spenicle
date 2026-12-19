@@ -50,6 +50,9 @@ export type StatementRow = {
   clash: string
   clashRef?: string | undefined
   category: string
+  categoryRef?: string | undefined
+  payee?: string | undefined
+  payeeRef?: string | undefined
   suggested: boolean
 }
 
@@ -178,10 +181,10 @@ export function statementRow(
         ? absent
         : t(clashKeys[row.clash_kind ?? ''] ?? 'import.clash.duplicate'),
     clashRef: row.clash_entry_ref,
-    category:
-      payee === undefined
-        ? (category?.name ?? absent)
-        : `${category?.name ?? absent}, ${payee.name}`,
+    category: category?.name ?? absent,
+    categoryRef: category?.ref,
+    payee: payee?.name,
+    payeeRef: payee?.ref,
     suggested: row.category_ref === undefined && row.suggested_category_ref !== undefined,
   }
 }

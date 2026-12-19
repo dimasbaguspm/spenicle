@@ -1,7 +1,7 @@
-import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import { useApiError } from '@/shared/hooks/use-api-error'
+import { Anchor } from '@/shared/ui/primitives/anchor'
 import { List, ListItem } from '@/shared/ui/primitives/list'
 import { Text } from '@/shared/ui/primitives/text'
 import { deeplink } from '@/shared/lib/deeplink'
@@ -44,12 +44,9 @@ export function IncomePayees({ query, scale }: { query: AnalyticsQuery; scale: M
           row.payee_ref === undefined ? (
             <span className="block truncate">{name}</span>
           ) : (
-            <Link
-              {...deeplink.payeeAnalytics(row.payee_ref)}
-              className="hover:text-accent block truncate underline-offset-4 hover:underline"
-            >
+            <Anchor {...deeplink.payeeAnalytics(row.payee_ref)} className="block truncate">
               {name}
-            </Link>
+            </Anchor>
           )
 
         return (

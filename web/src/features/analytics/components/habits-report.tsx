@@ -1,9 +1,11 @@
 import { useTranslation } from 'react-i18next'
 
 import { useMoney } from '@/shared/hooks/use-money'
+import { Anchor } from '@/shared/ui/primitives/anchor'
 import { Panel } from '@/shared/ui/primitives/panel'
 import { RatioBand } from '@/shared/ui/primitives/ratio-band'
 import { Text } from '@/shared/ui/primitives/text'
+import { deeplink } from '@/shared/lib/deeplink'
 
 import { DayHeatmap, SourceMix, WeekdayBars } from './habit-patterns'
 import { LargestExpenses } from './largest-expenses'
@@ -57,9 +59,19 @@ export function HabitsReport({ query }: { query: AnalyticsQuery }) {
       label: t('analytics.habits.biggestExpense'),
       value: biggest === undefined ? '—' : displayMinor(biggest.amount_minor, scale),
       caption:
-        biggest === undefined
-          ? undefined
-          : biggest.payee_name?.trim() || biggest.category_name || undefined,
+        biggest === undefined ? undefined : (
+          <>
+            {biggest.payee_ref !== undefined && biggest.payee_name?.trim() ? (
+              <Anchor {...deeplink.payee(biggest.payee_ref)}>{biggest.payee_name.trim()}</Anchor>
+            ) : biggest.category_ref !== undefined && biggest.category_name?.trim() ? (
+              <Anchor {...deeplink.category(biggest.category_ref)}>
+                {biggest.category_name.trim()}
+              </Anchor>
+            ) : (
+              biggest.payee_name?.trim() || biggest.category_name?.trim() || undefined
+            )}
+          </>
+        ),
     },
   ]
 

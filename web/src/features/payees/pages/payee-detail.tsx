@@ -3,6 +3,7 @@ import { Archive, ArchiveRestore, ChartLine, Pencil } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { PageHeader } from '@/shared/ui/primitives/page-header'
+import { Anchor } from '@/shared/ui/primitives/anchor'
 import { Panel } from '@/shared/ui/primitives/panel'
 import { Facts, Fact } from '@/shared/ui/primitives/facts'
 import { useMeta } from '@/shared/hooks/use-meta'
@@ -11,6 +12,7 @@ import { useEntryMovements, EntryMovements } from '@/features/ledger'
 import { useMoney } from '@/shared/hooks/use-money'
 
 import { DateFormat, formatDate } from '@/shared/lib/date'
+import { deeplink } from '@/shared/lib/deeplink'
 import { absent } from '@/shared/lib/text'
 import { DetailHeading } from '@/shared/ui/primitives'
 import { AppearanceTile, resolveAppearance } from '@/features/appearance'
@@ -46,6 +48,8 @@ export function PayeeDetailPage() {
     payee === undefined
       ? undefined
       : resolveAppearance(payee.metadata, { entity: 'payee', seed: payee.ref })
+  const defaultAccount = row?.account ?? absent
+  const defaultCategory = row?.category ?? absent
 
   return (
     <div className="space-y-6">
@@ -90,8 +94,20 @@ export function PayeeDetailPage() {
 
       <Panel pad="md">
         <Facts className="grid gap-4 sm:grid-cols-3 sm:gap-6">
-          <Fact label={t('payee.detail.defaultAccount')} value={row?.account ?? absent} />
-          <Fact label={t('payee.detail.defaultCategory')} value={row?.category ?? absent} />
+          <Fact label={t('payee.detail.defaultAccount')}>
+            {payee?.default_account_ref === undefined || defaultAccount === absent ? (
+              defaultAccount
+            ) : (
+              <Anchor {...deeplink.account(payee.default_account_ref)}>{defaultAccount}</Anchor>
+            )}
+          </Fact>
+          <Fact label={t('payee.detail.defaultCategory')}>
+            {payee?.default_category_ref === undefined || defaultCategory === absent ? (
+              defaultCategory
+            ) : (
+              <Anchor {...deeplink.category(payee.default_category_ref)}>{defaultCategory}</Anchor>
+            )}
+          </Fact>
           <Fact
             label={t('payee.detail.place')}
             value={

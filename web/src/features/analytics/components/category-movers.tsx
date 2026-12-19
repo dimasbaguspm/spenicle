@@ -1,7 +1,9 @@
 import { useTranslation } from 'react-i18next'
 
+import { Anchor } from '@/shared/ui/primitives/anchor'
 import { List, ListItem } from '@/shared/ui/primitives/list'
 import { Text } from '@/shared/ui/primitives/text'
+import { deeplink } from '@/shared/lib/deeplink'
 import type { MoneyScale } from '@/shared/lib/money'
 
 import { displayMinor, percentLabel, type CategoryMover } from '../model/reports'
@@ -43,7 +45,7 @@ export function CategoryMovers({
           <ListItem key={row.ref} className="flex items-start justify-between gap-4 py-2.5">
             <div className="min-w-0 space-y-0.5">
               <Text as="p" tone="body" className="truncate text-sm">
-                {row.name}
+                <Anchor {...deeplink.category(row.ref)}>{row.name}</Anchor>
               </Text>
               <Text as="p" tone="caption" className="text-text-faint text-[0.6875rem]">
                 {t('analytics.report.vsPreviousAmount', {

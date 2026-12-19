@@ -2,6 +2,7 @@ import { useParams } from '@tanstack/react-router'
 import { useApiError } from '@/shared/hooks/use-api-error'
 import { useTranslation } from 'react-i18next'
 
+import { RefAnchor } from '@/shared/ui/primitives/anchor'
 import { List, ListItem } from '@/shared/ui/primitives/list'
 import { Button } from '@/shared/ui/primitives/button'
 import { PageHeader } from '@/shared/ui/primitives/page-header'
@@ -71,7 +72,9 @@ export function ExportDetailPage() {
             label={t('export.job.schema')}
             value={data?.schema_version === undefined ? absent : String(data.schema_version)}
           />
-          <Fact label={t('export.job.ref')} value={ref} mono />
+          <Fact label={t('export.job.ref')} mono>
+            <RefAnchor to="/manage/exports/$ref" value={ref} />
+          </Fact>
         </Facts>
 
         {data?.error_message === undefined ? null : (

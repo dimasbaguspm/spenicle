@@ -3,36 +3,40 @@ import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import type { Entry } from '@/shared/api/types'
-import { Icon } from '@/shared/ui/primitives/icon'
+import type { Entry, Payee } from '@/shared/api/types'
 import { List, ListItem } from '@/shared/ui/primitives/list'
 import { Text } from '@/shared/ui/primitives/text'
 import { Time } from '@/shared/ui/primitives/time'
 import { cn } from '@/shared/lib/cn'
 import { deeplink } from '@/shared/lib/deeplink'
 import { formatMoney, type MoneyScale } from '@/shared/lib/money'
-import { kindIcon, type AccountIndex } from '@/shared/lib/account'
+import type { AccountIndex } from '@/shared/lib/account'
 
 import { EntryAmount } from './entry-amount'
 import { EntrySource } from './entry-source'
+import { EntryGlyph } from './entry-glyph'
 import { EntrySplitLines } from './entry-split-lines'
 import { ReconciledMark } from '@/shared/ui/primitives/reconcile-box'
 import { monthGroups } from '../model/month-groups'
 import { useLocale } from '@/app/providers'
 import { entryLines, entryRow } from '../model/row'
+import { payeeIndex } from '../model/entry-appearance'
 
 /** The dense view: one line per entry, month chapters and expandable splits kept. */
 export function EntryCompactList({
   entries,
   accounts,
+  payees,
   scale,
 }: {
   entries: readonly Entry[]
   accounts: AccountIndex
+  payees?: readonly Payee[] | undefined
   scale: MoneyScale
 }) {
   const { t } = useTranslation()
   const { language } = useLocale()
+  const payeesByRef = payeeIndex(payees ?? [])
   const groups = monthGroups(
     entries.map((entry) => entryRow(entry, accounts, scale)),
     language,
@@ -147,7 +151,9 @@ export function EntryCompactList({
                         </Time>
                       </Text>
                       <span className="text-text flex min-w-0 items-center gap-1.5">
-                        <Icon as={kindIcon(row.kind)} size="xs" variant="muted" />
+                        {entry === undefined ? null : (
+                          <EntryGlyph entry={entry} accounts={accounts} payees={payeesByRef} />
+                        )}
                         <span className="min-w-0 truncate">{row.title}</span>
                         {row.source === 'manual' ? null : <EntrySource source={row.source} />}
                         {row.isReconciled ? <ReconciledMark /> : null}
@@ -162,7 +168,7 @@ export function EntryCompactList({
                       <EntryAmount row={row} className="text-right" />
                     </Link>
                   </div>
-                  {shown ? <EntrySplitLines lines={lines} /> : null}
+                  {shown ? <EntrySplitLines lines={lines} accounts={accounts} /> : null}
                 </ListItem>
               )
             })}

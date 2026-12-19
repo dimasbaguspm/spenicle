@@ -1,33 +1,37 @@
 import { Link } from '@tanstack/react-router'
 
-import type { Entry } from '@/shared/api/types'
-import { Icon } from '@/shared/ui/primitives/icon'
+import type { Entry, Payee } from '@/shared/api/types'
 import { List, ListItem } from '@/shared/ui/primitives/list'
 import { Text } from '@/shared/ui/primitives/text'
 import { deeplink } from '@/shared/lib/deeplink'
 import type { MoneyScale } from '@/shared/lib/money'
-import { kindIcon, type AccountIndex } from '@/shared/lib/account'
+import type { AccountIndex } from '@/shared/lib/account'
 
 import { EntryAmount } from './entry-amount'
+import { EntryGlyph } from './entry-glyph'
 import { entryRow } from '../model/row'
+import { payeeIndex } from '../model/entry-appearance'
 
 /** The same row, squeezed: the landing screen shows the day, the label and the figure only. */
 export function EntryTicker({
   entries,
   accounts,
+  payees,
   scale,
   hidden = false,
 }: {
   entries: readonly Entry[]
   accounts: AccountIndex
+  payees?: readonly Payee[] | undefined
   scale: MoneyScale
   hidden?: boolean | undefined
 }) {
-  const rows = entries.map((entry) => entryRow(entry, accounts, scale))
+  const rows = entries.map((entry) => ({ entry, row: entryRow(entry, accounts, scale) }))
+  const payeesByRef = payeeIndex(payees ?? [])
 
   return (
     <List variant="divided">
-      {rows.map((row) => (
+      {rows.map(({ entry, row }) => (
         <ListItem key={row.ref}>
           <Link
             {...deeplink.entry(row.ref)}
@@ -37,7 +41,7 @@ export function EntryTicker({
               {row.day}
             </Text>
             <span className="text-text flex min-w-0 flex-1 items-center gap-1.5">
-              <Icon as={kindIcon(row.kind)} size="xs" variant="muted" />
+              <EntryGlyph entry={entry} accounts={accounts} payees={payeesByRef} />
               <span className="min-w-0 truncate text-[0.8125rem] sm:text-sm">{row.title}</span>
             </span>
             <EntryAmount

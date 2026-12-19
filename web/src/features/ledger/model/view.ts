@@ -1,4 +1,4 @@
-export const ledgerViews = ['register', 'compact', 'cards'] as const
+export const ledgerViews = ['register', 'compact'] as const
 
 export type LedgerView = (typeof ledgerViews)[number]
 

@@ -3,7 +3,8 @@ import { FlaskConical, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import type { Account } from '@/shared/api/types'
+import type { Account, Suggestion } from '@/shared/api/types'
+import { Anchor, RefAnchor } from '@/shared/ui/primitives/anchor'
 import { buttonStyles } from '@/shared/ui/primitives/button'
 import { Dialog } from '@/shared/ui/primitives/dialog'
 import { Field } from '@/shared/ui/primitives/field'
@@ -16,6 +17,8 @@ import { useApiError } from '@/shared/hooks/use-api-error'
 import { useMeta } from '@/shared/hooks/use-meta'
 import { useRules, useSuggestion } from '../queries'
 import { cn } from '@/shared/lib/cn'
+import { deeplink } from '@/shared/lib/deeplink'
+import { isCategoryKind } from '@/shared/lib/account'
 import { RuleList } from '../components/rule-list'
 import { ruleRow } from '../model/row'
 import { useRulesCopy } from '../copy'
@@ -130,30 +133,62 @@ function PlaygroundBody({ accounts }: { accounts: readonly Account[] }) {
           {answer.error === null ? t('rule.playground.typeALine') : apiError(answer.error)}
         </Text>
       ) : (
-        <div className="border-border space-y-1 rounded-md border p-4">
-          <Text as="p" tone="body">
-            {accounts.find((account) => account.ref === answer.data.account_ref)?.name ??
-              answer.data.account_name}
-          </Text>
-          <Text as="p" tone="caption">
-            {answer.data.why}
-          </Text>
-          <Text as="p" tone="caption" className="text-text-faint">
-            {answer.data.tier === 'none'
-              ? t('rule.playground.nothingMatched')
-              : answer.data.tier === 'payee_default'
-                ? t('rule.playground.tierPayee')
-                : answer.data.tier === 'rule_exact'
-                  ? t('rule.playground.tierRuleExact')
-                  : answer.data.tier === 'rule_contains'
-                    ? t('rule.playground.tierRuleContains')
-                    : answer.data.tier}
-            {answer.data.rule_ref === undefined
-              ? ''
-              : t('rule.playground.rule', { ref: answer.data.rule_ref.slice(0, 8) })}
-          </Text>
-        </div>
+        <PlaygroundAnswer answer={answer.data} accounts={accounts} />
       )}
+    </div>
+  )
+}
+
+function PlaygroundAnswer({
+  answer,
+  accounts,
+}: {
+  answer: Suggestion
+  accounts: readonly Account[]
+}) {
+  const { t } = useTranslation()
+  const account = accounts.find((row) => row.ref === answer.account_ref)
+  const accountName = account?.name ?? answer.account_name ?? ''
+
+  return (
+    <div className="border-border space-y-1 rounded-md border p-4">
+      <Text as="p" tone="body">
+        {account === undefined ? (
+          answer.account_ref === undefined ? (
+            accountName
+          ) : (
+            <Anchor {...deeplink.account(answer.account_ref)}>{accountName}</Anchor>
+          )
+        ) : (
+          <Anchor
+            {...(isCategoryKind(account.kind)
+              ? deeplink.category(account.ref)
+              : deeplink.account(account.ref))}
+          >
+            {account.name}
+          </Anchor>
+        )}
+      </Text>
+      <Text as="p" tone="caption">
+        {answer.why}
+      </Text>
+      <Text as="p" tone="caption" className="text-text-faint">
+        {answer.tier === 'none'
+          ? t('rule.playground.nothingMatched')
+          : answer.tier === 'payee_default'
+            ? t('rule.playground.tierPayee')
+            : answer.tier === 'rule_exact'
+              ? t('rule.playground.tierRuleExact')
+              : answer.tier === 'rule_contains'
+                ? t('rule.playground.tierRuleContains')
+                : answer.tier}
+        {answer.rule_ref === undefined ? null : (
+          <>
+            {t('rule.playground.rule')}{' '}
+            <RefAnchor to="/manage/rules/$ref" value={answer.rule_ref} />
+          </>
+        )}
+      </Text>
     </div>
   )
 }

@@ -1,7 +1,7 @@
-import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { deeplink } from '@/shared/lib/deeplink'
 
+import { Anchor } from '@/shared/ui/primitives/anchor'
 import { List, ListItem } from '@/shared/ui/primitives/list'
 import { Text } from '@/shared/ui/primitives/text'
 
@@ -42,12 +42,7 @@ export function EntryTimeline({ rows }: { rows: readonly TimelineRow[] }) {
                   {row.detail}
                 </Text>
               ) : (
-                <Link
-                  {...deeplink.entry(row.related)}
-                  className="text-text-muted hover:text-accent block text-[0.8125rem] underline-offset-4 hover:underline"
-                >
-                  {row.detail}
-                </Link>
+                <Anchor {...deeplink.entry(row.related)}>{row.detail}</Anchor>
               )}
             </span>
 

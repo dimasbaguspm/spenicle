@@ -71,8 +71,8 @@ private folders. `oxlint` carries the boundary as `no-restricted-imports` + `imp
 
 | folder                  | what it is                                                                                             | examples                                                           |
 | ----------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
-| `shared/ui/primitives/` | the lowest UI layer: Ark headless wiring + our palette, one component per folder                       | `Button`, `TextInput`, `Dialog`, `Text`, `Form`, `*Field`          |
-| `shared/lib/`           | pure helpers and shared domain vocabulary                                                              | `money.ts`, `account.ts`, `date.ts`, `deeplink.ts`, `guard.ts`     |
+| `shared/ui/primitives/` | the lowest UI layer: Ark headless wiring + our palette, one component per folder                       | `Button`, `TextInput`, `Dialog`, `Text`, `Anchor`, `Form`          |
+| `shared/lib/`           | pure helpers and shared domain vocabulary                                                              | `money.ts`, `account.ts`, `ref.ts`, `deeplink.ts`, `guard.ts`      |
 | `shared/api/`           | the one origin client, `ApiError`, `unwrap`, fixed contract types, QueryClient, optimistic row patches | `client.ts`, `types.ts`, `unwrap.ts`, `query.ts`                   |
 | `shared/hooks/`         | cross-feature React helpers                                                                            | `useApiError`, `useMoney`, `useMeta`, `useFilterQuery`             |
 | `shared/i18n/`          | the `en` and `id` catalogs, typed by `en`                                                              | `locales/en.ts`, `locales/id.ts`                                   |
@@ -206,23 +206,24 @@ a bottom sheet as anchored lists rather than stacking a second sheet.
 ledger plus every pair a correction already replaced. `reversed=true` shows only those pairs and
 `reversed=all` shows both — three answers, one control, and the chip names whichever is on.
 
-## The entries list — three views, read a month at a time
+## The entries list — two views, read a month at a time
 
 The navigation label is **Entries** (Indonesian **Entri**); `/ledger` keeps its route. A compact
 segmented switch beside the row count picks the device-local layout (`spenicle.ledger-view`), so
 changing a view never touches the URL filter and every view reads the same `EntryRow` data:
 
-- **List** (`EntryRegister`, default) — comfortable rows, Expandable split lines, account path,
+- **List** (`EntryRegister`, default) — comfortable rows, expandable split lines, account path,
   category chip and status badges; month groups carry a sticky count and **Net**.
 - **Compact** (`EntryCompactList`) — dense one-line rows with the same month chapters, filters,
   paging and split expansion; best for scanning a long ledger.
-- **Cards** (`EntryCardList`) — a responsive 1/2/3-column card feed with title, date, account path,
-  category, badges, amount and inline split expansion; best on a phone or for browsing.
 
-All three keep the filters, active chips, loading/empty states and **Load more** identical. The
-account/category/payee registers stay their fixed table because they also need running balances
-and reconcile ticks. `monthGroups` in `features/ledger/model/month-groups.ts` still draws the month
-chapters: the month, its row count and its explicitly labelled **Net**.
+Both keep the filters, active chips, loading/empty states and **Load more** identical; a stored
+`cards` value from the removed Card view falls back to List. The account/category/payee registers
+stay their fixed table because they also need running balances and reconcile ticks. Every entry
+row wears the shared entity glyph (styled category, then styled payee, then styled payment account
+— falling back to the first category/payee/account default) instead of the generic money-kind
+icon. `monthGroups` in `features/ledger/model/month-groups.ts` still draws the month chapters: the
+month, its row count and its explicitly labelled **Net**.
 
 ## ⌘K
 
@@ -338,12 +339,17 @@ where there is one; desktop shows two columns and mobile stacks a single column.
 carries one tab for Manage.
 
 The entry detail leads with a plain-language summary: payee/note, amount, status badges, recorded
-source and readable links for reversal/replacement instead of truncated hashes. **Money movement**
-groups the affected accounts and the categories they explain, with signed figures and human FX
-sentences ("Converted at … · ECB rate for …") instead of raw `fx_source` codes. **History** keeps the
-humanized journal timeline; **Technical details** folds raw refs, posting legs, minor amounts and
-`fx_rate`/`fx_source` columns one click away so transparency survives without making a user decode
-accounting vocabulary first.
+source and readable links for reversal/replacement. Every inline pointer to another entity (payee,
+account, category, rule or related entry) is an underlined `Anchor` that is clickable at first
+sight.
+**Money movement** groups the affected accounts and the categories they explain, with signed
+figures and human FX sentences ("Converted at … · ECB rate for …") instead of raw `fx_source`
+codes. **History** keeps the humanized journal timeline; **Technical details** folds short refs —
+the first 8 characters of a dashless UUID as a clickable `RefAnchor` whose title carries the whole
+value — beside posting legs, minor amounts and `fx_rate`/`fx_source` columns one click away so
+transparency survives without making a user decode accounting vocabulary first. The rule is global:
+every displayed dashless UUID is shortened with `shortRef` and linked through `RefAnchor` (or the
+nearest entity page), and every entity pointer uses `Anchor`/`RefAnchor` rather than plain text.
 
 A payee, an account and a category each carry an **Analytics** action that opens its own tabbed
 page (`/manage/payees/$ref/analytics`, and the same for accounts and categories). The
@@ -413,11 +419,14 @@ Every list marks it (`ReconciledMark`) and narrows on it
 (_Any entry_, _Reconciled only_, _Hide reconciled_), and `/manage/activity` filters the same two
 verbs. The entry page keeps the fact and offers no action.
 
-A row opens with the glyph its money account's kind wears (`kindIcon`: a wallet for an asset, a card
-for a liability, a tag for an expense, a rising line for income), so a register reads as shapes
-before it is read as words. The entry's day and the day it was reconciled are one format (`DD MMM
-YY`), because two dates on one page that disagree about how a date looks are two dates a reader has
-to check twice. The Filters panel's **Reference** field is exact and last: it takes one full 32-character ref or a
+A row opens with the entity glyph (`EntryGlyph` + `entryGlyph`): the first category with a saved
+appearance wins, then a styled payee, then a styled payment account; with nothing styled the first
+category/payee/payment account fills its default tile. Transfers read as their source money
+account. The same tile appears in List, Compact, expanded split lines, entry detail postings, the
+category/account/payee detail movement lists, dashboard Recent entries and command palette results,
+so a saved category/payee/account icon/color shows up wherever that entry is read. The entry's day
+and the day it was reconciled are one format (`DD MMM YY`), because two dates on one page that
+disagree about how a date looks are two dates a reader has to check twice. The Filters panel's **Reference** field is exact and last: it takes one full 32-character ref or a
 comma-separated list and sends the `refs` filter, which is how a statement line or a report gets
 found again.
 
@@ -724,6 +733,12 @@ previous_ while active, renders a `ComparisonStrip` naming the current and previ
 and its stat deltas read `vs previous period` (Habits disables Compare because that report has no
 prior-period data). Changing any filter keeps the selected report. `features/analytics/model/filters.ts`
 is the one reader/writer between URL text and the API query.
+
+Every entity name a report shows — account flows, money ranks, category bars, movers, chart
+legends, category/payee stat captions, largest-expense payees/categories and the selected payee —
+is a visible `Anchor` to its entity page. A largest-expense row also carries its 8-character entry
+ref as a `RefAnchor`, and the same Anchor/RefAnchor rule applies on entity detail, rule, recurring,
+payee-default, import, capture, export, message and activity screens.
 
 Every report reads the same filtered live entries (reversals excluded) through a small family of
 hooks in `features/analytics/queries.ts`:

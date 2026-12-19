@@ -12,15 +12,22 @@ import {
   Repeat,
   Search,
   SlidersHorizontal,
-  Tag,
   Upload,
   Wallet,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { AppearanceTile } from '@/features/appearance'
 import { Button } from '@/shared/ui/primitives/button'
 import { CommandPalette, type PaletteItem } from '@/shared/ui/primitives/command-palette'
 import { useEntries } from '@/features/ledger/queries'
+import {
+  accountGlyph,
+  entryGlyph,
+  payeeGlyph,
+  payeeIndex,
+  type GlyphSpec,
+} from '@/features/ledger/model/entry-appearance'
 import { useMeta } from '@/shared/hooks/use-meta'
 import { usePayees } from '@/features/payees/queries'
 import { deeplink } from '@/shared/lib/deeplink'
@@ -107,6 +114,12 @@ function appleKeyboard(): boolean {
  * palette itself stays a dumb list of names. `Ctrl+K` answers too, for a machine without a
  * command key.
  */
+function glyphIcon(glyph: GlyphSpec | undefined) {
+  return glyph === undefined ? undefined : (
+    <AppearanceTile value={glyph.value} name={glyph.name} size="xs" />
+  )
+}
+
 export function CommandPaletteHost() {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -118,6 +131,7 @@ export function CommandPaletteHost() {
 
   const accounts = useMemo(() => meta.data?.accounts ?? [], [meta.data])
   const index: AccountIndex = useMemo(() => accountIndex(accounts), [accounts])
+  const payeesByRef = useMemo(() => payeeIndex(payees.data?.payees ?? []), [payees.data?.payees])
   const recent = useEntries(entryQuery({}, 6), open)
 
   const items = useMemo<PaletteItem[]>(() => {
@@ -129,7 +143,7 @@ export function CommandPaletteHost() {
         label: row.title,
         group: t('palette.entries'),
         hint: row.day,
-        icon: <Receipt className="size-3.5" aria-hidden="true" strokeWidth={1.75} />,
+        icon: glyphIcon(entryGlyph(entry, index, payeesByRef)),
       }
     })
 
@@ -146,18 +160,18 @@ export function CommandPaletteHost() {
         label: account.name,
         group: t('palette.accounts'),
         hint: accountKindLabel(account.kind, t),
-        icon: <Wallet className="size-3.5" aria-hidden="true" strokeWidth={1.75} />,
+        icon: glyphIcon(accountGlyph(account)),
       })),
       ...(payees.data?.payees ?? []).map((payee) => ({
         key: `payee:${payee.ref}`,
         label: payee.name,
         group: t('palette.payees'),
         hint: t('payee.list.singular'),
-        icon: <Tag className="size-3.5" aria-hidden="true" strokeWidth={1.75} />,
+        icon: glyphIcon(payeeGlyph(payee)),
       })),
       ...rows,
     ]
-  }, [accounts, payees.data?.payees, recent.data?.entries, index, money.scale, t])
+  }, [accounts, payees.data?.payees, recent.data?.entries, index, money.scale, payeesByRef, t])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

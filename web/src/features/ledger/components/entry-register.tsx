@@ -3,22 +3,24 @@ import { ArrowRight, ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import type { Entry } from '@/shared/api/types'
-import { Icon } from '@/shared/ui/primitives/icon'
+import type { Entry, Payee } from '@/shared/api/types'
 import { List, ListItem } from '@/shared/ui/primitives/list'
 import { Text } from '@/shared/ui/primitives/text'
 import { Time } from '@/shared/ui/primitives/time'
 import { cn } from '@/shared/lib/cn'
 import { deeplink } from '@/shared/lib/deeplink'
 import { formatMoney, type MoneyScale } from '@/shared/lib/money'
-import { kindIcon, type AccountIndex } from '@/shared/lib/account'
+import type { AccountIndex } from '@/shared/lib/account'
 
 import { EntryAmount } from './entry-amount'
 import { EntrySource } from './entry-source'
+import { EntryGlyph } from './entry-glyph'
+import { EntrySplitLines } from './entry-split-lines'
 import { ReconciledMark } from '@/shared/ui/primitives/reconcile-box'
 import { monthGroups } from '../model/month-groups'
 import { useLocale } from '@/app/providers'
 import { entryLines, entryRow } from '../model/row'
+import { payeeIndex } from '../model/entry-appearance'
 
 /**
  * The register: one line per entry, in the column order a ledger reads in. The account the money
@@ -33,15 +35,18 @@ import { entryLines, entryRow } from '../model/row'
 export function EntryRegister({
   entries,
   accounts,
+  payees,
   scale,
 }: {
   entries: readonly Entry[]
   accounts: AccountIndex
+  payees?: readonly Payee[] | undefined
   scale: MoneyScale
   onEditNote?: ((ref: string, note: string) => void) | undefined
 }) {
   const { t } = useTranslation()
   const { language } = useLocale()
+  const payeesByRef = payeeIndex(payees ?? [])
   const groups = monthGroups(
     entries.map((entry) => entryRow(entry, accounts, scale)),
     language,
@@ -164,7 +169,9 @@ export function EntryRegister({
                       </Text>
                       <span className="order-1 min-w-0 sm:order-none">
                         <span className="text-text flex items-center gap-1.5">
-                          <Icon as={kindIcon(row.kind)} size="xs" variant="muted" />
+                          {entry === undefined ? null : (
+                            <EntryGlyph entry={entry} accounts={accounts} payees={payeesByRef} />
+                          )}
                           <span className="min-w-0 truncate">{row.title}</span>
                         </span>
                         <span className="text-text-faint flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.6875rem]">
@@ -212,42 +219,7 @@ export function EntryRegister({
                     </Link>
                   </div>
 
-                  {shown ? (
-                    <div className="border-border/70 ml-8 border-l pb-1.5">
-                      <Text
-                        as="p"
-                        className="text-text-faint px-4 pt-1 pb-0.5 text-[0.5625rem] tracking-[0.16em] uppercase"
-                      >
-                        {t('entry.register.splitInto', { count: lines.length })}
-                      </Text>
-                      <ul>
-                        {lines.map((line) => (
-                          <li key={line.ref}>
-                            <Link
-                              {...deeplink.category(line.ref)}
-                              className="hover:bg-surface-raised/60 flex items-center gap-3 py-1.5 pr-4 pl-4 text-[0.8125rem] transition-colors sm:pr-6"
-                            >
-                              <span className="text-text-muted min-w-0 flex-1 truncate">
-                                {line.name}
-                              </span>
-                              <span className="text-text-faint hidden w-10 shrink-0 text-right text-[0.6875rem] tabular-nums sm:inline">
-                                {line.share}%
-                              </span>
-                              <span
-                                className={cn(
-                                  'w-28 shrink-0 text-right tabular-nums',
-                                  line.outgoing ? 'text-text-muted' : 'text-success',
-                                )}
-                              >
-                                {line.outgoing ? '−' : '+'}
-                                {line.amount}
-                              </span>
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ) : null}
+                  {shown ? <EntrySplitLines lines={lines} accounts={accounts} /> : null}
                 </ListItem>
               )
             })}

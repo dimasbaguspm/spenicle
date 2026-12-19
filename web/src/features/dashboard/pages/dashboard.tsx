@@ -138,7 +138,13 @@ export function DashboardPage() {
             <EmptyLedgerPanel />
           ) : (
             <LatestPanel empty={rows.length === 0}>
-              <EntryTicker entries={rows} accounts={accounts} scale={money.scale} hidden={hidden} />
+              <EntryTicker
+                entries={rows}
+                accounts={accounts}
+                payees={meta.data?.payees ?? []}
+                scale={money.scale}
+                hidden={hidden}
+              />
             </LatestPanel>
           )}
         </>

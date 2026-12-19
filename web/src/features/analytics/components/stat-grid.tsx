@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import { Panel } from '@/shared/ui/primitives/panel'
 import { Text } from '@/shared/ui/primitives/text'
 import { cn } from '@/shared/lib/cn'
@@ -11,7 +13,7 @@ export type StatItem = {
   key: string
   label: string
   value: string
-  caption?: string | undefined
+  caption?: ReactNode | undefined
   delta?: StatDelta | undefined
 }
 

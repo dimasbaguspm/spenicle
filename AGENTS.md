@@ -153,7 +153,11 @@ site/                  the landing page: `index.html`, `site.css` (the palette t
                        shown to someone who already installed it
 web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms on
                        react-hook-form with Effect Schema rules, headless Ark UI,
-                       typed from `openapi.json` by `make web-types`. Toolchain:
+                       typed from `openapi.json` by `make web-types`. Every inline pointer to
+                       another entity is an `Anchor` with a visible underlined accent at first
+                       sight, and every displayed dashless UUID is its first 8 characters as a
+                       `RefAnchor` linking to its row; `shortRef` owns the prefix length.
+                       Toolchain:
                        pnpm (pinned by `packageManager`), oxlint (curated rules, warnings
                        denied), oxfmt, tsgo (`@typescript/native-preview`). `make web`
                        builds `web/dist`, which the binary serves on the API's own port when
@@ -175,10 +179,12 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        dashboard; replayed from the Spenicle tour row in Manage),
                        `/dashboard` (the month summary first; on phones the six-month chart folds
                        behind a disclosure and the reading order stays summary, waiting captures,
-                       latest entries), `/ledger` (the entries list, with device-local List, Compact
-                       and Card views beside the filter toolbar; filters open a URL-routed drawer,
-                       right slide-over on a desk and bottom sheet on a phone, also reused by
-                       account/category/payee detail pages) (+ `/ledger/new`: one form and three intakes —
+                       latest entries), `/ledger` (the entries list, with device-local List
+                       and Compact views beside the filter toolbar; every entry row wears the shared
+                       entity glyph from its styled category, payee or payment account, falling
+                       back to the first category/payee/account default; filters open a URL-routed
+                       drawer, right slide-over on a desk and bottom sheet on a phone, also reused
+                       by account/category/payee detail pages) (+ `/ledger/new`: one form and three intakes —
                        type it, snap it, say it — behind `?mode=`. The typed form opens with
                        Expense / Income / Transfer radio cards: expense and income read note,
                        payee, a localized suggestion card while the category is blank, split
@@ -217,8 +223,9 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        say, type — so a phone changes method without changing screen, and the one
                        thing it is never is a close that leaves the ledger),
                        `/ledger/{ref}` (plain-language summary + Money movement grouped
-                       by accounts/categories + History, with raw refs/postings/fx columns folded
-                       under Technical details), `/analytics` (one URL-backed scope over range/
+                       by accounts/categories + History, with 8-character linked refs/postings/fx
+                       columns folded under Technical details; every entity pointer is a visible
+                       Anchor), `/analytics` (one URL-backed scope over range/
                        custom dates, account/category/payee/source filters and compare-previous
                        drives seven reports — Overview, Cash flow, Spending, Income, Payees,
                        Accounts and Habits — with a URL-routed filter drawer (`?drawer=analytics-filters&drawerId=analytics`)
@@ -228,7 +235,9 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        range pills + Compare matching general analytics (compare is URL state,
                        shows the current and previous date windows in `ComparisonStrip`, and is
                        disabled on Habits because that report has no prior-period read), then a tab
-                       strip with a one-sentence hint per variation over the same report family),
+                       strip with a one-sentence hint per variation over the same report family;
+                       every entity name in report lists/captions is a visible Anchor and every
+                       displayed dashless UUID is its first 8 characters as a RefAnchor),
                        `/manage` (the four-panel icon-led index with live counts and one-line row
                       captions; panel headers are plain titles with no group icon or subtitle:
                       Money setup — Accounts, Categories, Payees, Exchange rates; Routine —

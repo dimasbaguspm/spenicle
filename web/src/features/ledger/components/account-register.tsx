@@ -3,20 +3,21 @@ import { ArrowRight } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import type { Entry } from '@/shared/api/types'
-import { Icon } from '@/shared/ui/primitives/icon'
+import type { Entry, Payee } from '@/shared/api/types'
 import { List, ListItem } from '@/shared/ui/primitives/list'
 import { Text } from '@/shared/ui/primitives/text'
 import { Time } from '@/shared/ui/primitives/time'
 import { deeplink } from '@/shared/lib/deeplink'
 import { cn } from '@/shared/lib/cn'
 import { formatMoney, type MoneyScale } from '@/shared/lib/money'
-import { kindIcon, type AccountIndex } from '@/shared/lib/account'
+import type { AccountIndex } from '@/shared/lib/account'
 
 import { EntryAmount } from './entry-amount'
 import { EntrySource } from './entry-source'
+import { EntryGlyph } from './entry-glyph'
 import { ReconcileBox, ReconciledMark } from '@/shared/ui/primitives/reconcile-box'
 import { entryRow, isReversalPair } from '../model/row'
+import { payeeIndex } from '../model/entry-appearance'
 
 /** The category column earns its width on an account page; a category's own page would repeat it. */
 const withCategory = 'sm:grid-cols-[5.5rem_minmax(0,1fr)_8rem_7rem_8rem]'
@@ -34,6 +35,7 @@ const tickedWithoutCategory =
 export function AccountRegister({
   entries,
   accounts,
+  payees,
   scale,
   hideCategory = false,
   focus,
@@ -43,6 +45,7 @@ export function AccountRegister({
 }: {
   entries: readonly Entry[]
   accounts: AccountIndex
+  payees?: readonly Payee[] | undefined
   scale: MoneyScale
   hideCategory?: boolean | undefined
   /** the account this page is about: a transfer reads from here to the other money leg */
@@ -53,6 +56,7 @@ export function AccountRegister({
   onSelectAll?: (() => void) | undefined
 }) {
   const { t } = useTranslation()
+  const payeesByRef = payeeIndex(payees ?? [])
   const selecting = selected !== undefined && onSelect !== undefined
   const tickable = entries.filter((entry) => !isReversalPair(entry))
   const allSelected =
@@ -138,7 +142,7 @@ export function AccountRegister({
                   )
                 ) : null}
                 <span className="text-text order-1 flex min-w-0 items-center gap-1.5 sm:order-2">
-                  <Icon as={kindIcon(row.kind)} size="xs" variant="muted" />
+                  <EntryGlyph entry={entry} accounts={accounts} payees={payeesByRef} />
                   <EntrySource source={row.source} />
                   <span className="block truncate">{row.title}</span>
                   {row.isReconciled ? <ReconciledMark /> : null}

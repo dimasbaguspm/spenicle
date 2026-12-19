@@ -1,7 +1,7 @@
-import type { Entry } from '@/shared/api/types'
-import { Link } from '@tanstack/react-router'
+import type { Entry, Payee } from '@/shared/api/types'
 import { useTranslation } from 'react-i18next'
 
+import { Anchor } from '@/shared/ui/primitives/anchor'
 import { Panel } from '@/shared/ui/primitives/panel'
 import { Facts, Fact } from '@/shared/ui/primitives/facts'
 import { Text } from '@/shared/ui/primitives/text'
@@ -11,6 +11,8 @@ import type { MoneyScale } from '@/shared/lib/money'
 import type { AccountIndex } from '@/shared/lib/account'
 
 import { entryRow } from '../model/row'
+import { payeeIndex } from '../model/entry-appearance'
+import { EntryGlyph, PayeeGlyph } from './entry-glyph'
 import { EntryTechnicalDetails } from './entry-technical'
 import { PostingsPanel } from './postings-panel'
 
@@ -30,15 +32,18 @@ const sourceKeys: Record<string, string> = {
 export function EntryDetail({
   entry,
   accounts,
+  payees,
   scale,
 }: {
   entry: Entry
   accounts: AccountIndex
+  payees?: readonly Payee[] | undefined
   scale: MoneyScale
   onEditNote?: ((ref: string, note: string) => void) | undefined
 }) {
   const { t } = useTranslation()
   const row = entryRow(entry, accounts, scale)
+  const payeesByRef = payeeIndex(payees ?? [])
   const sourceKey = sourceKeys[entry.source ?? '']
   const source = sourceKey === undefined ? (entry.source ?? '') : t(sourceKey as never)
 
@@ -51,9 +56,12 @@ export function EntryDetail({
               <Text as="p" tone="section">
                 {row.day}
               </Text>
-              <Text as="h1" tone="display" className="block">
-                <span className="text-text block truncate">{row.title}</span>
-              </Text>
+              <div className="flex items-center gap-3">
+                <EntryGlyph entry={entry} accounts={accounts} payees={payeesByRef} size="md" />
+                <Text as="h1" tone="display" className="block min-w-0">
+                  <span className="text-text block truncate">{row.title}</span>
+                </Text>
+              </div>
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 {row.isReversed ? (
                   <span className="border-danger/50 text-danger inline-flex items-center rounded-full border px-2 py-0.5 text-[0.6875rem]">
@@ -87,12 +95,10 @@ export function EntryDetail({
               {entry.payee === undefined ? (
                 t('entry.composeForm.noPayee')
               ) : (
-                <Link
-                  {...deeplink.payee(entry.payee.ref)}
-                  className="hover:text-accent underline-offset-4 hover:underline"
-                >
-                  {entry.payee.name}
-                </Link>
+                <span className="inline-flex items-center gap-1.5">
+                  <PayeeGlyph payee={payeesByRef.get(entry.payee.ref)} />
+                  <Anchor {...deeplink.payee(entry.payee.ref)}>{entry.payee.name}</Anchor>
+                </span>
               )}
             </Fact>
             <Fact label={t('entry.register.when')} layout="inline">
@@ -108,32 +114,23 @@ export function EntryDetail({
             )}
             {entry.reversal_of_ref === undefined || entry.reversal_of_ref === '' ? null : (
               <Fact label={t('entry.detail.replaces')} layout="inline">
-                <Link
-                  {...deeplink.entry(entry.reversal_of_ref)}
-                  className="text-text-muted hover:text-accent underline-offset-4 hover:underline"
-                >
+                <Anchor {...deeplink.entry(entry.reversal_of_ref)}>
                   {t('entry.detail.viewEarlier')}
-                </Link>
+                </Anchor>
               </Fact>
             )}
             {entry.reversed_by_ref === undefined || entry.reversed_by_ref === '' ? null : (
               <Fact label={t('entry.detail.replacedBy')} layout="inline">
-                <Link
-                  {...deeplink.entry(entry.reversed_by_ref)}
-                  className="text-text-muted hover:text-accent underline-offset-4 hover:underline"
-                >
+                <Anchor {...deeplink.entry(entry.reversed_by_ref)}>
                   {t('entry.detail.viewLater')}
-                </Link>
+                </Anchor>
               </Fact>
             )}
             {entry.recurring_rule_ref === undefined || entry.recurring_rule_ref === '' ? null : (
               <Fact label={t('entry.detail.schedule')} layout="inline">
-                <Link
-                  {...deeplink.recur(entry.recurring_rule_ref)}
-                  className="hover:text-accent underline-offset-4 hover:underline"
-                >
+                <Anchor {...deeplink.recur(entry.recurring_rule_ref)}>
                   {t('entry.detail.fromRule')}
-                </Link>
+                </Anchor>
               </Fact>
             )}
           </Facts>

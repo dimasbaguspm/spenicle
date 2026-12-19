@@ -1,11 +1,10 @@
-import { Link } from '@tanstack/react-router'
 import { ChevronDown } from 'lucide-react'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 
 import { Facts } from '@/shared/ui/primitives/facts'
 import { Text } from '@/shared/ui/primitives/text'
-import { deeplink } from '@/shared/lib/deeplink'
+import { RefAnchor } from '@/shared/ui/primitives/anchor'
 import { DateFormat, formatDate } from '@/shared/lib/date'
 import { cn } from '@/shared/lib/cn'
 import type { MailMessageDetail } from '@/shared/api/types'
@@ -57,14 +56,7 @@ export function MessageDetails({
             {captureRef === undefined ? null : (
               <Row
                 label={t('message.capture')}
-                value={
-                  <Link
-                    {...deeplink.capture(captureRef)}
-                    className="text-accent font-mono text-xs underline-offset-4 hover:underline"
-                  >
-                    {captureRef.slice(0, 8)}
-                  </Link>
-                }
+                value={<RefAnchor to="/manage/captures/$ref" value={captureRef} />}
               />
             )}
             {data.last_error === undefined || data.last_error === '' ? null : (
