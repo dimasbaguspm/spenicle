@@ -7,6 +7,7 @@ import { queryClient } from '@/shared/api/query'
 import { adoptGoogleReturn } from '@/shared/lib/session'
 import {
   AppProvider,
+  AtmosphereProvider,
   AuthProvider,
   BalanceVisibilityProvider,
   CrashGuard,
@@ -52,23 +53,25 @@ createRoot(container).render(
           credential exists and before the instance has answered */}
       <LocaleProvider>
         <PaletteProvider>
-          <FontProvider>
-            <BalanceVisibilityProvider>
-              {/* a screen that throws lands on a page that names what happened and offers the way out,
-              rather than on an empty document with the same broken screen waiting for a reload */}
-              <CrashGuard>
-                {/* every write answers back through here: the line a screen that stays put needs */}
-                <StatusProvider>
-                  {/* bootstrap is the gate: nothing below it renders before the instance answered */}
-                  <AppProvider>
-                    <AuthProvider>
-                      <RouterProvider router={router} />
-                    </AuthProvider>
-                  </AppProvider>
-                </StatusProvider>
-              </CrashGuard>
-            </BalanceVisibilityProvider>
-          </FontProvider>
+          <AtmosphereProvider>
+            <FontProvider>
+              <BalanceVisibilityProvider>
+                {/* a screen that throws lands on a page that names what happened and offers the way out,
+                rather than on an empty document with the same broken screen waiting for a reload */}
+                <CrashGuard>
+                  {/* every write answers back through here: the line a screen that stays put needs */}
+                  <StatusProvider>
+                    {/* bootstrap is the gate: nothing below it renders before the instance answered */}
+                    <AppProvider>
+                      <AuthProvider>
+                        <RouterProvider router={router} />
+                      </AuthProvider>
+                    </AppProvider>
+                  </StatusProvider>
+                </CrashGuard>
+              </BalanceVisibilityProvider>
+            </FontProvider>
+          </AtmosphereProvider>
         </PaletteProvider>
       </LocaleProvider>
     </QueryClientProvider>

@@ -326,12 +326,18 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       grouping by day/kind/actor, date/kind/action/actor filters in the shared
                       drawer, four summary facts, a stacked day chart with click-to-filter, a
                       day-grouped timeline with entity icons and linked refs, cursor Load more;
-                      loaded-window stats stated plainly), `/manage/appearance` (palette: Spenicle,
-                      Dracula, Catppuccin, Gruvbox, Nord, Solarized, Rosé Pine, Tokyo Night,
-                      Kanagawa Wave, Everforest, Monokai Pro or Ayu Mirage, each a complete look
-                      with its own live atmosphere and icon set, picked from cards drawn with the
-                      real tokens in a compact two-column grid on phones with swatch dots, a
-                      selected check badge and captions hidden below `sm`), `/manage/language` (the language: `en`, `id` or the device's own tag,
+                      loaded-window stats stated plainly), `/manage/appearance` (three tabs — Colours, Background,
+                      Fine tune — over the device-local look: twenty-four palettes, each a complete
+                      look with its own token set, motion/ornament character and matching icon
+                      set, picked from cards drawn with the real tokens in a compact two-column
+                      grid on phones with swatch dots and captions hidden below `sm`; the
+                      Background tab picks one of twenty-nine modular scenes grouped by Sky,
+                      Weather, Water, Nature, Earth & fire and Light (the original nineteen plus
+                      orbit, sun, flare, aura, lava, tree, branch, leaves, droplets and ice) and
+                      one of four styles — Minimalist, Glassy, Organic, Graphic; the Fine tune tab
+                      controls Density, Speed and Visibility with scene-specific defaults, saved
+                      per scene and reset per scene or all, all stored locally in
+                      `spenicle.atmosphere` and independent of the palette)), `/manage/language` (the language: `en`, `id` or the device's own tag,
                       one drawn card each — both are preferences this browser keeps and the ledger
                       never hears about), `/manage/notifications` (enable or disable this browser, a
                       live OS-style preview in the active palette, a test notification button, and
@@ -403,20 +409,7 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        values (`--app-*`, bridged to Tailwind utilities as `--color-*`) carry
                        global meaning, shared primitives use `--ui-*` component tokens and
                        feature slices use `--feature-*` tokens; palette
-                       (`spenicle|dracula|catppuccin|gruvbox|nord|solarized|rose-pine|tokyo-night|kanagawa|everforest|monokai|ayu|snowfall|rainfall|terracotta|daybreak|afterglow|midnight|moonlit`, `spenicle.palette`) is the one
-                       device-local choice on `data-palette`, each preset a complete fixed look
-                       with its own motion, ornament, glow and elevation tokens
-                       (`--app-motion-*`, `--app-ornament-*`) plus a unique lazy-loaded three.js
-                       atmosphere scene driven by `shader-common.ts`/`shader-scenes.ts` shared
-                       primitives (orbit rings, starfall, rain, ripples, fog, two-colour aura
-                       blends) with square grids measured on the shorter screen edge so portrait
-                       phones stay equally rich, a render pixel budget and 30 fps cap on touch,
-                       transform/opacity-only CSS motion (static soft orbs, no animated blur, no
-                       shell backdrop blur, only the selected preview's sheen), scene and colours
-                       updated in place on palette change with context-loss recovery, paused on
-                       hidden tabs, still under `prefers-reduced-motion`; the CSS fallback has
-                       three drifting/blending aura orbs and mobile-sized positions; a
-                       palette-specific icon set and manifest
+                       (`spenicle|dracula|catppuccin|gruvbox|nord|solarized|rose-pine|tokyo-night|kanagawa|everforest|monokai|ayu|snowfall|rainfall|terracotta|daybreak|afterglow|midnight|moonlit|meadow|riviera|cinder|velvet|harbor`, `spenicle.palette`) is the palette choice on `data-palette`, each preset a complete fixed look with its own motion, ornament, glow and elevation tokens (`--app-motion-*`, `--app-ornament-*`). The background is separate: `AtmosphereProvider` stores `{scene, profiles}` in `spenicle.atmosphere` (palette changes keep an explicit scene; an untouched browser follows the palette's suggested scene), and `app/layouts/atmosphere/` loads one lazy three.js canvas with a per-scene GLSL module under `scenes/` plus `shader-common.ts` shared primitives and `styles.ts` for the four style treatments. It supports 29 scenes, per-scene Density/Speed/Visibility profiles, square grids measured on the shorter screen edge so portrait stays rich, a render pixel budget and 30 fps cap on touch, transform/opacity-only CSS motion (static soft orbs, no animated blur, no shell backdrop blur, only the selected preview's sheen), scene/style/control updates in place with context-loss recovery, paused on hidden tabs, still under `prefers-reduced-motion`; the final scene alpha is capped at 0.30 and the CSS fallback has three drifting/blending aura orbs and mobile-sized positions. A palette-specific icon set and manifest
                        under `web/public/palettes/<id>/` — transparent favicon and notification
                        badge, opaque installed icons (`icon-192`, `icon-512`, `icon-maskable-512`,
                        `apple-touch-icon`) filled with `--ref-surface-sunken` matching the
@@ -427,7 +420,7 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        the language) so push icons and text follow the device; every browser-local
                        preference uses `useBroadcastStorage` (`shared/hooks/use-broadcast-storage.ts`),
                        which writes localStorage, broadcasts the key and raw value, keeps a
-                       `storage` event fallback and applies remote values, so palette, font,
+                       `storage` event fallback and applies remote values, so palette, atmosphere, font,
                        language, dashboard privacy, ledger view and rate favourites changed in
                        one tab apply in all other open tabs immediately, and appearance adds
                        an installed-only note when an iPhone/iPad icon needs remove-and-readd;

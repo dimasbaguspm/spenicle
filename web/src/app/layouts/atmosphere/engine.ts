@@ -9,7 +9,14 @@ import {
   WebGLRenderer,
 } from 'three'
 
-import { fragmentShader, vertexShader } from './shaders'
+import {
+  sceneStyleIds,
+  type SceneId,
+  type SceneProfile,
+  type SceneStyleId,
+} from '@/shared/theme/atmosphere'
+
+import { fragmentShaderFor, vertexShader } from './shaders'
 
 const fallbackColors = {
   primary: '#c04a50',
@@ -17,14 +24,20 @@ const fallbackColors = {
   text: '#ece6d8',
 }
 
+export type AtmosphereAppearance = SceneProfile & { scene: SceneId }
+
 export type AtmosphereController = {
-  setScene: (scene: number) => void
+  setScene: (scene: SceneId) => void
+  setStyle: (style: SceneStyleId) => void
+  setControls: (profile: SceneProfile) => void
   refreshColors: () => void
   stop: () => void
 }
 
 const noopController: AtmosphereController = {
   setScene: () => {},
+  setStyle: () => {},
+  setControls: () => {},
   refreshColors: () => {},
   stop: () => {},
 }
@@ -52,7 +65,10 @@ function preventContextLoss(event: Event): void {
   event.preventDefault()
 }
 
-export function startAtmosphere(canvas: HTMLCanvasElement, scene: number): AtmosphereController {
+export function startAtmosphere(
+  canvas: HTMLCanvasElement,
+  appearance: AtmosphereAppearance,
+): AtmosphereController {
   let renderer: WebGLRenderer
 
   try {
@@ -74,28 +90,38 @@ export function startAtmosphere(canvas: HTMLCanvasElement, scene: number): Atmos
   const maxPixels = coarse ? 320_000 : 1_400_000
   const frameStep = coarse ? 1000 / 30 : 0
 
+  const state = { ...appearance }
   const uniforms = {
     uTime: { value: 0 },
-    uScene: { value: scene },
+    uStyle: { value: sceneStyleIds.indexOf(state.style) },
+    uDensity: { value: state.density / 100 },
+    uOpacity: { value: state.opacity / 100 },
     uResolution: { value: new Vector2(1, 1) },
     uPrimary: { value: readColor('primary') },
     uAccent: { value: readColor('accent') },
     uText: { value: readColor('text') },
   }
-  const material = new ShaderMaterial({
-    vertexShader,
-    fragmentShader,
-    uniforms,
-    transparent: true,
-    depthTest: false,
-    depthWrite: false,
-  })
+
+  const makeMaterial = (scene: SceneId) => {
+    const material = new ShaderMaterial({
+      vertexShader,
+      fragmentShader: fragmentShaderFor(scene),
+      uniforms,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+    })
+    material.uniforms = uniforms
+
+    return material
+  }
+
   const geometry = new PlaneGeometry(2, 2)
-  const mesh = new Mesh(geometry, material)
+  const mesh = new Mesh(geometry, makeMaterial(state.scene))
   const scene3d = new Scene()
   scene3d.add(mesh)
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0, 1)
-  let speed = 8.5 / ambientSeconds()
+  let baseSpeed = 8.5 / ambientSeconds()
 
   const resize = () => {
     const width = Math.max(canvas.clientWidth, 1)
@@ -146,7 +172,7 @@ export function startAtmosphere(canvas: HTMLCanvasElement, scene: number): Atmos
     }
 
     lastDraw = now
-    elapsed += delta * speed
+    elapsed += delta * baseSpeed * (state.velocity / 50)
     uniforms.uTime.value = elapsed % 3600
     renderer.render(scene3d, camera)
     frame = requestAnimationFrame(paint)
@@ -154,12 +180,34 @@ export function startAtmosphere(canvas: HTMLCanvasElement, scene: number): Atmos
 
   frame = requestAnimationFrame(paint)
 
+  const applyProfile = (profile: SceneProfile) => {
+    state.style = profile.style
+    state.density = profile.density
+    state.velocity = profile.velocity
+    state.opacity = profile.opacity
+    uniforms.uStyle.value = sceneStyleIds.indexOf(profile.style)
+    uniforms.uDensity.value = profile.density / 100
+    uniforms.uOpacity.value = profile.opacity / 100
+  }
+
   return {
     setScene: (next) => {
-      uniforms.uScene.value = next
+      if (state.scene === next) {
+        return
+      }
+
+      const previous = mesh.material as ShaderMaterial
+      mesh.material = makeMaterial(next)
+      previous.dispose()
+      state.scene = next
     },
+    setStyle: (next) => {
+      state.style = next
+      uniforms.uStyle.value = sceneStyleIds.indexOf(next)
+    },
+    setControls: applyProfile,
     refreshColors: () => {
-      speed = 8.5 / ambientSeconds()
+      baseSpeed = 8.5 / ambientSeconds()
       uniforms.uPrimary.value.copy(readColor('primary'))
       uniforms.uAccent.value.copy(readColor('accent'))
       uniforms.uText.value.copy(readColor('text'))
@@ -171,8 +219,8 @@ export function startAtmosphere(canvas: HTMLCanvasElement, scene: number): Atmos
       window.removeEventListener('resize', resize)
       canvas.removeEventListener('webglcontextlost', preventContextLoss)
       canvas.removeEventListener('webglcontextrestored', onRestored)
+      ;(mesh.material as ShaderMaterial).dispose()
       geometry.dispose()
-      material.dispose()
       renderer.dispose()
     },
   }

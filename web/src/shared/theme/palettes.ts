@@ -1,3 +1,5 @@
+import type { SceneId } from './atmosphere'
+
 export type PaletteId =
   | 'spenicle'
   | 'dracula'
@@ -18,33 +20,19 @@ export type PaletteId =
   | 'afterglow'
   | 'midnight'
   | 'moonlit'
+  | 'meadow'
+  | 'riviera'
+  | 'cinder'
+  | 'velvet'
+  | 'harbor'
 
-export type AtmosphereScene =
-  | 'embers'
-  | 'sparks'
-  | 'bokeh'
-  | 'grain'
-  | 'aurora'
-  | 'rain'
-  | 'petals'
-  | 'neon-rain'
-  | 'waves'
-  | 'fireflies'
-  | 'prism'
-  | 'mist'
-  | 'snow'
-  | 'downpour'
-  | 'dunes'
-  | 'daybreak'
-  | 'afterglow'
-  | 'stars'
-  | 'moon'
+export type AtmosphereScene = SceneId
 
 export type PaletteOption = {
   id: PaletteId
   labelKey: string
   captionKey: string
-  scene: AtmosphereScene
+  scene: SceneId
 }
 
 export const defaultPalette: PaletteId = 'spenicle'
@@ -164,6 +152,36 @@ export const palettes: readonly PaletteOption[] = [
     labelKey: 'theme.palettes.moonlit',
     captionKey: 'theme.palettes.moonlitCaption',
     scene: 'moon',
+  },
+  {
+    id: 'meadow',
+    labelKey: 'theme.palettes.meadow',
+    captionKey: 'theme.palettes.meadowCaption',
+    scene: 'leaves',
+  },
+  {
+    id: 'riviera',
+    labelKey: 'theme.palettes.riviera',
+    captionKey: 'theme.palettes.rivieraCaption',
+    scene: 'sun',
+  },
+  {
+    id: 'cinder',
+    labelKey: 'theme.palettes.cinder',
+    captionKey: 'theme.palettes.cinderCaption',
+    scene: 'lava',
+  },
+  {
+    id: 'velvet',
+    labelKey: 'theme.palettes.velvet',
+    captionKey: 'theme.palettes.velvetCaption',
+    scene: 'flare',
+  },
+  {
+    id: 'harbor',
+    labelKey: 'theme.palettes.harbor',
+    captionKey: 'theme.palettes.harborCaption',
+    scene: 'droplets',
   },
 ]
 

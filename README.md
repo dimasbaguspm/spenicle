@@ -79,11 +79,14 @@ capture is not an entry, and approving one is the only thing that touches your b
 - **A journal of every change**, on `/manage/activity`, each line a link to the row it changed.
 - **Glance-safe balances.** One eye toggle hides Dashboard assets and account balances without
   hiding category, payee or transaction amounts.
-- **English or Bahasa Indonesia**, per device, plus nineteen palettes (Spenicle, Dracula,
+- **English or Bahasa Indonesia**, per device, plus twenty-four palettes (Spenicle, Dracula,
   Catppuccin, Gruvbox, Nord, Solarized, Rosé Pine, Tokyo Night, Kanagawa Wave, Everforest,
   Monokai Pro, Ayu Mirage, Snowfall, Rainfall, Terracotta, Daybreak, Afterglow, Midnight,
-  Moonlit) and eight typography pairs per browser, each palette with its own living atmosphere
-  and matching app icon; typography is its own device-local choice at `/manage/font`.
+  Moonlit, Meadow, Riviera, Cinder, Velvet, Harbor) and eight typography pairs per browser,
+  each palette with its own matching app icon. The background can be a different scene from
+  the palette: twenty-nine scenes in four styles (Minimalist, Glassy, Organic, Graphic), each
+  with its own density, speed and visibility on `/manage/appearance`; typography is its own
+  device-local choice at `/manage/font`.
 
 ## Compose
 

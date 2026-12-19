@@ -17,8 +17,8 @@ trap, listbox, calendar, dismissable layers), **TanStack Router/Query** (typed r
 type), **radash** (the debounce in `DebounceForm`, plus the odd `group`/`pick`), **lucide-react**
 (the only icon source), **openapi-fetch** + **tailwind-merge**/`clsx`, **dayjs** (the one date
 parser behind `lib/date.ts`), **animejs** (micro-motion, the intake FAB and notification
-preview), and **three** (the lazy-loaded palette atmosphere canvas; it is not in the initial
-bundle). Nothing else gets added without a reason stronger than convenience.
+preview), and **three** (the lazy-loaded background atmosphere canvas, with one scene shader compiled
+at a time; it is not in the initial bundle). Nothing else gets added without a reason stronger than convenience.
 
 ## Toolchain
 
@@ -69,17 +69,17 @@ public surface. A feature may import another feature only through `@/features/<n
 is the one place that lazy-loads `pages/*`, and no file in a feature reaches into another feature's
 private folders. `oxlint` carries the boundary as `no-restricted-imports` + `import/no-cycle`.
 
-| folder                  | what it is                                                                                             | examples                                                           |
-| ----------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
-| `shared/ui/primitives/` | the lowest UI layer: Ark headless wiring + our palette, one component per folder                       | `Button`, `TextInput`, `Dialog`, `Text`, `Anchor`, `Form`          |
-| `shared/lib/`           | pure helpers and shared domain vocabulary                                                              | `money.ts`, `account.ts`, `ref.ts`, `deeplink.ts`, `guard.ts`      |
-| `shared/api/`           | the one origin client, `ApiError`, `unwrap`, fixed contract types, QueryClient, optimistic row patches | `client.ts`, `types.ts`, `unwrap.ts`, `query.ts`                   |
-| `shared/hooks/`         | cross-feature React helpers                                                                            | `useApiError`, `useMoney`, `useMeta`, `useFilterQuery`             |
-| `shared/i18n/`          | the `en` and `id` catalogs, typed by `en`                                                              | `locales/en.ts`, `locales/id.ts`                                   |
-| `features/<name>/`      | one business feature, API through screen                                                               | `ledger`, `captures`, `accounts`, `intake`, `access`, `settings`   |
-| `app/router/`           | route groups, lazy pages, search validators and the landing guard                                      | `entry-routes.tsx`, `routes/search.ts`                             |
-| `app/layouts/`          | chrome and shells only                                                                                 | `AppShell`, `Gate`, `PrivateShell`, `PublicShell`                  |
-| `app/providers/`        | contexts the shell mounts before a page                                                                | `AppProvider`, `AuthProvider`, `LocaleProvider`, `PaletteProvider` |
+| folder                  | what it is                                                                                             | examples                                                                                 |
+| ----------------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `shared/ui/primitives/` | the lowest UI layer: Ark headless wiring + our palette, one component per folder                       | `Button`, `TextInput`, `Dialog`, `Text`, `Anchor`, `Form`                                |
+| `shared/lib/`           | pure helpers and shared domain vocabulary                                                              | `money.ts`, `account.ts`, `ref.ts`, `deeplink.ts`, `guard.ts`                            |
+| `shared/api/`           | the one origin client, `ApiError`, `unwrap`, fixed contract types, QueryClient, optimistic row patches | `client.ts`, `types.ts`, `unwrap.ts`, `query.ts`                                         |
+| `shared/hooks/`         | cross-feature React helpers                                                                            | `useApiError`, `useMoney`, `useMeta`, `useFilterQuery`                                   |
+| `shared/i18n/`          | the `en` and `id` catalogs, typed by `en`                                                              | `locales/en.ts`, `locales/id.ts`                                                         |
+| `features/<name>/`      | one business feature, API through screen                                                               | `ledger`, `captures`, `accounts`, `intake`, `access`, `settings`                         |
+| `app/router/`           | route groups, lazy pages, search validators and the landing guard                                      | `entry-routes.tsx`, `routes/search.ts`                                                   |
+| `app/layouts/`          | chrome and shells only                                                                                 | `AppShell`, `Gate`, `PrivateShell`, `PublicShell`                                        |
+| `app/providers/`        | contexts the shell mounts before a page                                                                | `AppProvider`, `AuthProvider`, `LocaleProvider`, `PaletteProvider`, `AtmosphereProvider` |
 
 No hand-written `.ts`/`.tsx` file exceeds 300 lines (generated OpenAPI, the locale catalogs and
 tests are excluded); `pnpm run size` is part of `make web-check`. Split a model hook or section
@@ -823,17 +823,17 @@ cache back. Computed amounts and balances are never guessed. Failed mutations ou
 
 ## Providers — what the shell mounts
 
-`main.tsx` nests `LocaleProvider` and `PaletteProvider`, then `CrashGuard`, `StatusProvider`,
+`main.tsx` nests `LocaleProvider`, `PaletteProvider` and `AtmosphereProvider`, then `CrashGuard`, `StatusProvider`,
 `AppProvider`, `AuthProvider` and the router. `AppProvider` reads `GET /api/bootstrap` before any
 screen mounts; `AuthProvider` owns the in-memory signed-in state (the session itself is an
 HttpOnly cookie the client never reads); `LocaleProvider` owns the language, `PaletteProvider`
-the palette and `FontProvider` the typography pair. `CrashGuard` catches a render failure with a copyable report and a reload path, and
+the palette, `AtmosphereProvider` the scene/style/controls and `FontProvider` the typography pair. `CrashGuard` catches a render failure with a copyable report and a reload path, and
 `StatusProvider` renders the shell's live-region feedback. The command palette lives beside them
 in `app/providers/command-palette.tsx` and reads open pages through feature public hooks.
 `shared/hooks/use-broadcast-storage.ts` (`useBroadcastStorage`) owns one browser-local preference:
 it parses localStorage, writes/removes the key, posts `{ key, raw }` on the `spenicle.sync`
 `BroadcastChannel`, applies matching messages from other tabs (and falls back to the browser
-`storage` event, treating a full clear as `null`), so palette, typography, language, dashboard
+`storage` event, treating a full clear as `null`), so palette, atmosphere, typography, language, dashboard
 privacy, ledger view and rate favourites changed in one tab repaint and re-apply in every other
 open tab immediately; `PaletteProvider` and `LocaleProvider` also push the change to the service
 worker.
@@ -876,48 +876,56 @@ A palette is one file under `src/styles/palettes/` plus one entry in
 - **Afterglow** (plum dusk, burnt coral and dusty gold)
 - **Midnight** (ink-black navy, electric steel and one warm star)
 - **Moonlit** (soft slate blue, silver light and lavender)
+- **Meadow** (light oat paper, clover green and apricot clay)
+- **Riviera** (light limestone, azure sea and tomato coral)
+- **Cinder** (graphite ash, copper and soft celadon)
+- **Velvet** (aubergine, wine rose and champagne)
+- **Harbor** (slate-teal harbor dusk, coral buoy and rope sand)
 
 Each palette also carries its own motion and ornament character (`--app-motion-*`,
 `--app-ease-*`, `--app-ornament-*`, `--app-shadow-panel|hover|press|button`), so the same
 components feel grounded in Spenicle, luminous in Dracula, soft in Catppuccin and crisp in
 Gruvbox. `ShellAtmosphere` paints the low-opacity palette pattern and three drifting/blending
-aura orbs behind the shell, then lazily imports `app/layouts/atmosphere/engine.ts` to draw that
-palette's live three.js scene on a transparent canvas. `shader-common.ts` supplies aspect-correct
-square grids measured on the shorter screen edge, orbit dots, starfall, motes and aura blending;
-`shader-scenes.ts` paints Spenicle ember orbits, Dracula sparks and violet mist, Catppuccin
-pastel bokeh, Gruvbox grain and scan sweep, Nord aurora and snow, Solarized diagonal rain and
-ripples, Rosé Pine petals and mist, Tokyo Night neon rain and city bokeh, Kanagawa waves and
-lantern sparks, Everforest fireflies and leaves, Monokai rotating prism, Ayu fog and
-starfall, Snowfall layered drifting flurries with wind sway and twinkle, Rainfall fine glass
-streaks and small puddle rings, Terracotta layered earth ridges, clay strata and soil grain,
-Daybreak sun disc and rays, Afterglow stacked dusk bands, Midnight dense starfield and
-meteors, and Moonlit halo and tide arcs (`shader-scenes-extra.ts` keeps the append-only
-scene branches under the size gate). Scene order lives in `atmosphere/scenes.ts`; colours come from the live CSS tokens
-(`primary`, `accent`, `text`) and stay soft. The engine renders to a pixel budget (320k coarse
-pointer, 1.4M desktop), updates scene and colours in place on palette changes instead of recreating
-the WebGL renderer, recovers from `webglcontextlost`, runs at a 30 fps cap on coarse pointers,
-pauses on hidden tabs, and leaves the still CSS layer alone under `prefers-reduced-motion` or when
-WebGL is unavailable. `ShellAtmosphere` is memoized and mounted outside route content; page changes
-keep the same canvas and animate only the screen column with a scoped Web Animations fade/lift
-(never a global View Transition snapshot). CSS motion is compositor-friendly: the aura orbs use
-static soft radial gradients with transform/opacity drift (no animated blur), shell bars have no
-backdrop blur, and only the selected palette preview runs its sheen. `Panel`, `PalettePreview`,
-dialogs, drawers, menus, toasts, buttons, navigation and charts consume the component tokens and
-shared animation recipes in `styles/ornaments.css` + `styles/motion.css`.
+aura orbs behind the shell, then lazily imports `app/layouts/atmosphere/engine.ts` to draw the
+selected scene on a transparent canvas. Scenes are independent from palettes: the catalogue in
+`shared/theme/atmosphere.ts` holds 29 ids in six groups (Sky, Weather, Water, Nature, Earth & fire,
+Light), each with a default style and Density/Speed/Visibility defaults; `app/layouts/atmosphere/scenes/`
+has one GLSL module per scene, `shader-common.ts` supplies aspect-correct grids, motes, orbit,
+starfall, snow/rain, aura and segment primitives, and `styles.ts` applies the four treatments
+(Minimalist, Glassy, Organic, Graphic). The engine compiles only the active scene, rebuilds the
+shader material on scene change, updates style/controls as uniforms, renders to a pixel budget
+(320k coarse pointer, 1.4M desktop), recovers from `webglcontextlost`, runs at a 30 fps cap on
+coarse pointers, pauses on hidden tabs, and leaves the still CSS layer alone under
+`prefers-reduced-motion` or when WebGL is unavailable. Colours still come from the live palette
+(`primary`, `accent`, `text`); the scene has its own opacity uniform capped at final alpha 0.30
+and the CSS fallback orbs follow the chosen visibility. `ShellAtmosphere` is memoized and mounted
+outside route content; page changes keep the same canvas and animate only the screen column with a
+scoped Web Animations fade/lift (never a global View Transition snapshot). CSS motion is
+compositor-friendly: the aura orbs use static soft radial gradients with transform/opacity drift
+(no animated blur), shell bars have no backdrop blur, and only the selected palette preview runs
+its sheen. `Panel`, `PalettePreview`, dialogs, drawers, menus, toasts, buttons, navigation and
+charts consume the component tokens and shared animation recipes in `styles/ornaments.css` +
+`styles/motion.css`.
 
 Each palette passes the contrast and token-completeness contract in `src/styles/tokens.test.ts`.
 `PaletteProvider` (`src/app/providers/palette-provider.tsx`) stores the choice in
 `localStorage['spenicle.palette']`, applies `data-palette` on the root element synchronously and
 swaps the per-palette icon links and manifest (`palette-assets.ts`), tells the service worker
 through `sw-bridge.ts`, and `index.html` runs the same pre-paint rule including the manifest link
-so nothing flashes (no full-page View Transition snapshot on a palette switch). The Appearance
-screen picks the palette with cards drawn from the real tokens via `PalettePreview`:
-a compact two-column grid on phones with swatch dots and a check badge, captions hidden below
-`sm`, and the full description restored on larger screens. The selected card lifts with a
-palette-tinted glow and its preview carries a subtle moving sheen (only the selected/hovered card
-animates, so nineteen cards never all repaint); a small installed-only note about refreshing the
-home-screen icon shows from `sm` up; language is its own screen at `/manage/language` and
-typography is its own screen at `/manage/font`.
+so nothing flashes (no full-page View Transition snapshot on a palette switch).
+`AtmosphereProvider` (`src/app/providers/atmosphere-provider.tsx`) stores the scene, style and
+three controls in `spenicle.atmosphere` per scene, follows the palette's suggested scene until the
+user chooses, and exposes reset-current/reset-all. The Appearance screen has three tabs — Colours,
+Background, Fine tune — so a phone never scrolls past every palette to reach the scene: Colours
+shows the palette cards drawn from the real tokens via `PalettePreview` in a compact two-column
+grid on phones with swatch dots and a check badge; Background shows the category-filtered scene
+cards with plain-language names, selected story and the four style cards; Fine tune has three
+large native range inputs (Density, Speed, Visibility) with values, helper sentences, save note,
+reset buttons and the reduced-motion note. The selected palette card lifts with a palette-tinted
+glow and its preview carries a subtle moving sheen (only the selected/hovered card animates, so
+twenty-four cards never all repaint); a small installed-only note about refreshing the home-screen
+icon shows from `sm` up; language is its own screen at `/manage/language` and typography is its own
+screen at `/manage/font`.
 The shared Appearance picker adds an **original twelve-piece Pepe meme reaction pack** (green-frog
 reaction SVGs under `web/public/appearance/pepe/`: happy, laugh, cry, smug, shocked, dead, coffee,
 money, facepalm, thumbs-up, sleep and love) as image-backed presets next to the Lucide line icons;
