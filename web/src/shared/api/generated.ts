@@ -1198,8 +1198,8 @@ export interface paths {
     get?: never
     put?: never
     /**
-     * Queue one test push to this session's devices
-     * @description The only producer in this foundation. One outbox row per active subscription of the calling session, delivered by the worker; limited to one request per 30 seconds per session.
+     * Queue one test push to every connected device
+     * @description The only producer in this foundation. One outbox row per active subscription across every live session, so every connected device receives the test; delivered by the worker; limited to one request per 30 seconds per session.
      */
     post: operations['postApiNotificationsTest']
     delete?: never

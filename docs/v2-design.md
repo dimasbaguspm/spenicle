@@ -566,5 +566,7 @@ payloads carry a short summary — amount/merchant or raw snippet for a capture,
 payee/note, category and account for an entry — plus up to two same-origin deep-link actions
 (`Review`/`Draft`, `View`/`Edit`) handled by the service worker where the browser supports
 notification actions. The test route
-`POST /api/notifications/test` and both triggers share a per-subscription outbox delivered by the
-worker's 5-second tick; `PATCH /api/notifications/preferences` stores each action's preference.
+`POST /api/notifications/test` enqueues one row per active subscription across every live
+session — every connected device — and both triggers share the same per-subscription outbox
+delivered by the worker's 5-second tick; `PATCH /api/notifications/preferences` stores each
+action's preference.

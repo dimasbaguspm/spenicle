@@ -525,7 +525,7 @@ token.
 | PATCH | `/api/notifications/preferences` | root only | toggle one registered action preference |
 | POST | `/api/notifications/subscriptions` | root only | register a sealed browser push subscription |
 | POST | `/api/notifications/subscriptions/{ref}/revoke` | root only | revoke a push subscription and keep its row |
-| POST | `/api/notifications/test` | root only | queue one test push for this session |
+| POST | `/api/notifications/test` | root only | queue one test push for every subscribed device |
 | GET | `/api/tokens` | root only | list issued tokens |
 | POST | `/api/tokens` | root only | mint a scoped token, plaintext once |
 | POST | `/api/tokens/{ref}/revoke` | root only | revoke without deleting |
