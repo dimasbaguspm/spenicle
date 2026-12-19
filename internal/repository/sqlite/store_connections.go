@@ -158,7 +158,7 @@ func (s *Store) connectionByRef(ctx context.Context, ref string) (entity.Connect
 	return connection, true, nil
 }
 
-func scanConnection(row interface{ Scan(dest ...any) error }) (entity.Connection, error) {
+func scanConnection(row rowScanner) (entity.Connection, error) {
 	var (
 		connection  entity.Connection
 		externalSub sql.NullString

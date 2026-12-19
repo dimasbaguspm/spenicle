@@ -91,7 +91,7 @@ func (s *Store) ExpiredArtifacts(
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.ExpiredArtifacts")
 	defer endSpan()
 
-	rows, err := s.db.QueryContext(ctx,
+	return scanRows(ctx, s.db, "expired artifacts",
 		`SELECT `+artifactColumns+` FROM artifacts
 		 JOIN captures ON captures.ref = artifacts.capture_ref
 		 WHERE captures.status = ?
@@ -99,32 +99,11 @@ func (s *Store) ExpiredArtifacts(
 		   AND artifacts.created_at < ?
 		 ORDER BY artifacts.created_at ASC, artifacts.id ASC
 		 LIMIT ?`,
-		constant.CaptureStatusRejected,
-		rejectedBefore.UTC().Format(constant.TimestampLayout),
-		clampLimit(limit),
-	)
-	if err != nil {
-		return nil, fmt.Errorf("select expired artifacts: %w", err)
-	}
-
-	defer func() { _ = rows.Close() }()
-
-	out := make([]entity.Artifact, 0, clampLimit(limit))
-
-	for rows.Next() {
-		artifact, scanErr := scanArtifactRow(rows)
-		if scanErr != nil {
-			return nil, scanErr
-		}
-
-		out = append(out, artifact)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate artifacts: %w", err)
-	}
-
-	return out, nil
+		[]any{
+			constant.CaptureStatusRejected,
+			rejectedBefore.UTC().Format(constant.TimestampLayout),
+			clampLimit(limit),
+		}, scanArtifactRow)
 }
 
 func (s *Store) MarkArtifactDeleted(ctx context.Context, ref string, at time.Time) (bool, error) {
@@ -146,7 +125,7 @@ func (s *Store) MarkArtifactDeleted(ctx context.Context, ref string, at time.Tim
 	return affected > 0, nil
 }
 
-func scanArtifactRow(scanner interface{ Scan(dest ...any) error }) (entity.Artifact, error) {
+func scanArtifactRow(scanner rowScanner) (entity.Artifact, error) {
 	var (
 		artifact   entity.Artifact
 		createdRaw string

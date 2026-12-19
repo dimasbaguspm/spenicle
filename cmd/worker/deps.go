@@ -1,6 +1,7 @@
 package workercmd
 
 import (
+	"context"
 	"fmt"
 	"path/filepath"
 
@@ -68,8 +69,25 @@ func newRunner(process *config.Process) (*handlers.Runner, error) {
 		store, process.Sealer, push.NewClient(process.PushKey, process.Cfg.PushTimeout),
 	)
 	runner.RateSheet = process.Rates
-	runner.Intake = intake.New(store, captured, store, process.Sealer,
+	runner.Intake = intake.New(store, intakeCaptureAdapter{captured}, store, process.Sealer,
 		gmailmail.New(nil, "", connector), process.Cfg.MailRetention, process.Cfg.ArtifactMaxBytes)
 
 	return runner, nil
+}
+
+type intakeCaptureAdapter struct{ captures captures.Contract }
+
+func (a intakeCaptureAdapter) Create(
+	ctx context.Context,
+	in intake.CaptureInput,
+) (entity.Capture, bool, error) {
+	return a.captures.Create(ctx, captures.CreateInput{
+		IdempotencyKey: in.IdempotencyKey,
+		Kind:           in.Kind,
+		RawText:        in.RawText,
+		ArtifactHash:   in.ArtifactHash,
+		GroupLabel:     in.GroupLabel,
+		ReceivedAt:     in.ReceivedAt,
+		Artifact:       in.Artifact,
+	})
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 
 	"github.com/dimasbaguspm/spenicle/internal/common/httpx"
@@ -115,19 +116,29 @@ func (s *Server) ListEntries(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	names, err := s.displayNames(ctx)
+	items, err := s.deps.Ledger.List(ctx, filter)
 	if err != nil {
 		s.writeClassified(ctx, w, err)
 
 		return
 	}
 
-	writeList(
-		ctx, w, s, "entries", filter.Limit,
-		func() ([]entity.Entry, error) { return s.deps.Ledger.List(ctx, filter) },
-		func(entry entity.Entry) string { return entry.Ref },
-		func(entry entity.Entry) entryResponse { return toEntryResponse(entry, names) },
-	)
+	page, meta := list.Paginate(items, filter.Limit,
+		func(entry entity.Entry) string { return entry.Ref })
+
+	names, err := s.displayNames(ctx, page...)
+	if err != nil {
+		s.writeClassified(ctx, w, err)
+
+		return
+	}
+
+	rows := make([]entryResponse, 0, len(page))
+	for _, entry := range page {
+		rows = append(rows, toEntryResponse(entry, names))
+	}
+
+	list.Write(w, "entries", rows, meta)
 }
 
 // @Summary     One entry with its postings
@@ -174,43 +185,75 @@ type displayNames struct {
 	payees   map[string]entity.Payee
 }
 
-func (s *Server) displayNames(ctx context.Context) (displayNames, error) {
-	accounts, err := allPages(ctx, list.MaxLimit,
-		func(account entity.Account) string { return account.Ref },
-		func(ctx context.Context, cursor string, limit int) ([]entity.Account, error) {
-			return s.deps.Accounts.ListAccounts(ctx, entity.AccountFilter{Cursor: cursor, Limit: limit})
-		})
-	if err != nil {
-		return displayNames{}, err
-	}
+func (s *Server) displayNames(ctx context.Context, entries ...entity.Entry) (displayNames, error) {
+	accountRefs := make(map[string]struct{})
+	payeeRefs := make(map[string]struct{})
 
-	payees, err := allPages(ctx, list.MaxLimit,
-		func(payee entity.Payee) string { return payee.Ref },
-		func(ctx context.Context, cursor string, limit int) ([]entity.Payee, error) {
-			return s.deps.Payees.ListPayees(ctx, entity.PayeeFilter{Cursor: cursor, Limit: limit})
-		})
-	if err != nil {
-		return displayNames{}, err
+	for _, entry := range entries {
+		if entry.PayeeRef != "" {
+			payeeRefs[entry.PayeeRef] = struct{}{}
+		}
+
+		for _, posting := range entry.Postings {
+			if posting.AccountRef != "" {
+				accountRefs[posting.AccountRef] = struct{}{}
+			}
+		}
 	}
 
 	names := displayNames{
-		accounts: make(map[string]entity.Account, len(accounts)),
-		payees:   make(map[string]entity.Payee, len(payees)),
+		accounts: make(map[string]entity.Account, len(accountRefs)),
+		payees:   make(map[string]entity.Payee, len(payeeRefs)),
 	}
 
-	for _, account := range accounts {
-		names.accounts[account.Ref] = account
+	accountList := sortedKeys(accountRefs)
+	for start := 0; start < len(accountList); start += list.MaxLimit {
+		chunk := accountList[start:min(start+list.MaxLimit, len(accountList))]
+
+		accounts, err := s.deps.Accounts.ListAccounts(ctx, entity.AccountFilter{
+			Refs: chunk, Limit: len(chunk),
+		})
+		if err != nil {
+			return displayNames{}, err
+		}
+
+		for _, account := range accounts {
+			names.accounts[account.Ref] = account
+		}
 	}
 
-	for _, payee := range payees {
-		names.payees[payee.Ref] = payee
+	payeeList := sortedKeys(payeeRefs)
+	for start := 0; start < len(payeeList); start += list.MaxLimit {
+		chunk := payeeList[start:min(start+list.MaxLimit, len(payeeList))]
+
+		payees, err := s.deps.Payees.ListPayees(ctx, entity.PayeeFilter{
+			Refs: chunk, Limit: len(chunk),
+		})
+		if err != nil {
+			return displayNames{}, err
+		}
+
+		for _, payee := range payees {
+			names.payees[payee.Ref] = payee
+		}
 	}
 
 	return names, nil
 }
 
+func sortedKeys(values map[string]struct{}) []string {
+	out := make([]string, 0, len(values))
+	for value := range values {
+		out = append(out, value)
+	}
+
+	slices.Sort(out)
+
+	return out
+}
+
 func (s *Server) entryResponse(ctx context.Context, entry entity.Entry) (entryResponse, error) {
-	names, err := s.displayNames(ctx)
+	names, err := s.displayNames(ctx, entry)
 	if err != nil {
 		return entryResponse{}, err
 	}

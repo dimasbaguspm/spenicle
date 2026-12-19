@@ -153,7 +153,7 @@ func (s *Store) UpdatePayee(ctx context.Context, payee entity.Payee) (entity.Pay
 	return payee, nil
 }
 
-func scanPayeeRow(scanner interface{ Scan(dest ...any) error }) (entity.Payee, error) {
+func scanPayeeRow(scanner rowScanner) (entity.Payee, error) {
 	var (
 		payee      entity.Payee
 		archivedAt sql.NullString

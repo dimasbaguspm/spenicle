@@ -117,36 +117,16 @@ func (s *Store) DueRecurring(
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.DueRecurring")
 	defer endSpan()
 
-	rows, err := s.db.QueryContext(ctx, `SELECT `+recurringColumns+` `+recurringFrom+
-		` WHERE r.state = ? AND r.next_due_on <= ? AND (r.ends_on IS NULL OR r.ends_on >= ?)
-		ORDER BY r.next_due_on, r.id LIMIT ?`,
-		constant.RecurringStateActive,
-		asOf.Format(constant.DateLayout),
-		asOf.Format(constant.DateLayout),
-		limit,
-	)
-	if err != nil {
-		return nil, fmt.Errorf("select due recurring rules: %w", err)
-	}
-
-	defer func() { _ = rows.Close() }()
-
-	out := make([]entity.Recurring, 0, limit)
-
-	for rows.Next() {
-		rule, scanErr := scanRecurringRow(rows)
-		if scanErr != nil {
-			return nil, scanErr
-		}
-
-		out = append(out, rule)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate due recurring rules: %w", err)
-	}
-
-	return out, nil
+	return scanRows(ctx, s.db, "due recurring rules",
+		`SELECT `+recurringColumns+` `+recurringFrom+
+			` WHERE r.state = ? AND r.next_due_on <= ? AND (r.ends_on IS NULL OR r.ends_on >= ?)
+			ORDER BY r.next_due_on, r.id LIMIT ?`,
+		[]any{
+			constant.RecurringStateActive,
+			asOf.Format(constant.DateLayout),
+			asOf.Format(constant.DateLayout),
+			limit,
+		}, scanRecurringRow)
 }
 
 func (s *Store) ListRecurring(
@@ -309,7 +289,7 @@ func dayOfMonth(day int) *int64 {
 	return &value
 }
 
-func scanRecurringRow(scanner interface{ Scan(dest ...any) error }) (entity.Recurring, error) {
+func scanRecurringRow(scanner rowScanner) (entity.Recurring, error) {
 	var (
 		rule       entity.Recurring
 		nextRaw    string

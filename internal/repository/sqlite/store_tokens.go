@@ -187,7 +187,7 @@ func (s *Store) TouchToken(ctx context.Context, ref string, at time.Time) error 
 	return nil
 }
 
-func scanTokenRow(scanner interface{ Scan(dest ...any) error }) (entity.Token, error) {
+func scanTokenRow(scanner rowScanner) (entity.Token, error) {
 	var (
 		token      entity.Token
 		scopes     string

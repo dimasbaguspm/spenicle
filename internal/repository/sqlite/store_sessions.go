@@ -237,30 +237,16 @@ func (s *Store) RevokeSessions(ctx context.Context, userRef string, at time.Time
 }
 
 func liveSessionRefs(ctx context.Context, tx *sql.Tx, userRef string) ([]string, error) {
-	rows, err := tx.QueryContext(ctx,
-		`SELECT ref FROM sessions WHERE user_ref = ? AND revoked_at IS NULL ORDER BY id`, userRef)
-	if err != nil {
-		return nil, fmt.Errorf("live sessions: %w", err)
-	}
+	return scanRows(ctx, tx, "live sessions",
+		`SELECT ref FROM sessions WHERE user_ref = ? AND revoked_at IS NULL ORDER BY id`,
+		[]any{userRef},
+		func(scanner rowScanner) (string, error) {
+			var ref string
 
-	defer func() { _ = rows.Close() }()
+			err := scanner.Scan(&ref)
 
-	refs := make([]string, 0)
-
-	for rows.Next() {
-		var ref string
-		if scanErr := rows.Scan(&ref); scanErr != nil {
-			return nil, fmt.Errorf("scan session ref: %w", scanErr)
-		}
-
-		refs = append(refs, ref)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("live sessions: %w", err)
-	}
-
-	return refs, nil
+			return ref, err
+		})
 }
 
 func (s *Store) sessionByRef(ctx context.Context, ref string) (entity.Session, bool, error) {
@@ -277,7 +263,7 @@ func (s *Store) sessionByRef(ctx context.Context, ref string) (entity.Session, b
 	return session, true, nil
 }
 
-func scanSessionRow(scanner interface{ Scan(dest ...any) error }) (entity.Session, error) {
+func scanSessionRow(scanner rowScanner) (entity.Session, error) {
 	var (
 		session    entity.Session
 		userAgent  sql.NullString

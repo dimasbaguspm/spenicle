@@ -15,6 +15,14 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/entity"
 )
 
+type rowScanner interface {
+	Scan(dest ...any) error
+}
+
+type sqlQuerier interface {
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+}
+
 type sqlExecer interface {
 	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
 	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row

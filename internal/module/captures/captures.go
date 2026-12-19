@@ -27,6 +27,12 @@ type RecurringSource interface {
 	RecurringByRef(ctx context.Context, ref string) (entity.Recurring, bool, error)
 }
 
+type Ledger interface {
+	Build(ctx context.Context, in entity.PostInput) (entity.Entry, bool, error)
+	Get(ctx context.Context, ref string) (entity.Entry, error)
+	EntrySummary(ctx context.Context, entry entity.Entry) string
+}
+
 // Queue is the half of the module the worker needs: it never posts an entry, it
 // parks what a due rule expects so a human still taps approve.
 type Queue interface {
@@ -82,9 +88,4 @@ type ApproveInput struct {
 	Postings   []PostingInput
 }
 
-type PostingInput struct {
-	AccountRef  string
-	AmountMinor int64
-	FXRate      string
-	FXRateDate  string
-}
+type PostingInput = entity.PostingInput

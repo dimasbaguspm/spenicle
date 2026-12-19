@@ -5,10 +5,10 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/dimasbaguspm/spenicle/internal/common/notify"
 	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
 	"github.com/dimasbaguspm/spenicle/internal/constant"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
-	"github.com/dimasbaguspm/spenicle/internal/module/notifications"
 )
 
 func (s *Service) EntrySummary(ctx context.Context, entry entity.Entry) string {
@@ -28,7 +28,7 @@ func (s *Service) EntrySummary(ctx context.Context, entry entity.Entry) string {
 
 	shown := shownPosting(entry.Postings, accounts)
 	if shown != nil {
-		amount = notifications.FormatMoney(absMinor(shown.AmountMinor), entry.Currency)
+		amount = notify.FormatMoney(absMinor(shown.AmountMinor), entry.Currency)
 	}
 
 	title := ""

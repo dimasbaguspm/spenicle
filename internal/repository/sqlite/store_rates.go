@@ -141,74 +141,46 @@ func (s *Store) RateDays(ctx context.Context, limit int) ([]time.Time, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.RateDays")
 	defer endSpan()
 
-	rows, err := s.db.QueryContext(ctx, `
-		SELECT DISTINCT on_date FROM fx_rates ORDER BY on_date DESC LIMIT ?`, limit)
-	if err != nil {
-		return nil, fmt.Errorf("select rate days: %w", err)
-	}
+	return scanRows(ctx, s.db, "rate days", `
+		SELECT DISTINCT on_date FROM fx_rates ORDER BY on_date DESC LIMIT ?`,
+		[]any{limit},
+		func(row rowScanner) (time.Time, error) {
+			var day string
+			if scanErr := row.Scan(&day); scanErr != nil {
+				return time.Time{}, fmt.Errorf("scan rate day: %w", scanErr)
+			}
 
-	defer func() { _ = rows.Close() }()
+			parsed, parseErr := time.Parse(constant.DateLayout, day)
+			if parseErr != nil {
+				return time.Time{}, fmt.Errorf("rate day %q: %w", day, parseErr)
+			}
 
-	var days []time.Time
-
-	for rows.Next() {
-		var day string
-
-		if scanErr := rows.Scan(&day); scanErr != nil {
-			return nil, fmt.Errorf("scan rate day: %w", scanErr)
-		}
-
-		parsed, parseErr := time.Parse(constant.DateLayout, day)
-		if parseErr != nil {
-			return nil, fmt.Errorf("rate day %q: %w", day, parseErr)
-		}
-
-		days = append(days, parsed)
-	}
-
-	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate rate days: %w", err)
-	}
-
-	return days, nil
+			return parsed, nil
+		})
 }
 
 func (s *Store) scanRates(ctx context.Context, query string, args ...any) ([]entity.Rate, error) {
-	rows, err := s.db.QueryContext(ctx, query, args...)
-	if err != nil {
-		return nil, fmt.Errorf("select rates: %w", err)
-	}
-
-	defer func() { _ = rows.Close() }()
-
-	var out []entity.Rate
-
-	for rows.Next() {
+	return scanRows(ctx, s.db, "rates", query, args, func(row rowScanner) (entity.Rate, error) {
 		var (
 			rate      entity.Rate
 			onDate    string
 			fetchedAt string
 		)
 
-		if scanErr := rows.Scan(&rate.Ref, &rate.Base, &rate.Quote, &onDate,
+		if scanErr := row.Scan(&rate.Ref, &rate.Base, &rate.Quote, &onDate,
 			&rate.Rate, &rate.Source, &fetchedAt); scanErr != nil {
-			return nil, fmt.Errorf("scan rate: %w", scanErr)
+			return entity.Rate{}, fmt.Errorf("scan rate: %w", scanErr)
 		}
 
+		var err error
 		if rate.OnDate, err = time.Parse(constant.DateLayout, onDate); err != nil {
-			return nil, fmt.Errorf("rate date %q: %w", onDate, err)
+			return entity.Rate{}, fmt.Errorf("rate date %q: %w", onDate, err)
 		}
 
 		if rate.FetchedAt, err = time.Parse(constant.TimestampLayout, fetchedAt); err != nil {
-			return nil, fmt.Errorf("rate timestamp %q: %w", fetchedAt, err)
+			return entity.Rate{}, fmt.Errorf("rate timestamp %q: %w", fetchedAt, err)
 		}
 
-		out = append(out, rate)
-	}
-
-	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate rates: %w", err)
-	}
-
-	return out, nil
+		return rate, nil
+	})
 }

@@ -7,7 +7,6 @@ import (
 	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
 	"github.com/dimasbaguspm/spenicle/internal/constant"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
-	"github.com/dimasbaguspm/spenicle/internal/module/ledger"
 )
 
 func (s *Service) commit(
@@ -203,7 +202,7 @@ func (s *Service) postRow(
 
 	categoryRef = categoryOf(row, categoryRef)
 
-	_, _, err := s.postings.Post(ctx, ledger.PostInput{
+	_, _, err := s.postings.Post(ctx, entity.PostInput{
 		IdempotencyKey: rowIdempotencyKey(batch.FileHash, batch.Ref, row.RowIndex),
 		OccurredOn:     row.OccurredOn,
 		PayeeRef:       row.PayeeRef,
@@ -211,7 +210,7 @@ func (s *Service) postRow(
 		Currency:       batchCurrency(row, batch),
 		Source:         constant.EntrySourceStatement,
 		KnownAccounts:  known,
-		Postings: []ledger.PostingInput{
+		Postings: []entity.PostingInput{
 			{AccountRef: row.AccountRef, AmountMinor: -row.AmountMinor},
 			{AccountRef: categoryRef, AmountMinor: row.AmountMinor},
 		},

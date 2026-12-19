@@ -1,9 +1,9 @@
-package notifications_test
+package notify_test
 
 import (
 	"testing"
 
-	"github.com/dimasbaguspm/spenicle/internal/module/notifications"
+	"github.com/dimasbaguspm/spenicle/internal/common/notify"
 )
 
 func TestFormatMoney(t *testing.T) {
@@ -22,7 +22,7 @@ func TestFormatMoney(t *testing.T) {
 
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
-			if got := notifications.FormatMoney(testCase.minor, testCase.code); got != testCase.wanted {
+			if got := notify.FormatMoney(testCase.minor, testCase.code); got != testCase.wanted {
 				t.Fatalf("format = %q, want %q", got, testCase.wanted)
 			}
 		})
@@ -32,21 +32,21 @@ func TestFormatMoney(t *testing.T) {
 func TestEventsCarryActions(t *testing.T) {
 	cases := []struct {
 		name        string
-		event       notifications.Event
+		event       notify.Event
 		wantKind    string
 		wantActions int
 		wantURL     string
 	}{
 		{
 			name:        "capture ready has review and draft",
-			event:       notifications.CaptureReady("abc", "coffee"),
+			event:       notify.CaptureReady("abc", "coffee"),
 			wantKind:    "capture_ready",
 			wantActions: 2,
 			wantURL:     "/manage/captures/abc",
 		},
 		{
 			name:        "entry posted has view and edit",
-			event:       notifications.EntryPosted("def", "Rp1.000 · Kopi"),
+			event:       notify.EntryPosted("def", "Rp1.000 · Kopi"),
 			wantKind:    "entry_posted",
 			wantActions: 2,
 			wantURL:     "/ledger/def",

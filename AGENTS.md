@@ -119,18 +119,29 @@ config/runit/          the two runit services the image supervises: run + finish
 uat/                   godog suite: uat.go, steps_*.go, world_*.go, snapshot*.go, features/
 internal/common/       no business logic: config (also the process graph), clock, seal,
                        otel, logging, httpx, uuid, binding, validating, list, access,
-                       actor (who the current change belongs to, for the journal)
+                       actor (who the current change belongs to, for the journal), and
+                       notify (the notification event vocabulary and notifier port shared
+                       by modules without importing the notifications module)
 internal/constant/     every fixed value shared by more than one package: enums, the
                        audit kinds/actions/actors, the token scopes
 internal/entity/       shared structs + invariants; imports stdlib + constant only
 internal/module/       business logic: ledger, captures, imports, exports, export, rates,
-                       settings, tokens, connections, intake, categorization, notifications
+                       settings, tokens, connections, intake, categorization, notifications.
+                       A module never imports a sibling module: each defines the narrow port
+                       it calls (or uses `common/notify` for notification events), and the
+                       composition root in `cmd/http/deps.go`, `cmd/worker/deps.go` or the UAT
+                       boot wires the concrete services. `internal/module/architecture_test.go`
+                       enforces that rule.
 internal/repository/   contracts, plus the adapters: sqlite, ecb, filestore, mailbox/gmail,
                        oauth/google, extraction/snaptojson, push (Web Push VAPID + aes128gcm), and `cache` — the one
-                       in-process TTL primitive (`Get`/`Set`/`Load`/`Delete`/`Clear`, a
-                       single flight per key). A module that reads a table on every request
-                       holds its own `cache.Cache`, and the path that writes that table calls
-                       `Delete`/`Clear`; nothing caches inside a handler.
+                       bounded in-process TTL primitive (`Get`/`Set`/`Load`/`Delete`/`Clear`,
+                       a single flight per key, expired-entry sweep and soonest-expiry eviction
+                       at its capacity cap, context-aware waiter). Modules that hold a cache own
+                       their invalidation on every write path; rates uses a bounded 1-minute cache
+                       cleared on `Refresh`/`Clear`, and ledger/account/payee reads stay uncached
+                       so another process's rename or archive is visible on the next read. App
+                       settings stay uncached too: another process can write them, and
+                       `TestLoadReadsTheStoreEveryTime` pins that. Nothing caches inside a handler.
 tools/openapi/         the OpenAPI 3.1 generator: `go run ./tools/openapi` reads the
                        annotations on the handlers and writes `openapi.json` at the
                        repo root
@@ -891,7 +902,11 @@ reason in the MR, not a `go get`.
   ./internal/repository/sqlite/...`. The route guard matrix reads `Routes()` and checks every
   public/root/scoped entry against the real middleware; the concurrent create tests fire
   parallel duplicate `POST`s for entries, captures and exports and assert one row + replay
-  statuses + one ref, no 500.
+  statuses + one ref, no 500. `internal/module/architecture_test.go` asserts no module
+  imports a sibling module, and the SQLite query-plan test pins the three hot index paths
+  (`entries`, `postings`, `captures`). Entry name resolution fetches only the accounts and
+  payees its page references, and the SQLite adapter scans every query through `scanRows`/
+  `scanEach`.
 - **Table-driven tests are mandatory** for anything with more than one case: one `tests :=
   []struct{ name string; ... }` slice, `t.Run(tc.name, ...)`, no repeated arrange blocks. A
   single happy-path assertion does not need a table; a second case does.

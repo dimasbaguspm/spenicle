@@ -11,7 +11,6 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/common/seal"
 	"github.com/dimasbaguspm/spenicle/internal/constant"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
-	"github.com/dimasbaguspm/spenicle/internal/module/captures"
 	"github.com/dimasbaguspm/spenicle/internal/module/intake"
 )
 
@@ -187,12 +186,12 @@ func (s *fakeStore) PurgeMailBody(_ context.Context, ref string, at time.Time) (
 
 type fakeCaptures struct {
 	created int
-	inputs  []captures.CreateInput
+	inputs  []intake.CaptureInput
 }
 
 func (c *fakeCaptures) Create(
 	_ context.Context,
-	in captures.CreateInput,
+	in intake.CaptureInput,
 ) (entity.Capture, bool, error) {
 	c.created++
 	c.inputs = append(c.inputs, in)

@@ -241,39 +241,22 @@ func (s *Store) ListActivePushSubscriptions(
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.ListActivePushSubscriptions")
 	defer endSpan()
 
-	rows, err := s.db.QueryContext(ctx, `
+	return scanRows(ctx, s.db, "push subscriptions", `
 		SELECT `+pushSubscriptionColumns+` FROM push_subscriptions
 		WHERE revoked_at IS NULL
 		  AND session_ref IN (SELECT ref FROM sessions WHERE revoked_at IS NULL)
 		  AND (? = '' OR session_ref = ?)
 		ORDER BY id`,
-		sessionRef, sessionRef)
-	if err != nil {
-		return nil, fmt.Errorf("select push subscriptions: %w", err)
-	}
+		[]any{sessionRef, sessionRef},
+		func(scanner rowScanner) (entity.PushSubscription, error) {
+			subscription, _, err := scanPushSubscription(scanner)
 
-	defer func() { _ = rows.Close() }()
-
-	out := make([]entity.PushSubscription, 0)
-
-	for rows.Next() {
-		subscription, _, scanErr := scanPushSubscription(rows)
-		if scanErr != nil {
-			return nil, scanErr
-		}
-
-		out = append(out, subscription)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate push subscriptions: %w", err)
-	}
-
-	return out, nil
+			return subscription, err
+		})
 }
 
 func scanPushSubscription(
-	scanner interface{ Scan(dest ...any) error },
+	scanner rowScanner,
 ) (entity.PushSubscription, bool, error) {
 	var (
 		subscription entity.PushSubscription
@@ -324,30 +307,14 @@ func (s *Store) ListNotificationPreferences(
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.ListNotificationPreferences")
 	defer endSpan()
 
-	rows, err := s.db.QueryContext(ctx,
-		`SELECT `+notificationPreferenceColumns+` FROM notification_preferences ORDER BY kind`)
-	if err != nil {
-		return nil, fmt.Errorf("select notification preferences: %w", err)
-	}
+	return scanRows(ctx, s.db, "notification preferences",
+		`SELECT `+notificationPreferenceColumns+` FROM notification_preferences ORDER BY kind`,
+		nil,
+		func(scanner rowScanner) (entity.NotificationPreference, error) {
+			preference, _, err := scanNotificationPreference(scanner)
 
-	defer func() { _ = rows.Close() }()
-
-	out := make([]entity.NotificationPreference, 0)
-
-	for rows.Next() {
-		preference, _, scanErr := scanNotificationPreference(rows)
-		if scanErr != nil {
-			return nil, scanErr
-		}
-
-		out = append(out, preference)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate notification preferences: %w", err)
-	}
-
-	return out, nil
+			return preference, err
+		})
 }
 
 func (s *Store) SaveNotificationPreference(
@@ -480,7 +447,7 @@ func insertNotificationPreference(
 }
 
 func scanNotificationPreference(
-	scanner interface{ Scan(dest ...any) error },
+	scanner rowScanner,
 ) (entity.NotificationPreference, bool, error) {
 	var (
 		preference entity.NotificationPreference
@@ -706,7 +673,7 @@ func claimCandidates(
 }
 
 func scanNotificationDelivery(
-	scanner interface{ Scan(dest ...any) error },
+	scanner rowScanner,
 ) (entity.NotificationDelivery, error) {
 	var (
 		delivery    entity.NotificationDelivery
@@ -874,32 +841,11 @@ func dueNotificationCandidates(
 	nowRaw string,
 	limit int,
 ) ([]entity.NotificationDelivery, error) {
-	rows, err := tx.QueryContext(ctx, `
+	return scanRows(ctx, tx, "due notifications", `
 		SELECT `+notificationDeliveryColumns+`
 		FROM notification_outbox
 		WHERE status = ? AND available_at <= ? AND expires_at > ?
 		ORDER BY id LIMIT ?`,
-		constant.NotificationStatusQueued, nowRaw, nowRaw, clampLimit(limit))
-	if err != nil {
-		return nil, fmt.Errorf("select due notifications: %w", err)
-	}
-
-	defer func() { _ = rows.Close() }()
-
-	candidates := make([]entity.NotificationDelivery, 0)
-
-	for rows.Next() {
-		delivery, scanErr := scanNotificationDelivery(rows)
-		if scanErr != nil {
-			return nil, scanErr
-		}
-
-		candidates = append(candidates, delivery)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate due notifications: %w", err)
-	}
-
-	return candidates, nil
+		[]any{constant.NotificationStatusQueued, nowRaw, nowRaw, clampLimit(limit)},
+		scanNotificationDelivery)
 }

@@ -112,47 +112,33 @@ func (s *Store) QueuedExports(ctx context.Context, limit int) ([]entity.Export, 
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.QueuedExports")
 	defer endSpan()
 
-	rows, err := s.db.QueryContext(ctx,
+	return scanRows(ctx, s.db, "queued exports",
 		`SELECT id, ref, format, from_on, to_on, trace_parent FROM exports WHERE status = ?
 		 ORDER BY id LIMIT ?`,
-		constant.ExportStatusQueued, clampLimit(limit))
-	if err != nil {
-		return nil, fmt.Errorf("select queued exports: %w", err)
-	}
+		[]any{constant.ExportStatusQueued, clampLimit(limit)},
+		func(row rowScanner) (entity.Export, error) {
+			var (
+				job          entity.Export
+				fromOn, toOn sql.NullString
+			)
 
-	defer func() { _ = rows.Close() }()
+			if scanErr := row.Scan(&job.ID, &job.Ref, &job.Format, &fromOn, &toOn,
+				&job.TraceParent); scanErr != nil {
+				return entity.Export{}, fmt.Errorf("scan queued export: %w", scanErr)
+			}
 
-	var queued []entity.Export
+			if err := readDay(fromOn, &job.FromOn); err != nil {
+				return entity.Export{}, fmt.Errorf("scan queued export: %w", err)
+			}
 
-	for rows.Next() {
-		var (
-			job          entity.Export
-			fromOn, toOn sql.NullString
-		)
+			if err := readDay(toOn, &job.ToOn); err != nil {
+				return entity.Export{}, fmt.Errorf("scan queued export: %w", err)
+			}
 
-		if scanErr := rows.Scan(&job.ID, &job.Ref, &job.Format, &fromOn, &toOn,
-			&job.TraceParent); scanErr != nil {
-			return nil, fmt.Errorf("scan queued export: %w", scanErr)
-		}
+			job.Status = constant.ExportStatusQueued
 
-		if err := readDay(fromOn, &job.FromOn); err != nil {
-			return nil, fmt.Errorf("scan queued export: %w", err)
-		}
-
-		if err := readDay(toOn, &job.ToOn); err != nil {
-			return nil, fmt.Errorf("scan queued export: %w", err)
-		}
-
-		job.Status = constant.ExportStatusQueued
-
-		queued = append(queued, job)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("iterate queued exports: %w", err)
-	}
-
-	return queued, nil
+			return job, nil
+		})
 }
 
 func (s *Store) ClaimExport(ctx context.Context, ref string, at time.Time) (bool, error) {
@@ -243,7 +229,7 @@ func (s *Store) ExpiredExports(
 			now.UTC().Format(constant.TimestampLayout),
 			clampLimit(limit),
 		},
-		func(scanner interface{ Scan(dest ...any) error }) (entity.Export, error) {
+		func(scanner rowScanner) (entity.Export, error) {
 			var job entity.Export
 
 			err := scanner.Scan(&job.ID, &job.Ref, &job.Status, &job.FileHash)
@@ -339,7 +325,7 @@ func (s *Store) exportByRef(ctx context.Context, ref string) (entity.Export, err
 
 func (s *Store) exportRefs(ctx context.Context, query string, args ...any) ([]entity.Export, error) {
 	return scanRows(ctx, s.db, "exports", query, args,
-		func(scanner interface{ Scan(dest ...any) error }) (entity.Export, error) {
+		func(scanner rowScanner) (entity.Export, error) {
 			var job entity.Export
 
 			err := scanner.Scan(&job.ID, &job.Ref)
@@ -388,7 +374,7 @@ func scanExport(row *sql.Row) (entity.Export, bool, error) {
 	return job, true, nil
 }
 
-func scanExportRow(scanner interface{ Scan(dest ...any) error }) (entity.Export, error) {
+func scanExportRow(scanner rowScanner) (entity.Export, error) {
 	var (
 		job        entity.Export
 		counts     sql.NullString
@@ -448,7 +434,7 @@ func scanExportRow(scanner interface{ Scan(dest ...any) error }) (entity.Export,
 	return job, nil
 }
 
-func scanExportEventRow(scanner interface{ Scan(dest ...any) error }) (entity.ExportEvent, error) {
+func scanExportEventRow(scanner rowScanner) (entity.ExportEvent, error) {
 	var (
 		event   entity.ExportEvent
 		payload sql.NullString

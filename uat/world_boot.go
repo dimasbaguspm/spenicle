@@ -41,6 +41,23 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/repository/sqlite"
 )
 
+type intakeCaptureAdapter struct{ captures captures.Contract }
+
+func (a intakeCaptureAdapter) Create(
+	ctx context.Context,
+	in intake.CaptureInput,
+) (entity.Capture, bool, error) {
+	return a.captures.Create(ctx, captures.CreateInput{
+		IdempotencyKey: in.IdempotencyKey,
+		Kind:           in.Kind,
+		RawText:        in.RawText,
+		ArtifactHash:   in.ArtifactHash,
+		GroupLabel:     in.GroupLabel,
+		ReceivedAt:     in.ReceivedAt,
+		Artifact:       in.Artifact,
+	})
+}
+
 type faultType string
 
 type bootFoundation struct {
@@ -287,7 +304,7 @@ func (w *world) boot(ctx context.Context) error {
 	w.openServer(handlers.Deps{
 		Ledger:   ledgerService,
 		Captures: queue,
-		Intake: intake.New(store, queue, store, sealer, fakeMailbox{},
+		Intake: intake.New(store, intakeCaptureAdapter{queue}, store, sealer, fakeMailbox{},
 			config.DefaultMailRetention, config.DefaultArtifactMaxBytes),
 		Notifications: notificationsService,
 		Imports: imports.New(
