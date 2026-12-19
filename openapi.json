@@ -9911,6 +9911,31 @@
         "x-spenicle-scope": ""
       }
     },
+    "/api/openapi.json": {
+      "get": {
+        "description": "The generated OpenAPI 3.1 document for every route in this build, served without a credential so an agent can discover the API before it holds a token. The document is the same `openapi.json` shipped at the repository root; it includes this route and its own response.",
+        "operationId": "getApiOpenapi.json",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "security": [],
+        "summary": "Serve the published OpenAPI document",
+        "tags": [
+          "system"
+        ],
+        "x-spenicle-group": "public",
+        "x-spenicle-scope": ""
+      }
+    },
     "/api/password": {
       "post": {
         "description": "Root credential only. The old password must match; the new one is at least 8 characters, mixing lower and upper case with a digit and a symbol, and is stored as a PBKDF2 hash on the owner row. Every session dies with it, so the client signs in again; an optional `token` mints an API token in the same call, and its plaintext exists exactly once, in this response.",

@@ -1,7 +1,7 @@
 # F1 — Open the instance, then keep it closed
 
 **Status** partial (bootstrap, the public boot probe and tokens live; OAuth state is stateless HMAC+TTL with no replay guard) · **Client** first-run wizard, sign-in screen, token screen, audit drawer
-**Routes** `GET /healthz` · `GET /api/bootstrap` · `POST /api/auth/sign-in` · `POST /api/auth/sign-out` · `GET /api/sessions` · `POST /api/sessions/{ref}/revoke` · `POST /api/setup` · `GET /api/settings` · `GET /api/meta` · `POST /api/password` · `POST /api/tokens` · `GET /api/tokens` · `POST /api/tokens/{ref}/revoke` · `GET /api/audit` · `GET /api/connections` · `POST /api/connections/google` · `GET /api/connections/google/callback` · `POST /api/connections/{ref}/revoke`
+**Routes** `GET /healthz` · `GET /api/bootstrap` · `GET /api/openapi.json` · `POST /api/auth/sign-in` · `POST /api/auth/sign-out` · `GET /api/sessions` · `POST /api/sessions/{ref}/revoke` · `POST /api/setup` · `GET /api/settings` · `GET /api/meta` · `POST /api/password` · `POST /api/tokens` · `GET /api/tokens` · `POST /api/tokens/{ref}/revoke` · `GET /api/audit` · `GET /api/connections` · `POST /api/connections/google` · `GET /api/connections/google/callback` · `POST /api/connections/{ref}/revoke`
 
 ## 1. The job the user has
 
@@ -25,7 +25,9 @@ still has a credential?" and "who reversed that entry?".
 Step 2 is the only decision the shell has to make before it holds anything: an instance
 whose onboarding finished shows the sign-in screen, a fresh one shows the wizard. The wizard is
 public client-side — a fresh instance has nothing else to show — and its first field takes the
-password the boot printed to buy the session that steps 4 and 5 need.
+password the boot printed to buy the session that steps 4 and 5 need. `GET /api/openapi.json`
+is public too: the embedded OpenAPI 3.1 document lets an agent read every route and scope
+before it holds a token.
 
 **The tradeoff, stated once.** A fresh database is not open, but its password is not the
 user's yet: the first boot writes the owner row with a generated password and prints it

@@ -195,12 +195,14 @@ linters:
           - ireturn
       # The worker's half of the captures module is the same shape as seal: the constructor names
       # the interface on purpose and the concrete type is unexported, so ireturn has nothing to
-      # offer. An inline nolint here is reported as unused by nolintlint while still suppressing the
-      # finding, which cannot both be true; the exclusion is the only form that agrees with itself.
+      # offer. `currentExtractor` is the rail seam for the same reason: its concrete extractor is
+      # owned by the provider, not by captures. An inline nolint here is reported as unused by
+      # nolintlint while still suppressing the finding, which cannot both be true; the exclusion
+      # is the only form that agrees with itself.
       - path: internal/module/captures/(queue|service)\.go
         linters:
           - ireturn
-        text: NewQueue returns interface
+        text: (NewQueue|currentExtractor) returns interface
       # The extraction rail is the third of that shape: one seam both commands consume, and
       # no rail at all is the documented "captures stay manual".
       - path: internal/common/config/rail\.go

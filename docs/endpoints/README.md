@@ -8,12 +8,14 @@ One file per route. Every file answers the same questions in the same order:
 Planned and deliberately unshipped decisions are in [`planned.md`](./planned.md); the live routes are all listed below.
 
 The machine-readable form of these pages is [`openapi.json`](../../openapi.json) at the
-repo root, OpenAPI 3.1: one operation per route, carrying the group, the scope and the
-credential scheme the route table declares. It is generated — `make openapi` — from the
-annotation block above each handler and joined with the table in `cmd/http/routes/`; never edit it
-by hand, and change the page here when you change the block.
+repo root and is also served publicly at `GET /api/openapi.json`, so an agent can read the live
+contract without a credential. It is OpenAPI 3.1: one operation per route, carrying the group,
+the scope and the credential scheme the route table declares. It is generated — `make openapi` —
+from the annotation block above each handler and joined with the table in `cmd/http/routes/`;
+never edit it by hand, and change the page here when you change the block.
 | method | path | purpose | file |
 | --- | --- | --- | --- |
+| `GET` | `/api/openapi.json` | public OpenAPI 3.1 document for this build | [`GET_api_openapi.md`](./GET_api_openapi.md) |
 | `GET` | `/api/connections` | current Google mailbox connection, or `disconnected` | [`GET_api_connections.md`](./GET_api_connections.md) |
 | `GET` | `/api/connections/google/callback` | finish the Google grant from the browser redirect (public) | [`GET_api_connections_google_callback.md`](./GET_api_connections_google_callback.md) |
 | `POST` | `/api/connections/google` | store OAuth client credentials and start authorisation | [`POST_api_connections_google.md`](./POST_api_connections_google.md) |

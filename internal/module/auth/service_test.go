@@ -1,6 +1,9 @@
 package auth_test
 
 import (
+	"crypto/pbkdf2"
+	"crypto/sha256"
+	"encoding/base64"
 	"errors"
 	"path/filepath"
 	"testing"
@@ -56,9 +59,27 @@ func newService(t *testing.T) (*auth.Service, *sqlite.Store) {
 func seed(t *testing.T, service *auth.Service) {
 	t.Helper()
 
-	if _, _, err := service.EnsureUser(t.Context(), "Initial-password-123"); err != nil {
-		t.Fatalf("seed: %v", err)
+	if _, adopted, err := service.AdoptLegacyPassword(t.Context(),
+		cheapPasswordHash(t, "Initial-password-123")); err != nil || !adopted {
+		t.Fatalf("seed: adopted=%v err=%v", adopted, err)
 	}
+}
+
+// cheapPasswordHash keeps fixture logins at the real hash format without paying the production
+// 600k-round PBKDF2 cost in every test; the stored cost is part of the format for that reason.
+func cheapPasswordHash(t *testing.T, password string) entity.PasswordHash {
+	t.Helper()
+
+	salt := []byte("0123456789abcdef")
+
+	key, err := pbkdf2.Key(sha256.New, password, salt, 1, 32)
+	if err != nil {
+		t.Fatalf("cheap hash: %v", err)
+	}
+
+	return entity.PasswordHash("pbkdf2-sha256$1$" +
+		base64.RawStdEncoding.EncodeToString(salt) + "$" +
+		base64.RawStdEncoding.EncodeToString(key))
 }
 
 func TestEnsureUser(t *testing.T) {
@@ -307,10 +328,7 @@ func TestVerifyRefusesAnExpiredSession(t *testing.T) {
 func TestAdoptLegacyPasswordKeepsTheOldPasswordWorking(t *testing.T) {
 	service, _ := newService(t)
 
-	legacy, err := entity.NewPasswordHash("Initial-password-123")
-	if err != nil {
-		t.Fatalf("hash: %v", err)
-	}
+	legacy := cheapPasswordHash(t, "Initial-password-123")
 
 	if _, adopted, adoptErr := service.AdoptLegacyPassword(t.Context(), legacy); adoptErr != nil ||
 		!adopted {
@@ -321,10 +339,7 @@ func TestAdoptLegacyPasswordKeepsTheOldPasswordWorking(t *testing.T) {
 		t.Fatalf("the password the instance was claimed with must keep working: %v", authErr)
 	}
 
-	other, err := entity.NewPasswordHash("Another-password-456")
-	if err != nil {
-		t.Fatalf("hash: %v", err)
-	}
+	other := cheapPasswordHash(t, "Another-password-456")
 
 	if _, adopted, adoptErr := service.AdoptLegacyPassword(t.Context(), other); adoptErr != nil ||
 		adopted {

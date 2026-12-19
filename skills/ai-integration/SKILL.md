@@ -28,7 +28,12 @@ to read or test the repository: tests build their own SQLite file in a temp dir.
 
 The HTTP API is the integration point; there is no plugin, no sidecar client. Every
 route lives under `/api` except the probe, and the published schema is
-[`openapi.json`](../../openapi.json) (OpenAPI 3.1).
+[`openapi.json`](../../openapi.json) (OpenAPI 3.1). A running instance serves the same
+document publicly at `GET /api/openapi.json`; fetch it first:
+
+```bash
+curl -s http://localhost:8080/api/openapi.json > openapi.json
+```
 
 ### 1. Boot state — public, no credential
 

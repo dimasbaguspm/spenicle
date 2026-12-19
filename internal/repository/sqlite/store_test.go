@@ -1,9 +1,12 @@
 package sqlite_test
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -12,19 +15,78 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/repository/sqlite"
 )
 
+var (
+	schemaOnce  sync.Once
+	schemaBytes []byte
+	errSchema   error
+)
+
+func migratedSchema(ctx context.Context) ([]byte, error) {
+	schemaOnce.Do(func() {
+		dir, err := os.MkdirTemp("", "spenicle-test-schema-")
+		if err != nil {
+			errSchema = fmt.Errorf("schema temp dir: %w", err)
+
+			return
+		}
+
+		defer os.RemoveAll(dir)
+
+		path := filepath.Join(dir, "schema.db")
+
+		db, openErr := sqlite.Open(ctx, sqlite.Config{Path: path})
+		if openErr != nil {
+			errSchema = fmt.Errorf("open schema template: %w", openErr)
+
+			return
+		}
+
+		if migrateErr := sqlite.Migrate(ctx, db); migrateErr != nil {
+			_ = db.Close()
+			errSchema = fmt.Errorf("migrate schema template: %w", migrateErr)
+
+			return
+		}
+
+		if closeErr := db.Close(); closeErr != nil {
+			errSchema = fmt.Errorf("close schema template: %w", closeErr)
+
+			return
+		}
+
+		raw, readErr := os.ReadFile(path)
+		if readErr != nil {
+			errSchema = fmt.Errorf("read schema template: %w", readErr)
+
+			return
+		}
+
+		schemaBytes = raw
+	})
+
+	return schemaBytes, errSchema
+}
+
 func newStore(t *testing.T) *sqlite.Store {
 	t.Helper()
 
-	db, err := sqlite.Open(t.Context(), sqlite.Config{Path: filepath.Join(t.TempDir(), "test.db")})
+	path := filepath.Join(t.TempDir(), "test.db")
+
+	schema, err := migratedSchema(t.Context())
+	if err != nil {
+		t.Fatalf("schema: %v", err)
+	}
+
+	if writeErr := os.WriteFile(path, schema, 0o600); writeErr != nil {
+		t.Fatalf("write schema: %v", writeErr)
+	}
+
+	db, err := sqlite.Open(t.Context(), sqlite.Config{Path: path})
 	if err != nil {
 		t.Fatalf("open: %v", err)
 	}
 	t.Cleanup(func() { _ = db.Close() })
 
-	ctx := t.Context()
-	if err := sqlite.Migrate(ctx, db); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
 	return sqlite.NewStore(db)
 }
 

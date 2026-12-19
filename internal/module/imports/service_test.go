@@ -320,8 +320,8 @@ func TestCommitPostsInChunks(t *testing.T) {
 		wantEvents int
 		wantDone   []int
 	}{
-		{name: "a fresh commit posts three chunks", prePosted: 0, wantEvents: 3, wantDone: []int{500, 1000, 1200}},
-		{name: "a resumed commit posts only what is missing", prePosted: 500, wantEvents: 2, wantDone: []int{1000, 1200}},
+		{name: "a fresh commit posts three chunks", prePosted: 0, wantEvents: 3, wantDone: []int{5, 10, 12}},
+		{name: "a resumed commit posts only what is missing", prePosted: 5, wantEvents: 2, wantDone: []int{10, 12}},
 	}
 
 	for _, testCase := range cases {
@@ -334,9 +334,9 @@ func TestCommitPostsInChunks(t *testing.T) {
 func assertCommitChunks(t *testing.T, prePosted, wantEvents int, wantDone []int) {
 	t.Helper()
 
-	const rows = 1200
+	const rows = 12
 
-	h := newHarness(t, imports.Options{MaxRows: rows, CommitChunk: 500})
+	h := newHarness(t, imports.Options{MaxRows: rows, CommitChunk: 5})
 	ctx := t.Context()
 
 	batch, _, err := h.service.Create(ctx, imports.CreateInput{

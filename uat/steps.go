@@ -47,6 +47,7 @@ func RegisterSteps(sc *godog.ScenarioContext, options Options) {
 	sc.Step(`^the API restarts$`, theAPIRestarts)
 	sc.Step(`^the import event log holds (\d+) events? of kind "([a-z_]+)"$`, theImportEventLogHolds)
 	sc.Step(`^the response body hashes to "([^"]*)"$`, responseBodyHashesTo)
+	sc.Step(`^the response body contains '(.*)'$`, responseBodyContains)
 	sc.Step(`^the capture artifact predates the retention$`, theCaptureArtifactPredatesTheRetention)
 	sc.Step(`^the capture artifact is gone$`, theCaptureArtifactIsGone)
 	sc.Step(`^the database is cleared$`, theDatabaseIsCleared)

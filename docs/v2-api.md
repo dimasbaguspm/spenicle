@@ -2,7 +2,7 @@
 
 Companion to [`v2-design.md`](./v2-design.md). Operational docs: [`../README.md`](../README.md).
 
-**25 tables plus `schema_migrations`, 94 operations over 76 paths.**
+**25 tables plus `schema_migrations`, 95 operations over 77 paths.**
 
 Base path `/api`. No version prefix: we are the only consumer, and an agent can adapt to a
 change faster than a `/v2` namespace can justify itself. Dates `YYYY-MM-DD`, timestamps ISO
@@ -36,6 +36,7 @@ Legend: **live** = shipped and covered by UAT, **partial** = some actions only,
 | 13 | `POST /api/captures` | live: JSON text or multipart `file`, submitted to SnapToJSON in the request when configured, swept by the worker otherwise |
 | 14 | `PATCH /api/captures/{ref}` | live: `approve`, `reject`, `retry`, `match`; an approved recurring capture resolves its rule from the sealed draft |
 | 21 | `GET /healthz` | live |
+| — | `GET /api/openapi.json` | live, public: the embedded OpenAPI 3.1 document, no credential |
 | — | `GET /api/bootstrap` | live, public: `setup_completed` says whether the wizard still has to run, before a client holds a credential |
 | 22 | `POST/GET /api/exports`, `GET /api/exports/{ref}`, `GET /api/exports/{ref}/events`, `GET /api/exports/{ref}/download` | live: the worker renders a job into one JSON document or a zip of CSV sheets plus `summary.json` and `manifest.json`, an append-only event log records every step, idempotent by `idempotency_key` |
 | 25 | `POST/GET /api/imports`, `GET /api/imports/{ref}`, `PATCH /api/imports/{ref}/rows/{index}`, `PATCH /api/imports/{ref}`, `GET /api/imports/{ref}/events` | live: a CSV statement drafts rows, one review action (`commit` or `reject`) closes it, an append-only event log records every step, idempotent by `idempotency_key` |
@@ -496,10 +497,13 @@ old file aside and start fresh.
 Public routes first; the rest are root-only or require the route scope shown. A token with
 `admin` or `*` reaches every scoped route. `GET /api/connections/google/callback` is public
 because the provider redirects a browser there; the signed `state` is its capability check.
+`GET /api/openapi.json` is public by design so an agent can read the contract before it holds a
+token.
 
 | method | path | credential | purpose |
 | --- | --- | --- | --- |
 | GET | `/healthz` | public | liveness, build, schema and worker heartbeat |
+| GET | `/api/openapi.json` | public | OpenAPI 3.1 document for this build |
 | GET | `/api/connections/google/callback` | public, signed `state` | finish a Google authorisation |
 | POST | `/api/auth/sign-in` | public | exchange the password for a session cookie |
 | POST | `/api/auth/sign-out` | public | revoke this device's session, clear the cookie |
@@ -1148,6 +1152,26 @@ A probe and nothing else: `status` and `version`, no schema query and no setting
 boot state it used to publish — `started_at`, `schema_version`, `base_currency`, `timezone`,
 `worker_last_run_at` and the capability flags — is on the public `GET /api/bootstrap`, and
 the sealer's 16-hex fingerprint is on the credentialed `GET /api/meta`.
+
+## 3.21 `GET /api/openapi.json`
+
+Public, no credential.
+`200` the embedded OpenAPI 3.1 document (`Content-Type: application/json; charset=utf-8`,
+`Cache-Control: no-cache`).
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as Agent
+    participant API as OpenAPI handler
+    A->>API: GET /api/openapi.json
+    API-->>A: 200 embedded openapi.json
+```
+
+The document is written from the handler annotations and the route table by `make openapi`
+(both the root `openapi.json` and the embedded `cmd/http/handlers/openapi.json` copy) and
+includes this route itself. It carries the group and scope of every operation, never instance
+data or credentials.
 
 `config.Start` also appends one `audit_log` row (`entity_kind=system`, `action=start`,
 `actor_kind=system`) with the service name, build version, schema version and UTC start

@@ -183,9 +183,10 @@ curl 'http://localhost:8080/api/dashboard?from=2026-02-01&to=2026-02-28' \
 ```
 
 A token answers only the routes its scopes cover. The root routes (`/api/tokens`, `/api/password`,
-`PATCH /api/settings`) are unreachable with one, so a token can never mint another token. `/healthz`
-and `GET /api/bootstrap` are the only public reads. [`openapi.json`](./openapi.json) is generated
-from the handlers themselves.
+`PATCH /api/settings`) are unreachable with one, so a token can never mint another token.
+`/healthz`, `GET /api/bootstrap` and `GET /api/openapi.json` are the public reads; the last
+serves the same generated OpenAPI document as [`openapi.json`](./openapi.json), so an agent can
+discover the API before it holds a credential.
 
 ## Working on it
 

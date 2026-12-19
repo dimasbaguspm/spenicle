@@ -20,14 +20,15 @@ type quiet struct{}
 func (quiet) Printf(string, ...any) {}
 
 const (
-	specFile    = "openapi.json"
-	searchDir   = "."
-	mainAPIFile = "tools/openapi/main.go"
-	excludes    = "uat,vendor,bin,data,docs"
-	schemaRef   = "#/components/schemas/"
-	bearer      = "Bearer"
-	filePerm    = 0o644
-	publicGroup = "public"
+	specFile         = "openapi.json"
+	embeddedSpecFile = "cmd/http/handlers/openapi.json"
+	searchDir        = "."
+	mainAPIFile      = "tools/openapi/main.go"
+	excludes         = "uat,vendor,bin,data,docs"
+	schemaRef        = "#/components/schemas/"
+	bearer           = "Bearer"
+	filePerm         = 0o644
+	publicGroup      = "public"
 )
 
 func run() error {
@@ -41,20 +42,24 @@ func run() error {
 	}
 
 	if *check {
-		committed, err := os.ReadFile(specFile)
-		if err != nil {
-			return fmt.Errorf("read %s: %w", specFile, err)
-		}
+		for _, path := range []string{specFile, embeddedSpecFile} {
+			committed, err := os.ReadFile(path)
+			if err != nil {
+				return fmt.Errorf("read %s: %w", path, err)
+			}
 
-		if !bytes.Equal(committed, document) {
-			return fmt.Errorf("%s is stale: run make openapi", specFile)
+			if !bytes.Equal(committed, document) {
+				return fmt.Errorf("%s is stale: run make openapi", path)
+			}
 		}
 
 		return nil
 	}
 
-	if err := os.WriteFile(specFile, document, filePerm); err != nil {
-		return fmt.Errorf("write %s: %w", specFile, err)
+	for _, path := range []string{specFile, embeddedSpecFile} {
+		if err := os.WriteFile(path, document, filePerm); err != nil {
+			return fmt.Errorf("write %s: %w", path, err)
+		}
 	}
 
 	return nil
