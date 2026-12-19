@@ -326,7 +326,6 @@ func (s *Service) submitNow(ctx context.Context, capture entity.Capture) (entity
 	return s.open(ctx, settled)
 }
 
-//nolint:ireturn // the extractor contract is the seam between captures and the vendor rail
 func (s *Service) currentExtractor(ctx context.Context) (extraction.Extractor, error) {
 	if s.provider == nil {
 		return nil, nil //nolint:nilnil // nil provider is the manual-entry test fixture
