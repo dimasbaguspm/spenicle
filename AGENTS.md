@@ -610,7 +610,14 @@ is signed with `APP_SECRET`, bound to a short-lived HttpOnly `spenicle_google_st
 callback matches the stored Google `sub` (no email-only auto-link); a successful login issues the
 same session row/cookie via `Module.Auth.Issue`, then redirects to `/?google=signed-in`, which the
 SPA consumes before the route guard to remember the HttpOnly session, so rotation revokes Google
-sessions too. Mailbox
+sessions too. `/manage/access/google` explains that a Testing OAuth app only authorizes Google
+accounts listed as Test users (or a published app; a Workspace admin may still block it), offers
+**Change account** while linked (the link flow replaces the stored subject only when the callback
+succeeds), and logs Google's refused `error` code; `/?google=denied` names the blocked/cancelled
+possibilities and the password fallback. A login callback for a different Google subject rejects
+the attempt, revokes and clears any existing session cookie, and the SPA clears its local session
+memory on `/?google=unlinked|denied|failed` before the guard, so an old session cannot paper over
+the rejection; link failures return to `/manage/access/google` with the alert. Mailbox
 grants stay in the separate `connections` row, and `/manage/mail` links to the unified Google page.
 
 Named databases are managed by the root-only `/api/databases` routes and the `/manage/databases`

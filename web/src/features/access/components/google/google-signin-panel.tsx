@@ -1,4 +1,4 @@
-import { CheckCircle2, ExternalLink, Link2 } from 'lucide-react'
+import { CheckCircle2, ExternalLink, Link2, RefreshCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { useApiError } from '@/shared/hooks/use-api-error'
@@ -73,23 +73,42 @@ export function GoogleSignInPanel({ status }: { status: GoogleStatus | undefined
                 {t('google.signin.linkedNote')}
               </Text>
             </div>
-            {unlink.error === null ? null : (
+            {link.error === null && unlink.error === null ? null : (
               <Text as="p" tone="caption" className="text-danger" role="alert">
-                {apiError(unlink.error)}
+                {link.error === null ? apiError(unlink.error) : apiError(link.error)}
               </Text>
             )}
-            <div className="border-border mt-auto flex items-center justify-between gap-3 border-t pt-4">
+            <div className="border-border mt-auto flex flex-wrap items-center justify-between gap-3 border-t pt-4">
               <Text as="p" tone="caption" className="text-text-faint">
                 {t('google.signin.linkedFootnote')}
               </Text>
-              <Button
-                tone="quiet"
-                size="sm"
-                loading={unlink.isPending}
-                onClick={() => unlink.mutate()}
-              >
-                {t('google.signin.unlink')}
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  tone="quiet"
+                  size="sm"
+                  leadingIcon={RefreshCw}
+                  loading={link.isPending}
+                  disabled={!configured || unlink.isPending}
+                  onClick={() => {
+                    link.mutate(undefined, {
+                      onSuccess: (answer) => {
+                        window.location.assign(answer.authorize_url)
+                      },
+                    })
+                  }}
+                >
+                  {t('google.signin.change')}
+                </Button>
+                <Button
+                  tone="quiet"
+                  size="sm"
+                  loading={unlink.isPending}
+                  disabled={link.isPending}
+                  onClick={() => unlink.mutate()}
+                >
+                  {t('google.signin.unlink')}
+                </Button>
+              </div>
             </div>
           </>
         ) : (

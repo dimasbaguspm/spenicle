@@ -92,7 +92,12 @@ export function GoogleClientPanel({ status }: { status: GoogleStatus | undefined
                 >
                   1
                 </span>
-                {t('google.client.stepCreate')}
+                <span className="space-y-1">
+                  <span className="block">{t('google.client.stepCreate')}</span>
+                  <span className="text-text-faint block text-xs leading-relaxed">
+                    {t('google.client.testUsersHint')}
+                  </span>
+                </span>
               </p>
             ) : null}
 

@@ -27,12 +27,20 @@ export function clearSession(): void {
  */
 export function adoptGoogleReturn(): void {
   const url = new URL(window.location.href)
+  const result = url.searchParams.get('google')
 
-  if (url.searchParams.get('google') !== 'signed-in') {
+  if (result === 'signed-in') {
+    markSession()
+    url.searchParams.delete('google')
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
+
     return
   }
 
-  markSession()
-  url.searchParams.delete('google')
-  window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
+  if (
+    url.pathname === '/' &&
+    (result === 'unlinked' || result === 'denied' || result === 'failed')
+  ) {
+    clearSession()
+  }
 }
