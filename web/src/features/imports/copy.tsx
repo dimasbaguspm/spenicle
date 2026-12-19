@@ -39,7 +39,7 @@ export function useNewImportCopy() {
   const { t } = useTranslation()
 
   return {
-    items: useImportCrumbs(),
+    items: [...useImportCrumbs(), { label: t('import.list.newLabel') }],
     title: t('import.create.title'),
     subtitle: t('import.create.subtitle'),
   }

@@ -98,7 +98,8 @@ inherited from the parent's `text-*` token.
 ### Forms
 
 `shared/ui/primitives/form/` is the form layer: `Form` owns the `FormProvider`, resolver, submit
-binding and `ActionBar`; `DebounceForm` saves on a quiet window; `QueryForm` binds URL filters; and
+binding and `ActionBar` (`ActionBar` is a plain static row at the end of the form on every screen:
+no sticky positioning, fill, blur or hairline); `DebounceForm` saves on a quiet window; `QueryForm` binds URL filters; and
 the `*Field` bindings (`TextField`, `SelectField`, `DateField`, `MoneyField`, …) read the enclosing
 form via `useFormProvider()`. A screen declares the value shape once (usually with an Effect Schema
 resolver) and composes fields without wiring `Controller`s. Effect validates values at the form
@@ -260,7 +261,8 @@ with **Home**, which is the dashboard), the title, one sentence and one action. 
 sentence are shown on a phone too, one size down (`1.5rem` and `0.8125rem`), because a crumb says
 where you are and not what you are looking at. The title never repeats the last crumb — `PAYEES / Who you pay`, not
 `PAYEES / Payees` — and a detail page drops its own name from the trail so the name is said once, in
-the title. The sentence under it says what the screen is for (`Every entry, newest first. Search or
+the title. The crumb for the current page carries no link, while every ancestor — including a
+detail page's final list crumb — links back. The sentence under it says what the screen is for (`Every entry, newest first. Search or
 filter to narrow it down.`), is desktop-only like the title, and is a sentence, not a hint. Page actions are
 the transparent `quiet` button, never a filled one.
 
@@ -488,7 +490,7 @@ account**, **To account**, **Amount**, **What was it**, **Day** and posts two mo
 categories, an income only income categories, and the two ref labels flip with them. Account
 selectors spell the kind (`Cash (asset)`, `Visa (liability)`), because "paid from Savings" does
 not say whether that account is money you had or money you owe. A phone stacks the fields in
-that reading order and keeps the action bar at the bottom of the screen.
+that reading order and keeps the action row after the last field.
 
 What is typed is kept in `sessionStorage` under `spenicle.entry-draft`, so a reload, a back gesture
 or a crash restores the half-typed entry; posting or cancelling throws it away.
