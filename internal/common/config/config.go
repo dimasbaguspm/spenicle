@@ -61,7 +61,7 @@ const (
 	DefaultExportRetention  = 30 * 24 * time.Hour
 	DefaultExportStaleAfter = 15 * time.Minute
 
-	DefaultSnapToJSONTimeout = 30 * time.Second
+	DefaultExtractionTimeout = 60 * time.Second
 
 	DefaultECBEndpoint = "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"
 	DefaultECBTimeout  = 10 * time.Second

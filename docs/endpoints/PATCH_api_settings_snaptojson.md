@@ -12,7 +12,7 @@ The Save button on Manage → Receipt reading (`/manage/reading`).
 
 ## Downstream
 
-`Module.Settings.SaveSnapToJSON` validates and seals the key JSON under `settings.snaptojson`, and `Repository.Sqlite.SetSetting` appends one `setting` update audit row (`SettingChanged{key:"snaptojson"}`) without the value. The next request and worker pass resolve the new client through `config.NewRail`.
+`Module.Settings.SaveSnapToJSON` validates and seals the provider map under `settings.extraction` with `snaptojson` saved and active, and `Repository.Sqlite.SetSetting` appends one `setting` update audit row (`SettingChanged{key:"extraction"}`) without the value. The next request and worker pass resolve the new client through `config.Router`.
 
 ## Path / query params
 
@@ -48,7 +48,7 @@ Only `enabled` is returned. The key is never included, masked or otherwise.
 
 ## Limitations
 
-A patch cannot clear the key; call `DELETE /api/settings/snaptojson` to turn receipt reading off. Captures already sent with an `extracting` status keep their job refs and are polled with the current configuration.
+A patch cannot clear the key; call `DELETE /api/settings/snaptojson` to clear it. Captures already sent with an `extracting` status keep polling through the rail recorded on the capture, so switching the active provider does not misroute them.
 
 ## Sequence
 
@@ -61,7 +61,7 @@ sequenceDiagram
     participant DB as SQLite
     UI->>H: PATCH /api/settings/snaptojson {api_key}
     H->>S: SaveSnapToJSON(key)
-    S->>DB: seal JSON + SET settings.snaptojson + audit row
+    S->>DB: seal provider map + SET settings.extraction + audit row
     S-->>H: saved config
     H-->>UI: 200 enabled (no key)
 ```

@@ -217,30 +217,105 @@ func (s *Service) Setup(
 	return settings, nil
 }
 
+func (s *Service) LoadExtraction(ctx context.Context) (entity.Extraction, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Settings.LoadExtraction")
+	defer endSpan()
+
+	raw, found, err := s.store.Setting(ctx, constant.SettingExtraction)
+	if err != nil {
+		return entity.Extraction{}, err
+	}
+
+	if found {
+		plain, openErr := s.sealer.Open(ctx, raw)
+		if openErr != nil {
+			return entity.Extraction{}, fmt.Errorf("open extraction settings: %w", openErr)
+		}
+
+		var config entity.Extraction
+		if decodeErr := json.Unmarshal(plain, &config); decodeErr != nil {
+			return entity.Extraction{}, fmt.Errorf("decode extraction settings: %w", decodeErr)
+		}
+
+		return config.Normalize(), nil
+	}
+
+	legacy, err := s.loadLegacySnapToJSON(ctx)
+	if err != nil {
+		return entity.Extraction{}, err
+	}
+
+	if !legacy.Enabled() {
+		return entity.DefaultExtraction(), nil
+	}
+
+	return entity.Extraction{
+		Active: entity.ExtractionProviderSnapToJSON,
+		Providers: map[string]entity.ExtractionProvider{
+			entity.ExtractionProviderSnapToJSON: {APIKey: legacy.APIKey},
+		},
+	}.Normalize(), nil
+}
+
+func (s *Service) SaveExtraction(
+	ctx context.Context,
+	config entity.Extraction,
+) (entity.Extraction, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Settings.SaveExtraction")
+	defer endSpan()
+
+	normalized := config.Normalize()
+	if err := normalized.Validate(); err != nil {
+		return entity.Extraction{}, err
+	}
+
+	return s.storeExtraction(ctx, normalized)
+}
+
+func (s *Service) ClearExtractionProvider(
+	ctx context.Context,
+	provider string,
+) (entity.Extraction, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Settings.ClearExtractionProvider")
+	defer endSpan()
+
+	current, err := s.LoadExtraction(ctx)
+	if err != nil {
+		return entity.Extraction{}, err
+	}
+
+	trimmed := strings.TrimSpace(provider)
+	if trimmed == "" {
+		return s.storeExtraction(ctx, entity.DefaultExtraction())
+	}
+
+	if _, ok := entity.ExtractionProviderByID(trimmed); !ok {
+		return entity.Extraction{}, entity.ErrExtractionProviderUnknown
+	}
+
+	delete(current.Providers, trimmed)
+
+	if current.Active == trimmed {
+		current.Active = ""
+	}
+
+	return s.storeExtraction(ctx, current.Normalize())
+}
+
+// LoadSnapToJSON answers the legacy SnapToJSON view over the provider map, so the old
+// setting routes and the single-provider UI keep their shape without a second store.
 func (s *Service) LoadSnapToJSON(ctx context.Context) (entity.SnapToJSON, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Settings.LoadSnapToJSON")
 	defer endSpan()
 
-	raw, found, err := s.store.Setting(ctx, constant.SettingSnapToJSON)
+	extraction, err := s.LoadExtraction(ctx)
 	if err != nil {
 		return entity.SnapToJSON{}, err
 	}
 
-	if !found {
-		return entity.DefaultSnapToJSON(), nil
-	}
+	provider, _ := extraction.Provider(entity.ExtractionProviderSnapToJSON)
 
-	plain, err := s.sealer.Open(ctx, raw)
-	if err != nil {
-		return entity.SnapToJSON{}, fmt.Errorf("open snaptojson settings: %w", err)
-	}
-
-	var config entity.SnapToJSON
-	if err := json.Unmarshal(plain, &config); err != nil {
-		return entity.SnapToJSON{}, fmt.Errorf("decode snaptojson settings: %w", err)
-	}
-
-	return config.Normalize(), nil
+	return entity.SnapToJSON{APIKey: provider.APIKey}, nil
 }
 
 func (s *Service) SaveSnapToJSON(
@@ -257,17 +332,36 @@ func (s *Service) SaveSnapToJSON(
 	}
 
 	if err := normalized.Validate(); err != nil {
+		return entity.SnapToJSON{}, entity.ErrSnapToJSONKey
+	}
+
+	current, err := s.LoadExtraction(ctx)
+	if err != nil {
 		return entity.SnapToJSON{}, err
 	}
 
-	return s.storeSnapToJSON(ctx, normalized)
+	if current.Providers == nil {
+		current.Providers = map[string]entity.ExtractionProvider{}
+	}
+
+	current.Providers[entity.ExtractionProviderSnapToJSON] = entity.ExtractionProvider{
+		APIKey: normalized.APIKey,
+	}
+	current.Active = entity.ExtractionProviderSnapToJSON
+
+	saved, err := s.storeExtraction(ctx, current.Normalize())
+	if err != nil {
+		return entity.SnapToJSON{}, err
+	}
+
+	return entity.SnapToJSON{APIKey: saved.Providers[entity.ExtractionProviderSnapToJSON].APIKey}, nil
 }
 
 func (s *Service) ClearSnapToJSON(ctx context.Context) error {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Settings.ClearSnapToJSON")
 	defer endSpan()
 
-	_, err := s.storeSnapToJSON(ctx, entity.DefaultSnapToJSON())
+	_, err := s.ClearExtractionProvider(ctx, entity.ExtractionProviderSnapToJSON)
 
 	return err
 }
@@ -291,26 +385,49 @@ func (s *Service) EnsureTimezone(ctx context.Context, name string) (entity.Setti
 		entity.ErrTimezoneSetOnce, stored, name)
 }
 
-func (s *Service) storeSnapToJSON(
+func (s *Service) storeExtraction(
 	ctx context.Context,
-	config entity.SnapToJSON,
-) (entity.SnapToJSON, error) {
+	config entity.Extraction,
+) (entity.Extraction, error) {
 	//nolint:gosec // G117: the envelope is sealed before it is stored and never logged
 	encoded, err := json.Marshal(config)
 	if err != nil {
-		return entity.SnapToJSON{}, fmt.Errorf("encode snaptojson settings: %w", err)
+		return entity.Extraction{}, fmt.Errorf("encode extraction settings: %w", err)
 	}
 
 	sealed, err := s.sealer.Seal(ctx, encoded)
 	if err != nil {
-		return entity.SnapToJSON{}, fmt.Errorf("seal snaptojson settings: %w", err)
+		return entity.Extraction{}, fmt.Errorf("seal extraction settings: %w", err)
 	}
 
-	if err := s.store.SetSetting(ctx, constant.SettingSnapToJSON, sealed); err != nil {
-		return entity.SnapToJSON{}, fmt.Errorf("store snaptojson settings: %w", err)
+	if err := s.store.SetSetting(ctx, constant.SettingExtraction, sealed); err != nil {
+		return entity.Extraction{}, fmt.Errorf("store extraction settings: %w", err)
 	}
 
 	return config, nil
+}
+
+func (s *Service) loadLegacySnapToJSON(ctx context.Context) (entity.SnapToJSON, error) {
+	raw, found, err := s.store.Setting(ctx, constant.SettingSnapToJSON)
+	if err != nil {
+		return entity.SnapToJSON{}, err
+	}
+
+	if !found {
+		return entity.DefaultSnapToJSON(), nil
+	}
+
+	plain, err := s.sealer.Open(ctx, raw)
+	if err != nil {
+		return entity.SnapToJSON{}, fmt.Errorf("open snaptojson settings: %w", err)
+	}
+
+	var config entity.SnapToJSON
+	if err := json.Unmarshal(plain, &config); err != nil {
+		return entity.SnapToJSON{}, fmt.Errorf("decode snaptojson settings: %w", err)
+	}
+
+	return config.Normalize(), nil
 }
 
 func (s *Service) load(ctx context.Context) (entity.Settings, bool, error) {

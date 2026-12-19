@@ -33,7 +33,7 @@ Legend: **live** = shipped and covered by UAT, **partial** = some actions only,
 | 11 | `PATCH /api/entries/{ref}` | live: `reverse` (writes the reversal) and `payee_ref` |
 | 12 | `GET /api/captures` | live (status or comma-separated statuses, refs, cursor, limit) |
 | 12a | `POST /api/icons`, `GET /api/icons/{hash}` | live: local entity icon upload or public http(s) URL fetch and read, root only; account/payee `metadata` carries appearance |
-| 13 | `POST /api/captures` | live: JSON text or multipart `file`, submitted to SnapToJSON in the request when configured, swept by the worker otherwise |
+| 13 | `POST /api/captures` | live: JSON text or multipart `file`, submitted to the active extraction provider in the request when configured, swept by the worker otherwise |
 | 14 | `PATCH /api/captures/{ref}` | live: `approve`, `reject`, `retry`, `match`; an approved recurring capture resolves its rule from the sealed draft |
 | 21 | `GET /healthz` | live |
 | — | `GET /api/openapi.json` | live, public: the embedded OpenAPI 3.1 document, no credential |
@@ -42,7 +42,7 @@ Legend: **live** = shipped and covered by UAT, **partial** = some actions only,
 | 25 | `POST/GET /api/imports`, `GET /api/imports/{ref}`, `PATCH /api/imports/{ref}/rows/{index}`, `PATCH /api/imports/{ref}`, `GET /api/imports/{ref}/events` | live: a CSV statement drafts rows, one review action (`commit` or `reject`) closes it, an append-only event log records every step, idempotent by `idempotency_key` |
 | 1 | `POST /api/setup` | live: chooses the base currency once and optionally posts opening balances before setup completes |
 | 2 | `POST /api/password` | live: password rotation; it rewrites the hash in `users` and revokes every session in the same transaction, and an optional `token` body still mints a scoped token in the same call |
-| 4 | `GET/PATCH /api/settings`, `GET/PATCH/DELETE /api/settings/snaptojson` | `GET /api/settings` is live; `PATCH` changes the owner name, and the snapToJSON routes save/clear the sealed receipt-reading config without ever echoing the key |
+| 4 | `GET/PATCH /api/settings`, `GET/PATCH/DELETE /api/settings/snaptojson`, `GET/PATCH/DELETE /api/settings/extraction` | `GET /api/settings` is live; `PATCH` changes the owner name, the extraction routes save several provider configs with one active (never echoing a key), and the snaptojson routes remain a SnapToJSON alias |
 | 5, 6 | accounts create/patch | live |
 | 7, 8 | payees | live |
 | 15, 16 | recurring | live: a due rule queues a `captures` row and never posts the ledger; the approval posts it |
@@ -76,9 +76,11 @@ Legend: **live** = shipped and covered by UAT, **partial** = some actions only,
 | `APP_TIMEZONE` | `UTC` | the calendar every date decision uses; set once, at the first boot |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | OTLP/HTTP collector for spans, metrics and logs; empty makes all three no-ops. The URL's port wins, else 443 for `https://` and 4318 for `http://` |
 
-SnapToJSON is not an environment variable. The root-only `GET`/`PATCH`/`DELETE /api/settings/snaptojson`
-routes store the API key in the sealed `settings.snaptojson` row; the endpoint is fixed to the server's
-vendor route and cannot be set through the API. Responses carry only `enabled`, never the key.
+Extraction is not an environment variable. The root-only `GET`/`PATCH`/`DELETE
+/api/settings/extraction` routes store the saved providers in the sealed `settings.extraction`
+row (keys, optional model, active provider) and the root-only `GET`/`PATCH`/`DELETE
+/api/settings/snaptojson` routes remain a SnapToJSON alias over the same map. Provider base URLs
+are fixed server-side presets and cannot be set through the API. Responses never carry a key.
 
 Every limit has a default in `internal/common/config/config.go` and an override, so a
 self-hoster can raise a cap without a rebuild:
@@ -205,15 +207,18 @@ proxy's `RemoteAddr`.
 
 Keys: `app_settings` (a sealed JSON row with `base_currency` and `timezone`; the password used to
 live here and is adopted out of it on the first boot after the upgrade),
-`snaptojson` (a sealed JSON row with the saved `api_key`; saved and cleared through
-`/api/settings/snaptojson`; the vendor endpoint is server-side), `secret_fingerprint`,
+`extraction` (a sealed JSON row with `active` and a `providers` map of id → `{api_key, model?}`;
+saved and cleared through `/api/settings/extraction`; the legacy `snaptojson` sealed row with a
+single `api_key` is read as fallback until the first new save; all provider endpoints are
+server-side presets), `secret_fingerprint`,
 `setup_completed_at`, `worker_last_run_at`,
 `google_client` and `vapid_private_key` (the sealed P-256 VAPID keypair generated once at first
 boot). `setup_completed_at` is the authoritative one-shot marker: once set, the base currency is
 locked even when the ledger is empty. A legacy database with ledger entries but no marker is also
 locked. `timezone` is pinned from `APP_TIMEZONE` at the first boot, and `extraction_enabled`
-reflects whether the saved SnapToJSON row has a key. The OpenAI adapter is reserved for a future
-chat rail and does not run extraction today.
+reflects whether the active provider has a saved key. The catalog is `snaptojson` (async
+multipart, `snap_id` polling) plus OpenAI-compatible presets `openai`, `openrouter` and
+`opencode_go` (one synchronous chat completion, `ErrNoPolling`).
 
 
 ## 1.2 `users`
@@ -385,8 +390,8 @@ The single review queue. One row per thing captured, from any channel.
 | `dedupe_key` | TEXT UNIQUE | cross-channel duplicate guard |
 | `group_label` | TEXT NULL | a client label (≤ 64) grouping rows of one statement — free text, not a row reference |
 | `artifact_hash` | TEXT NULL | `sha256`, the document lives at `artifacts/<hash[0:2]>/<hash[2:4]>/<hash>` |
-| `extraction_job_ref` | TEXT NULL | SnapToJSON job ref |
-| `extraction_rail` | TEXT NULL | `snaptojson` when extraction ran |
+| `extraction_job_ref` | TEXT NULL | rail job ref (SnapToJSON `snap_id`) |
+| `extraction_rail` | TEXT NULL | provider id that read the capture (`snaptojson`, `openai`, `openrouter`, `opencode_go`) |
 | `extraction_model` | TEXT NULL | model reported by the rail |
 | `resolved_entry_ref` | TEXT NULL | the entry produced, or the entry it matched |
 | `resolution_note` | TEXT NULL | sealed |
@@ -516,9 +521,12 @@ token.
 | POST | `/api/setup` | root only | one-shot base currency and optional opening balances |
 | POST | `/api/password` | root only | rotate the instance password |
 | PATCH | `/api/settings` | root only | rename the owner |
-| GET | `/api/settings/snaptojson` | root only | receipt-reading status, never the key |
-| PATCH | `/api/settings/snaptojson` | root only | save the SnapToJSON key |
-| DELETE | `/api/settings/snaptojson` | root only | clear the key and turn receipt reading off |
+| GET | `/api/settings/snaptojson` | root only | legacy SnapToJSON status, never the key |
+| PATCH | `/api/settings/snaptojson` | root only | save the SnapToJSON key and make it active |
+| DELETE | `/api/settings/snaptojson` | root only | clear the saved SnapToJSON key |
+| GET | `/api/settings/extraction` | root only | provider catalog, saved/active state and model, never a key |
+| PATCH | `/api/settings/extraction` | root only | save one provider's key/model and make it active, or pass `active:false` to turn reading off |
+| DELETE | `/api/settings/extraction` | root only | remove one saved provider (`?provider=`) or all; refuses while it still polls |
 | GET | `/api/notifications` | root only | VAPID public key and the registered action preferences |
 | PATCH | `/api/notifications/preferences` | root only | toggle one registered action preference |
 | POST | `/api/notifications/subscriptions` | root only | register a sealed browser push subscription |
@@ -598,7 +606,7 @@ token.
 | `POST /entries/{id}/void` | `PATCH /api/entries/{ref}` with `{"reverse":true,"reason":"..."}` |
 | separate approve/reject/retry endpoints | `PATCH /api/captures/{ref}` with a body `action` |
 | `POST /recurring/detect` | no HTTP detection route and no detection worker; create rules with `POST /api/recurring` |
-| `POST /internal/extractions/{id}/callback` | no extraction-provider callback; `PATCH /api/captures/{ref}` with `action:"retry"` polls the SnapToJSON `job_ref` |
+| `POST /internal/extractions/{id}/callback` | no extraction-provider callback; `PATCH /api/captures/{ref}` with `action:"retry"` polls the rail that owns the capture's `job_ref` |
 | `PATCH /api/tokens/{id}` | `POST /api/tokens/{ref}/revoke` |
 | `GET /api/months/{year_month}` | `GET /api/analytics/months` returns monthly totals only |
 | `raw/<sha256>` | `artifacts/`, `imports/` and `exports/` under `./data` |

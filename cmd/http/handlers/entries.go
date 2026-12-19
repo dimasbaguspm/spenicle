@@ -379,6 +379,10 @@ var errorMappings = []errorMapping{ //nolint:gochecknoglobals // read-only table
 	{notifications.ErrNoSubscription, http.StatusConflict, "no_subscription"},
 	{notifications.ErrRateLimited, http.StatusTooManyRequests, "rate_limited"},
 	{entity.ErrSnapToJSONKey, http.StatusUnprocessableEntity, "snaptojson_key_invalid"},
+	{entity.ErrExtractionProviderUnknown, http.StatusUnprocessableEntity, "extraction_provider_unknown"},
+	{entity.ErrExtractionKey, http.StatusUnprocessableEntity, "extraction_key_invalid"},
+	{entity.ErrExtractionModel, http.StatusUnprocessableEntity, "extraction_model_invalid"},
+	{entity.ErrExtractionProviderInUse, http.StatusConflict, "extraction_provider_in_use"},
 }
 
 // amendInput reads the two fields an in-place edit may carry. A day that does not parse is a 422

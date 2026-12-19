@@ -4,7 +4,7 @@
 
 ## Purpose
 
-The safe receipt-reading status the Manage → Receipt reading screen reads: whether a SnapToJSON key is saved. The endpoint is fixed on the server and the saved API key is never returned.
+The safe SnapToJSON status the legacy route reads: whether a SnapToJSON key is saved. The endpoint is fixed on the server and the saved API key is never returned. It answers over the shared extraction provider map, independently of which provider is active.
 
 ## Upstream
 
@@ -12,7 +12,7 @@ The `/manage/reading` screen.
 
 ## Downstream
 
-`Module.Settings.LoadSnapToJSON` → the sealed `settings.snaptojson` row; a missing row answers `enabled: false`.
+`Module.Settings.LoadSnapToJSON` → `LoadExtraction` → the sealed `settings.extraction` row's `snaptojson` entry, falling back to the legacy sealed `settings.snaptojson` row; a missing entry answers `enabled: false`.
 
 ## Path / query params
 
@@ -30,7 +30,7 @@ None.
 {"enabled":true}
 ```
 
-`enabled` is true when the saved row carries an API key.
+`enabled` is true when the extraction map holds a saved `snaptojson` key, whether or not it is active.
 
 ## Errors
 
@@ -51,9 +51,9 @@ sequenceDiagram
     participant H as SnapToJSON handler
     participant S as Settings module
     participant DB as SQLite
-    UI->>H: GET /api/settings/snaptojson
-    H->>S: LoadSnapToJSON()
-    S->>DB: SELECT sealed snaptojson setting
-    S-->>H: saved key (not returned)
+    UI->>H: GET /api/settings/extraction (or legacy snaptojson)
+    H->>S: LoadExtraction()
+    S->>DB: SELECT sealed extraction setting (fallback snaptojson)
+    S-->>H: provider map (keys not returned)
     H-->>UI: 200 enabled
 ```

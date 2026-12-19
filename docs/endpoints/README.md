@@ -42,6 +42,9 @@ never edit it by hand, and change the page here when you change the block.
 | `GET` | `/api/settings/snaptojson` | receipt-reading status, never the key (root only) | [`GET_api_settings_snaptojson.md`](./GET_api_settings_snaptojson.md) |
 | `PATCH` | `/api/settings/snaptojson` | save the SnapToJSON key (root only) | [`PATCH_api_settings_snaptojson.md`](./PATCH_api_settings_snaptojson.md) |
 | `DELETE` | `/api/settings/snaptojson` | clear the saved key and turn receipt reading off (root only) | [`DELETE_api_settings_snaptojson.md`](./DELETE_api_settings_snaptojson.md) |
+| `GET` | `/api/settings/extraction` | extraction providers, saved/active state and model, never a key (root only) | [`GET_api_settings_extraction.md`](./GET_api_settings_extraction.md) |
+| `PATCH` | `/api/settings/extraction` | save one provider's key/model and make it active (root only) | [`PATCH_api_settings_extraction.md`](./PATCH_api_settings_extraction.md) |
+| `DELETE` | `/api/settings/extraction` | remove a saved provider (or all); refuses while it still polls (root only) | [`DELETE_api_settings_extraction.md`](./DELETE_api_settings_extraction.md) |
 | `GET` | `/api/meta` | bootstrap payload: settings, accounts, payees, recurring rules, currencies | [`GET_api_meta.md`](./GET_api_meta.md) |
 | `GET` | `/api/accounts` | every account with the balance the ledger implies | [`GET_api_accounts.md`](./GET_api_accounts.md) |
 | `POST` | `/api/accounts` | create an account or a category | [`POST_api_accounts.md`](./POST_api_accounts.md) |
