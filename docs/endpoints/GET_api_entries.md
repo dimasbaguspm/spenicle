@@ -13,8 +13,8 @@ Ledger screen, agents auditing spend, `skills/ai-integration`.
 ## Downstream
 
 `Module.Ledger.List` → `Repository.Sqlite.ListEntries` (one page query for the entries,
-one query for the whole page's postings, and — with `with_balance` — one
-`Repository.Sqlite.RunningBalances` lookup on the derived `entry_balances` table for the page's entries).
+one query for the whole page's postings, and — with `with_balance` — one windowed
+`running_balances` query over the account's `postings` for the page's entries).
 
 ## Path / query params
 
@@ -71,11 +71,10 @@ appears on a reversed entry or its reversal, `reconciled_at` (RFC3339) appears o
 pure data adapter, the HTTP layer owns presentation.
 
 `running_balance_minor` is the balance of the account the request named, in base-currency
-minor units, **after** that entry: the `balance_minor` of the derived `entry_balances`
-row kept for that `(account, entry)` pair, not a `SUM` computed per request. When the
-account's `balance_dirty` flag is set, that account is rebuilt from its whole history before
-the page is answered, so the numbers are the ledger's and not the page's: page two already
-includes everything above it. Send `with_balance=true` together with exactly one
+minor units, **after** that entry: the running sum of that account's postings over every
+entry up to it in `(occurred_on, id)` order, computed from `postings` on that one page
+query rather than cached on write, so the numbers are the ledger's and not the page's: page
+two already includes everything above it. Send `with_balance=true` together with exactly one
 `account_ref` and every row carries it, so a register screen renders newest-first pages
 without accumulating anything itself. Without `account_ref`, or with several, the field is
 omitted and the request is the one it was before.
@@ -93,10 +92,9 @@ validation runs.
 
 Keyset paging by entry ref only. The `running_balance_minor` column needs exactly one
 `account_ref`: with none, or with several, there is no single balance to walk. It is
-base-currency only, like every other amount on the wire, and it is a lookup on the derived
-`entry_balances` table — one query per page, never one per row — so a dirty account pays for a
-rebuild of its whole history once, on the next read,
-instead of every request summing the history. Filters deliberately absent: an amount in
+base-currency only, like every other amount on the wire, and it is a window over the
+account's postings — one query per page, never one per row — so it reads the whole history
+on each request instead of paying for a cache rebuild. Filters deliberately absent: an amount in
 the entry's own currency (the range is base-currency), a sort order (always the day it
 happened, newest first, ties broken by insertion),
 and a posting-level match —
@@ -123,8 +121,8 @@ sequenceDiagram
     L->>DB: SELECT entries WHERE … ORDER BY id DESC LIMIT ? (limit + 1)
     L->>DB: SELECT postings WHERE entry_id IN (page ids) — one query for the page
     opt with_balance and exactly one account_ref
-        L->>DB: SELECT entry_balances WHERE account_id = ? AND entry_id IN (page ids)
-        DB-->>L: one balance per entry (a dirty account rebuilds from its whole history first)
+        L->>DB: SELECT SUM(SUM(base_amount_minor)) OVER (ORDER BY occurred_on, id) FROM postings JOIN entries WHERE account_ref = ?
+        DB-->>L: one running balance per entry on the page
     end
     L-->>H: entries
     H->>H: trim to limit, meta{limit, has_more, next_cursor}

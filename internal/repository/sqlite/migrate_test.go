@@ -16,7 +16,7 @@ import (
 // wantSchemaVersion is the version the files in migrations/ add up to. A new migration bumps
 // this line, and the fixtures below rewind a real database instead of faking its rows, so a
 // file that alters a table 0001 made fails here instead of in CI.
-const wantSchemaVersion = 8
+const wantSchemaVersion = 9
 
 func TestMigrateRefusesUnsupportedSchemaVersions(t *testing.T) {
 	tests := []struct {
@@ -32,16 +32,16 @@ func TestMigrateRefusesUnsupportedSchemaVersions(t *testing.T) {
 		{name: "a database one release behind", keep: 1},
 		{
 			name:     "a database from the future",
-			versions: []int{9},
+			versions: []int{10},
 			wantErr:  true,
-			wantMessage: fmt.Sprintf("unsupported schema version 9: this build has schema version %d "+
+			wantMessage: fmt.Sprintf("unsupported schema version 10: this build has schema version %d "+
 				"and does not upgrade an existing database", wantSchemaVersion),
 		},
 		{
 			name:        "mixed versions",
-			versions:    []int{1, 9},
+			versions:    []int{1, 10},
 			wantErr:     true,
-			wantMessage: "unsupported schema version 9",
+			wantMessage: "unsupported schema version 10",
 		},
 	}
 
@@ -139,6 +139,22 @@ func rewindTo(ctx context.Context, t *testing.T, db *sql.DB, keep int) {
 		version    int
 		statements []string
 	}{
+		// 0009 drops the running-balance checkpoints and the account balance cache.
+		{version: 9, statements: []string{
+			`ALTER TABLE accounts ADD COLUMN balance_minor INTEGER NOT NULL DEFAULT 0`,
+			`ALTER TABLE accounts ADD COLUMN balance_dirty INTEGER NOT NULL DEFAULT 1`,
+			`ALTER TABLE accounts ADD COLUMN balance_through_on TEXT`,
+			`CREATE TABLE entry_balances (
+				id            INTEGER PRIMARY KEY,
+				ref TEXT NOT NULL UNIQUE,
+				account_ref   TEXT NOT NULL REFERENCES accounts(ref),
+				entry_ref     TEXT NOT NULL REFERENCES entries(ref),
+				occurred_on   TEXT NOT NULL,
+				balance_minor INTEGER NOT NULL
+			)`,
+			`CREATE UNIQUE INDEX ux_entry_balances_entry_ref ON entry_balances (account_ref, entry_ref)`,
+			`CREATE INDEX ix_entry_balances_order ON entry_balances (account_ref, occurred_on, entry_ref)`,
+		}},
 		// 0008 adds the notification tables and their indexes.
 		{version: 8, statements: []string{
 			`DROP TABLE notification_outbox`,

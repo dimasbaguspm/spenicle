@@ -35,7 +35,7 @@ the document wins until you change the document too.
    bookkeeping with an `id` and no `ref`, never addressed on the wire. Requests send
    `account_ref`, responses carry `ref` — an integer id never leaves the database. The
    ledger group is fully converted: accounts, payees, categorization rules, recurring
-   rules, entries, postings, `entry_balances` and the journal payloads
+   rules, entries, postings and the journal payloads
    relate by ref, and their `*_id` columns are gone from `0001_init.sql`. So do captures,
    artifacts, `capture_payloads`, mail messages, imports, exports and `audit_log`. No
    column ends in `_id` at all: the idempotency key is `idempotency_key`, the capture
@@ -43,18 +43,16 @@ the document wins until you change the document too.
    `ref`.
 2. **Double-entry.** Every entry has ≥ 2 postings whose native and base sums are both
    zero. `entity.CheckZeroSum` runs before the store opens the write transaction, on
-   both direct entry inserts and capture approvals. `accounts.balance_minor` is a derived
-   cache of the postings and never a source of truth: the write that inserts a posting adds
-   its base amount to the account in the same transaction, `accounts.balance_dirty` marks a
-   row to rebuild from `postings` before it is read, and `GET /api/accounts` rebuilds only
-   the accounts that flag names.
+   both direct entry inserts and capture approvals. Balances are derived from `postings`
+   on read and never cached: `GET /api/accounts` sums each account's postings, and an
+   entries page with `with_balance` runs one windowed query over that account's postings.
 3. **No deletes of user records.** Reverse (`reversed_at`) or reject. Every state change on
    `accounts`, `payees`, `recurring_rules`, `entries`, `captures`, `settings`,
    `api_tokens` and `categorization_rules` appends one `audit_log` row inside the same
    transaction, through `sqlite.appendAudit`, which opens its own span and validates the
    typed payload (`entity.EntryCreated` and friends, same `validate` tags as the API).
    Usage stamps (`TouchToken`), the worker heartbeat and first-boot seed accounts are
-   exceptions. Derived `entry_balances` are rebuilt, and expired import drafts and
+   exceptions. Expired import drafts and
    uploads are deleted with their own event trail; committed and rejected batches keep
    their evidence. Import and export jobs keep their own append-only
    `import_events`/`export_events` instead of being journaled twice; artifact rows are
@@ -1137,7 +1135,7 @@ layer-qualified (`Repository.Sqlite.InsertEntry`) and opened directly with
   remember that deleting `spenicle.db` starts over with a new printed password and no
   receipts. `GET /api/bootstrap` reports `setup_completed: false` until the wizard lands.
 - Migrations are embedded and applied on boot (`internal/repository/sqlite/migrations`).
-  Eight files: `0001_init.sql` through `0008_notifications.sql`, so `schema_version` is 8.
+  Nine files: `0001_init.sql` through `0009_drop_balance_cache.sql`, so `schema_version` is 9.
   `0007` adds the free-form `metadata` JSON text to accounts/categories and payees; the web app
   keeps its `appearance` block there (`icon` preset, uploaded `icon_ref`, or hex `color`), while the
   API preserves any other JSON object up to 16 KiB verbatim. Uploaded icons live outside the
@@ -1151,7 +1149,9 @@ layer-qualified (`Repository.Sqlite.InsertEntry`) and opened directly with
   `notification_outbox` (one row per subscription target, deduped by `(dedupe_key, subscription_ref)`,
   terminal rows pruned after 7 days). The VAPID P-256 keypair is generated once at boot and sealed
   in `settings.vapid_private_key`; Web Push sends outbound HTTPS only, and delivery is the 5s
-  worker cadence. **Forwards only from here** — every schema change is a new
+  worker cadence. `0009` drops the derived `entry_balances` table and the account balance
+  cache columns (`balance_minor`, `balance_dirty`, `balance_through_on`); every balance is
+  summed from `postings` on read. **Forwards only from here** — every schema change is a new
   numbered file, never an edit to one that has shipped. A database reporting a version this
   build does not embed is refused at boot (`ErrUnsupportedSchema`), which is what stops a
   downgrade from half-reading a newer schema. The splitter is naive: no `;` inside a

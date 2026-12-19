@@ -51,6 +51,25 @@ func TestHotQueriesUseTheirIndexes(t *testing.T) {
 				ORDER BY received_at DESC, id DESC LIMIT 51`,
 			index: "ix_captures_queue",
 		},
+		{
+			name: "balances by account",
+			query: `SELECT a.ref, COALESCE(SUM(p.base_amount_minor), 0)
+				FROM accounts a
+				LEFT JOIN postings p ON p.account_ref = a.ref
+				GROUP BY a.ref`,
+			index: "ix_postings_account_ref",
+		},
+		{
+			name: "running balance by account",
+			query: `SELECT e.ref, SUM(SUM(p.base_amount_minor)) OVER (
+					ORDER BY e.occurred_on, e.id
+					ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)
+				FROM postings p
+				JOIN entries e ON e.ref = p.entry_ref
+				WHERE p.account_ref = '00000000000000000000000000000000'
+				GROUP BY e.id, e.ref, e.occurred_on, e.reversed_at, e.reversal_of_ref, e.reconciled_at`,
+			index: "ix_postings_account_ref",
+		},
 	}
 
 	for _, testCase := range cases {

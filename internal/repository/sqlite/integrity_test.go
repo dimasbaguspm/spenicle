@@ -26,16 +26,6 @@ func TestIntegrityCheckPassesOnABalancedLedgerAndFindsDrift(t *testing.T) {
 	}{
 		{name: "clean ledger"},
 		{
-			name: "account balance cache drift",
-			corrupt: func(store *sqlite.Store, _ time.Time) {
-				if _, err := store.DB().ExecContext(t.Context(),
-					`UPDATE accounts SET balance_minor = balance_minor + 1
-					 WHERE name = 'Cash'`); err != nil {
-					t.Fatal(err)
-				}
-			},
-		},
-		{
 			name: "unbalanced posting",
 			corrupt: func(store *sqlite.Store, _ time.Time) {
 				if _, err := store.DB().ExecContext(t.Context(),

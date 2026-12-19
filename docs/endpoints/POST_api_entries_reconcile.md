@@ -20,9 +20,10 @@ selection, and the dialog names the account balance the batch leaves untouched.
 
 `Module.Ledger.ReconcileMany` → `Repository.Sqlite.ReconcileEntries`: one write transaction, one
 `SELECT` and one `UPDATE` per ref whose state differs, and one `audit_log` row per change
-(`reconcile` / `unreconcile`) carrying `{"reconciled": true|false}`. No posting, no
-`balance_minor` and no `balance_dirty` row is touched: reconciliation is bookkeeping about the
-statement, not about the money.
+(`reconcile` / `unreconcile`) carrying `{"reconciled": true|false}`. The only write is
+`entries.reconciled_at` plus the journal row - balances are derived from postings on read,
+so nothing is cached or marked dirty: reconciliation is bookkeeping about the statement, not
+about the money.
 
 ## Path / query params
 

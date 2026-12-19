@@ -47,29 +47,6 @@ func (s *Store) IntegrityCheck(ctx context.Context) error {
 		return fmt.Errorf("check balanced entries: %w", err)
 	}
 
-	var (
-		accountRef string
-		stored     int64
-		posted     int64
-	)
-
-	err = s.db.QueryRowContext(ctx, `
-		SELECT a.ref, a.balance_minor, COALESCE(SUM(p.base_amount_minor), 0)
-		FROM accounts a
-		LEFT JOIN postings p ON p.account_ref = a.ref
-		WHERE a.balance_dirty = 0
-		GROUP BY a.ref
-		HAVING a.balance_minor <> COALESCE(SUM(p.base_amount_minor), 0)
-		LIMIT 1`).Scan(&accountRef, &stored, &posted)
-	if err == nil {
-		return fmt.Errorf("stale account balance %s: stored=%d postings=%d",
-			accountRef, stored, posted)
-	}
-
-	if !errors.Is(err, sql.ErrNoRows) {
-		return fmt.Errorf("check account balances: %w", err)
-	}
-
 	return nil
 }
 

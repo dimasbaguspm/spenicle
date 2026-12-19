@@ -49,14 +49,6 @@ func (s *Store) AmendEntry(
 			return fmt.Errorf("%w: entry %s is reversed", entity.ErrInvalidState, ref)
 		}
 
-		// the day decides where the row sits in every running balance, so the accounts that touch
-		// it rebuild on their next read instead of carrying a number that is no longer true
-		if _, dirtyErr := tx.ExecContext(ctx, `
-			UPDATE accounts SET balance_dirty = 1
-			WHERE ref IN (SELECT account_ref FROM postings WHERE entry_ref = ?)`, ref); dirtyErr != nil {
-			return fmt.Errorf("mark accounts dirty: %w", dirtyErr)
-		}
-
 		return appendAudit(ctx, tx, auditRecord{
 			Kind:   constant.AuditEntityEntry,
 			ID:     original.ID,
@@ -268,8 +260,7 @@ func insertReversal(ctx context.Context, tx *sql.Tx, reversal entity.Entry, reas
 		return fmt.Errorf("reversal id: %w", err)
 	}
 
-	if err := insertPostings(ctx, tx, reversalRef,
-		reversal.OccurredOn.Format(constant.DateLayout), reversal.Postings); err != nil {
+	if err := insertPostings(ctx, tx, reversalRef, reversal.Postings); err != nil {
 		return err
 	}
 

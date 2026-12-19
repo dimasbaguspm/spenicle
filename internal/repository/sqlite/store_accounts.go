@@ -342,27 +342,26 @@ func (s *Store) BalancesByAccount(ctx context.Context) (map[string]int64, error)
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.BalancesByAccount")
 	defer endSpan()
 
-	if err := s.rebuildDirtyBalances(ctx); err != nil {
-		return nil, err
-	}
-
 	balances := map[string]int64{}
 
-	err := scanEach(ctx, s.db, "balances",
-		`SELECT ref, balance_minor FROM accounts`, nil, func(row rowScanner) error {
-			var (
-				accountRef string
-				total      int64
-			)
+	err := scanEach(ctx, s.db, "balances", `
+		SELECT a.ref, COALESCE(SUM(p.base_amount_minor), 0)
+		FROM accounts a
+		LEFT JOIN postings p ON p.account_ref = a.ref
+		GROUP BY a.ref`, nil, func(row rowScanner) error {
+		var (
+			accountRef string
+			total      int64
+		)
 
-			if scanErr := row.Scan(&accountRef, &total); scanErr != nil {
-				return fmt.Errorf("scan balance: %w", scanErr)
-			}
+		if scanErr := row.Scan(&accountRef, &total); scanErr != nil {
+			return fmt.Errorf("scan balance: %w", scanErr)
+		}
 
-			balances[accountRef] = total
+		balances[accountRef] = total
 
-			return nil
-		})
+		return nil
+	})
 	if err != nil {
 		return nil, err
 	}

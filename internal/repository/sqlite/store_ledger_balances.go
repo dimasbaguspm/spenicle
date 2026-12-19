@@ -3,132 +3,16 @@ package sqlite
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 
 	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
-	"github.com/dimasbaguspm/spenicle/internal/common/uuid"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
 )
 
-func updateBalances(
-	ctx context.Context,
-	tx *sql.Tx,
-	entryRef string,
-	occurredOn string,
-	postings []entity.Posting,
-) error {
-	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.updateBalances")
-	defer endSpan()
-
-	deltas := make(map[string]int64, len(postings))
-	accounts := make([]string, 0, len(postings))
-
-	for _, posting := range postings {
-		if _, seen := deltas[posting.AccountRef]; !seen {
-			accounts = append(accounts, posting.AccountRef)
-		}
-
-		deltas[posting.AccountRef] += posting.BaseAmountMinor
-	}
-
-	for _, accountRef := range accounts {
-		if err := applyAccountBalance(
-			ctx, tx, accountRef, entryRef, occurredOn, deltas[accountRef],
-		); err != nil {
-			return err
-		}
-	}
-
-	return nil
-}
-
-func applyAccountBalance(
-	ctx context.Context,
-	tx *sql.Tx,
-	accountRef, entryRef, occurredOn string,
-	delta int64,
-) error {
-	var (
-		dirty   bool
-		through sql.NullString
-	)
-
-	if err := tx.QueryRowContext(ctx,
-		`SELECT balance_dirty, balance_through_on FROM accounts WHERE ref = ?`,
-		accountRef).Scan(&dirty, &through); err != nil {
-		return fmt.Errorf("select account balance: %w", err)
-	}
-
-	if dirty {
-		return rebuildRunningBalancesInTx(ctx, tx, accountRef)
-	}
-
-	if _, err := tx.ExecContext(ctx, `
-		UPDATE accounts SET
-			balance_minor = balance_minor + ?,
-			balance_through_on = CASE
-				WHEN balance_through_on IS NULL OR balance_through_on < ? THEN ?
-				ELSE balance_through_on
-			END
-		WHERE ref = ?`, delta, occurredOn, occurredOn, accountRef); err != nil {
-		return fmt.Errorf("apply account balance: %w", err)
-	}
-
-	return shiftRunningBalances(ctx, tx, accountRef, entryRef, occurredOn, delta)
-}
-
-func shiftRunningBalances(
-	ctx context.Context,
-	tx *sql.Tx,
-	accountRef, entryRef string,
-	occurredOn string,
-	delta int64,
-) error {
-	var entryID int64
-
-	if err := tx.QueryRowContext(ctx,
-		`SELECT id FROM entries WHERE ref = ?`, entryRef).Scan(&entryID); err != nil {
-		return fmt.Errorf("entry id: %w", err)
-	}
-
-	var prior int64
-
-	err := tx.QueryRowContext(ctx, `
-		SELECT COALESCE((
-			SELECT rb.balance_minor FROM entry_balances rb
-			JOIN entries e ON e.ref = rb.entry_ref
-			WHERE rb.account_ref = ? AND
-			      (e.occurred_on < ? OR (e.occurred_on = ? AND e.id < ?))
-			ORDER BY e.occurred_on DESC, e.id DESC LIMIT 1
-		), 0)`, accountRef, occurredOn, occurredOn, entryID).Scan(&prior)
-	if err != nil {
-		return fmt.Errorf("prior running balance: %w", err)
-	}
-
-	_, err = tx.ExecContext(ctx, `
-		UPDATE entry_balances SET balance_minor = balance_minor + ?
-		WHERE account_ref = ? AND ref IN (
-			SELECT rb.ref FROM entry_balances rb
-			JOIN entries e ON e.ref = rb.entry_ref
-			WHERE rb.account_ref = ? AND
-			      (e.occurred_on > ? OR (e.occurred_on = ? AND e.id > ?))
-		)
-	`, delta, accountRef, accountRef, occurredOn, occurredOn, entryID)
-	if err != nil {
-		return fmt.Errorf("shift running balances: %w", err)
-	}
-
-	_, err = tx.ExecContext(ctx, `
-		INSERT INTO entry_balances
-			(ref, account_ref, entry_ref, occurred_on, balance_minor)
-		VALUES (?, ?, ?, ?, ?)`,
-		uuid.New(), accountRef, entryRef, occurredOn, prior+delta)
-	if err != nil {
-		return fmt.Errorf("insert running balance: %w", err)
-	}
-
-	return nil
+type runningBalance struct {
+	book       int64
+	reconciled int64
+	countable  bool
 }
 
 func (s *Store) attachBalances(
@@ -141,38 +25,41 @@ func (s *Store) attachBalances(
 		return nil
 	}
 
-	balances, err := s.RunningBalances(ctx, filter.AccountRefs[0], refs)
-	if err != nil {
-		return err
-	}
-
-	reconciled, err := s.reconciledRunning(ctx, filter.AccountRefs[0], refs)
+	walked, err := s.runningBalances(ctx, filter.AccountRefs[0], refs)
 	if err != nil {
 		return err
 	}
 
 	for index := range entries {
-		if balance, found := balances[entries[index].Ref]; found {
-			entries[index].RunningBalanceMinor = &balance
+		walk, found := walked[entries[index].Ref]
+		if !found {
+			continue
 		}
 
-		if balance, found := reconciled[entries[index].Ref]; found {
-			entries[index].ReconciledBalanceMinor = &balance
+		book := walk.book
+		entries[index].RunningBalanceMinor = &book
+
+		if walk.countable {
+			reconciled := walk.reconciled
+			entries[index].ReconciledBalanceMinor = &reconciled
 		}
 	}
 
 	return nil
 }
 
-// reconciledRunning is the same walk as the book balance, counting only entries a statement has
-// accounted for. A window function is what makes it cheap: one read per page, not one per row.
-
-func (s *Store) reconciledRunning(
+// runningBalances walks the account's postings once for the page. The book balance includes
+// every entry; the reconciled balance counts only ticked-off entries outside a reversal, and
+// is omitted for the reversed pairs themselves.
+func (s *Store) runningBalances(
 	ctx context.Context,
 	accountRef string,
 	entryRefs []string,
-) (map[string]int64, error) {
-	out := make(map[string]int64, len(entryRefs))
+) (map[string]runningBalance, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.runningBalances")
+	defer endSpan()
+
+	out := make(map[string]runningBalance, len(entryRefs))
 
 	if accountRef == "" || len(entryRefs) == 0 {
 		return out, nil
@@ -187,28 +74,39 @@ func (s *Store) reconciledRunning(
 	//nolint:gosec // G202: placeholders() emits only "?" and commas, never caller text
 	query := `
 		WITH walked AS (
-			SELECT p.entry_ref,
-			       SUM(CASE WHEN e.reconciled_at IS NOT NULL THEN p.base_amount_minor ELSE 0 END)
-			         OVER (ORDER BY e.occurred_on, e.id ROWS UNBOUNDED PRECEDING) AS reconciled_minor
+			SELECT e.ref AS entry_ref,
+			       CASE WHEN e.reversed_at IS NULL AND e.reversal_of_ref IS NULL
+			            THEN 1 ELSE 0 END AS countable,
+			       SUM(SUM(p.base_amount_minor)) OVER (
+			           ORDER BY e.occurred_on, e.id
+			           ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS balance_minor,
+			       SUM(SUM(CASE WHEN e.reconciled_at IS NOT NULL
+			                         AND e.reversed_at IS NULL AND e.reversal_of_ref IS NULL
+			                    THEN p.base_amount_minor ELSE 0 END)) OVER (
+			           ORDER BY e.occurred_on, e.id
+			           ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS reconciled_minor
 			FROM postings p
 			JOIN entries e ON e.ref = p.entry_ref
 			WHERE p.account_ref = ?
-			  AND e.reversed_at IS NULL AND e.reversal_of_ref IS NULL
+			GROUP BY e.id, e.ref, e.occurred_on, e.reversed_at, e.reversal_of_ref, e.reconciled_at
 		)
-		SELECT entry_ref, reconciled_minor FROM walked
+		SELECT entry_ref, countable, balance_minor, reconciled_minor
+		FROM walked
 		WHERE entry_ref IN (` + placeholders(len(entryRefs)) + `)`
 
-	err := scanEach(ctx, s.db, "reconciled running balances", query, args, func(row rowScanner) error {
+	err := scanEach(ctx, s.db, "running balances", query, args, func(row rowScanner) error {
 		var (
-			ref     string
-			balance int64
+			ref       string
+			countable int
+			walk      runningBalance
 		)
 
-		if scanErr := row.Scan(&ref, &balance); scanErr != nil {
-			return fmt.Errorf("scan reconciled running balance: %w", scanErr)
+		if scanErr := row.Scan(&ref, &countable, &walk.book, &walk.reconciled); scanErr != nil {
+			return fmt.Errorf("scan running balance: %w", scanErr)
 		}
 
-		out[ref] = balance
+		walk.countable = countable == 1
+		out[ref] = walk
 
 		return nil
 	})
@@ -217,161 +115,6 @@ func (s *Store) reconciledRunning(
 	}
 
 	return out, nil
-}
-
-func (s *Store) RunningBalances(
-	ctx context.Context,
-	accountRef string,
-	entryRefs []string,
-) (map[string]int64, error) {
-	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.RunningBalances")
-	defer endSpan()
-
-	balances := make(map[string]int64, len(entryRefs))
-
-	if accountRef == "" || len(entryRefs) == 0 {
-		return balances, nil
-	}
-
-	var dirty bool
-
-	err := s.db.QueryRowContext(ctx,
-		`SELECT balance_dirty FROM accounts WHERE ref = ?`, accountRef).Scan(&dirty)
-	if errors.Is(err, sql.ErrNoRows) {
-		return balances, nil
-	}
-
-	if err != nil {
-		return nil, fmt.Errorf("select account balance: %w", err)
-	}
-
-	if dirty {
-		if rebuildErr := s.rebuildRunningBalances(ctx, accountRef); rebuildErr != nil {
-			return nil, rebuildErr
-		}
-	}
-
-	args := []any{accountRef}
-
-	for _, ref := range entryRefs {
-		args = append(args, ref)
-	}
-
-	//nolint:gosec // G202: placeholders() emits only "?" and commas, never caller text
-	query := `
-		SELECT entry_ref, balance_minor FROM entry_balances
-		WHERE account_ref = ? AND entry_ref IN (` + placeholders(len(entryRefs)) + `)`
-
-	err = scanEach(ctx, s.db, "running balances", query, args, func(row rowScanner) error {
-		var (
-			entryRef string
-			balance  int64
-		)
-
-		if scanErr := row.Scan(&entryRef, &balance); scanErr != nil {
-			return fmt.Errorf("scan running balance: %w", scanErr)
-		}
-
-		balances[entryRef] = balance
-
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-
-	return balances, nil
-}
-
-func (s *Store) rebuildRunningBalances(ctx context.Context, accountRef string) error {
-	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.rebuildRunningBalances")
-	defer endSpan()
-
-	return s.WithTx(ctx, func(ctx context.Context, tx *sql.Tx) error {
-		return rebuildRunningBalancesInTx(ctx, tx, accountRef)
-	})
-}
-
-func (s *Store) rebuildDirtyBalances(ctx context.Context) error {
-	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.rebuildDirtyBalances")
-	defer endSpan()
-
-	refs, err := scanRows(ctx, s.db, "dirty accounts",
-		`SELECT ref FROM accounts WHERE balance_dirty = 1`, nil,
-		func(scanner rowScanner) (string, error) {
-			var ref string
-
-			if scanErr := scanner.Scan(&ref); scanErr != nil {
-				return "", fmt.Errorf("scan account ref: %w", scanErr)
-			}
-
-			return ref, nil
-		})
-	if err != nil {
-		return err
-	}
-
-	for _, ref := range refs {
-		if rebuildErr := s.rebuildRunningBalances(ctx, ref); rebuildErr != nil {
-			return rebuildErr
-		}
-	}
-
-	return nil
-}
-
-func rebuildRunningBalancesInTx(ctx context.Context, tx *sql.Tx, accountRef string) error {
-	var dirty bool
-
-	err := tx.QueryRowContext(ctx,
-		`SELECT balance_dirty FROM accounts WHERE ref = ?`, accountRef).Scan(&dirty)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return fmt.Errorf("select account balance: %w", err)
-	}
-
-	if !dirty {
-		return nil
-	}
-
-	if _, err = tx.ExecContext(ctx,
-		`DELETE FROM entry_balances WHERE account_ref = ?`, accountRef); err != nil {
-		return fmt.Errorf("clear running balances: %w", err)
-	}
-
-	if _, err = tx.ExecContext(ctx, `
-		INSERT INTO entry_balances
-			(ref, account_ref, entry_ref, occurred_on, balance_minor)
-		SELECT lower(hex(randomblob(16))), a.ref, running.entry_ref,
-		       running.occurred_on, running.balance_minor
-		FROM (
-			SELECT e.id AS entry_id, e.ref AS entry_ref, e.occurred_on AS occurred_on,
-			       SUM(SUM(p.base_amount_minor)) OVER (
-			           ORDER BY e.occurred_on, e.id
-			           ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS balance_minor
-			FROM postings p
-			JOIN entries e ON e.ref = p.entry_ref
-			JOIN accounts a ON a.ref = p.account_ref
-			WHERE a.ref = ?
-			GROUP BY e.id, e.ref, e.occurred_on
-		) running
-		JOIN accounts a ON a.ref = ?`, accountRef, accountRef); err != nil {
-		return fmt.Errorf("rebuild running balances: %w", err)
-	}
-
-	if _, err = tx.ExecContext(ctx, `
-		UPDATE accounts SET
-			balance_minor = COALESCE(
-				(SELECT SUM(p.base_amount_minor) FROM postings p WHERE p.account_ref = ?), 0),
-			balance_through_on = (
-				SELECT MAX(e.occurred_on)
-				FROM postings p JOIN entries e ON e.ref = p.entry_ref
-				WHERE p.account_ref = ?),
-			balance_dirty = 0
-		WHERE ref = ?`, accountRef, accountRef, accountRef); err != nil {
-		return fmt.Errorf("store account balance: %w", err)
-	}
-
-	return nil
 }
 
 func (s *Store) postingsByEntryIDs(

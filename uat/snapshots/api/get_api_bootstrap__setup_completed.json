@@ -10,7 +10,7 @@
   ],
   "extraction_enabled": false,
   "google_signin_enabled": false,
-  "schema_version": 8,
+  "schema_version": 9,
   "setup_completed": true,
   "started_at": "<timestamp>",
   "timezone": "UTC",

@@ -194,12 +194,15 @@ Ranked by queries saved per request:
   exceptions: `audit_log.entity_kind` still says `ledger_entry` (it names an entity type,
   not a table) and the metric prefix `spenicle.entries|postings` lost its `ledger` word to
   match AGENTS.md, which had drifted.
-- **§2 balances: shipped, with one deviation.** `accounts` carries `balance_minor`,
-  `balance_dirty` and `balance_through_on`; `balance_state` is gone. The through marker is
-  the day, not the ref the plan proposed: comparing a ref with a candidate entry needs a
-  join, and a sum is order-independent, so a backdated entry only has to leave the date
-  behind instead of forcing a rebuild. `BalancesByAccount` rebuilds exactly the accounts the
-  flag names and then reads a column.
+- **§2 balances: shipped, with one deviation; the cache was later dropped.** `accounts` carried
+  `balance_minor`, `balance_dirty` and `balance_through_on`; `balance_state` is gone. The through
+  marker is the day, not the ref the plan proposed: comparing a ref with a candidate entry needs a
+  join, and a sum is order-independent, so a backdated entry only had to leave the date behind
+  instead of forcing a rebuild. `BalancesByAccount` rebuilt exactly the accounts the flag named
+  and then read a column. `0009_drop_balance_cache.sql` later removed the column cache and
+  `entry_balances`: both were derived from `postings`, and `GET /api/accounts` plus the
+  `with_balance` page now sum `postings` on read through `ix_postings_account_ref`, with no
+  dirty flag, rebuild path or integrity query to maintain.
 - **Fewer round-trips, first three: shipped.** Clash detection is two queries per
   draft instead of three per row (`EntryRefsByIdempotencyKeys` for the row keys,
   `ClashCandidates` for the account's entries inside the draft window, matched in memory

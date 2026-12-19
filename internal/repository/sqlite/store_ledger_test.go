@@ -185,7 +185,7 @@ func TestListEntriesRunningBalanceContinuesAcrossPages(t *testing.T) {
 	}
 }
 
-func TestRunningBalanceCheckpointShiftsBackdatedEntry(t *testing.T) {
+func TestRunningBalanceShiftsBackdatedEntry(t *testing.T) {
 	t.Parallel()
 
 	store := newStore(t)
@@ -210,18 +210,9 @@ func TestRunningBalanceCheckpointShiftsBackdatedEntry(t *testing.T) {
 	if got := labelsOf(entries); !slices.Equal(got, want) {
 		t.Fatalf("entries = %v, want %v", got, want)
 	}
-
-	var dirty bool
-	if err := store.DB().QueryRowContext(t.Context(),
-		`SELECT balance_dirty FROM accounts WHERE ref = ?`, asset.Ref).Scan(&dirty); err != nil {
-		t.Fatalf("account balance state: %v", err)
-	}
-	if dirty {
-		t.Fatal("the checkpoint was left dirty after a normal insert")
-	}
 }
 
-func TestRunningBalanceCheckpointIncludesReverseReversal(t *testing.T) {
+func TestRunningBalanceIncludesReverseReversal(t *testing.T) {
 	t.Parallel()
 
 	store := newStore(t)
@@ -256,20 +247,24 @@ func TestRunningBalanceCheckpointIncludesReverseReversal(t *testing.T) {
 	}
 }
 
-func TestRunningBalanceRebuildGivesEachCheckpointARef(t *testing.T) {
+func TestReconciledRunningBalanceOmitsReversedPairs(t *testing.T) {
 	t.Parallel()
 
 	store := newStore(t)
 	asset, expense := baseline(t, store)
 
 	first := time.Date(2026, time.February, 1, 0, 0, 0, 0, time.UTC)
-	postCashEntry(t, store, first, 100, asset, expense)
-	postCashEntry(t, store, first.AddDate(0, 0, 2), 200, asset, expense)
-	postCashEntry(t, store, first.AddDate(0, 0, 1), 50, asset, expense)
+	counted := postCashEntry(t, store, first, 100, asset, expense)
+	undone := postCashEntry(t, store, first.AddDate(0, 0, 1), 200, asset, expense)
 
-	if _, err := store.DB().ExecContext(t.Context(),
-		`UPDATE accounts SET balance_dirty = 1 WHERE ref = ?`, asset.Ref); err != nil {
-		t.Fatalf("mark dirty: %v", err)
+	if _, err := store.SetEntryReconciled(t.Context(), counted.Ref, true,
+		first.AddDate(0, 0, 1)); err != nil {
+		t.Fatalf("reconcile counted entry: %v", err)
+	}
+
+	if _, err := store.ReverseEntry(t.Context(), undone.Ref, "corrected",
+		first.AddDate(0, 0, 3)); err != nil {
+		t.Fatalf("reverse undone entry: %v", err)
 	}
 
 	entries, err := store.ListEntries(t.Context(), entity.EntryFilter{
@@ -281,20 +276,27 @@ func TestRunningBalanceRebuildGivesEachCheckpointARef(t *testing.T) {
 		t.Fatalf("list entries: %v", err)
 	}
 
-	// day order, not insertion order: the rebuild keeps the register's contract
-	want := []string{"2026-02-03=-350", "2026-02-02=-150", "2026-02-01=-100"}
-	if got := labelsOf(entries); !slices.Equal(got, want) {
-		t.Fatalf("entries = %v, want %v", got, want)
-	}
+	for _, entry := range entries {
+		if entry.RunningBalanceMinor == nil {
+			t.Fatalf("entry %s has no running balance", entry.Ref)
+		}
 
-	var rows, refs int
-	if err := store.DB().QueryRowContext(t.Context(),
-		`SELECT COUNT(*), COUNT(DISTINCT ref) FROM entry_balances WHERE account_ref = ?`,
-		asset.Ref).Scan(&rows, &refs); err != nil {
-		t.Fatalf("checkpoint refs: %v", err)
-	}
-	if rows != 3 || refs != 3 {
-		t.Fatalf("checkpoints = %d rows with %d refs, want 3 and 3", rows, refs)
+		if entry.Ref != counted.Ref {
+			if entry.ReconciledBalanceMinor != nil {
+				t.Fatalf("reversed pair %s carries reconciled balance %d",
+					entry.Ref, *entry.ReconciledBalanceMinor)
+			}
+
+			continue
+		}
+
+		if *entry.RunningBalanceMinor != -100 {
+			t.Fatalf("counted book balance = %d, want -100", *entry.RunningBalanceMinor)
+		}
+
+		if entry.ReconciledBalanceMinor == nil || *entry.ReconciledBalanceMinor != -100 {
+			t.Fatalf("counted reconciled balance = %v, want -100", entry.ReconciledBalanceMinor)
+		}
 	}
 }
 

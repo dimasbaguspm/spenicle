@@ -43,7 +43,6 @@ func insertPostings(
 	ctx context.Context,
 	tx *sql.Tx,
 	entryRef string,
-	occurredOn string,
 	postings []entity.Posting,
 ) error {
 	if len(postings) == 0 {
@@ -76,7 +75,7 @@ func insertPostings(
 		return fmt.Errorf("insert postings: %w", err)
 	}
 
-	return updateBalances(ctx, tx, entryRef, occurredOn, postings)
+	return nil
 }
 
 func insertEntryRow(
@@ -111,8 +110,7 @@ func insertEntryRow(
 		return 0, fmt.Errorf("entry id: %w", err)
 	}
 
-	if err := insertPostings(ctx, tx, ref,
-		e.OccurredOn.Format(constant.DateLayout), e.Postings); err != nil {
+	if err := insertPostings(ctx, tx, ref, e.Postings); err != nil {
 		return 0, err
 	}
 
