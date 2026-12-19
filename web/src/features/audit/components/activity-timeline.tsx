@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router'
 import {
   Inbox,
   KeyRound,
@@ -13,7 +12,9 @@ import { useTranslation } from 'react-i18next'
 
 import { DateFormat, formatDate } from '@/shared/lib/date'
 import { cn } from '@/shared/lib/cn'
+import { Anchor, RefAnchor } from '@/shared/ui/primitives/anchor'
 import { Text } from '@/shared/ui/primitives/text'
+import { shortRef } from '@/shared/lib/ref'
 
 import { groupActivityRows, type ActivityRow } from '../model/activity'
 
@@ -37,26 +38,16 @@ function RefLink({ row }: { row: ActivityRow }) {
   const { t } = useTranslation()
 
   if (row.to !== undefined && row.targetRef !== undefined) {
-    return (
-      <Link
-        to={row.to}
-        params={{ ref: row.targetRef }}
-        className="border-border text-text-muted hover:border-accent hover:text-accent inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[0.6875rem] transition-colors"
-        aria-label={t('settings.activity.openItem', { entity: row.entity })}
-      >
-        {row.targetRef.slice(0, 8)}
-      </Link>
-    )
+    return <RefAnchor to={row.to} value={row.targetRef} />
   }
 
   if (row.plainTo !== undefined) {
-    return (
-      <Link
-        to={row.plainTo}
-        className="border-border text-text-muted hover:border-accent hover:text-accent inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[0.6875rem] transition-colors"
-      >
-        {t('settings.activity.openPage')}
-      </Link>
+    return row.targetRef === undefined ? (
+      <Anchor to={row.plainTo}>{t('settings.activity.openPage')}</Anchor>
+    ) : (
+      <Anchor to={row.plainTo} title={row.targetRef}>
+        {shortRef(row.targetRef)}
+      </Anchor>
     )
   }
 

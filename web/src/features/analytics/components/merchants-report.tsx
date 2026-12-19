@@ -1,10 +1,10 @@
-import { Link } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { useApiError } from '@/shared/hooks/use-api-error'
 import { useMoney } from '@/shared/hooks/use-money'
+import { Anchor } from '@/shared/ui/primitives/anchor'
 import { Panel } from '@/shared/ui/primitives/panel'
 import { Text } from '@/shared/ui/primitives/text'
 import { cn } from '@/shared/lib/cn'
@@ -75,24 +75,40 @@ export function MerchantsReport({ query }: { query: AnalyticsQuery }) {
       label: t('analytics.merchants.top'),
       value: top === undefined ? '—' : displayMinor(top.spend_minor, scale),
       caption:
-        top === undefined
-          ? undefined
-          : `${top.payee_name?.trim() || t('analytics.merchants.noPayee')} · ${t(
-              'analytics.report.share',
-              { share: sharePercent(top.spend_minor, total) },
-            )}`,
+        top === undefined ? undefined : (
+          <>
+            {top.payee_ref === undefined ? (
+              top.payee_name?.trim() || t('analytics.merchants.noPayee')
+            ) : (
+              <Anchor {...deeplink.payee(top.payee_ref)}>
+                {top.payee_name?.trim() || t('analytics.merchants.noPayee')}
+              </Anchor>
+            )}
+            {' · '}
+            {t('analytics.report.share', {
+              share: sharePercent(top.spend_minor, total),
+            })}
+          </>
+        ),
     },
     {
       key: 'frequent',
       label: t('analytics.merchants.frequent'),
       value: frequent === undefined ? '—' : String(frequent.spend_entries),
       caption:
-        frequent === undefined
-          ? undefined
-          : `${frequent.payee_name?.trim() || t('analytics.merchants.noPayee')} · ${t(
-              'analytics.report.entries',
-              { count: frequent.spend_entries },
-            )}`,
+        frequent === undefined ? undefined : (
+          <>
+            {frequent.payee_ref === undefined ? (
+              frequent.payee_name?.trim() || t('analytics.merchants.noPayee')
+            ) : (
+              <Anchor {...deeplink.payee(frequent.payee_ref)}>
+                {frequent.payee_name?.trim() || t('analytics.merchants.noPayee')}
+              </Anchor>
+            )}
+            {' · '}
+            {t('analytics.report.entries', { count: frequent.spend_entries })}
+          </>
+        ),
     },
     {
       key: 'average',
@@ -212,19 +228,23 @@ export function MerchantsReport({ query }: { query: AnalyticsQuery }) {
                 {t('analytics.merchants.categories')}
               </Text>
               <Text as="p" tone="body" className="truncate text-sm">
-                {selectedRef === ''
-                  ? t('analytics.merchants.noPayee')
-                  : selectedRow?.payee_name?.trim() || t('analytics.merchants.noPayee')}
+                {selectedRef === '' ? (
+                  t('analytics.merchants.noPayee')
+                ) : selectedRow?.payee_name?.trim() ? (
+                  <Anchor {...deeplink.payee(selectedRef)}>{selectedRow.payee_name.trim()}</Anchor>
+                ) : (
+                  t('analytics.merchants.noPayee')
+                )}
               </Text>
             </div>
             {selectedRef === '' ? null : (
-              <Link
+              <Anchor
                 {...deeplink.payeeAnalytics(selectedRef)}
-                className="text-text-muted hover:text-accent inline-flex shrink-0 items-center gap-1 text-xs"
+                className="inline-flex shrink-0 items-center gap-1 text-xs"
               >
                 {t('analytics.report.open')}
                 <ArrowRight className="size-3" aria-hidden="true" strokeWidth={2} />
-              </Link>
+              </Anchor>
             )}
           </div>
 

@@ -4,6 +4,7 @@ import { colorStyle, type ResolvedAppearance } from '../model/appearance'
 import { iconByKey } from '../model/catalog'
 
 const sizes = {
+  xs: { box: 'size-6 rounded-md', glyph: 'size-3', img: 'size-4', initial: 'text-[0.5625rem]' },
   sm: { box: 'size-7 rounded-md', glyph: 'size-3.5', img: 'size-5', initial: 'text-[0.6875rem]' },
   md: { box: 'size-9 rounded-lg', glyph: 'size-4', img: 'size-7', initial: 'text-xs' },
   lg: { box: 'size-11 rounded-lg', glyph: 'size-5', img: 'size-9', initial: 'text-sm' },

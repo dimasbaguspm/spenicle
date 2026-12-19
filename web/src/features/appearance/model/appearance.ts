@@ -78,6 +78,13 @@ export function parseAppearance(metadata: unknown): AppearanceValue {
   return { icon, iconHash, color }
 }
 
+/** Whether somebody picked any part of this entity's look rather than leaving the fallback. */
+export function isAppearanceConfigured(metadata: unknown): boolean {
+  const value = parseAppearance(metadata)
+
+  return value.icon !== '' || value.iconHash !== '' || value.color !== ''
+}
+
 /** Turn the picked appearance into the metadata object the API stores. */
 export function appearanceMetadata(value: AppearanceValue): Record<string, unknown> {
   const appearance: Record<string, string> = {}

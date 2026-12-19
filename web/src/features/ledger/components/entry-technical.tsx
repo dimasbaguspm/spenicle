@@ -2,11 +2,17 @@ import { ChevronDown } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import type { Entry } from '@/shared/api/types'
+import { Anchor, RefAnchor } from '@/shared/ui/primitives/anchor'
 import { Panel } from '@/shared/ui/primitives/panel'
 import { Text } from '@/shared/ui/primitives/text'
 import type { MoneyScale } from '@/shared/lib/money'
 import { absent } from '@/shared/lib/text'
-import { accountKindLabel, accountName, type AccountIndex } from '@/shared/lib/account'
+import {
+  accountKindLabel,
+  accountName,
+  isCategoryKind,
+  type AccountIndex,
+} from '@/shared/lib/account'
 
 const sourceKeys: Record<string, string> = {
   manual: 'entry.source.typed',
@@ -17,7 +23,7 @@ const sourceKeys: Record<string, string> = {
   adjustment: 'entry.source.correction',
 }
 
-/** The folded audit view: raw refs, posting columns and exchange-rate source stay one click away. */
+/** The folded audit view: short linked refs, posting columns and exchange-rate source. */
 export function EntryTechnicalDetails({
   entry,
   accounts,
@@ -54,25 +60,33 @@ export function EntryTechnicalDetails({
         <div className="border-border space-y-4 border-t px-5 py-4 sm:px-6">
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-xs">
             <dt className="text-text-faint">{t('entry.detail.entryRef')}</dt>
-            <dd className="text-text-muted font-mono break-all">{entry.ref}</dd>
+            <dd className="text-text-muted font-mono break-all">
+              <RefAnchor to="/ledger/$ref" value={entry.ref} />
+            </dd>
             <dt className="text-text-faint">{t('entry.detail.source')}</dt>
             <dd className="text-text-muted font-mono">{source}</dd>
             {entry.reversal_of_ref === undefined || entry.reversal_of_ref === '' ? null : (
               <>
                 <dt className="text-text-faint">{t('entry.detail.reversalOf')}</dt>
-                <dd className="text-text-muted font-mono break-all">{entry.reversal_of_ref}</dd>
+                <dd className="text-text-muted font-mono break-all">
+                  <RefAnchor to="/ledger/$ref" value={entry.reversal_of_ref} />
+                </dd>
               </>
             )}
             {entry.reversed_by_ref === undefined || entry.reversed_by_ref === '' ? null : (
               <>
                 <dt className="text-text-faint">{t('entry.detail.reversedBy')}</dt>
-                <dd className="text-text-muted font-mono break-all">{entry.reversed_by_ref}</dd>
+                <dd className="text-text-muted font-mono break-all">
+                  <RefAnchor to="/ledger/$ref" value={entry.reversed_by_ref} />
+                </dd>
               </>
             )}
             {entry.recurring_rule_ref === undefined || entry.recurring_rule_ref === '' ? null : (
               <>
                 <dt className="text-text-faint">{t('entry.detail.recurringPlan')}</dt>
-                <dd className="text-text-muted font-mono break-all">{entry.recurring_rule_ref}</dd>
+                <dd className="text-text-muted font-mono break-all">
+                  <RefAnchor to="/manage/recurring/$ref" value={entry.recurring_rule_ref} />
+                </dd>
               </>
             )}
             <dt className="text-text-faint">{t('entry.detail.currency')}</dt>
@@ -108,6 +122,9 @@ export function EntryTechnicalDetails({
                 <tbody>
                   {postings.map((posting) => {
                     const account = accounts.get(posting.account_ref)
+                    const accountTo = isCategoryKind(account?.kind)
+                      ? ('/manage/categories/$ref' as const)
+                      : ('/manage/accounts/$ref' as const)
 
                     return (
                       <tr
@@ -115,8 +132,14 @@ export function EntryTechnicalDetails({
                         className="border-border text-text-muted border-t"
                       >
                         <td className="py-2 pr-3">
-                          <span className="text-text block">{accountName(account)}</span>
-                          <span className="text-text-faint block">{posting.account_ref}</span>
+                          <Anchor
+                            to={accountTo}
+                            params={{ ref: posting.account_ref }}
+                            className="text-text block"
+                          >
+                            {accountName(account)}
+                          </Anchor>
+                          <RefAnchor to={accountTo} value={posting.account_ref} className="block" />
                         </td>
                         <td className="py-2 pr-3">{accountKindLabel(account?.kind, t)}</td>
                         <td className="py-2 pr-3 text-right">{posting.amount_minor}</td>

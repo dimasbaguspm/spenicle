@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next'
 
+import { Anchor } from '@/shared/ui/primitives/anchor'
 import { Text } from '@/shared/ui/primitives/text'
+import { deeplink } from '@/shared/lib/deeplink'
 import type { MoneyScale } from '@/shared/lib/money'
 
 import { displayMinor } from '../model/reports'
@@ -58,7 +60,7 @@ export function CategoryBars({
           <div key={row.ref} className="space-y-1.5 py-1.5">
             <div className="flex items-baseline justify-between gap-3">
               <Text as="span" tone="caption" className="text-text min-w-0 truncate">
-                {row.name}
+                <Anchor {...deeplink.category(row.ref)}>{row.name}</Anchor>
               </Text>
               <Text as="span" tone="figure" className="text-text-muted shrink-0 text-xs">
                 {displayMinor(row.total, scale)}

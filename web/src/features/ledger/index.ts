@@ -1,6 +1,7 @@
 export { AccountRegister } from './components/account-register'
 export { EntryAmount } from './components/entry-amount'
 export { EntryDetail } from './components/entry-detail'
+export { AccountGlyph, EntryGlyph, PayeeGlyph } from './components/entry-glyph'
 export { EntryFilterChips } from './components/entry-filter-chips'
 export { EntryFilterBar } from './components/ledger-filter-bar'
 export { EntryRegister } from './components/entry-register'
@@ -31,6 +32,13 @@ export {
   type EntrySearch,
 } from './model/filters'
 export { entryRow, isReversalPair, type EntryRow } from './model/row'
+export {
+  accountGlyph,
+  entryGlyph,
+  payeeGlyph,
+  payeeIndex,
+  type GlyphSpec,
+} from './model/entry-appearance'
 export { editDraft, type EntryEditValues } from './model/edit'
 export { monthGroups, type MonthGroup } from './model/month-groups'
 export { useEditEntryCopy, useLedgerCopy, useNewEntryCopy } from './copy'

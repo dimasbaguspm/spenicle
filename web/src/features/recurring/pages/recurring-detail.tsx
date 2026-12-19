@@ -2,6 +2,7 @@ import { Link, useParams } from '@tanstack/react-router'
 import { Pencil } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { Anchor, RefAnchor } from '@/shared/ui/primitives/anchor'
 import { Button, buttonStyles } from '@/shared/ui/primitives/button'
 import { PageHeader } from '@/shared/ui/primitives/page-header'
 import { Panel, PanelBody } from '@/shared/ui/primitives/panel'
@@ -13,6 +14,7 @@ import { useApiError } from '@/shared/hooks/use-api-error'
 import { useMoney } from '@/shared/hooks/use-money'
 import { cn } from '@/shared/lib/cn'
 import { formatMoney } from '@/shared/lib/money'
+import { deeplink } from '@/shared/lib/deeplink'
 import { absent } from '@/shared/lib/text'
 import { OccurrenceList } from '../components/occurrence-list'
 import { recurringRow } from '../model/row'
@@ -97,16 +99,29 @@ export function RecurringDetailPage() {
                 <Fact label={t('recurring.detail.state')} value={row?.state ?? absent} />
                 <Fact
                   label={income ? t('recurring.detail.receivedFrom') : t('recurring.detail.paidTo')}
-                  value={payee?.name ?? absent}
-                />
+                >
+                  {payee === undefined ? (
+                    absent
+                  ) : (
+                    <Anchor {...deeplink.payee(payee.ref)}>{payee.name}</Anchor>
+                  )}
+                </Fact>
                 <Fact
                   label={income ? t('recurring.detail.paidInto') : t('recurring.detail.paidFrom')}
-                  value={account?.name ?? absent}
-                />
-                <Fact
-                  label={t('recurring.detail.category')}
-                  value={category?.name ?? t('recurring.detail.uncategorised')}
-                />
+                >
+                  {account === undefined ? (
+                    absent
+                  ) : (
+                    <Anchor {...deeplink.account(account.ref)}>{account.name}</Anchor>
+                  )}
+                </Fact>
+                <Fact label={t('recurring.detail.category')}>
+                  {category === undefined ? (
+                    t('recurring.detail.uncategorised')
+                  ) : (
+                    <Anchor {...deeplink.category(category.ref)}>{category.name}</Anchor>
+                  )}
+                </Fact>
                 <Fact label={t('recurring.detail.nextDue')} value={rule.next_due_on} />
                 <Fact
                   label={t('recurring.detail.occurrences')}
@@ -125,7 +140,9 @@ export function RecurringDetailPage() {
                   />
                 )}
                 <Fact label={t('recurring.detail.endsOn')} value={rule.ends_on ?? absent} />
-                <Fact label={t('recurring.detail.ref')} value={rule.ref} mono />
+                <Fact label={t('recurring.detail.ref')} mono>
+                  <RefAnchor to="/manage/recurring/$ref" value={rule.ref} />
+                </Fact>
               </Facts>
 
               <OccurrenceList cadence={rule.cadence} first={rule.next_due_on} count={6} />

@@ -2,6 +2,7 @@ export {
   appearanceMetadata,
   colorStyle,
   emptyAppearance,
+  isAppearanceConfigured,
   fallbackColor,
   fallbackIcon,
   normalizeHex,

@@ -2,6 +2,7 @@ import { Link, useParams } from '@tanstack/react-router'
 import { Pencil } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { Anchor, RefAnchor } from '@/shared/ui/primitives/anchor'
 import { Button, buttonStyles } from '@/shared/ui/primitives/button'
 import { PageHeader } from '@/shared/ui/primitives/page-header'
 import { Panel, PanelBody } from '@/shared/ui/primitives/panel'
@@ -13,6 +14,7 @@ import { cn } from '@/shared/lib/cn'
 import { useApiError } from '@/shared/hooks/use-api-error'
 import { useRuleDetailCopy } from '../copy'
 import { DateFormat, formatDate } from '@/shared/lib/date'
+import { deeplink } from '@/shared/lib/deeplink'
 import { absent } from '@/shared/lib/text'
 
 /**
@@ -92,13 +94,21 @@ export function RuleDetailPage() {
                         : (rule.match_kind ?? absent)
                 }
               />
-              <Fact label={t('rule.detail.category')} value={category?.name ?? absent} />
+              <Fact label={t('rule.detail.category')}>
+                {category === undefined ? (
+                  absent
+                ) : (
+                  <Anchor {...deeplink.category(category.ref)}>{category.name}</Anchor>
+                )}
+              </Fact>
               <Fact label={t('rule.detail.priority')} value={String(rule.priority)} />
               <Fact
                 label={t('rule.detail.created')}
                 value={formatDate(rule.created_at, DateFormat.Timestamp)}
               />
-              <Fact label={t('rule.detail.ref')} value={rule.ref} mono />
+              <Fact label={t('rule.detail.ref')} mono>
+                <RefAnchor to="/manage/rules/$ref" value={rule.ref} />
+              </Fact>
             </Facts>
 
             <div className="flex justify-end">

@@ -74,7 +74,12 @@ export function EntryDetailPage() {
         ) : null
       ) : (
         <>
-          <EntryDetail entry={entry.data} accounts={accounts} scale={money.scale} />
+          <EntryDetail
+            entry={entry.data}
+            accounts={accounts}
+            payees={meta.data?.payees ?? []}
+            scale={money.scale}
+          />
 
           <Panel>
             <div className="border-border border-b px-5 py-4 sm:px-6">

@@ -12,8 +12,10 @@ type EntityTo =
   | '/manage/rules/$ref'
   | '/manage/recurring/$ref'
   | '/manage/captures/$ref'
+  | '/manage/access/token/$ref'
+  | '/manage/access/session/$ref'
 
-type PlainTo = '/manage/access/token' | '/manage'
+type PlainTo = '/manage/notifications' | '/manage/password' | '/manage'
 
 export type ActivityRow = {
   ref: string
@@ -118,9 +120,16 @@ export function activityRow(
     case 'recurring_rule':
       return { ...base, to: '/manage/recurring/$ref' }
     case 'api_token':
-      return { ...base, plainTo: '/manage/access/token' }
+      return { ...base, to: '/manage/access/token/$ref' }
     case 'capture':
       return { ...base, to: '/manage/captures/$ref' }
+    case 'session':
+      return { ...base, to: '/manage/access/session/$ref' }
+    case 'notification_preference':
+    case 'push_subscription':
+      return { ...base, plainTo: '/manage/notifications' }
+    case 'user':
+      return { ...base, plainTo: '/manage/password' }
     case 'setting':
       return { ...base, plainTo: '/manage' }
     default:

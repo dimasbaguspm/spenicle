@@ -110,11 +110,12 @@ export function EntryMovements({
         ) : null}
 
         {view.rows.length === 0 ? null : mode === 'payee' ? (
-          <EntryRegister entries={view.rows} accounts={index} scale={scale} />
+          <EntryRegister entries={view.rows} accounts={index} payees={payees} scale={scale} />
         ) : (
           <AccountRegister
             entries={view.rows}
             accounts={index}
+            payees={payees}
             scale={scale}
             hideCategory={mode === 'category'}
             focus={view.value.account}

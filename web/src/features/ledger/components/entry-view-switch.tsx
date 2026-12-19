@@ -1,4 +1,4 @@
-import { LayoutGrid, List, Rows3 } from 'lucide-react'
+import { List, Rows3 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/shared/lib/cn'
@@ -7,7 +7,6 @@ import type { LedgerView } from '../model/view'
 const options = [
   { value: 'register', Icon: Rows3, key: 'entry.views.register' },
   { value: 'compact', Icon: List, key: 'entry.views.compact' },
-  { value: 'cards', Icon: LayoutGrid, key: 'entry.views.cards' },
 ] as const
 
 export function EntryViewSwitch({

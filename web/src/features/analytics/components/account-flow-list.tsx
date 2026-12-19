@@ -1,7 +1,7 @@
-import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
 import type { AccountFlow } from '@/shared/api/types'
+import { Anchor } from '@/shared/ui/primitives/anchor'
 import { List, ListItem } from '@/shared/ui/primitives/list'
 import { Text } from '@/shared/ui/primitives/text'
 import { deeplink } from '@/shared/lib/deeplink'
@@ -52,12 +52,9 @@ export function AccountFlowList({
         return (
           <ListItem key={flow.account_ref} className="space-y-1.5 py-2.5">
             <div className="flex items-start justify-between gap-4">
-              <Link
-                {...deeplink.account(flow.account_ref)}
-                className="text-text hover:text-accent min-w-0 truncate text-sm underline-offset-4 hover:underline"
-              >
+              <Anchor {...deeplink.account(flow.account_ref)} className="min-w-0 truncate text-sm">
                 {flow.account_name}
-              </Link>
+              </Anchor>
               <div className="shrink-0 text-right">
                 <Text as="span" tone="figure" className="text-xs">
                   {displayMinor(flow.net_minor, scale)}

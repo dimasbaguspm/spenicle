@@ -16,7 +16,6 @@ import { useFilterQuery } from '@/shared/hooks/use-filter-query'
 import { EntryFilterBar } from '../components/ledger-filter-bar'
 import { EntryRegister } from '../components/entry-register'
 import { EntryCompactList } from '../components/entry-compact-list'
-import { EntryCardList } from '../components/entry-card-list'
 import { accountIndex } from '@/shared/lib/account'
 import { entryFilterSpec } from '../model/filters'
 import { useLedgerView } from '../use-ledger-view'
@@ -89,11 +88,14 @@ export function LedgerPage() {
           ) : null}
 
           {rows.length === 0 ? null : view === 'register' ? (
-            <EntryRegister entries={rows} accounts={index} scale={money.scale} />
-          ) : view === 'compact' ? (
-            <EntryCompactList entries={rows} accounts={index} scale={money.scale} />
+            <EntryRegister entries={rows} accounts={index} payees={payeeRows} scale={money.scale} />
           ) : (
-            <EntryCardList entries={rows} accounts={index} scale={money.scale} />
+            <EntryCompactList
+              entries={rows}
+              accounts={index}
+              payees={payeeRows}
+              scale={money.scale}
+            />
           )}
 
           {entries.hasNextPage ? (

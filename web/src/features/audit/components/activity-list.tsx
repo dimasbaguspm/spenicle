@@ -1,8 +1,9 @@
-import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 
+import { Anchor, RefAnchor } from '@/shared/ui/primitives/anchor'
 import { List, ListItem } from '@/shared/ui/primitives/list'
 import { Text } from '@/shared/ui/primitives/text'
+import { shortRef } from '@/shared/lib/ref'
 
 import type { ActivityRow } from '../model/activity'
 
@@ -35,27 +36,20 @@ export function ActivityList({ rows }: { rows: readonly ActivityRow[] }) {
               <span className="text-text block truncate">{row.headline}</span>
               {row.targetRef === undefined && row.plainTo === undefined ? null : (
                 <span className="block">
-                  {row.to === undefined || row.targetRef === undefined ? (
-                    row.plainTo === undefined ? (
-                      <Text as="span" tone="code" className="text-text-faint">
-                        {row.targetRef ?? ''}
-                      </Text>
-                    ) : (
-                      <Link
-                        to={row.plainTo}
-                        className="text-text-muted hover:text-accent font-mono text-[0.8125rem] underline-offset-4 hover:underline"
-                      >
-                        {row.plainTo}
-                      </Link>
+                  {row.targetRef === undefined ? (
+                    row.plainTo === undefined ? null : (
+                      <Anchor to={row.plainTo}>{t('settings.activity.openPage')}</Anchor>
                     )
+                  ) : row.to !== undefined ? (
+                    <RefAnchor to={row.to} value={row.targetRef} />
+                  ) : row.plainTo !== undefined ? (
+                    <Anchor to={row.plainTo} title={row.targetRef}>
+                      {shortRef(row.targetRef)}
+                    </Anchor>
                   ) : (
-                    <Link
-                      to={row.to}
-                      params={{ ref: row.targetRef }}
-                      className="text-text-muted hover:text-accent font-mono text-[0.8125rem] underline-offset-4 hover:underline"
-                    >
-                      {row.targetRef.slice(0, 8)}
-                    </Link>
+                    <Text as="span" tone="code" title={row.targetRef}>
+                      {shortRef(row.targetRef)}
+                    </Text>
                   )}
                 </span>
               )}
