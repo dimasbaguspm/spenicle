@@ -145,13 +145,12 @@ Canonical DDL with every column lives in [`v2-api.md`](./v2-api.md). Summary:
 | `settings` | sealed app settings and key/value worker stamps |
 | `api_tokens` | hashed tokens with scopes, for agents and scripts |
 | `fx_rates` | ECB EUR pairs per business day |
-| `accounts` | assets, liabilities, and — as `expense`/`income` rows — categories; carries its derived `balance_minor` |
+| `accounts` | assets, liabilities, and - as `expense`/`income` rows - categories |
 | `payees` | counterparties, with capture defaults |
 | `categorization_rules` | deterministic payee → category rules |
 | `recurring_rules` | scheduled expectations; no detection path is shipped |
 | `entries` | what a human says happened |
 | `postings` | where money moved, zero-sum per entry |
-| `entry_balances` | derived per-account checkpoints |
 | `captures` | everything unconfirmed, the single review queue |
 | `capture_payloads` | sealed raw text and draft JSON, one per capture |
 | `artifacts` | metadata for content-addressed files under `./data/artifacts` |
@@ -174,26 +173,19 @@ Rates are exact decimal `TEXT`, money is signed `INTEGER` minor units, enums are
 constraints. Currencies are **not** a table: the ISO 4217 list (code, minor units, symbol) is
 embedded in the binary and validated at the API boundary.
 
-Running balances are checkpoints in `entry_balances`, one per account and entry, with
-`occurred_on` copied from the entry so an ordered index can find the prior checkpoint and
-shift later ones inside the entry transaction. Listing an account reads one checkpoint per
-returned entry instead of recomputing a window over every posting.
-
-Each account carries its own balance: `balance_minor` is derived, `balance_dirty` marks it
-untrustworthy, and `balance_through_on` is the newest day folded in. A posting write either
-adds its base amount to the account row or, when the account is dirty, rebuilds the row from
-`postings` in the same transaction; `GET /api/accounts` reads that column and rebuilds only
-the accounts the flag points at, instead of summing every posting per request. A backdated
-entry needs no rebuild for the total — a sum is order-independent — only the through date
-stays behind.
+Balances are never cached: each account's balance and each entry's running balance are
+summed from `postings` on read. `GET /api/accounts` groups the postings once per request
+through `ix_postings_account_ref`, and a page with `with_balance=true` walks one windowed
+`SUM(base_amount_minor)` over the account's postings ordered by `occurred_on, id`. An edit
+or a backdated entry leaves nothing to rebuild or mark dirty.
 
 ## Invariants
 
 1. `SUM(amount_minor) = 0` and `SUM(base_amount_minor) = 0` per `entry_id`.
    `entity.CheckZeroSum` runs before the insert and again inside the write transaction
    (SQLite cannot defer a cross-row CHECK). Boot and every worker run also call the
-   advisory `Store.IntegrityCheck` (`PRAGMA quick_check`, `foreign_key_check`, balanced
-   entries and clean account balances); it logs a warning and never blocks or repairs. A
+   advisory `Store.IntegrityCheck` (`PRAGMA quick_check`, `foreign_key_check` and balanced
+   entries); it logs a warning and never blocks or repairs. A
    split-conversion rounding residual is assigned once to the largest absolute posting.
 2. Money is always `(integer minor units, ISO code)`. Never float. Conversions and
    reversals use checked `int64` arithmetic; the int64 floor is rejected because it

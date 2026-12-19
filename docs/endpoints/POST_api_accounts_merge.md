@@ -24,11 +24,11 @@ Manage → Accounts: "I made BCA and BCA Syariah, and one of them was a mistake.
 | `accounts` | `parent_ref` of a child account |
 | `import_rows` | `account_ref`, `category_ref` — drafts only (`import_batches.status = 'draft'`) |
 
-then `accounts.archived_at` on the source, `balance_dirty = 1` so its figures rebuild, and one
+then `accounts.archived_at` on the source and one
 `audit_log` row of action `merge` carrying `{"into_ref": "<32 hex>", "rows": N}` on the source.
 
-The target is not re-summed: its balance is derived from the postings it already holds, and a merge
-adds none.
+Balances are derived from postings on read, so neither account carries a figure to rebuild: the
+source archives with no postings left and the target sums the postings it now holds.
 
 ## Body
 

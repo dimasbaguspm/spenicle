@@ -40,9 +40,10 @@ postings.
 
 `{"occurred_on"|"note"}` with no `postings` → `Module.Ledger.Amend` →
 `Repository.Sqlite.AmendEntry`: `UPDATE entries SET occurred_on, note WHERE reversed_at IS NULL`,
-mark the accounts that touch the entry `balance_dirty` (the day decides where the row sits in every
-running balance), and append one `audit_log` row, action `update`, with the before and after as
-`entry_details`. The row keeps its ref, its postings and its money: this is an edit, not a
+and append one `audit_log` row, action `update`, with the before and after as
+`entry_details`. Running balances are derived from postings on read, so the new day simply
+reorders the next walk and nothing is marked dirty. The row keeps its ref, its postings and
+its money: this is an edit, not a
 reversal, and `reversed_at` stays null.
 
 `{"postings": [...]}` → `Module.Ledger.Correct` → `Repository.Sqlite.ReplaceEntry` in one

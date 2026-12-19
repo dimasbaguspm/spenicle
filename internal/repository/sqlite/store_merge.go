@@ -151,7 +151,7 @@ func closeMergedAccount(
 	from, into entity.Account,
 ) error {
 	if _, err := tx.ExecContext(ctx,
-		`UPDATE accounts SET archived_at = ?, balance_dirty = 1 WHERE ref = ?`, mergeStamp(), from.Ref,
+		`UPDATE accounts SET archived_at = ? WHERE ref = ?`, mergeStamp(), from.Ref,
 	); err != nil {
 		return fmt.Errorf("archive account %q: %w", from.Ref, err)
 	}

@@ -92,7 +92,6 @@ func (w *world) clearDatabase(ctx context.Context) error {
 		"import_batches",
 		"artifacts",
 		"mail_messages",
-		"entry_balances",
 		"postings",
 		"capture_payloads",
 		"captures",

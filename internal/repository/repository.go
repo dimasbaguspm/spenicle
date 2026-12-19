@@ -31,7 +31,6 @@ type Ledger interface {
 		accountRef string,
 		from, to time.Time,
 	) ([]entity.ClashCandidate, error)
-	RunningBalances(ctx context.Context, accountRef string, entryRefs []string) (map[string]int64, error)
 	ReplaceEntry(
 		ctx context.Context,
 		ref string,
