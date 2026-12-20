@@ -1598,6 +1598,15 @@ export const id: IdCatalogue = {
       caption: 'Anggaran {{name}}',
       left: 'tersisa bulan ini',
     },
+    category: {
+      caption: 'Anggaran bulanan',
+      empty: 'Belum ada batas bulanan untuk kategori ini.',
+      archived: 'Kategori ini punya anggaran yang diarsipkan.',
+      set: 'Atur anggaran',
+      details: 'Riwayat',
+      createTitle: 'Atur batas bulanan',
+      editTitle: 'Batas bulanan baru',
+    },
   },
   import: {
     crumb: 'Impor',

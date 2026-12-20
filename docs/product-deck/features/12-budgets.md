@@ -1,6 +1,6 @@
 # F12 — Monthly budgets
 
-**Status** shipped v1: monthly limits only, no rollover · **Client** Manage → Budgets, dashboard budget tile · **Routes** `GET/POST /api/budgets` · `GET/PATCH /api/budgets/{ref}`
+**Status** shipped v1: monthly limits only, no rollover · **Client** category detail inline budget panel, Manage → Budgets overview, dashboard budget tile · **Routes** `GET/POST /api/budgets` · `GET/PATCH /api/budgets/{ref}`
 
 ## 1. The job the user has
 
@@ -14,16 +14,17 @@ expense category for a calendar month. Money never moves because of a budget; `s
 
 | # | call | notes |
 | --- | --- | --- |
-| 1 | `GET /api/budgets` | current month in the database timezone; one row per live budget with `budgeted_minor`, `spent_minor`, `left_minor`, `pct`, `period_from`, `period_to` |
-| 2 | `GET /api/dashboard?from=&to=` | the tightest budget of the month of `to` arrives as `budget_ref`, `budget_account_name`, `budget_left_minor`, `budget_pct` |
+| 1 | `GET /api/budgets?include_archived=true` | the category screen finds its category's budget by `account_ref`; the overview lists live budgets for the current month in the database timezone with `budgeted_minor`, `spent_minor`, `left_minor`, `pct`, `period_from`, `period_to` |
+| 2 | `GET /api/dashboard?from=&to=` | the tightest budget of the month of `to` arrives as `budget_ref`, `budget_account_ref`, `budget_account_name`, `budget_left_minor`, `budget_pct`; its tile opens the category page |
 
 ### 2.2 Create, edit, archive
 
 | # | call | notes |
 | --- | --- | --- |
-| 1 | `POST /api/budgets` | `{account_ref, amount_minor, starts_on?}`; a live expense category other than `Unsorted`; one live budget per category |
-| 2 | `PATCH /api/budgets/{ref}` | `{amount_minor}` writes a new version starting this month and answers its new ref; `{archived:true}` keeps the row readable |
-| 3 | `GET /api/budgets/{ref}?months=12` | current summary plus trailing monthly history; months before `starts_on` are omitted |
+| 1 | category screen `/manage/categories/{ref}` | the inline Monthly budget panel shows the current month and sets, edits or archives the limit without leaving the category |
+| 2 | `POST /api/budgets` | `{account_ref, amount_minor, starts_on?}`; a live expense category other than `Unsorted`; one live budget per category |
+| 3 | `PATCH /api/budgets/{ref}` | `{amount_minor}` writes a new version starting this month and answers its new ref; `{archived:true}` keeps the row readable |
+| 4 | `GET /api/budgets/{ref}?months=12` | current summary plus trailing monthly history; months before `starts_on` are omitted |
 
 ## 3. Backend, end to end
 
@@ -62,7 +63,7 @@ expense category for a calendar month. Money never moves because of a budget; `s
 **Rollout**
 
 1. Migration `0010_budgets.sql` and root routes.
-2. `/manage/budgets` list, create, edit and detail screens with the dashboard tile.
+2. Inline category budget panel on `/manage/categories/{ref}`, `/manage/budgets` overview list/create/edit/detail screens, and the dashboard tile opening the category.
 3. Weekly periods and rollover remain unshipped plans, not fields with dead behaviour.
 
 ## 5. Acceptance criteria

@@ -13,6 +13,18 @@ export function useBudgets(month?: string) {
   })
 }
 
+/** The one budget for a category, archived included, so the category page can show or replace it. */
+export function useCategoryBudget(accountRef: string) {
+  return useQuery({
+    queryKey: ['budgets', 'category', accountRef],
+    queryFn: async () => {
+      const list = await listBudgets({ include_archived: 'true' })
+
+      return list.budgets.find((row) => row.account_ref === accountRef)
+    },
+  })
+}
+
 export function useBudget(ref: string, months = 12) {
   return useQuery({
     queryKey: ['budgets', 'detail', ref, months],

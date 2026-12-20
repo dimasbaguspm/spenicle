@@ -292,14 +292,17 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       account detail on a phone stacks a `BALANCE · kind` eyebrow with its eye
                       toggle and a structured Matched / Still to check or Over-matched summary,
                       category detail stacks its kind eyebrow with the figure, and both keep
-                      Analytics and Edit inline plus an overflow menu),
-                      `/manage/budgets` (+ `/new`, `/{ref}`, `/{ref}/edit`: monthly limits per
-                      expense category; the list shows budgeted, spent, left and a percent bar for
-                      the current month and the detail adds trailing monthly history; create picks
-                      a category other than `Unsorted` and an amount, edit writes a new version from
-                      the current month while completed months keep the old amount, archive keeps
-                      the row readable; the dashboard renders the tightest budget of the month of
-                      `to` as a tile linking to its budget),
+                      Analytics and Edit inline plus an overflow menu; an expense category other
+                      than `Unsorted` carries the inline **Monthly budget** panel — this month's
+                      budgeted/spent/left with a percent bar, inline Set/Edit form and Archive,
+                      with a History link when a budget exists), `/manage/budgets` (+ `/new`,
+                      `/{ref}`, `/{ref}/edit`: the cross-category overview of monthly limits, with
+                      budgeted/spent/left and percent bar per category for the current month and
+                      trailing monthly history on the detail; create picks an eligible category
+                      and amount, edit writes a new version from the current month while completed
+                      months keep the old amount, archive keeps the row readable; the dashboard
+                      renders the tightest budget of the month of `to` as a tile linking to the
+                      category page where the budget is managed),
                       `/manage/recurring`
                       (the same four: list with search + All/Active/Paused/Ended counts, card rows
                       on phones and a desktop table; grouped new/edit form with live split and
