@@ -40,7 +40,7 @@ export function usePayeeDetailCopy(name: string) {
 
   return {
     tour: tours.payees,
-    items: usePayeeCrumbs(),
+    items: [...usePayeeCrumbs(), { label: name }],
     title: name,
     subtitle: t('payee.detail.subtitle'),
   }

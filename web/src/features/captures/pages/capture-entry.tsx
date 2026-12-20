@@ -18,6 +18,7 @@ import { IntakeChooser, ManualEntry, type Mode } from '@/features/ledger'
 import { useDraftCopy, useSettledCopy } from '../copy'
 import { useCaptures, useReviewCapture } from '../queries'
 import { draftDefaults, draftPrefill, draftRefs, matchPayee, parseDraft } from '../model/draft'
+import { captureTitle } from '../model/row'
 
 /**
  * The capture's review step lives on the new-entry route: the same composer, prefilled from the
@@ -34,7 +35,11 @@ export function CaptureEntryPage({ captureRef }: { captureRef: string }) {
 
   const capture = held.data?.captures[0]
   const draft = parseDraft(capture?.draft_json)
-  const copy = useDraftCopy(draft?.merchant)
+  const copy = useDraftCopy({
+    merchant: draft?.merchant,
+    capture:
+      capture === undefined ? undefined : { ref: captureRef, title: captureTitle(capture, t) },
+  })
   const settled = useSettledCopy(capture?.status ?? '')
   const accounts = meta.data?.accounts ?? []
   const payees = meta.data?.payees ?? []

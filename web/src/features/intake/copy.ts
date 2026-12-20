@@ -25,3 +25,19 @@ export function useMessagesCopy() {
     subtitle: t('message.subtitle'),
   }
 }
+
+/** One mail in the reader: its subject names the page and closes the trail. */
+export function useMessageDetailCopy(subject: string) {
+  const { t } = useTranslation()
+
+  return {
+    items: [
+      { label: t('manage.crumb'), to: '/manage' },
+      { label: t('intake.crumb'), to: '/manage/mail' },
+      { label: t('message.crumb'), to: '/manage/mail/messages' },
+      { label: subject },
+    ],
+    title: subject,
+    subtitle: t('message.detailSubtitle'),
+  }
+}

@@ -74,12 +74,25 @@ export function useSettledCopy(status: string) {
 }
 
 /** The review-entry step: the merchant names the page when the rail read one. */
-export function useDraftCopy(merchant: string | undefined) {
+export function useDraftCopy({
+  merchant,
+  capture,
+}: {
+  merchant: string | undefined
+  /** the capture under review, so the trail passes through it before the entry form */
+  capture?: { ref: string; title: string } | undefined
+}) {
   const { t } = useTranslation()
   const named = merchant !== undefined && merchant !== ''
 
   return {
-    items: [...useCaptureCrumbs(), { label: t('capture.draft.crumb') }],
+    items: [
+      ...useCaptureCrumbs(),
+      ...(capture === undefined
+        ? []
+        : [{ label: capture.title, to: `/manage/captures/${capture.ref}` }]),
+      { label: t('capture.draft.crumb') },
+    ],
     title: t('capture.draft.title'),
     subtitle: named
       ? t('capture.draft.subtitleWithMerchant', { merchant })

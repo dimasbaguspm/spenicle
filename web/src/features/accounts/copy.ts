@@ -54,7 +54,7 @@ export function useAccountDetailCopy(scope: Scope, name: string) {
 
   return {
     tour: isCategory ? tours.categories : tours.accounts,
-    items: crumbsOf(t, scope),
+    items: [...crumbsOf(t, scope), { label: name }],
     title: name,
     subtitle: t(isCategory ? 'account.detail.categorySubtitle' : 'account.detail.accountSubtitle'),
   }

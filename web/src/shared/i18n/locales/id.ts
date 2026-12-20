@@ -677,6 +677,7 @@ export const id: IdCatalogue = {
       reversedAndLive: 'Dibatalkan dan aktif',
       chip_other: '{{count}} saringan',
       removeAll: 'Hapus semua',
+      more: 'Filter lainnya',
       unknownAccount: 'akun',
       unknownCategory: 'kategori',
       unknownPayee: 'penerima',

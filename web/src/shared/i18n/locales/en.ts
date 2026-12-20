@@ -695,6 +695,7 @@ export const en = {
       chip_one: '{{count}} filter',
       chip_other: '{{count}} filters',
       removeAll: 'Remove all',
+      more: 'More filters',
       unknownAccount: 'account',
       unknownCategory: 'category',
       unknownPayee: 'payee',

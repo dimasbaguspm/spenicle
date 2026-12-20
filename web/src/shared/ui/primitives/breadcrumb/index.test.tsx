@@ -78,4 +78,43 @@ describe('Breadcrumb', () => {
       tc.current === undefined ? [] : [tc.current],
     )
   })
+
+  it('folds a five-stop trail to its first and last two stops', () => {
+    const { container } = renderCrumb([
+      { label: 'Home', to: '/dashboard' },
+      { label: 'Manage', to: '/manage' },
+      { label: 'Payees', to: '/manage/payees' },
+      { label: 'Grab', to: '/manage/payees/abc' },
+      { label: 'Edit' },
+    ])
+
+    const stops = [...container.querySelectorAll('ol > li')]
+      .filter((node) => node.getAttribute('aria-hidden') !== 'true')
+      .map((node) => {
+        const visible = node.cloneNode(true) as HTMLElement
+        visible.querySelector('.sr-only')?.remove()
+
+        return visible.textContent?.replace(/\s+/g, ' ').trim()
+      })
+
+    expect(stops).toEqual(['Home', '…', 'Grab', 'Edit'])
+    expect(container.querySelector('.sr-only')?.textContent).toBe('Manage, Payees')
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(['Home', 'Grab'])
+  })
+
+  it('leaves a four-stop trail unfolded', () => {
+    const { container } = renderCrumb([
+      { label: 'Home', to: '/dashboard' },
+      { label: 'Manage', to: '/manage' },
+      { label: 'Payees', to: '/manage/payees' },
+      { label: 'Grab' },
+    ])
+
+    const stops = [...container.querySelectorAll('ol > li')]
+      .filter((node) => node.getAttribute('aria-hidden') !== 'true')
+      .map((node) => node.textContent?.replace(/\s+/g, ' ').trim())
+
+    expect(stops).toEqual(['Home', 'Manage', 'Payees', 'Grab'])
+    expect(container.querySelector('.sr-only')).toBeNull()
+  })
 })

@@ -15,6 +15,7 @@ import { absent } from '@/shared/lib/text'
 import { deeplink } from '@/shared/lib/deeplink'
 import { RecurringFields } from '../components/rule-form'
 import { recurringPatch, recurringResolver, recurringValues } from '../model/form'
+import { recurringRow } from '../model/row'
 import { useEditRecurringCopy } from '../copy'
 
 /**
@@ -25,7 +26,6 @@ export function EditRecurringPage() {
   const optionalError = useOptionalApiError()
   const { t } = useTranslation()
   const apiError = useOptionalApiError()
-  const copy = useEditRecurringCopy()
   const { ref } = useParams({ from: '/manage/recurring/$ref/edit' })
   const navigate = useNavigate()
   const meta = useMeta()
@@ -37,6 +37,8 @@ export function EditRecurringPage() {
   const rule = held.data?.recurring[0]
   const accounts = meta.data?.accounts ?? []
   const payees = meta.data?.payees ?? []
+  const row = rule === undefined ? undefined : recurringRow(rule, payees, accounts, money.scale, t)
+  const copy = useEditRecurringCopy(row?.title ?? t('recurring.rule'), ref)
   const category = accounts.find((account) => account.ref === rule?.category_ref)
   const income = category?.kind === 'income'
   const account = accounts.find((item) => item.ref === rule?.account_ref)

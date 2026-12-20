@@ -25,7 +25,6 @@ export function EditRulePage() {
   const optionalError = useOptionalApiError()
   const { t } = useTranslation()
   const apiError = useOptionalApiError()
-  const copy = useEditRuleCopy()
   const { ref } = useParams({ from: '/manage/rules/$ref/edit' })
   const navigate = useNavigate()
   const meta = useMeta()
@@ -33,6 +32,7 @@ export function EditRulePage() {
   const held = useRules({ limit: 200, include_archived: 'true' })
 
   const rule = held.data?.rules.find((row) => row.ref === ref)
+  const copy = useEditRuleCopy(rule?.pattern ?? t('rule.detail.title'), ref)
   const accounts = meta.data?.accounts ?? []
 
   return (
