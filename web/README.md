@@ -682,6 +682,18 @@ Between the form and the list is **Try a line**: type a payee name or a raw stat
 (`payee_default`, `rule_exact`, `rule_contains`, `none`). It writes nothing, which is what makes it
 safe to poke at while tuning a pattern.
 
+## Budgets — one monthly limit per category
+
+`/manage/budgets` lists this month's live budgets in name order with a percent bar and
+"Rp300.000 left of Rp1.500.000". A budget is always monthly: the create form picks one live
+expense category other than `Unsorted` and a `MoneyField` amount, with no period or rollover
+control. `/{ref}` shows the summary, the category link and the trailing monthly history; Edit
+posts `{amount_minor}` and follows the new version's ref, because the API archives the old
+version and writes a new one starting this month so completed months keep the old amount.
+Archive sends `{archived: true}` and the row stays readable. The dashboard renders the
+tightest budget of the month in `budget_ref` / `budget_left_minor` / `budget_pct` as a tile
+linking to its budget detail screen. Copy lives under `budget.*` in both catalogs.
+
 ## Receipt reading — BYOK providers in Manage
 
 `/manage/reading` is the root-only Receipt reading screen, laid out as one straight column:

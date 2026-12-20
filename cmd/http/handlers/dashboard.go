@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -12,6 +13,7 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/common/validating"
 	"github.com/dimasbaguspm/spenicle/internal/constant"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
+	"github.com/dimasbaguspm/spenicle/internal/module/budget"
 )
 
 const (
@@ -53,16 +55,21 @@ func dashboardWindow(query dashboardQuery) (time.Time, time.Time, error) {
 }
 
 type dashboardResponse struct {
-	From            string               `format:"date"                 json:"from"`
-	To              string               `format:"date"                 json:"to"`
-	BaseCurrency    string               `json:"base_currency"          maxLength:"3"           minLength:"3"`
-	Month           string               `json:"month"`
-	SpendMinor      string               `json:"spend_minor"            pattern:"^[+-]?[0-9]+$"`
-	IncomeMinor     string               `json:"income_minor"           pattern:"^[+-]?[0-9]+$"`
-	NetMinor        string               `json:"net_minor"              pattern:"^[+-]?[0-9]+$"`
-	Months          []monthTotalResponse `json:"months"`
-	PendingCaptures int                  `json:"pending_captures"`
-	TopCategory     *topCategoryResponse `json:"top_category,omitempty"`
+	From              string               `format:"date"                        json:"from"`
+	To                string               `format:"date"                        json:"to"`
+	BaseCurrency      string               `json:"base_currency"                 maxLength:"3"            minLength:"3"`
+	Month             string               `json:"month"`
+	SpendMinor        string               `json:"spend_minor"                   pattern:"^[+-]?[0-9]+$"`
+	IncomeMinor       string               `json:"income_minor"                  pattern:"^[+-]?[0-9]+$"`
+	NetMinor          string               `json:"net_minor"                     pattern:"^[+-]?[0-9]+$"`
+	Months            []monthTotalResponse `json:"months"`
+	PendingCaptures   int                  `json:"pending_captures"`
+	TopCategory       *topCategoryResponse `json:"top_category,omitempty"`
+	BudgetRef         string               `json:"budget_ref,omitempty"          pattern:"^[0-9a-f]{32}$"`
+	BudgetAccountRef  string               `json:"budget_account_ref,omitempty"  pattern:"^[0-9a-f]{32}$"`
+	BudgetAccountName string               `json:"budget_account_name,omitempty"`
+	BudgetLeftMinor   string               `json:"budget_left_minor,omitempty"   pattern:"^[+-]?[0-9]+$"`
+	BudgetPct         *int64               `json:"budget_pct,omitempty"`
 }
 
 func monthTotals(months []entity.MonthTotal) []monthTotalResponse {
@@ -79,6 +86,23 @@ func monthTotals(months []entity.MonthTotal) []monthTotalResponse {
 	return out
 }
 
+func tightestBudget(budgets []budget.Summary) *budget.Summary {
+	if len(budgets) == 0 {
+		return nil
+	}
+
+	best := budgets[0]
+
+	for _, candidate := range budgets[1:] {
+		if candidate.Pct > best.Pct ||
+			(candidate.Pct == best.Pct && candidate.AccountName < best.AccountName) {
+			best = candidate
+		}
+	}
+
+	return &best
+}
+
 func topCategory(categories []entity.CategoryTotal) *topCategoryResponse {
 	if len(categories) == 0 {
 		return nil
@@ -92,7 +116,7 @@ func topCategory(categories []entity.CategoryTotal) *topCategoryResponse {
 }
 
 // @Summary     The landing tiles in one response
-// @Description One round trip for the screen: the window totals, the month series, the pending capture count and the biggest category.
+// @Description One round trip for the screen: the window totals, the month series, the pending capture count, the biggest category and the tightest budget in the month of `to` when one exists (`budget_ref`, `budget_account_ref`, `budget_account_name`, `budget_left_minor`, `budget_pct`).
 // @Tags        dashboard
 // @Produce     json
 // @Param       from query string true "window start"
@@ -144,16 +168,7 @@ func (s *Server) GetDashboard(w http.ResponseWriter, r *http.Request) {
 		NetMinor:     "0",
 		Months:       monthTotals(months),
 	}
-
-	if len(months) > 0 {
-		latest := months[len(months)-1]
-		out.Month = latest.Month
-		out.SpendMinor = strconv.FormatInt(latest.SpendMinor, 10)
-		out.IncomeMinor = strconv.FormatInt(latest.IncomeMinor, 10)
-		out.NetMinor = strconv.FormatInt(latest.NetMinor, 10)
-	} else {
-		out.Month = to.Format(constant.DateLayout)[:7]
-	}
+	fillDashboardMonths(&out, months, to)
 
 	pending, err := s.deps.Analytics.CaptureCount(ctx, from, to, constant.CaptureStatusPending)
 	if err != nil {
@@ -173,5 +188,52 @@ func (s *Server) GetDashboard(w http.ResponseWriter, r *http.Request) {
 
 	out.TopCategory = topCategory(categories)
 
+	if budgetErr := s.attachBudget(ctx, &out, to); budgetErr != nil {
+		s.writeClassified(ctx, w, budgetErr)
+
+		return
+	}
+
 	httpx.WriteJSON(w, http.StatusOK, out)
+}
+
+func fillDashboardMonths(out *dashboardResponse, months []entity.MonthTotal, to time.Time) {
+	if len(months) == 0 {
+		out.Month = to.Format(constant.DateLayout)[:7]
+
+		return
+	}
+
+	latest := months[len(months)-1]
+	out.Month = latest.Month
+	out.SpendMinor = strconv.FormatInt(latest.SpendMinor, 10)
+	out.IncomeMinor = strconv.FormatInt(latest.IncomeMinor, 10)
+	out.NetMinor = strconv.FormatInt(latest.NetMinor, 10)
+}
+
+func (s *Server) attachBudget(
+	ctx context.Context,
+	out *dashboardResponse,
+	to time.Time,
+) error {
+	budgets, err := s.deps.Budgets.List(
+		ctx, time.Date(to.Year(), to.Month(), 1, 0, 0, 0, 0, time.UTC), false,
+	)
+	if err != nil {
+		return err
+	}
+
+	watch := tightestBudget(budgets)
+	if watch == nil {
+		return nil
+	}
+
+	pct := watch.Pct
+	out.BudgetRef = watch.Ref
+	out.BudgetAccountRef = watch.AccountRef
+	out.BudgetAccountName = watch.AccountName
+	out.BudgetLeftMinor = strconv.FormatInt(watch.LeftMinor, 10)
+	out.BudgetPct = &pct
+
+	return nil
 }

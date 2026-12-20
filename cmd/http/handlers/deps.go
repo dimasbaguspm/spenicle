@@ -7,6 +7,7 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/common/ratelimit"
 	"github.com/dimasbaguspm/spenicle/internal/common/seal"
 	"github.com/dimasbaguspm/spenicle/internal/module/auth"
+	"github.com/dimasbaguspm/spenicle/internal/module/budget"
 	"github.com/dimasbaguspm/spenicle/internal/module/captures"
 	"github.com/dimasbaguspm/spenicle/internal/module/categorization"
 	"github.com/dimasbaguspm/spenicle/internal/module/connections"
@@ -35,6 +36,7 @@ type Deps struct {
 	Rules            repository.Categorization
 	Categorization   categorization.Contract
 	Analytics        repository.Analytics
+	Budgets          budget.Contract
 	CustomQueries    repository.CustomQueries
 	Artifacts        repository.Artifacts
 	Health           repository.System

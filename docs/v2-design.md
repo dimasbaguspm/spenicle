@@ -136,18 +136,21 @@ context and opens no span: there is no boundary to trace.
 Multi-user, tags, geo/map, TUI, envelope budgets, cross-currency account transfers,
 multi-currency account ledgers, auto-posting recurring rules, bank API integrations.
 
-## Schema (25 domain tables plus `schema_migrations`)
+## Schema (29 domain tables plus `schema_migrations`)
 
 Canonical DDL with every column lives in [`v2-api.md`](./v2-api.md). Summary:
 
 | table | purpose |
 | --- | --- |
 | `settings` | sealed app settings and key/value worker stamps |
+| `users` | the single owner row with the PBKDF2 hash |
+| `sessions` | one row per signed-in device, digest only |
 | `api_tokens` | hashed tokens with scopes, for agents and scripts |
 | `fx_rates` | ECB EUR pairs per business day |
 | `accounts` | assets, liabilities, and - as `expense`/`income` rows - categories |
 | `payees` | counterparties, with capture defaults |
 | `categorization_rules` | deterministic payee → category rules |
+| `budgets` | monthly category limits, versioned by `starts_on`; spent derived from postings |
 | `recurring_rules` | scheduled expectations; no detection path is shipped |
 | `entries` | what a human says happened |
 | `postings` | where money moved, zero-sum per entry |
@@ -165,6 +168,9 @@ Canonical DDL with every column lives in [`v2-api.md`](./v2-api.md). Summary:
 | `audit_log` | append-only record of every state change |
 | `connections` | one sealed credential per provider, shared by every service that needs it |
 | `mail_messages` | the reference a mailbox poll leaves behind: handle, revision, outcome |
+| `push_subscriptions` | sealed Web Push endpoints tied to a session |
+| `notification_preferences` | generic action kind toggles |
+| `notification_outbox` | per-subscription delivery queue with dedupe |
 
 `schema_migrations` is managed by the Go migrator and is not a domain table. There is no
 month table: monthly totals are derived from `postings`.
@@ -500,10 +506,21 @@ Today captures arrive only through the API and the worker's mailbox poll.
 No tiles table. `GET /api/dashboard` requires `from` and `to` (ordered, at most 366 days)
 and returns `{from,to,base_currency,month,spend_minor,income_minor,net_minor,months,
 pending_captures,top_category?}`. `top_category` carries `account_ref`, `account_name`
-and `amount_minor` when the window has an expense category.
+and `amount_minor` when the window has an expense category. When the month of `to` has live
+budgets it also carries `budget_ref`, `budget_account_ref`, `budget_account_name`,
+`budget_left_minor` and `budget_pct` for the tightest budget.
 
 **Planned, not shipped:** safe-to-spend, 30/60/90 forecast, month pace and top-payee
 tiles. They are not fields on the live response.
+
+## Budgets
+
+Monthly category budgets are shipped v1: `GET/POST /api/budgets` and `GET/PATCH
+/api/budgets/{ref}` over the `budgets` table (`0010`). One live monthly limit per expense
+category other than `Unsorted`; `spent_minor` and `left_minor` derive from postings on read;
+an amount change archives the live version and inserts a new one starting the current
+month's first day, so completed months keep the old amount. There is no weekly period, no
+rollover and no stored snapshot: a past entry correction moves that past month's spent.
 
 ## Build order (historical)
 

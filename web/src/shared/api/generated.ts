@@ -332,6 +332,54 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/budgets': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Every monthly budget and how much is left in the chosen month
+     * @description The month defaults to the current calendar month in the database timezone. Spent is derived from postings on every read; a category nets to zero when it has no spending. Archived budgets are omitted unless `include_archived=true`.
+     */
+    get: operations['getApiBudgets']
+    put?: never
+    /**
+     * Create a monthly budget for an expense category
+     * @description One live budget per category; a second live budget for the same category answers `409 duplicate`. The category must be an expense category other than `Unsorted`. `starts_on` defaults to the first day of the current month and may be an earlier month's first day. The response describes the current month.
+     */
+    post: operations['postApiBudgets']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/budgets/{ref}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * One budget with its month-by-month history
+     * @description Answers the budget in the current month and up to 60 trailing monthly windows; months before the budget started are omitted. Archived budgets remain readable here.
+     */
+    get: operations['getApiBudgetsByRef']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /**
+     * Change a budget amount or archive it
+     * @description Send either `amount_minor` or `archived`, not both. A new amount archives the live version and writes a new one starting at the current month, so completed months keep the old amount; the response carries the new ref. Archiving keeps the row and its history readable.
+     */
+    patch: operations['patchApiBudgetsByRef']
+    trace?: never
+  }
   '/api/captures': {
     parameters: {
       query?: never
@@ -469,7 +517,7 @@ export interface paths {
     }
     /**
      * The landing tiles in one response
-     * @description One round trip for the screen: the window totals, the month series, the pending capture count and the biggest category.
+     * @description One round trip for the screen: the window totals, the month series, the pending capture count, the biggest category and the tightest budget in the month of `to` when one exists (`budget_ref`, `budget_account_ref`, `budget_account_name`, `budget_left_minor`, `budget_pct`).
      */
     get: operations['getApiDashboard']
     put?: never
@@ -1742,6 +1790,49 @@ export interface components {
       /** Format: date-time */
       worker_last_run_at?: string
     }
+    budgetCreateRequest: {
+      account_ref: string
+      amount_minor: string
+      starts_on?: string
+    }
+    budgetDetailResponse: {
+      budget?: components['schemas']['budgetResponse']
+      history?: components['schemas']['budgetMonthResponse'][]
+    }
+    budgetMonthResponse: {
+      budgeted_minor?: string
+      left_minor?: string
+      pct?: number
+      /** Format: date */
+      period_from?: string
+      /** Format: date */
+      period_to?: string
+      spent_minor?: string
+    }
+    budgetPatchRequest: {
+      amount_minor?: string
+      archived?: boolean
+    }
+    budgetResponse: {
+      account_name?: string
+      account_ref?: string
+      archived?: boolean
+      budgeted_minor?: string
+      category_archived?: boolean
+      /** Format: date-time */
+      created_at?: string
+      currency?: string
+      left_minor?: string
+      pct?: number
+      /** Format: date */
+      period_from?: string
+      /** Format: date */
+      period_to?: string
+      ref?: string
+      spent_minor?: string
+      /** Format: date */
+      starts_on?: string
+    }
     captureApprovedResponse: {
       capture?: components['schemas']['captureResponse']
       entry?: components['schemas']['entryResponse']
@@ -1858,6 +1949,11 @@ export interface components {
     }
     dashboardResponse: {
       base_currency?: string
+      budget_account_name?: string
+      budget_account_ref?: string
+      budget_left_minor?: string
+      budget_pct?: number
+      budget_ref?: string
       /** Format: date */
       from?: string
       income_minor?: string
@@ -3753,6 +3849,294 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['bootstrapResponse']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  getApiBudgets: {
+    parameters: {
+      query?: {
+        /** @description calendar month, YYYY-MM */
+        month?: string
+        /** @description true to include archived budgets */
+        include_archived?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            budgets?: components['schemas']['budgetResponse'][]
+            meta?: components['schemas']['Meta']
+            month?: string
+          }
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  postApiBudgets: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description the request body */
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['budgetCreateRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['budgetResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description duplicate */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  getApiBudgetsByRef: {
+    parameters: {
+      query?: {
+        /** @description history months, default 12, max 60 */
+        months?: number
+      }
+      header?: never
+      path: {
+        /** @description budget ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['budgetDetailResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  patchApiBudgetsByRef: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description budget ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    /** @description the request body */
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['budgetPatchRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['budgetResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description invalid_state */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
         }
       }
       /** @description Internal Server Error */

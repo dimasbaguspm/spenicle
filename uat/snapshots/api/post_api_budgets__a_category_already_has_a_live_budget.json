@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "duplicate",
+    "message": "create budget: duplicate name: constraint failed: UNIQUE constraint failed: budgets.account_ref (2067)"
+  }
+}

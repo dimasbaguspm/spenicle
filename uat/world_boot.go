@@ -25,6 +25,7 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/constant"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
 	"github.com/dimasbaguspm/spenicle/internal/module/auth"
+	"github.com/dimasbaguspm/spenicle/internal/module/budget"
 	"github.com/dimasbaguspm/spenicle/internal/module/captures"
 	"github.com/dimasbaguspm/spenicle/internal/module/categorization"
 	"github.com/dimasbaguspm/spenicle/internal/module/connections"
@@ -322,12 +323,15 @@ func (w *world) boot(ctx context.Context) error {
 			clockSystem,
 			imports.Options{MaxRows: limits.ImportMaxRows, CommitChunk: w.chunk()},
 		),
-		Accounts:         store,
-		Payees:           store,
-		Recurring:        store,
-		Rules:            store,
-		Categorization:   categorization.New(store),
-		Analytics:        store,
+		Accounts:       store,
+		Payees:         store,
+		Recurring:      store,
+		Rules:          store,
+		Categorization: categorization.New(store),
+		Analytics:      store,
+		Budgets: budget.New(
+			store, store, store, settingsService, settingsClock{at: w.apiAsOf}, w.location,
+		),
 		CustomQueries:    store,
 		Exports:          w.exports,
 		Artifacts:        store,

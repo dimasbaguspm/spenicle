@@ -15,7 +15,7 @@ Feature: Boot
     And the boot failure mentions "schema_migrations"
 
   Scenario: A database from a newer schema stops the boot
-    Given the database holds schema version "10"
+    Given the database holds schema version "11"
     When I boot the API
     Then the boot fails
-    And the boot failure mentions "unsupported schema version 10"
+    And the boot failure mentions "unsupported schema version 11"

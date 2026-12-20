@@ -146,6 +146,15 @@ type RuleChanged struct {
 	ArchivedAt  string `json:"archived_at,omitempty"`
 }
 
+// BudgetChanged records a monthly category budget that was created, re-versioned or archived.
+type BudgetChanged struct {
+	AccountRef  string `json:"account_ref,omitempty"  validate:"omitempty,ref"`
+	AmountMinor int64  `json:"amount_minor,omitempty"`
+	Currency    string `json:"currency,omitempty"     validate:"omitempty,currency"`
+	StartsOn    string `json:"starts_on,omitempty"    validate:"omitempty,datestr"`
+	ArchivedAt  string `json:"archived_at,omitempty"`
+}
+
 // SystemStarted records the build, service and start time of one supervised process.
 type SystemStarted struct {
 	Service       string `json:"service"        validate:"required,max=64"`

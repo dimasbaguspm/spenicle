@@ -123,7 +123,7 @@ internal/common/       no business logic: config (also the process graph), clock
 internal/constant/     every fixed value shared by more than one package: enums, the
                        audit kinds/actions/actors, the token scopes
 internal/entity/       shared structs + invariants; imports stdlib + constant only
-internal/module/       business logic: ledger, captures, imports, exports, export, rates,
+internal/module/       business logic: ledger, budgets, captures, imports, exports, export, rates,
                        settings, tokens, google, connections, intake, categorization, notifications.
                        A module never imports a sibling module: each defines the narrow port
                        it calls (or uses `common/notify` for notification events), and the
@@ -271,7 +271,7 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        displayed dashless UUID is its first 8 characters as a RefAnchor),
                        `/manage` (the four-panel icon-led index with live counts and one-line row
                       captions; panel headers are plain titles with no group icon or subtitle:
-                      Money setup — Accounts, Categories, Payees, Exchange rates; Routine —
+                      Money setup — Accounts, Categories, Payees, Budgets, Exchange rates; Routine —
                       Recurring plans, Category rules; Inbox & files — Review queue, Mailbox,
                       Statement imports, Exports; Security — Devices & access; two columns on
                       desktop and one stack on phones, and it owns `/manage/accounts` (+
@@ -293,6 +293,13 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       toggle and a structured Matched / Still to check or Over-matched summary,
                       category detail stacks its kind eyebrow with the figure, and both keep
                       Analytics and Edit inline plus an overflow menu),
+                      `/manage/budgets` (+ `/new`, `/{ref}`, `/{ref}/edit`: monthly limits per
+                      expense category; the list shows budgeted, spent, left and a percent bar for
+                      the current month and the detail adds trailing monthly history; create picks
+                      a category other than `Unsorted` and an amount, edit writes a new version from
+                      the current month while completed months keep the old amount, archive keeps
+                      the row readable; the dashboard renders the tightest budget of the month of
+                      `to` as a tile linking to its budget),
                       `/manage/recurring`
                       (the same four: list with search + All/Active/Paused/Ended counts, card rows
                       on phones and a desktop table; grouped new/edit form with live split and
@@ -382,7 +389,7 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       when the slice that owns it lands — the shell, the claim wizard, the sign-in
                       screen, `/welcome`, this appearance screen, the entries list, one entry, the
                       compose form with its three intakes, the capture queue, and everything under
-                      Manage — accounts, categories, payees, recurring, rules, imports, exports,
+                      Manage — accounts, categories, payees, budgets, recurring, rules, imports, exports,
                       access, the mailbox, receipt reading, preferences and activity, Analytics and
                       the first-run tour. Feature
                       labels, option lists, statuses, event names, activity sentences, onboarding
@@ -1162,7 +1169,7 @@ layer-qualified (`Repository.Sqlite.InsertEntry`) and opened directly with
   remember that deleting `spenicle.db` starts over with a new printed password and no
   receipts. `GET /api/bootstrap` reports `setup_completed: false` until the wizard lands.
 - Migrations are embedded and applied on boot (`internal/repository/sqlite/migrations`).
-  Nine files: `0001_init.sql` through `0009_drop_balance_cache.sql`, so `schema_version` is 9.
+  Ten files: `0001_init.sql` through `0010_budgets.sql`, so `schema_version` is 10.
   `0007` adds the free-form `metadata` JSON text to accounts/categories and payees; the web app
   keeps its `appearance` block there (`icon` preset, uploaded `icon_ref`, or hex `color`), while the
   API preserves any other JSON object up to 16 KiB verbatim. Uploaded icons live outside the
@@ -1178,7 +1185,10 @@ layer-qualified (`Repository.Sqlite.InsertEntry`) and opened directly with
   in `settings.vapid_private_key`; Web Push sends outbound HTTPS only, and delivery is the 5s
   worker cadence. `0009` drops the derived `entry_balances` table and the account balance
   cache columns (`balance_minor`, `balance_dirty`, `balance_through_on`); every balance is
-  summed from `postings` on read. **Forwards only from here** — every schema change is a new
+  summed from `postings` on read. `0010` adds `budgets` (one live monthly limit per expense
+  category enforced by a partial unique index, amount versions keyed by `starts_on`, no
+  `period`, `rollover` or `ends_on` column; spent is derived from postings on read).
+  **Forwards only from here** — every schema change is a new
   numbered file, never an edit to one that has shipped. A database reporting a version this
   build does not embed is refused at boot (`ErrUnsupportedSchema`), which is what stops a
   downgrade from half-reading a newer schema. The splitter is naive: no `;` inside a
