@@ -48,10 +48,11 @@ export function useNewImportCopy() {
 /** One statement: the file names the page, and the rows are what it is for. */
 export function useImportJobCopy(filename: string | undefined) {
   const { t } = useTranslation()
+  const title = filename ?? t('import.detail.title')
 
   return {
-    items: useImportCrumbs(),
-    title: filename ?? t('import.detail.title'),
+    items: [...useImportCrumbs(), { label: title }],
+    title,
     subtitle: t('import.detail.subtitle'),
   }
 }
@@ -59,6 +60,7 @@ export function useImportJobCopy(filename: string | undefined) {
 /** The failure state: the same trail, a name that says the row could not be read. */
 export function useImportFailureCopy() {
   const { t } = useTranslation()
+  const title = t('import.detail.title')
 
-  return { items: useImportCrumbs(), title: t('import.detail.title') }
+  return { items: [...useImportCrumbs(), { label: title }], title }
 }

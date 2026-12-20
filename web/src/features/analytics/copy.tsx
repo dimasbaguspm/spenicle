@@ -74,7 +74,7 @@ const scopeKeys: Record<
 }
 
 /** One entity's analytics: its own months, both directions, and what changed. */
-export function useEntityAnalyticsCopy(scope: AnalyticsScope, name: string) {
+export function useEntityAnalyticsCopy(scope: AnalyticsScope, name: string, ref: string) {
   const { t } = useTranslation()
   const keys = scopeKeys[scope]
   const own =
@@ -94,6 +94,7 @@ export function useEntityAnalyticsCopy(scope: AnalyticsScope, name: string) {
     items: [
       { label: t('manage.crumb'), to: '/manage' },
       { label: own, to: keys.crumbTo },
+      { label: name, to: keys.back.replace('$ref', ref) },
       { label: t('analytics.crumb') },
     ],
     title: name,

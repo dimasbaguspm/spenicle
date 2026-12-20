@@ -15,5 +15,5 @@ export {
   type MessageSearch,
   type MessageStatusFilter,
 } from './model/message-filters'
-export { useMailboxCopy, useMessagesCopy } from './copy'
+export { useMailboxCopy, useMessageDetailCopy, useMessagesCopy } from './copy'
 export * from './queries'

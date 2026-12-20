@@ -1,5 +1,4 @@
 import { useNavigate, useParams } from '@tanstack/react-router'
-import { useTranslation } from 'react-i18next'
 import { useApiError, useOptionalApiError } from '@/shared/hooks/use-api-error'
 
 import type { EntryPatch } from '@/shared/api/types'
@@ -20,7 +19,6 @@ import { useEditEntryCopy } from '../copy'
  * asks the API for a correction, so the page never decides which of the two happened.
  */
 export function EntryEditPage() {
-  const { t } = useTranslation()
   const apiError = useApiError()
   const optionalError = useOptionalApiError()
   const { ref } = useParams({ from: '/ledger/$ref/edit' })
@@ -38,9 +36,7 @@ export function EntryEditPage() {
   const draft = editDraft({
     entry: row,
     accounts: meta.data?.accounts ?? [],
-    payees: payees.data?.payees ?? [],
     scale: money.scale,
-    t,
   })
 
   const submit = (next: EntryEditValues) => {
@@ -79,9 +75,8 @@ export function EntryEditPage() {
         <EntryEditForm
           values={draft.values}
           editable={draft.editable}
-          payeeOptions={draft.payeeOptions}
-          moneyOptions={draft.moneyOptions}
-          categoryOptions={draft.categoryOptions}
+          accounts={draft.accounts}
+          payees={payees.data?.payees ?? []}
           scale={money.scale}
           error={optionalError(patch.error)}
           onSubmit={submit}
