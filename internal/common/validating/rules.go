@@ -282,8 +282,9 @@ func validAuditKind(field validator.FieldLevel) bool {
 	switch field.Field().String() {
 	case constant.AuditEntitySetting, constant.AuditEntityAccount, constant.AuditEntityPayee,
 		constant.AuditEntityRecurring, constant.AuditEntityEntry, constant.AuditEntityCapture,
-		constant.AuditEntityToken, constant.AuditEntityCategorizationRule, constant.AuditEntitySystem,
-		constant.AuditEntityNotificationPreference, constant.AuditEntityPushSubscription:
+		constant.AuditEntityToken, constant.AuditEntityCategorizationRule, constant.AuditEntityBudget,
+		constant.AuditEntitySystem, constant.AuditEntityNotificationPreference,
+		constant.AuditEntityPushSubscription:
 		return true
 	default:
 		return false

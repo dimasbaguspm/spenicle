@@ -1,0 +1,36 @@
+{
+  "budget": {
+    "account_name": "Food",
+    "account_ref": "<ref>",
+    "archived": false,
+    "budgeted_minor": "1500000",
+    "category_archived": false,
+    "created_at": "<timestamp>",
+    "currency": "IDR",
+    "left_minor": "300000",
+    "pct": 80,
+    "period_from": "2026-02-01",
+    "period_to": "2026-02-28",
+    "ref": "<ref>",
+    "spent_minor": "1200000",
+    "starts_on": "2026-01-01"
+  },
+  "history": [
+    {
+      "budgeted_minor": "1500000",
+      "left_minor": "1000000",
+      "pct": 33,
+      "period_from": "2026-01-01",
+      "period_to": "2026-01-31",
+      "spent_minor": "500000"
+    },
+    {
+      "budgeted_minor": "1500000",
+      "left_minor": "300000",
+      "pct": 80,
+      "period_from": "2026-02-01",
+      "period_to": "2026-02-28",
+      "spent_minor": "1200000"
+    }
+  ]
+}

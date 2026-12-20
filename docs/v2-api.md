@@ -54,6 +54,7 @@ Legend: **live** = shipped and covered by UAT, **partial** = some actions only,
 | — | `GET /api/google`, `POST /api/google/client`, `POST /api/google/mailbox/authorize`, `POST /api/google/mailbox/revoke`, `POST /api/google/signin/link`, `POST /api/google/signin/unlink`, `GET /api/google/signin`, `GET /api/google/callback` | live: one shared sealed Google client, one mailbox connection row, one linked Google sign-in subject and one browser callback for all three flows |
 | — | `GET /api/notifications`, `PATCH /api/notifications/preferences`, `POST /api/notifications/subscriptions`, `POST /api/notifications/subscriptions/{ref}/revoke`, `POST /api/notifications/test` | live: Web Push subscriptions, test delivery, and the `capture_ready` / `entry_posted` triggers (both default off); spend/report triggers are not wired |
 | — | `GET/POST /api/categorization/rules`, `PATCH /api/categorization/rules/{ref}`, `GET /api/categorization/suggest` | live: deterministic rules suggest a category, the suggestion endpoint explains the tier and never posts |
+| — | `GET/POST /api/budgets`, `GET/PATCH /api/budgets/{ref}` | live: monthly category limits, versioned by `starts_on`, with spent and left derived from postings on read; no weekly period and no rollover |
 
 ## Review rounds folded in
 
@@ -147,8 +148,8 @@ with the hash verbatim. Both are idempotent and keyed on `users` being empty.
 
 Scopes: `entries:read|write`, `captures:read|write`, `accounts:read|write`, `payees:read|write`,
 `recurring:read|write`, `imports:read|write`, `exports:read|write`, `analytics:read|write`,
-`categorization:read|write`, `audit:read`, `dashboard:read`, `settings:read`, `rates:read`,
-`admin`, plus `*`.
+`budgets:read|write`, `categorization:read|write`, `audit:read`, `dashboard:read`,
+`settings:read`, `rates:read`, `admin`, plus `*`.
 
 The route scope is the floor, not the whole answer: a handler declares any extra scope the
 action needs. `PATCH /api/captures/{ref}` needs `entries:write` to approve, `entries:read` to
@@ -476,18 +477,40 @@ ordered — payee default, exact rule on the payee name, `contains`/`prefix` rul
 name, `contains`/`prefix` rule on the note, then `none` — and inside a tier it is decided by
 `priority DESC`, pattern length `DESC`, `created_at ASC`.
 
-## 1.16 Canonical DDL
+## 1.16 `budgets`
 
-`internal/repository/sqlite/migrations/0001_init.sql` through `0009_drop_balance_cache.sql`
+| column | type | notes |
+| --- | --- | --- |
+| `id` | INTEGER PK | |
+| `ref` | TEXT | 32 lowercase hex, the only wire identifier |
+| `account_ref` | TEXT | the expense category's `ref` |
+| `amount_minor` | INTEGER | positive minor units in the base currency |
+| `currency` | TEXT | the locked base currency at creation |
+| `starts_on` | TEXT | `YYYY-MM-DD`, first day of the month the version takes effect |
+| `archived_at` | TEXT NULL | superseded or archived; never deleted |
+| `created_at` | TEXT | |
+
+`CREATE UNIQUE INDEX ux_budgets_live ON budgets (account_ref) WHERE archived_at IS NULL`:
+one live budget per category. A budget is monthly only; there is no `period` or `rollover`
+column in v1. Editing the amount archives the live row and inserts a new one starting on the
+current month's first day, so completed months keep the version in force. `spent` is never
+stored: it sums `postings.base_amount_minor` on `expense` accounts for the calendar month of
+`occurred_on` with reversed entries and reversals excluded, so a past correction updates the
+past month.
+
+## 1.17 Canonical DDL
+
+`internal/repository/sqlite/migrations/0001_init.sql` through `0010_budgets.sql`
 (`//go:embed migrations/*.sql` in `migrate.go`) are the canonical DDL. They are embedded and
-applied in order on boot. There are 28 domain tables plus `schema_migrations`, managed in Go;
-`schema_version` is 9. `0001` is the ledger and the queues, `0002` adds `users` and `sessions`,
+applied in order on boot. There are 29 domain tables plus `schema_migrations`, managed in Go;
+`schema_version` is 10. `0001` is the ledger and the queues, `0002` adds `users` and `sessions`,
 `0003` adds `users.name`, `0004` adds the payee's place (`lat_e6`/`lng_e6`, microdegrees as
 integers), `0005` and `0006` add mail search and watch columns, `0007` adds free-form
 `metadata` to accounts and payees, `0008` adds `push_subscriptions`,
-`notification_preferences` and `notification_outbox` for the Web Push foundation, and
+`notification_preferences` and `notification_outbox` for the Web Push foundation,
 `0009` drops `entry_balances` and the `accounts` balance cache columns so balances derive
-from `postings` on read. The tables
+from `postings` on read, and `0010` adds `budgets` with one live version per expense category.
+The tables
 and columns highlighted above are the API-facing subset: `capture_payloads`, `artifacts`, `import_batches`, `import_rows`, `import_events`,
 `import_uploads`, `import_upload_chunks`, `exports`, `export_events`, `custom_queries`,
 `push_subscriptions`, `notification_preferences`, `notification_outbox` and
@@ -563,6 +586,10 @@ token.
 | PATCH | `/api/analytics/custom/{ref}` | `analytics:write` | edit a saved query |
 | GET | `/api/analytics/custom/{ref}` | `analytics:read` | run a saved query |
 | GET | `/api/dashboard` | `dashboard:read` | dashboard aggregates |
+| GET | `/api/budgets` | `budgets:read` | monthly budgets with derived spent, left and percent |
+| POST | `/api/budgets` | `budgets:write` | create a monthly budget on an expense category |
+| GET | `/api/budgets/{ref}` | `budgets:read` | one budget with its trailing monthly history |
+| PATCH | `/api/budgets/{ref}` | `budgets:write` | change the amount (new version) or archive |
 | GET | `/api/categorization/rules` | `categorization:read` | list deterministic rules |
 | POST | `/api/categorization/rules` | `categorization:write` | create a rule |
 | PATCH | `/api/categorization/rules/{ref}` | `categorization:write` | edit a rule |
@@ -1090,7 +1117,7 @@ sequenceDiagram
     API->>DB: SELECT monthly totals in the window
     API->>DB: SELECT pending captures received in the window
     API->>DB: SELECT top expense category in the window
-    API-->>UI: 200 {from, to, base_currency, month, spend_minor, income_minor, net_minor, months, pending_captures, top_category?}
+    API-->>UI: 200 {from, to, base_currency, month, spend_minor, income_minor, net_minor, months, pending_captures, top_category?, budget_*?}
 ```
 
 `from` and `to` are required, inclusive, and echoed in the response. The inclusive window
@@ -1098,9 +1125,42 @@ must not span more than 366 days. The month tile describes the newest month with
 that window; an empty window uses the month of `to`. `months` carries every month in the
 window, oldest first, zero-filled for months with no postings. `top_category` is omitted when the window has no
 expense category; when present it carries `account_ref`, `account_name` and `amount_minor`.
-There is no server-side default and no safe-to-spend, forecast or month-pace field.
+When the month of `to` has live budgets the response also carries `budget_ref`,
+`budget_account_ref`, `budget_account_name`, `budget_left_minor` and `budget_pct` for the
+tightest budget (highest percent, ties by account name). There is no server-side default and
+no safe-to-spend, forecast or month-pace field.
 
-## 3.18 `POST /api/tokens`
+## 3.18 Budgets
+
+`GET /api/budgets?month=YYYY-MM&include_archived=true|false` answers one row per live budget
+(or archived budget when asked) with `budgeted_minor`, `spent_minor`, `left_minor`, `pct`,
+`period_from` and `period_to`. `month` defaults to the current calendar month in the database
+timezone. `POST /api/budgets` takes `{account_ref, amount_minor, starts_on?}`; the category
+must be a live `expense` account other than `Unsorted`, `amount_minor` is positive, and
+`starts_on` defaults to the current month's first day. A second live budget for one category
+is `409 duplicate`. `GET /api/budgets/{ref}?months=12` adds `history` (oldest first, up to 60
+months) and keeps archived versions readable. `PATCH /api/budgets/{ref}` takes either
+`amount_minor` or `archived`: a new amount archives the live version and writes a new one
+from the current month; archiving stamps `archived_at` and never deletes. Every write appends
+its typed `budget` audit row in the same transaction. There is no weekly period, no rollover,
+no stored spent counter and no DELETE.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant UI as Budgets screen
+    participant API as Budget handler
+    participant B as budget module
+    participant DB as SQLite
+    UI->>API: GET /api/budgets?month=YYYY-MM
+    API->>B: List(month, include_archived)
+    B->>DB: SELECT budget versions and account
+    B->>DB: SELECT SUM(expense postings) for the month
+    B-->>API: summary rows
+    API-->>UI: 200 month, budgets, meta
+```
+
+## 3.19 `POST /api/tokens`
 
 Root-only. `{ "name":"laptop-agent", "scopes":["captures:write","dashboard:read"],
 "expires_at":"2026-12-31T00:00:00Z" }`; `expires_at` is optional. Returns the token row
@@ -1123,7 +1183,7 @@ sequenceDiagram
     API-->>U: 201 token row and plaintext secret shown once
 ```
 
-## 3.19 `POST /api/tokens/{ref}/revoke`
+## 3.20 `POST /api/tokens/{ref}/revoke`
 
 Root-only. Revocation stamps `revoked_at`; the row and its journal entries remain and the
 credential stops authenticating. The `200` response is the token row, never the secret.
@@ -1142,7 +1202,7 @@ sequenceDiagram
     API-->>U: 200 token row, secret never returned again
 ```
 
-## 3.20 `GET /healthz`
+## 3.21 `GET /healthz`
 
 Public.
 `200 {"status":"ok","version":"v0.1.1+e0d15ce"}`
@@ -1167,7 +1227,7 @@ boot state it used to publish — `started_at`, `schema_version`, `base_currency
 `worker_last_run_at` and the capability flags — is on the public `GET /api/bootstrap`, and
 the sealer's 16-hex fingerprint is on the credentialed `GET /api/meta`.
 
-## 3.21 `GET /api/openapi.json`
+## 3.22 `GET /api/openapi.json`
 
 Public, no credential.
 `200` the embedded OpenAPI 3.1 document (`Content-Type: application/json; charset=utf-8`,

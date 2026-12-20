@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "invalid_request",
+    "message": "invalid budget: amount_minor must be positive"
+  }
+}

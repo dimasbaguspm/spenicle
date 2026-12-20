@@ -259,7 +259,9 @@ a change has to respect. The design is locked in [`docs/v2-design.md`](./docs/v2
 - **A native phone app or a sync.** Open it in your phone's browser, or add it to your home screen
   and use it like a regular app. It is still the web page your own computer serves, and there is no
   cloud sync.
-- **Envelope budgets.** There is no "Rp 400k left in Groceries" and no month-end close.
+- **Envelope budgets or a month-end close.** Monthly category limits live under Manage → Budgets
+  with spent and left derived from entries and a dashboard tile; there is no rollover, no weekly
+  period, no envelope account and no close that freezes a month.
 - **Talking to anyone.** No telemetry, no update check, no account. Point it at a collector or it
   sends nothing at all.
 

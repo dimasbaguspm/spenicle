@@ -10,6 +10,7 @@ type EntityTo =
   | '/manage/categories/$ref'
   | '/manage/payees/$ref'
   | '/manage/rules/$ref'
+  | '/manage/budgets/$ref'
   | '/manage/recurring/$ref'
   | '/manage/captures/$ref'
   | '/manage/access/token/$ref'
@@ -55,6 +56,7 @@ const entityKeys: Record<string, string> = {
   account: 'settings.activity.entities.account',
   payee: 'settings.activity.entities.payee',
   categorization_rule: 'settings.activity.entities.rule',
+  budget: 'settings.activity.entities.budget',
   recurring_rule: 'settings.activity.entities.recurring',
   api_token: 'settings.activity.entities.token',
   setting: 'settings.activity.entities.setting',
@@ -117,6 +119,8 @@ export function activityRow(
       return { ...base, to: '/manage/payees/$ref' }
     case 'categorization_rule':
       return { ...base, to: '/manage/rules/$ref' }
+    case 'budget':
+      return { ...base, to: '/manage/budgets/$ref' }
     case 'recurring_rule':
       return { ...base, to: '/manage/recurring/$ref' }
     case 'api_token':

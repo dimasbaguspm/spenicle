@@ -456,6 +456,137 @@
         },
         "type": "object"
       },
+      "budgetCreateRequest": {
+        "properties": {
+          "account_ref": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "amount_minor": {
+            "type": "string"
+          },
+          "starts_on": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_ref",
+          "amount_minor"
+        ],
+        "type": "object"
+      },
+      "budgetDetailResponse": {
+        "properties": {
+          "budget": {
+            "$ref": "#/components/schemas/budgetResponse"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/budgetMonthResponse"
+            },
+            "type": "array",
+            "uniqueItems": false
+          }
+        },
+        "type": "object"
+      },
+      "budgetMonthResponse": {
+        "properties": {
+          "budgeted_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "left_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "pct": {
+            "type": "integer"
+          },
+          "period_from": {
+            "format": "date",
+            "type": "string"
+          },
+          "period_to": {
+            "format": "date",
+            "type": "string"
+          },
+          "spent_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "budgetPatchRequest": {
+        "properties": {
+          "amount_minor": {
+            "type": "string"
+          },
+          "archived": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "budgetResponse": {
+        "properties": {
+          "account_name": {
+            "type": "string"
+          },
+          "account_ref": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "budgeted_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "category_archived": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "currency": {
+            "maxLength": 3,
+            "minLength": 3,
+            "type": "string"
+          },
+          "left_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "pct": {
+            "type": "integer"
+          },
+          "period_from": {
+            "format": "date",
+            "type": "string"
+          },
+          "period_to": {
+            "format": "date",
+            "type": "string"
+          },
+          "ref": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "spent_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "starts_on": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "captureApprovedResponse": {
         "properties": {
           "capture": {
@@ -829,6 +960,24 @@
           "base_currency": {
             "maxLength": 3,
             "minLength": 3,
+            "type": "string"
+          },
+          "budget_account_name": {
+            "type": "string"
+          },
+          "budget_account_ref": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "budget_left_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "budget_pct": {
+            "type": "integer"
+          },
+          "budget_ref": {
+            "pattern": "^[0-9a-f]{32}$",
             "type": "string"
           },
           "from": {
@@ -5046,6 +5195,406 @@
         "x-spenicle-scope": ""
       }
     },
+    "/api/budgets": {
+      "get": {
+        "description": "The month defaults to the current calendar month in the database timezone. Spent is derived from postings on every read; a category nets to zero when it has no spending. Archived budgets are omitted unless `include_archived=true`.",
+        "operationId": "getApiBudgets",
+        "parameters": [
+          {
+            "description": "calendar month, YYYY-MM",
+            "in": "query",
+            "name": "month",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "true to include archived budgets",
+            "in": "query",
+            "name": "include_archived",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "budgets": {
+                      "items": {
+                        "$ref": "#/components/schemas/budgetResponse"
+                      },
+                      "type": "array"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    },
+                    "month": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Every monthly budget and how much is left in the chosen month",
+        "tags": [
+          "budgets"
+        ],
+        "x-spenicle-group": "scoped",
+        "x-spenicle-scope": "budgets:read"
+      },
+      "post": {
+        "description": "One live budget per category; a second live budget for the same category answers `409 duplicate`. The category must be an expense category other than `Unsorted`. `starts_on` defaults to the first day of the current month and may be an earlier month's first day. The response describes the current month.",
+        "operationId": "postApiBudgets",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/budgetCreateRequest",
+                "description": "the request body",
+                "summary": "body"
+              }
+            }
+          },
+          "description": "the request body",
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/budgetResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "duplicate"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Create a monthly budget for an expense category",
+        "tags": [
+          "budgets"
+        ],
+        "x-spenicle-group": "scoped",
+        "x-spenicle-scope": "budgets:write"
+      }
+    },
+    "/api/budgets/{ref}": {
+      "get": {
+        "description": "Answers the budget in the current month and up to 60 trailing monthly windows; months before the budget started are omitted. Archived budgets remain readable here.",
+        "operationId": "getApiBudgetsByRef",
+        "parameters": [
+          {
+            "description": "budget ref",
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "history months, default 12, max 60",
+            "in": "query",
+            "name": "months",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/budgetDetailResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "One budget with its month-by-month history",
+        "tags": [
+          "budgets"
+        ],
+        "x-spenicle-group": "scoped",
+        "x-spenicle-scope": "budgets:read"
+      },
+      "patch": {
+        "description": "Send either `amount_minor` or `archived`, not both. A new amount archives the live version and writes a new one starting at the current month, so completed months keep the old amount; the response carries the new ref. Archiving keeps the row and its history readable.",
+        "operationId": "patchApiBudgetsByRef",
+        "parameters": [
+          {
+            "description": "budget ref",
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/budgetPatchRequest",
+                "description": "the request body",
+                "summary": "body"
+              }
+            }
+          },
+          "description": "the request body",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/budgetResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid_state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Change a budget amount or archive it",
+        "tags": [
+          "budgets"
+        ],
+        "x-spenicle-group": "scoped",
+        "x-spenicle-scope": "budgets:write"
+      }
+    },
     "/api/captures": {
       "get": {
         "description": "Pending first. A capture is unconfirmed by definition: only an approval writes an entry.",
@@ -5875,7 +6424,7 @@
     },
     "/api/dashboard": {
       "get": {
-        "description": "One round trip for the screen: the window totals, the month series, the pending capture count and the biggest category.",
+        "description": "One round trip for the screen: the window totals, the month series, the pending capture count, the biggest category and the tightest budget in the month of `to` when one exists (`budget_ref`, `budget_account_ref`, `budget_account_name`, `budget_left_minor`, `budget_pct`).",
         "operationId": "getApiDashboard",
         "parameters": [
           {

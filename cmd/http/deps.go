@@ -9,6 +9,7 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/common/clock"
 	"github.com/dimasbaguspm/spenicle/internal/common/config"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
+	"github.com/dimasbaguspm/spenicle/internal/module/budget"
 	"github.com/dimasbaguspm/spenicle/internal/module/captures"
 	"github.com/dimasbaguspm/spenicle/internal/module/categorization"
 	"github.com/dimasbaguspm/spenicle/internal/module/connections"
@@ -69,8 +70,7 @@ func BuildDeps(process *config.Process, databases handlers.DatabaseStore) (handl
 
 	store := process.Store
 
-	googleService := googlemod.New(store, process.Sealer,
-		oauthgoogle.New(nil, "", "", ""), clock.System{})
+	googleService := googlemod.New(store, process.Sealer, oauthgoogle.New(nil, "", "", ""), clock.System{})
 	connector := connections.New(store, process.Sealer, googleService, clock.System{})
 
 	captured := captures.New(
@@ -91,6 +91,7 @@ func BuildDeps(process *config.Process, databases handlers.DatabaseStore) (handl
 		Rules:          store,
 		Categorization: categorization.New(store),
 		Analytics:      store,
+		Budgets:        budget.New(store, store, store, process.Settings, clock.System{}, process.Location),
 		CustomQueries:  store,
 		Artifacts:      store,
 		ArtifactFiles:  process.Artifacts,
