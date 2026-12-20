@@ -21,7 +21,7 @@ export function BudgetDashboardTile({
   const { t } = useTranslation()
 
   if (
-    budget.budget_ref === undefined ||
+    budget.budget_account_ref === undefined ||
     budget.budget_account_name === undefined ||
     budget.budget_left_minor === undefined ||
     budget.budget_pct === undefined
@@ -35,8 +35,8 @@ export function BudgetDashboardTile({
   return (
     <Panel pad="none" className="min-w-0 p-4 sm:p-6">
       <Link
-        to="/manage/budgets/$ref"
-        params={{ ref: budget.budget_ref }}
+        to="/manage/categories/$ref"
+        params={{ ref: budget.budget_account_ref }}
         className="group block space-y-3"
       >
         <span className="flex items-baseline justify-between gap-4">

@@ -1615,6 +1615,15 @@ export const en = {
       caption: '{{name}} budget',
       left: 'left this month',
     },
+    category: {
+      caption: 'Monthly budget',
+      empty: 'No monthly limit is set for this category.',
+      archived: 'This category has an archived budget.',
+      set: 'Set a budget',
+      details: 'History',
+      createTitle: 'Set a monthly limit',
+      editTitle: 'New monthly limit',
+    },
   },
   import: {
     crumb: 'Imports',

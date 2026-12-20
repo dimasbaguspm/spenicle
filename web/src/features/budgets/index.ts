@@ -1,4 +1,5 @@
 export { BudgetFields, budgetCreateBody, budgetForm } from './components/budget-fields'
+export { CategoryBudgetPanel } from './components/category-budget-panel'
 export { useEditBudgetCopy, useNewBudgetCopy, useBudgetsCopy, useBudgetDetailCopy } from './copy'
 export * from './queries'
 export { BudgetDashboardTile } from './components/budget-dashboard-tile'

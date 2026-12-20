@@ -684,15 +684,23 @@ safe to poke at while tuning a pattern.
 
 ## Budgets — one monthly limit per category
 
-`/manage/budgets` lists this month's live budgets in name order with a percent bar and
-"Rp300.000 left of Rp1.500.000". A budget is always monthly: the create form picks one live
-expense category other than `Unsorted` and a `MoneyField` amount, with no period or rollover
-control. `/{ref}` shows the summary, the category link and the trailing monthly history; Edit
-posts `{amount_minor}` and follows the new version's ref, because the API archives the old
-version and writes a new one starting this month so completed months keep the old amount.
-Archive sends `{archived: true}` and the row stays readable. The dashboard renders the
-tightest budget of the month in `budget_ref` / `budget_left_minor` / `budget_pct` as a tile
-linking to its budget detail screen. Copy lives under `budget.*` in both catalogs.
+The primary home of a budget is the category it governs: `/manage/categories/{ref}` shows an
+inline **Monthly budget** panel for every expense category other than `Unsorted`.
+`CategoryBudgetPanel` reads the category's budget (archived included), renders budgeted,
+spent, left and the percent bar for the current month, and lets a person set, change or
+archive the limit inline with a `MoneyField` form — no trip to another screen. An archived
+budget says so and offers Set a budget again; an account-archived category hides creation.
+A small History link opens the budget detail when one exists.
+
+`/manage/budgets` remains the cross-category overview: this month's live budgets in name
+order with a percent bar and "Rp300.000 left of Rp1.500.000", plus `/new`, `/{ref}` and
+`/{ref}/edit`. A budget is always monthly: the overview create form picks one live expense
+category and a `MoneyField` amount, with no period or rollover control. Editing posts
+`{amount_minor}` and follows the new version's ref, because the API archives the old version
+and writes a new one starting this month so completed months keep the old amount. Archive
+sends `{archived: true}` and the row stays readable. The dashboard renders the tightest
+budget of the month in `budget_ref` / `budget_left_minor` / `budget_pct` as a tile linking to
+the category page. Copy lives under `budget.*` in both catalogs.
 
 ## Receipt reading — BYOK providers in Manage
 
