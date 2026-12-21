@@ -226,7 +226,11 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        could disagree — one line is a single row, several become cards with 44px
                        remove controls on a phone. The same list is the capture draft's
                        confirmation and the edit screen, so a split is one extra row everywhere
-                       and never a second form, and edit handles a two-account transfer too. Snap opens the camera as a
+                       and never a second form, and edit handles a two-account transfer too. The
+                       note field on the new, review and edit forms is the shared suggestion
+                       combobox: earlier live notes containing what is typed drop down with their
+                       use count (`GET /api/notes/suggestions?q=`), arrow keys highlight and Enter takes
+                       one without submitting, Esc closes, and free typing is always kept as typed. Snap opens the camera as a
                        full-screen scanner with the shutter in the middle of the bottom row, a
                        file button beside it that takes any file, and the whole plate on the page's
                        own surface rather than a black one; the intake stage is a fixed plate

@@ -6,7 +6,7 @@ import { Controller } from 'react-hook-form'
 import type { Account, Payee } from '@/shared/api/types'
 import { Field } from '@/shared/ui/primitives/field'
 import { SelectInput } from '@/shared/ui/primitives/select-input'
-import { DateField, TextField } from '@/shared/ui/primitives/form'
+import { DateField } from '@/shared/ui/primitives/form'
 import { Text } from '@/shared/ui/primitives/text'
 import { accountKindLabel, isMoneyKind } from '@/shared/lib/account'
 import { writeDraft } from '@/shared/lib/draft'
@@ -24,6 +24,7 @@ import { AppearanceTile, resolveAppearance } from '@/features/appearance'
 
 import { AmountField } from './amount-field'
 import { EntryTypeField } from './entry-type-field'
+import { NoteField } from './note-field'
 import { PayeeField } from './payee-field'
 import { SplitLines, SplitReference } from './split-lines'
 
@@ -169,7 +170,7 @@ export function ManualFields({
   const fields: Record<EntryField | TransferField, ReactNode> = {
     type: <EntryTypeField form={form} onChange={changeType} />,
     note: (
-      <TextField<EntryFormValues>
+      <NoteField<EntryFormValues>
         name="note"
         label={t('entry.composeForm.whatWasIt')}
         placeholder={t(

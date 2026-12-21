@@ -293,6 +293,17 @@ func (s *Service) List(
 	return s.entries.ListEntries(ctx, filter)
 }
 
+func (s *Service) SuggestNotes(
+	ctx context.Context,
+	query string,
+	limit int,
+) ([]entity.NoteSuggestion, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Ledger.SuggestNotes")
+	defer endSpan()
+
+	return s.entries.SuggestNotes(ctx, query, limit)
+}
+
 func (s *Service) Get(ctx context.Context, ref string) (entity.Entry, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Ledger.Get")
 	defer endSpan()

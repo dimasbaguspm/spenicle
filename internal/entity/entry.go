@@ -26,6 +26,12 @@ var validSources = map[string]bool{
 	constant.EntrySourceAdjustment: true,
 }
 
+type NoteSuggestion struct {
+	Note   string
+	Uses   int
+	LastOn time.Time
+}
+
 type Posting struct {
 	AccountRef      string
 	AmountMinor     int64

@@ -1156,6 +1156,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/notes/suggestions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Notes already used in live entries, most used first
+     * @description Case-insensitive substring match on the notes of live entries (reversed and correcting entries are skipped): most used first, then most recent. An empty `q` lists the notes used most.
+     */
+    get: operations['getApiNotesSuggestions']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/notifications': {
     parameters: {
       query?: never
@@ -2303,6 +2323,15 @@ export interface components {
       liabilities_minor?: string
       month?: string
       net_worth_minor?: string
+    }
+    noteSuggestResponse: {
+      notes?: components['schemas']['noteSuggestionResponse'][]
+    }
+    noteSuggestionResponse: {
+      /** Format: date */
+      last_on?: string
+      note?: string
+      uses?: number
     }
     notificationActionResponse: {
       enabled?: boolean
@@ -7152,6 +7181,67 @@ export interface operations {
       }
       /** @description Forbidden */
       403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  getApiNotesSuggestions: {
+    parameters: {
+      query?: {
+        /** @description substring of a note, max 200 */
+        q?: string
+        /** @description max 20, default 8 */
+        limit?: number
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['noteSuggestResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
+      422: {
         headers: {
           [name: string]: unknown
         }

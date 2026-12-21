@@ -3,13 +3,14 @@ import { useTranslation } from 'react-i18next'
 import type { Account, Payee } from '@/shared/api/types'
 import { Panel, PanelBody, PanelHead } from '@/shared/ui/primitives/panel'
 import { Text } from '@/shared/ui/primitives/text'
-import { DateField, Form, TextField } from '@/shared/ui/primitives/form'
+import { DateField, Form } from '@/shared/ui/primitives/form'
 import { entryResolver } from '@/shared/lib/entry-form'
 import type { MoneyScale } from '@/shared/lib/money'
 
 import type { EntryEditValues } from '../model/edit'
 import { CategorySuggestion } from './manual-entry'
 import { ManualFields } from './new-entry-fields'
+import { NoteField } from './note-field'
 import { PayeeField } from './payee-field'
 
 /**
@@ -71,7 +72,7 @@ export function EntryEditForm({
               />
             ) : (
               <div className="space-y-4">
-                <TextField<EntryEditValues> name="note" label={t('entry.composeForm.whatWasIt')} />
+                <NoteField<EntryEditValues> name="note" label={t('entry.composeForm.whatWasIt')} />
                 {transfer ? null : (
                   <PayeeField
                     form={form}

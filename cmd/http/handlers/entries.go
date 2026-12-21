@@ -180,6 +180,68 @@ func (s *Server) GetEntry(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, body)
 }
 
+type noteSuggestQuery struct {
+	Q     string `query:"q"     validate:"omitempty,max=200"`
+	Limit int64  `query:"limit" validate:"omitempty,gte=1,lte=20"`
+}
+
+type noteSuggestionResponse struct {
+	Note   string `json:"note"`
+	Uses   int    `json:"uses"`
+	LastOn string `format:"date" json:"last_on"`
+}
+
+type noteSuggestResponse struct {
+	Notes []noteSuggestionResponse `json:"notes"`
+}
+
+const defaultNoteSuggestLimit = 8
+
+// @Summary     Notes already used in live entries, most used first
+// @Description Case-insensitive substring match on the notes of live entries (reversed and correcting entries are skipped): most used first, then most recent. An empty `q` lists the notes used most.
+// @Tags        entries
+// @Produce     json
+// @Param       q     query string false "substring of a note, max 200"
+// @Param       limit query int    false "max 20, default 8"
+// @Success     200 {object} noteSuggestResponse
+// @Failure     401 {object} httpx.ErrorBody
+// @Failure     403 {object} httpx.ErrorBody
+// @Failure     422 {object} httpx.ErrorBody
+// @Failure     500 {object} httpx.ErrorBody
+// @Router      /api/notes/suggestions [get]
+func (s *Server) SuggestNotes(w http.ResponseWriter, r *http.Request) {
+	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.Entries.SuggestNotes")
+	defer endSpan()
+
+	query, ok := bindQueryOrFail[noteSuggestQuery](w, r)
+	if !ok {
+		return
+	}
+
+	limit := int(query.Limit)
+	if limit == 0 {
+		limit = defaultNoteSuggestLimit
+	}
+
+	suggestions, err := s.deps.Ledger.SuggestNotes(ctx, query.Q, limit)
+	if err != nil {
+		s.writeClassified(ctx, w, err)
+
+		return
+	}
+
+	rows := make([]noteSuggestionResponse, 0, len(suggestions))
+	for _, suggestion := range suggestions {
+		rows = append(rows, noteSuggestionResponse{
+			Note:   suggestion.Note,
+			Uses:   suggestion.Uses,
+			LastOn: suggestion.LastOn.Format(constant.DateLayout),
+		})
+	}
+
+	httpx.WriteJSON(w, http.StatusOK, noteSuggestResponse{Notes: rows})
+}
+
 type displayNames struct {
 	accounts map[string]entity.Account
 	payees   map[string]entity.Payee

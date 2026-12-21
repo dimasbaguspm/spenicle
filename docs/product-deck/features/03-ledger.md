@@ -1,7 +1,7 @@
 # F3 — The ledger is the truth
 
 **Status** live on core paths · **Client** entry form, ledger list, entry detail, reverse sheet, rate lookup
-**Routes** `POST /api/entries` · `GET /api/entries` · `GET /api/entries/{ref}` · `PATCH /api/entries/{ref}` · `GET /api/rates`
+**Routes** `POST /api/entries` · `GET /api/entries` · `GET /api/notes/suggestions` · `GET /api/entries/{ref}` · `PATCH /api/entries/{ref}` · `GET /api/rates`
 
 ## 1. The job the user has
 
@@ -25,7 +25,8 @@ Three properties the user feels even though nobody says them out loud:
 | 1 | `GET /api/payees?query=kopi` | the form's autocomplete, with the payee's default account and category |
 | 2 | `GET /api/accounts` | the account picker, already carrying `base_amount_minor` |
 | 3 | `GET /api/rates?base=EUR&quote=IDR&on=2026-02-14` | only when the entry's currency is not the base one |
-| 4 | `POST /api/entries` | the write |
+| 4 | `GET /api/notes/suggestions?q=kopi` | the note field's combobox: live notes containing what is typed, most used first |
+| 5 | `POST /api/entries` | the write |
 
 ```json
 {"idempotency_key":"<uuidv7>","occurred_on":"2026-02-14","currency":"IDR","payee_ref":"<kopi>",
@@ -33,6 +34,10 @@ Three properties the user feels even though nobody says them out loud:
  "postings":[{"account_ref":"<Cash>","amount_minor":"-18000"},
              {"account_ref":"<Unsorted>","amount_minor":"18000"}]}
 ```
+
+The note field suggests earlier notes from live entries that contain what is typed, with how
+often each was used beside it; picking one fills the field and typing a new one is always kept.
+The new, capture-review and edit forms share the same combobox.
 
 `201` with the entry, `200` when `idempotency_key` replays one already stored. The response is
 the same object the list route returns per row: `ref`, `occurred_on`, `currency`,
