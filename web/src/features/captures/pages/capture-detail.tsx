@@ -1,5 +1,4 @@
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
-import { ArrowLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { buttonStyles } from '@/shared/ui/primitives/button'
@@ -12,13 +11,12 @@ import { useOptionalApiError } from '@/shared/hooks/use-api-error'
 import { useMoney } from '@/shared/hooks/use-money'
 import { DateFormat, formatDate } from '@/shared/lib/date'
 import { cn } from '@/shared/lib/cn'
-import { absent } from '@/shared/lib/text'
 import { ReadPanel } from '../components/review-panels'
 import { CaptureKindIcon } from '../components/kind-icon'
 import { CaptureSource } from '../components/source-panel'
 import { CaptureStatusChip } from '../components/status-chip'
 import { RejectDialog } from '../components/reject-dialog'
-import { captureKindLabel } from '../model/row'
+import { captureKindLabel, captureTitle } from '../model/row'
 import { captureNeedsReview, captureStatus } from '../model/status'
 import { draftFacts, parseDraft } from '../model/draft'
 import { CaptureReviewDetails } from '../components/capture-review-details'
@@ -92,22 +90,7 @@ export function CaptureReviewPage() {
   const status = captureStatus(capture.status, t)
   const actionable = captureNeedsReview.has(capture.status)
   const extracting = capture.status === 'extracting'
-  const opening =
-    (capture.raw_text ?? '')
-      .split('\n')
-      .find((line) => line.trim() !== '')
-      ?.trim() ?? ''
-  const title =
-    draft?.merchant !== undefined && draft.merchant !== ''
-      ? draft.merchant
-      : opening === ''
-        ? t('capture.row.untitled', {
-            kind:
-              captureKindLabel(capture.kind, t) === absent
-                ? t('capture.timeline.capture')
-                : captureKindLabel(capture.kind, t),
-          })
-        : opening
+  const title = captureTitle(capture, t)
   const actionLabel =
     capture.status === 'failed'
       ? t('capture.review.enterManually')
@@ -148,17 +131,6 @@ export function CaptureReviewPage() {
     <div>
       <div className="p-4 sm:p-6">
         <article className="mx-auto max-w-3xl space-y-5">
-          <div className="lg:hidden">
-            <Link
-              to="/manage/captures"
-              search={search}
-              className="text-text-muted hover:text-text focus-visible:ring-accent/40 inline-flex items-center gap-1.5 rounded text-xs transition-colors focus-visible:ring-2 focus-visible:outline-none"
-            >
-              <ArrowLeft className="size-3.5" aria-hidden="true" strokeWidth={2} />
-              {t('capture.review.backToQueue')}
-            </Link>
-          </div>
-
           {held.error === null ? null : (
             <Text as="p" tone="caption" className="text-danger" role="alert">
               {optionalError(held.error)}

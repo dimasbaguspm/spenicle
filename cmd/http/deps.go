@@ -11,17 +11,19 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/common/httpx"
 	"github.com/dimasbaguspm/spenicle/internal/common/ratelimit"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
+	"github.com/dimasbaguspm/spenicle/internal/module/budget"
 	"github.com/dimasbaguspm/spenicle/internal/module/captures"
 	"github.com/dimasbaguspm/spenicle/internal/module/categorization"
 	"github.com/dimasbaguspm/spenicle/internal/module/connections"
 	"github.com/dimasbaguspm/spenicle/internal/module/exports"
+	googlemod "github.com/dimasbaguspm/spenicle/internal/module/google"
 	"github.com/dimasbaguspm/spenicle/internal/module/imports"
 	"github.com/dimasbaguspm/spenicle/internal/module/intake"
 	"github.com/dimasbaguspm/spenicle/internal/module/tokens"
 	"github.com/dimasbaguspm/spenicle/internal/repository/filestore"
 	"github.com/dimasbaguspm/spenicle/internal/repository/iconstore"
 	gmailmail "github.com/dimasbaguspm/spenicle/internal/repository/mailbox/gmail"
-	"github.com/dimasbaguspm/spenicle/internal/repository/oauth/google"
+	oauthgoogle "github.com/dimasbaguspm/spenicle/internal/repository/oauth/google"
 )
 
 type intakeCaptureAdapter struct{ captures captures.Contract }
@@ -67,8 +69,8 @@ type sharedDeps struct {
 func BuildDeps(
 	process *config.Process, databases handlers.DatabaseStore, shared sharedDeps,
 ) (handlers.Deps, error) {
-	rail := config.NewRail(process.Settings, entity.DefaultSnapToJSONEndpoint,
-		config.DefaultSnapToJSONTimeout, process.Cfg.ArtifactMaxBytes, process.Logger)
+	rail := config.NewRouter(process.Settings, nil,
+		config.DefaultExtractionTimeout, process.Cfg.ArtifactMaxBytes, process.Logger)
 
 	parts, icons, err := openReadStores(process.Cfg.DataDir, process.Cfg.IconDir)
 	if err != nil {
@@ -77,8 +79,8 @@ func BuildDeps(
 
 	store := process.Store
 
-	connector := connections.New(store, store, process.Sealer, google.New(nil, "", "", ""),
-		clock.System{})
+	googleService := googlemod.New(store, process.Sealer, oauthgoogle.New(nil, "", "", ""), clock.System{})
+	connector := connections.New(store, process.Sealer, googleService, clock.System{})
 
 	captured := captures.New(
 		store, process.Ledger, process.Sealer, process.Artifacts, store, rail, store,
@@ -98,6 +100,7 @@ func BuildDeps(
 		Rules:          store,
 		Categorization: categorization.New(store),
 		Analytics:      store,
+		Budgets:        budget.New(store, store, store, process.Settings, clock.System{}, process.Location),
 		CustomQueries:  store,
 		Artifacts:      store,
 		ArtifactFiles:  process.Artifacts,
@@ -113,6 +116,7 @@ func BuildDeps(
 		Health:           store,
 		Audit:            store,
 		Tokens:           tokens.New(store, process.Sealer, clock.System{}, process.Logger),
+		Google:           googleService,
 		Connections:      connector,
 		Databases:        databases,
 		Intake:           intaker,

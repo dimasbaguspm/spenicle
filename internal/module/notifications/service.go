@@ -241,7 +241,7 @@ func (s *Service) SendTest(ctx context.Context, sessionRef string) (int, error) 
 		return 0, ErrRateLimited
 	}
 
-	subscriptions, err := s.store.ListActivePushSubscriptions(ctx, sessionRef)
+	subscriptions, err := s.store.ListActivePushSubscriptions(ctx, "")
 	if err != nil {
 		return 0, err
 	}

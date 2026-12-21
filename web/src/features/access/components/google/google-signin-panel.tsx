@@ -15,8 +15,8 @@ export function GoogleSignInPanel({ status }: { status: GoogleStatus | undefined
   const apiError = useApiError()
   const link = useStartGoogleLink()
   const unlink = useUnlinkGoogleSignIn()
-  const configured = status?.client_configured === true
-  const linked = status?.signin_linked === true
+  const configured = status?.client?.configured === true
+  const linked = status?.signin?.linked === true
 
   return (
     <Panel className="h-full">
@@ -58,12 +58,12 @@ export function GoogleSignInPanel({ status }: { status: GoogleStatus | undefined
                 />
                 <div className="min-w-0">
                   <Text as="p" tone="body" className="font-medium break-all">
-                    {status?.signin_email ?? t('google.signin.accountFallback')}
+                    {status?.signin?.email ?? t('google.signin.accountFallback')}
                   </Text>
-                  {status?.signin_linked_at === undefined ? null : (
+                  {status?.signin?.linked_at === undefined ? null : (
                     <Text as="p" tone="caption" className="text-text-faint mt-0.5">
                       {t('google.signin.linkedOn', {
-                        date: formatDate(status.signin_linked_at, DateFormat.Timestamp),
+                        date: formatDate(status.signin.linked_at, DateFormat.Timestamp),
                       })}
                     </Text>
                   )}

@@ -89,8 +89,8 @@ page. Fonts change headings, text and numbers. The background stays behind every
   bills wait in the same inbox. Check the inbox, fix the details, and turn it into one balanced entry.
 - **Email and receipts.** Receipts in your email can come to you instead of the other way around.
   Connect a Google mailbox, choose senders or subjects to watch, and read matching mail in one
-  inbox. Turn a message into a draft. Optional receipt reading, through your own SnapToJSON key,
-  fills in the details from a photo or document.
+  inbox. Turn a message into a draft. Optional receipt reading, with your own SnapToJSON,
+  OpenAI, OpenRouter or OpenCode Go key, fills in the details from a photo or document.
 - **Bank files, exports and rates.** Bring in a bank statement file. Review every line, skip
   duplicates, and pick up where you left off if something interrupts you. Export everything as one
   JSON document or CSV sheets in a zip. Check exchange rates, convert currencies, and keep the
@@ -180,8 +180,9 @@ Thirteen variables: four you might care about, and nine limits you probably will
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | OTLP/HTTP collector for spans, metrics and logs |
 | `APP_TRUSTED_PROXIES` | unset | comma-separated proxy CIDRs whose `X-Forwarded-For` is trusted for client-IP rate limits |
 
-SnapToJSON is configured in the app under Manage → Receipt reading, not through env vars. The API
-key is stored sealed and never returned after saving.
+Receipt reading is configured in the app under Manage → Receipt reading, not through env vars.
+You can save several provider keys (SnapToJSON, OpenAI, OpenRouter, OpenCode Go) and pick which one
+is active. Keys are stored sealed and never returned after saving.
 
 The nine limits are `APP_MAX_BODY_BYTES`, `APP_ARTIFACT_MAX_BYTES`, `APP_IMPORT_MAX_BYTES`,
 `APP_ARTIFACT_RETENTION`, `APP_MAIL_RETENTION`, `APP_EXPORT_RETENTION`, `APP_WORKER_INTERVAL`,
@@ -259,7 +260,9 @@ a change has to respect. The design is locked in [`docs/v2-design.md`](./docs/v2
 - **A native phone app or a sync.** Open it in your phone's browser, or add it to your home screen
   and use it like a regular app. It is still the web page your own computer serves, and there is no
   cloud sync.
-- **Envelope budgets.** There is no "Rp 400k left in Groceries" and no month-end close.
+- **Envelope budgets or a month-end close.** Monthly category limits live under Manage → Budgets
+  with spent and left derived from entries and a dashboard tile; there is no rollover, no weekly
+  period, no envelope account and no close that freezes a month.
 - **Talking to anyone.** No telemetry, no update check, no account. Point it at a collector or it
   sends nothing at all.
 

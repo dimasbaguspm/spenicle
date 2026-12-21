@@ -117,12 +117,38 @@ export type RecurringRule = Omitted<
 export type Settings = Fixed<Schemas['settingsResponse']>
 export type SnapToJSON = Fixed<Schemas['snapToJSONResponse']>
 export type SnapToJSONPatch = Schemas['snapToJSONPatchRequest']
+export type ExtractionProviderInfo = Omitted<Fixed<Schemas['extractionProviderResponse']>, 'model'>
+export type Extraction = Omit<Fixed<Schemas['extractionResponse']>, 'active' | 'providers'> & {
+  active?: string
+  providers: ExtractionProviderInfo[]
+}
+export type ExtractionPatch = Schemas['extractionPatchRequest']
 export type NotificationAction = Fixed<Schemas['notificationActionResponse']>
 export type Notifications = Fixed<Schemas['notificationsResponse']>
 export type PushSubscriptionInfo = Omitted<Fixed<Schemas['pushSubscriptionResponse']>, 'revoked_at'>
-export type Dashboard = Omitted<Fixed<Schemas['dashboardResponse']>, 'top_category'> & {
+export type Dashboard = Omitted<
+  Fixed<Schemas['dashboardResponse']>,
+  | 'top_category'
+  | 'budget_ref'
+  | 'budget_account_ref'
+  | 'budget_account_name'
+  | 'budget_left_minor'
+  | 'budget_pct'
+> & {
   top_category?: Fixed<Schemas['topCategoryResponse']>
+  budget_ref?: string
+  budget_account_ref?: string
+  budget_account_name?: string
+  budget_left_minor?: string
+  budget_pct?: number
 }
+
+/** One monthly budget with its derived spending for the chosen month. */
+export type Budget = Fixed<Schemas['budgetResponse']>
+export type BudgetCreate = Schemas['budgetCreateRequest']
+export type BudgetPatch = Schemas['budgetPatchRequest']
+export type BudgetMonth = Fixed<Schemas['budgetMonthResponse']>
+export type BudgetDetail = { budget: Budget; history: BudgetMonth[] }
 export type Bootstrap = Fixed<Schemas['bootstrapResponse']>
 export type LedgerSetup = Schemas['setupRequest']
 export type PasswordChange = Omitted<Fixed<Schemas['passwordChangeResponse']>, 'token'> & {

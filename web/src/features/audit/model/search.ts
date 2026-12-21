@@ -3,6 +3,7 @@ export const activityKinds = [
   'account',
   'payee',
   'categorization_rule',
+  'budget',
   'recurring_rule',
   'capture',
   'api_token',

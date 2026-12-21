@@ -27,8 +27,8 @@ subscription and unsubscribes the browser.
 
 | # | call | notes |
 | --- | --- | --- |
-| 1 | `POST /api/notifications/test` | meters at one request per 30s per session |
-| 2 | Worker notification tick | delivers the outbox row, retries up to five attempts |
+| 1 | `POST /api/notifications/test` | enqueues one row per active subscription across every live session, so every connected device receives the test; meters at one request per 30s per session |
+| 2 | Worker notification tick | delivers one outbox row per device, retries up to five attempts |
 | 3 | Service worker `push` | renders title, short summary and up to two action buttons; tap or action opens its deep link |
 
 ### 2.3 The dormant action registry
@@ -58,6 +58,8 @@ Future actions register another kind in the same registry and screen without a m
 - `/manage/notifications` previews the notification in the current palette and animates its
   entrance with anime.js; action rows describe when each one fires.
 - Outbox rows are queued per subscription with a unique `(dedupe_key, subscription_ref)` key.
+  The test route targets every active subscription across all live sessions, so each connected
+  device receives its own row.
   Worker tick: claim due rows, send, retry 429/5xx/network with capped backoff, revoke on 404/410,
   mark sent, expire rows past `expires_at`, prune terminal rows after 7 days.
 - Every explicit preference or subscription change appends an `audit_log` row; session cascade

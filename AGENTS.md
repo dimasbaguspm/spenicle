@@ -123,15 +123,16 @@ internal/common/       no business logic: config (also the process graph), clock
 internal/constant/     every fixed value shared by more than one package: enums, the
                        audit kinds/actions/actors, the token scopes
 internal/entity/       shared structs + invariants; imports stdlib + constant only
-internal/module/       business logic: ledger, captures, imports, exports, export, rates,
-                       settings, tokens, connections, intake, categorization, notifications.
+internal/module/       business logic: ledger, budgets, captures, imports, exports, export, rates,
+                       settings, tokens, google, connections, intake, categorization, notifications.
                        A module never imports a sibling module: each defines the narrow port
                        it calls (or uses `common/notify` for notification events), and the
                        composition root in `cmd/http/deps.go`, `cmd/worker/deps.go` or the UAT
                        boot wires the concrete services. `internal/module/architecture_test.go`
                        enforces that rule.
 internal/repository/   contracts, plus the adapters: sqlite, ecb, filestore, mailbox/gmail,
-                       oauth/google, extraction/snaptojson, push (Web Push VAPID + aes128gcm), and `cache` — the one
+                       oauth/google, extraction/snaptojson, extraction/openai, extraction/draft,
+                       push (Web Push VAPID + aes128gcm), and `cache` — the one
                        bounded in-process TTL primitive (`Get`/`Set`/`Load`/`Delete`/`Clear`,
                        a single flight per key, expired-entry sweep and soonest-expiry eviction
                        at its capacity cap, context-aware waiter). Modules that hold a cache own
@@ -225,7 +226,11 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        could disagree — one line is a single row, several become cards with 44px
                        remove controls on a phone. The same list is the capture draft's
                        confirmation and the edit screen, so a split is one extra row everywhere
-                       and never a second form, and edit handles a two-account transfer too. Snap opens the camera as a
+                       and never a second form, and edit handles a two-account transfer too. The
+                       note field on the new, review and edit forms is the shared suggestion
+                       combobox: earlier live notes containing what is typed drop down with their
+                       use count (`GET /api/notes/suggestions?q=`), arrow keys highlight and Enter takes
+                       one without submitting, Esc closes, and free typing is always kept as typed. Snap opens the camera as a
                        full-screen scanner with the shutter in the middle of the bottom row, a
                        file button beside it that takes any file, and the whole plate on the page's
                        own surface rather than a black one; the intake stage is a fixed plate
@@ -270,7 +275,7 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        displayed dashless UUID is its first 8 characters as a RefAnchor),
                        `/manage` (the four-panel icon-led index with live counts and one-line row
                       captions; panel headers are plain titles with no group icon or subtitle:
-                      Money setup — Accounts, Categories, Payees, Exchange rates; Routine —
+                      Money setup — Accounts, Categories, Payees, Budgets, Exchange rates; Routine —
                       Recurring plans, Category rules; Inbox & files — Review queue, Mailbox,
                       Statement imports, Exports; Security — Devices & access; two columns on
                       desktop and one stack on phones, and it owns `/manage/accounts` (+
@@ -291,7 +296,17 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       account detail on a phone stacks a `BALANCE · kind` eyebrow with its eye
                       toggle and a structured Matched / Still to check or Over-matched summary,
                       category detail stacks its kind eyebrow with the figure, and both keep
-                      Analytics and Edit inline plus an overflow menu),
+                      Analytics and Edit inline plus an overflow menu; an expense category other
+                      than `Unsorted` carries the inline **Monthly budget** panel — this month's
+                      budgeted/spent/left with a percent bar, inline Set/Edit form and Archive,
+                      with a History link when a budget exists), `/manage/budgets` (+ `/new`,
+                      `/{ref}`, `/{ref}/edit`: the cross-category overview of monthly limits, with
+                      budgeted/spent/left and percent bar per category for the current month and
+                      trailing monthly history on the detail; create picks an eligible category
+                      and amount, edit writes a new version from the current month while completed
+                      months keep the old amount, archive keeps the row readable; the dashboard
+                      renders the tightest budget of the month of `to` as a tile linking to the
+                      category page where the budget is managed),
                       `/manage/recurring`
                       (the same four: list with search + All/Active/Paused/Ended counts, card rows
                       on phones and a desktop table; grouped new/edit form with live split and
@@ -302,7 +317,8 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       (the review desk: a queue beside the reader pane on a desk and one screen at
                       a time on a phone, URL-backed `needs | reading | settled | all` tabs plus
                       search and cursor Load more, and `/new` signing posts to
-                      `/ledger/new?mode=photo`; `/{ref}` shows what arrived, what SnapToJSON read,
+                      `/ledger/new?mode=photo`; `/{ref}` shows what arrived, what the extraction
+                      provider read,
                       and the decisions — review the entry or reject — with technical facts and the
                       timeline folded underneath; **Review entry** opens
                       `/ledger/new?mode=manual&capture={ref}`, the same composer prefilled from the
@@ -310,11 +326,15 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       then the payee default, category from `suggest` / payee default / fallback,
                       day, note, amount) with source captions; the legacy `/{ref}/draft` redirects
                       there, and saving approves the capture and lands on the created entry),
-                      `/manage/reading` (Receipt reading: status On/Manual, one SnapToJSON API key
-                      field, Save and a confirmation-gated Remove; the endpoint is fixed to the
-                      server's vendor route and cannot be set through the API or UI; the key is never
-                      echoed, logged or journaled, and both processes resolve the saved key on their
-                      next pass without a restart),
+                      `/manage/reading` (Receipt reading: provider cards from a fixed catalog
+                      — SnapToJSON and OpenAI-compatible OpenAI, OpenRouter and OpenCode Go —
+                      each with a mutually exclusive switch that activates a saved provider or
+                      turns reading off without dropping keys, a Set up/Edit key button opening
+                      a credentials dialog with API key, model field/suggestions for compatible
+                      providers and confirmation-gated Remove key; provider base URLs are
+                      server-side presets and cannot be set through the API or UI; keys are never
+                      echoed, logged or journaled, and every process resolves changes without a
+                      restart),
                       `/manage/imports` (+ `/new`, and `/{ref}` to review a statement's
                       draft), `/manage/exports` (+ `/new`, and `/{ref}` for one job and its events),
                       `/manage/rates` (read-only exchange-rate explorer: URL state for day, search,
@@ -376,7 +396,7 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       when the slice that owns it lands — the shell, the claim wizard, the sign-in
                       screen, `/welcome`, this appearance screen, the entries list, one entry, the
                       compose form with its three intakes, the capture queue, and everything under
-                      Manage — accounts, categories, payees, recurring, rules, imports, exports,
+                      Manage — accounts, categories, payees, budgets, recurring, rules, imports, exports,
                       access, the mailbox, receipt reading, preferences and activity, Analytics and
                       the first-run tour. Feature
                       labels, option lists, statuses, event names, activity sentences, onboarding
@@ -590,7 +610,17 @@ stores and every timeout are constants in `internal/common/config/config.go`.
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | — | OTLP/HTTP collector for all three signals (spans, metrics, logs); empty = all three are no-ops. A port in the URL wins; without one `https://` means 443 and `http://` means the collector's 4318 |
 | `APP_TRUSTED_PROXIES` | — | comma-separated proxy IPs/CIDRs whose `X-Forwarded-For` is trusted for client-IP rate limits; empty trusts only the direct peer |
 
-SnapToJSON is product config, not an env var: the root-only `GET`/`PATCH`/`DELETE /api/settings/snaptojson` routes save the key in the sealed `snaptojson` setting, the endpoint stays fixed to the server's vendor route, and the response carries only `enabled` — never the key. Both processes resolve the saved key on their next pass through `config.NewRail`, so a UI change needs no restart. The key is never echoed, logged, or written to the journal.
+Extraction is product config, not an env var. The root-only `GET`/`PATCH`/`DELETE
+/api/settings/extraction` routes save several provider entries (a key and optional model each)
+under the sealed `extraction` setting with one active; `GET`/`PATCH`/`DELETE
+/api/settings/snaptojson` stay as a SnapToJSON alias over the same map, and the legacy
+`snaptojson` row is read as fallback until the first new save. Provider base URLs are fixed
+server-side presets. Responses never carry a key, and the key is never echoed, logged, or written
+to the journal. Both processes resolve the saved providers on their next pass through
+`config.Router`; a capture is polled with the provider recorded on its `extraction_rail`, so the
+active provider can change without misrouting a queued job. The prompt, embedded draft schema
+(`internal/repository/extraction/draft`) and validation are backend-owned (`draft-v1`); BYOK
+supplies provider and model only.
 
 `APP_SECRET` is mandatory: `config.Load` fails without it, and `EnsureBaseline`
 fails when its fingerprint does not match `settings.secret_fingerprint`. There is no
@@ -640,24 +670,35 @@ entry points (`sign-in`/`sign-out`/Google redirects) — which is why the shell 
 instance from a sign-in screen before it holds anything and an agent can read the contract
 before it holds a token.
 
-Google sign-in is additive and off by default: the root password always works, `/api/auth/sign-in` is
-unchanged, and the login screen shows Continue with Google only when a sealed shared Google OAuth
-client and a linked owner Google subject (`settings.google_signin`, never returned) both exist.
-`/api/bootstrap` publishes only the boolean `google_signin_enabled`; `/manage/access/google` is
-root-only and reuses the Gmail client credentials with a second redirect URI. Login/link OAuth state
-is signed with `APP_SECRET`, bound to a short-lived HttpOnly `spenicle_google_state` cookie, and the
-callback matches the stored Google `sub` (no email-only auto-link); a successful login issues the
-same session row/cookie via `Module.Auth.Issue`, then redirects to `/?google=signed-in`, which the
-SPA consumes before the route guard to remember the HttpOnly session, so rotation revokes Google
-sessions too. `/manage/access/google` explains that a Testing OAuth app only authorizes Google
-accounts listed as Test users (or a published app; a Workspace admin may still block it), offers
-**Change account** while linked (the link flow replaces the stored subject only when the callback
-succeeds), and logs Google's refused `error` code; `/?google=denied` names the blocked/cancelled
-possibilities and the password fallback. A login callback for a different Google subject rejects
-the attempt, revokes and clears any existing session cookie, and the SPA clears its local session
-memory on `/?google=unlinked|denied|failed` before the guard, so an old session cannot paper over
-the rejection; link failures return to `/manage/access/google` with the alert. Mailbox
-grants stay in the separate `connections` row, and `/manage/mail` links to the unified Google page.
+All Google routes live under `/api/google`: the root-only `GET /api/google` combined status,
+`POST /api/google/client`, `POST /api/google/mailbox/authorize`,
+`POST /api/google/mailbox/revoke`, `POST /api/google/signin/link` and
+`POST /api/google/signin/unlink`, plus the public `GET /api/google/signin` redirect and the one
+browser callback `GET /api/google/callback`. The `module/google` package owns the shared sealed
+Google OAuth client (`settings.google_client`), OAuth state and the linked owner Google subject
+(`settings.google_signin`); its signed state carries the purpose (`mailbox|login|link`) and is
+bound to the short-lived HttpOnly `spenicle_google_state` cookie (path `/api/google`). One
+redirect URI is registered on the Google client: `<origin>/api/google/callback`. The
+`connections` module owns only the mailbox grant row and consumes `module/google` through its
+`OAuth` port. Status responses aggregate `{client, signin, mailbox}`; every mutating route answers
+the same document. Google sign-in is additive and off by default: the root password always works,
+`/api/auth/sign-in` is unchanged, and the login screen shows Continue with Google only when the
+client and a linked subject both exist. `/api/bootstrap` publishes only the boolean
+`google_signin_enabled`. Login/link/mailbox callbacks validate the state cookie; a successful
+login matches the stored Google `sub` (no email-only auto-link) and issues the same session
+row/cookie via `Module.Auth.Issue`, then redirects to `/?google=signed-in`, which the SPA
+consumes before the route guard to remember the HttpOnly session, so rotation revokes Google
+sessions too. A successful mailbox callback redirects to
+`/manage/access/google?google=mailbox-linked`; link success redirects to
+`/manage/access/google?google=linked`. `/manage/access/google` explains that a Testing OAuth app
+only authorizes Google accounts listed as Test users (or a published app; a Workspace admin may
+still block it), offers **Change account** while linked (the link flow replaces the stored
+subject only when the callback succeeds), and logs Google's refused `error` code;
+`/?google=denied` names the blocked/cancelled possibilities and the password fallback. A login
+callback for a different Google subject rejects the attempt, revokes and clears any existing
+session cookie, and the SPA clears its local session memory on `/?google=unlinked|denied|failed`
+before the guard, so an old session cannot paper over the rejection; link and mailbox failures
+return to `/manage/access/google` with the alert. `/manage/mail` links to the unified Google page.
 
 Named databases are managed by the root-only `/api/databases` routes and the `/manage/databases`
 screen. `default` stays `./data/spenicle.db`; each name is a separate `./data/databases/<name>/`
@@ -907,9 +948,9 @@ the OpenTelemetry modules for traces,
 metrics and their instrumentation (`otelhttp` on every vendor client, `runtime` for the Go
 collector), `cucumber/godog` and `testcontainers-go` for UAT, and `go.uber.org/mock` for the
 generated mocks (`mockgen`, pinned by `tools/tools.go`), and `swaggo/swag/v2` for the
-OpenAPI document the annotations above each handler are rendered from. `config.NewRail` resolves
-the saved SnapToJSON config on each pass and uses SnapToJSON only today. A new dependency needs a
-reason in the MR, not a `go get`.
+OpenAPI document the annotations above each handler are rendered from. `config.Router` resolves
+the saved extraction providers on each pass and builds a SnapToJSON or OpenAI-compatible client
+from the static catalog. A new dependency needs a reason in the MR, not a `go get`.
 
 ## Testing
 
@@ -1136,7 +1177,7 @@ layer-qualified (`Repository.Sqlite.InsertEntry`) and opened directly with
   remember that deleting `spenicle.db` starts over with a new printed password and no
   receipts. `GET /api/bootstrap` reports `setup_completed: false` until the wizard lands.
 - Migrations are embedded and applied on boot (`internal/repository/sqlite/migrations`).
-  Nine files: `0001_init.sql` through `0009_drop_balance_cache.sql`, so `schema_version` is 9.
+  Ten files: `0001_init.sql` through `0010_budgets.sql`, so `schema_version` is 10.
   `0007` adds the free-form `metadata` JSON text to accounts/categories and payees; the web app
   keeps its `appearance` block there (`icon` preset, uploaded `icon_ref`, or hex `color`), while the
   API preserves any other JSON object up to 16 KiB verbatim. Uploaded icons live outside the
@@ -1152,7 +1193,10 @@ layer-qualified (`Repository.Sqlite.InsertEntry`) and opened directly with
   in `settings.vapid_private_key`; Web Push sends outbound HTTPS only, and delivery is the 5s
   worker cadence. `0009` drops the derived `entry_balances` table and the account balance
   cache columns (`balance_minor`, `balance_dirty`, `balance_through_on`); every balance is
-  summed from `postings` on read. **Forwards only from here** — every schema change is a new
+  summed from `postings` on read. `0010` adds `budgets` (one live monthly limit per expense
+  category enforced by a partial unique index, amount versions keyed by `starts_on`, no
+  `period`, `rollover` or `ends_on` column; spent is derived from postings on read).
+  **Forwards only from here** — every schema change is a new
   numbered file, never an edit to one that has shipped. A database reporting a version this
   build does not embed is refused at boot (`ErrUnsupportedSchema`), which is what stops a
   downgrade from half-reading a newer schema. The splitter is naive: no `;` inside a

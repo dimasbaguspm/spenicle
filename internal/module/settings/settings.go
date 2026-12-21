@@ -12,6 +12,7 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/entity"
 )
 
+//nolint:interfacebloat // one settings contract: the app row and the sealed extraction map
 type Contract interface {
 	Load(ctx context.Context) (entity.Settings, error)
 	BaseCurrency(ctx context.Context) (string, error)
@@ -25,4 +26,7 @@ type Contract interface {
 	LoadSnapToJSON(ctx context.Context) (entity.SnapToJSON, error)
 	SaveSnapToJSON(ctx context.Context, config entity.SnapToJSON) (entity.SnapToJSON, error)
 	ClearSnapToJSON(ctx context.Context) error
+	LoadExtraction(ctx context.Context) (entity.Extraction, error)
+	SaveExtraction(ctx context.Context, config entity.Extraction) (entity.Extraction, error)
+	ClearExtractionProvider(ctx context.Context, provider string) (entity.Extraction, error)
 }

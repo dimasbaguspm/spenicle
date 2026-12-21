@@ -45,8 +45,8 @@ var refInText = regexp.MustCompile(`(^|[^0-9a-f])([0-9a-f]{32})([^0-9a-f]|$)`)
 // idempotencyKeyPattern is a key the server minted: a credential prefix and entropy.
 var idempotencyKeyPattern = regexp.MustCompile(`^(root|[0-9a-f]{32})_[0-9a-f]{16}$`)
 
-// statePattern is a signed OAuth state: the issuing second, a dot, then an HMAC.
-var statePattern = regexp.MustCompile(`\d{9,11}\.[0-9a-f]{64}`)
+// statePattern is a signed OAuth state: purpose, issuing second, nonce, then an HMAC.
+var statePattern = regexp.MustCompile(`(?:mailbox|login|link)\.\d{9,11}\.[0-9a-f]{32}\.[0-9a-f]{64}`)
 
 func (w *world) assertAPISnapshot(name string) error {
 	var document any

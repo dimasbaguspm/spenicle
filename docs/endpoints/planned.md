@@ -54,7 +54,7 @@ Product-level gaps live in [`../product-deck/features/09-gaps-and-next.md`](../p
 - `PATCH /api/tokens/{id}` was replaced by `POST /api/tokens/{ref}/revoke`; the better-auth plugin
   idea died with the Go backend.
 - The old `POST /internal/extractions/{id}/callback` is gone. The live provider callback is
-  `GET /api/connections/google/callback` for Google OAuth; extraction still uses `action:"retry"`.
+  `GET /api/google/callback` for Google OAuth; extraction still uses `action:"retry"`.
 - `raw/<sha256>` was replaced by `artifacts/`, `imports/` and `exports/` under `./data`.
 - "This repository serves no frontend assets" was true until the SPA was embedded: `web/assets_web.go`
   is the `web` build tag, and the release image serves the app on the API's port.

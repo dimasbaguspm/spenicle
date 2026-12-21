@@ -7,6 +7,7 @@ import { PageHeader } from '@/shared/ui/primitives/page-header'
 import { Panel } from '@/shared/ui/primitives/panel'
 import { Text } from '@/shared/ui/primitives/text'
 import { useAccounts } from '@/features/accounts'
+import { useBudgets } from '@/features/budgets'
 import { useCaptures } from '@/features/captures'
 import { useExports } from '@/features/exports'
 import { usePayees } from '@/features/payees'
@@ -32,6 +33,7 @@ export function ManagePage() {
   const captures = useCaptures({ status: 'pending', limit: 50 })
   const recurring = useRecurring({ limit: 200 })
   const exports = useExports({ limit: 50 })
+  const budgets = useBudgets()
 
   const held = accounts.data?.accounts ?? []
   const money = held.filter((account) => accountScope(account.kind) === 'money').length
@@ -44,6 +46,7 @@ export function ManagePage() {
     '/manage/recurring': recurring.isSuccess ? String(recurring.data.recurring.length) : '',
     '/manage/captures': captures.isSuccess ? String(captures.data.captures.length) : '',
     '/manage/exports': exports.isSuccess ? String(exports.data.exports.length) : '',
+    '/manage/budgets': budgets.isSuccess ? String(budgets.data.budgets.length) : '',
   }
 
   return (

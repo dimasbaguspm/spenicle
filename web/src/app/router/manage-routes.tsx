@@ -16,6 +16,10 @@ const loadRules = () => import('@/features/rules/pages/rules')
 const loadRuleNew = () => import('@/features/rules/pages/rules-new')
 const loadRuleDetail = () => import('@/features/rules/pages/rules-detail')
 const loadRuleEdit = () => import('@/features/rules/pages/rules-edit')
+const loadBudgets = () => import('@/features/budgets/pages/budgets')
+const loadBudgetNew = () => import('@/features/budgets/pages/budget-new')
+const loadBudgetDetail = () => import('@/features/budgets/pages/budget-detail')
+const loadBudgetEdit = () => import('@/features/budgets/pages/budget-edit')
 const loadRates = () => import('@/features/rates/pages/rates')
 const loadImports = () => import('@/features/imports/pages/imports')
 const loadImportNew = () => import('@/features/imports/pages/imports-new')
@@ -126,6 +130,30 @@ const editRuleRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/manage/rules/$ref/edit',
   component: lazyRouteComponent(loadRuleEdit, 'EditRulePage'),
+})
+
+const budgetsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/budgets',
+  component: lazyRouteComponent(loadBudgets, 'BudgetsPage'),
+})
+
+const newBudgetRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/budgets/new',
+  component: lazyRouteComponent(loadBudgetNew, 'NewBudgetPage'),
+})
+
+const budgetDetailRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/budgets/$ref',
+  component: lazyRouteComponent(loadBudgetDetail, 'BudgetDetailPage'),
+})
+
+const editBudgetRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/manage/budgets/$ref/edit',
+  component: lazyRouteComponent(loadBudgetEdit, 'EditBudgetPage'),
 })
 
 const ratesRoute = createRoute({
@@ -242,6 +270,10 @@ export const manageRoutes = [
   newRuleRoute,
   ruleDetailRoute,
   editRuleRoute,
+  budgetsRoute,
+  newBudgetRoute,
+  budgetDetailRoute,
+  editBudgetRoute,
   ratesRoute,
   importsRoute,
   newImportRoute,

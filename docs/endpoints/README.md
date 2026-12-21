@@ -16,20 +16,17 @@ never edit it by hand, and change the page here when you change the block.
 | method | path | purpose | file |
 | --- | --- | --- | --- |
 | `GET` | `/api/openapi.json` | public OpenAPI 3.1 document for this build | [`GET_api_openapi.md`](./GET_api_openapi.md) |
-| `GET` | `/api/connections` | current Google mailbox connection, or `disconnected` | [`GET_api_connections.md`](./GET_api_connections.md) |
-| `GET` | `/api/connections/google/callback` | finish the Google grant from the browser redirect (public) | [`GET_api_connections_google_callback.md`](./GET_api_connections_google_callback.md) |
-| `POST` | `/api/connections/google` | store OAuth client credentials and start authorisation | [`POST_api_connections_google.md`](./POST_api_connections_google.md) |
-| `POST` | `/api/connections/{ref}/revoke` | disconnect the stored grant, keep the row | [`POST_api_connections_ref_revoke.md`](./POST_api_connections_ref_revoke.md) |
 | `GET` | `/api/bootstrap` | public mode: ledger opened, password still the generated one | [`GET_api_bootstrap.md`](./GET_api_bootstrap.md) |
 | `POST` | `/api/auth/sign-in` | exchange the instance password for a session cookie (public) | [`POST_api_auth_sign-in.md`](./POST_api_auth_sign-in.md) |
 | `POST` | `/api/auth/sign-out` | revoke this device's session and clear the cookie (public) | [`POST_api_auth_sign-out.md`](./POST_api_auth_sign-out.md) |
-| `GET` | `/api/auth/google` | start Google sign-in redirect when configured and linked (public) | [`google.md`](./google.md) |
-| `GET` | `/api/auth/google/callback` | finish Google sign-in/link redirect, state-cookie bound (public) | [`google.md`](./google.md) |
-| `POST` | `/api/auth/google/link` | start linking the owner Google account (root only) | [`google.md`](./google.md) |
-| `DELETE` | `/api/auth/google` | unlink Google sign-in; password remains master (root only) | [`google.md`](./google.md) |
-| `GET` | `/api/google` | shared OAuth client + Google sign-in status (root only) | [`google.md`](./google.md) |
-| `POST` | `/api/google/client` | save the shared Google OAuth client credentials (root only) | [`google.md`](./google.md) |
-| `POST` | `/api/connections/google/authorize` | start Gmail reading with the stored client (root only) | [`google.md`](./google.md) |
+| `GET` | `/api/google` | combined Google client, sign-in and mailbox status (root only) | [`google.md`](./google.md) |
+| `POST` | `/api/google/client` | save or replace the shared Google OAuth client (root only) | [`google.md`](./google.md) |
+| `POST` | `/api/google/mailbox/authorize` | start Gmail mailbox authorisation with the stored client (root only) | [`google.md`](./google.md) |
+| `POST` | `/api/google/mailbox/revoke` | disconnect Gmail, keep the connection row (root only) | [`google.md`](./google.md) |
+| `POST` | `/api/google/signin/link` | start linking the owner Google account (root only) | [`google.md`](./google.md) |
+| `POST` | `/api/google/signin/unlink` | unlink Google sign-in; password remains master (root only) | [`google.md`](./google.md) |
+| `GET` | `/api/google/signin` | start Google sign-in redirect when configured and linked (public) | [`google.md`](./google.md) |
+| `GET` | `/api/google/callback` | finish mailbox, login or link OAuth redirect, state-cookie bound (public) | [`google.md`](./google.md) |
 | `GET` | `/api/sessions` | every device signed in, newest first | [`GET_api_sessions.md`](./GET_api_sessions.md) |
 | `POST` | `/api/sessions/{ref}/revoke` | sign one device out, keep its row | [`POST_api_sessions_ref_revoke.md`](./POST_api_sessions_ref_revoke.md) |
 | `GET` | `/api/databases` | list databases and the active one (root only) | [`GET_api_databases.md`](./GET_api_databases.md) |
@@ -42,6 +39,9 @@ never edit it by hand, and change the page here when you change the block.
 | `GET` | `/api/settings/snaptojson` | receipt-reading status, never the key (root only) | [`GET_api_settings_snaptojson.md`](./GET_api_settings_snaptojson.md) |
 | `PATCH` | `/api/settings/snaptojson` | save the SnapToJSON key (root only) | [`PATCH_api_settings_snaptojson.md`](./PATCH_api_settings_snaptojson.md) |
 | `DELETE` | `/api/settings/snaptojson` | clear the saved key and turn receipt reading off (root only) | [`DELETE_api_settings_snaptojson.md`](./DELETE_api_settings_snaptojson.md) |
+| `GET` | `/api/settings/extraction` | extraction providers, saved/active state and model, never a key (root only) | [`GET_api_settings_extraction.md`](./GET_api_settings_extraction.md) |
+| `PATCH` | `/api/settings/extraction` | save one provider's key/model and make it active (root only) | [`PATCH_api_settings_extraction.md`](./PATCH_api_settings_extraction.md) |
+| `DELETE` | `/api/settings/extraction` | remove a saved provider (or all); refuses while it still polls (root only) | [`DELETE_api_settings_extraction.md`](./DELETE_api_settings_extraction.md) |
 | `GET` | `/api/meta` | bootstrap payload: settings, accounts, payees, recurring rules, currencies | [`GET_api_meta.md`](./GET_api_meta.md) |
 | `GET` | `/api/accounts` | every account with the balance the ledger implies | [`GET_api_accounts.md`](./GET_api_accounts.md) |
 | `POST` | `/api/accounts` | create an account or a category | [`POST_api_accounts.md`](./POST_api_accounts.md) |
@@ -55,13 +55,14 @@ never edit it by hand, and change the page here when you change the block.
 | `PATCH` | `/api/notifications/preferences` | store one registered action preference (root only) | [`PATCH_api_notifications_preferences.md`](./PATCH_api_notifications_preferences.md) |
 | `POST` | `/api/notifications/subscriptions` | register a browser push subscription (root only) | [`POST_api_notifications_subscriptions.md`](./POST_api_notifications_subscriptions.md) |
 | `POST` | `/api/notifications/subscriptions/{ref}/revoke` | revoke a browser push subscription (root only) | [`POST_api_notifications_subscriptions_ref_revoke.md`](./POST_api_notifications_subscriptions_ref_revoke.md) |
-| `POST` | `/api/notifications/test` | queue a test push for this session (root only) | [`POST_api_notifications_test.md`](./POST_api_notifications_test.md) |
+| `POST` | `/api/notifications/test` | queue a test push for every connected device (root only) | [`POST_api_notifications_test.md`](./POST_api_notifications_test.md) |
 | `GET` | `/api/payees` | every payee with its default accounts | [`GET_api_payees.md`](./GET_api_payees.md) |
 | `POST` | `/api/payees/merge` | fold one payee into another and archive it | [`POST_api_payees_merge.md`](./POST_api_payees_merge.md) |
 | `GET` | `/api/recurring` | every recurring rule, soonest due first | [`GET_api_recurring.md`](./GET_api_recurring.md) |
 | `POST` | `/api/recurring` | create a recurring rule | [`POST_api_recurring.md`](./POST_api_recurring.md) |
 | `PATCH` | `/api/recurring/{ref}` | steer a recurring rule | [`PATCH_api_recurring_ref.md`](./PATCH_api_recurring_ref.md) |
 | `GET` | `/api/entries` | list the ledger, newest first | [`GET_api_entries.md`](./GET_api_entries.md) |
+| `GET` | `/api/notes/suggestions` | notes already used in live entries, for a note field | [`GET_api_notes_suggestions.md`](./GET_api_notes_suggestions.md) |
 | `POST` | `/api/entries` | post one balanced entry | [`POST_api_entries.md`](./POST_api_entries.md) |
 | `PATCH` | `/api/entries/{ref}` | reverse an entry (write its reversal) | [`PATCH_api_entries_ref.md`](./PATCH_api_entries_ref.md) |
 | `GET` | `/api/entries/{ref}` | one entry with its postings | [`GET_api_entries_ref.md`](./GET_api_entries_ref.md) |
@@ -85,6 +86,10 @@ never edit it by hand, and change the page here when you change the block.
 | `PATCH` | `/api/analytics/custom/{ref}` | rename or re-chart a saved view | [`PATCH_api_analytics_custom_ref.md`](./PATCH_api_analytics_custom_ref.md) |
 | `GET` | `/api/analytics/custom/{ref}` | run a saved view over a window | [`GET_api_analytics_custom_ref.md`](./GET_api_analytics_custom_ref.md) |
 | `GET` | `/api/dashboard` | the landing tiles in one response | [`GET_api_dashboard.md`](./GET_api_dashboard.md) |
+| `GET` | `/api/budgets` | every monthly budget and how much is left in the chosen month | [`GET_api_budgets.md`](./GET_api_budgets.md) |
+| `POST` | `/api/budgets` | create a monthly budget for an expense category | [`POST_api_budgets.md`](./POST_api_budgets.md) |
+| `GET` | `/api/budgets/{ref}` | one budget with its month-by-month history | [`GET_api_budgets_ref.md`](./GET_api_budgets_ref.md) |
+| `PATCH` | `/api/budgets/{ref}` | change a budget amount or archive it | [`PATCH_api_budgets_ref.md`](./PATCH_api_budgets_ref.md) |
 | `GET` | `/api/categorization/rules` | the deterministic category rules, oldest first | [`GET_api_categorization_rules.md`](./GET_api_categorization_rules.md) |
 | `POST` | `/api/categorization/rules` | teach one rule: a pattern, a field and a category | [`POST_api_categorization_rules.md`](./POST_api_categorization_rules.md) |
 | `PATCH` | `/api/categorization/rules/{ref}` | repoint, reprioritise or archive a rule | [`PATCH_api_categorization_rules_ref.md`](./PATCH_api_categorization_rules_ref.md) |

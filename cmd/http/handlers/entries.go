@@ -180,6 +180,68 @@ func (s *Server) GetEntry(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteJSON(w, http.StatusOK, body)
 }
 
+type noteSuggestQuery struct {
+	Q     string `query:"q"     validate:"omitempty,max=200"`
+	Limit int64  `query:"limit" validate:"omitempty,gte=1,lte=20"`
+}
+
+type noteSuggestionResponse struct {
+	Note   string `json:"note"`
+	Uses   int    `json:"uses"`
+	LastOn string `format:"date" json:"last_on"`
+}
+
+type noteSuggestResponse struct {
+	Notes []noteSuggestionResponse `json:"notes"`
+}
+
+const defaultNoteSuggestLimit = 8
+
+// @Summary     Notes already used in live entries, most used first
+// @Description Case-insensitive substring match on the notes of live entries (reversed and correcting entries are skipped): most used first, then most recent. An empty `q` lists the notes used most.
+// @Tags        entries
+// @Produce     json
+// @Param       q     query string false "substring of a note, max 200"
+// @Param       limit query int    false "max 20, default 8"
+// @Success     200 {object} noteSuggestResponse
+// @Failure     401 {object} httpx.ErrorBody
+// @Failure     403 {object} httpx.ErrorBody
+// @Failure     422 {object} httpx.ErrorBody
+// @Failure     500 {object} httpx.ErrorBody
+// @Router      /api/notes/suggestions [get]
+func (s *Server) SuggestNotes(w http.ResponseWriter, r *http.Request) {
+	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.Entries.SuggestNotes")
+	defer endSpan()
+
+	query, ok := bindQueryOrFail[noteSuggestQuery](w, r)
+	if !ok {
+		return
+	}
+
+	limit := int(query.Limit)
+	if limit == 0 {
+		limit = defaultNoteSuggestLimit
+	}
+
+	suggestions, err := s.deps.Ledger.SuggestNotes(ctx, query.Q, limit)
+	if err != nil {
+		s.writeClassified(ctx, w, err)
+
+		return
+	}
+
+	rows := make([]noteSuggestionResponse, 0, len(suggestions))
+	for _, suggestion := range suggestions {
+		rows = append(rows, noteSuggestionResponse{
+			Note:   suggestion.Note,
+			Uses:   suggestion.Uses,
+			LastOn: suggestion.LastOn.Format(constant.DateLayout),
+		})
+	}
+
+	httpx.WriteJSON(w, http.StatusOK, noteSuggestResponse{Notes: rows})
+}
+
 type displayNames struct {
 	accounts map[string]entity.Account
 	payees   map[string]entity.Payee
@@ -339,6 +401,7 @@ var errorMappings = []errorMapping{ //nolint:gochecknoglobals // read-only table
 	{entity.ErrUnknownCurrency, http.StatusUnprocessableEntity, "unknown_currency"},
 	{entity.ErrInvalidRate, http.StatusUnprocessableEntity, "invalid_rate"},
 	{entity.ErrInvalidAmount, http.StatusUnprocessableEntity, "invalid_amount"},
+	{entity.ErrInvalidBudget, http.StatusUnprocessableEntity, codeInvalidInput},
 	{entity.ErrSecretMismatch, http.StatusConflict, "secret_mismatch"},
 	{entity.ErrNotFound, http.StatusNotFound, "not_found"},
 	{entity.ErrDuplicate, http.StatusConflict, "duplicate"},
@@ -380,6 +443,10 @@ var errorMappings = []errorMapping{ //nolint:gochecknoglobals // read-only table
 	{notifications.ErrNoSubscription, http.StatusConflict, "no_subscription"},
 	{notifications.ErrRateLimited, http.StatusTooManyRequests, "rate_limited"},
 	{entity.ErrSnapToJSONKey, http.StatusUnprocessableEntity, "snaptojson_key_invalid"},
+	{entity.ErrExtractionProviderUnknown, http.StatusUnprocessableEntity, "extraction_provider_unknown"},
+	{entity.ErrExtractionKey, http.StatusUnprocessableEntity, "extraction_key_invalid"},
+	{entity.ErrExtractionModel, http.StatusUnprocessableEntity, "extraction_model_invalid"},
+	{entity.ErrExtractionProviderInUse, http.StatusConflict, "extraction_provider_in_use"},
 }
 
 // amendInput reads the two fields an in-place edit may carry. A day that does not parse is a 422

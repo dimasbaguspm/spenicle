@@ -46,6 +46,7 @@ type Contract interface {
 	Approve(ctx context.Context, ref string, in ApproveInput) (entity.Entry, entity.Capture, error)
 	Reject(ctx context.Context, ref, reason string) (entity.Capture, error)
 	Retry(ctx context.Context, ref string) (entity.Capture, error)
+	AnyExtractingOnRail(ctx context.Context, rail string) (bool, error)
 	SubmitPending(ctx context.Context, limit int) (ExtractionRun, error)
 	PollExtracting(ctx context.Context, limit int) (ExtractionRun, error)
 }

@@ -16,7 +16,7 @@ import (
 // wantSchemaVersion is the version the files in migrations/ add up to. A new migration bumps
 // this line, and the fixtures below rewind a real database instead of faking its rows, so a
 // file that alters a table 0001 made fails here instead of in CI.
-const wantSchemaVersion = 9
+const wantSchemaVersion = 10
 
 func TestMigrateRefusesUnsupportedSchemaVersions(t *testing.T) {
 	tests := []struct {
@@ -32,16 +32,16 @@ func TestMigrateRefusesUnsupportedSchemaVersions(t *testing.T) {
 		{name: "a database one release behind", keep: 1},
 		{
 			name:     "a database from the future",
-			versions: []int{10},
+			versions: []int{wantSchemaVersion + 1},
 			wantErr:  true,
-			wantMessage: fmt.Sprintf("unsupported schema version 10: this build has schema version %d "+
-				"and does not upgrade an existing database", wantSchemaVersion),
+			wantMessage: fmt.Sprintf("unsupported schema version %d: this build has schema version %d "+
+				"and does not upgrade an existing database", wantSchemaVersion+1, wantSchemaVersion),
 		},
 		{
 			name:        "mixed versions",
-			versions:    []int{1, 10},
+			versions:    []int{1, wantSchemaVersion + 1},
 			wantErr:     true,
-			wantMessage: "unsupported schema version 10",
+			wantMessage: fmt.Sprintf("unsupported schema version %d", wantSchemaVersion+1),
 		},
 	}
 
@@ -139,6 +139,10 @@ func rewindTo(ctx context.Context, t *testing.T, db *sql.DB, keep int) {
 		version    int
 		statements []string
 	}{
+		// 0010 adds the monthly budgets table and its two indexes.
+		{version: 10, statements: []string{
+			`DROP TABLE budgets`,
+		}},
 		// 0009 drops the running-balance checkpoints and the account balance cache.
 		{version: 9, statements: []string{
 			`ALTER TABLE accounts ADD COLUMN balance_minor INTEGER NOT NULL DEFAULT 0`,

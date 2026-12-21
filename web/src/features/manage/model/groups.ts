@@ -13,6 +13,7 @@ import {
   LockKeyhole,
   Mail,
   Palette,
+  PiggyBank,
   Repeat,
   ScanText,
   Tags,
@@ -26,6 +27,7 @@ type ManagePath =
   | '/manage/accounts'
   | '/manage/categories'
   | '/manage/payees'
+  | '/manage/budgets'
   | '/manage/rates'
   | '/manage/recurring'
   | '/manage/rules'
@@ -48,6 +50,7 @@ type ManageLabelKey =
   | 'manage.items.accounts'
   | 'manage.items.categories'
   | 'manage.items.payees'
+  | 'manage.items.budgets'
   | 'manage.items.rates'
   | 'manage.items.recurring'
   | 'manage.items.rules'
@@ -70,6 +73,7 @@ type ManageCaptionKey =
   | 'manage.items.accountsCaption'
   | 'manage.items.categoriesCaption'
   | 'manage.items.payeesCaption'
+  | 'manage.items.budgetsCaption'
   | 'manage.items.ratesCaption'
   | 'manage.items.recurringCaption'
   | 'manage.items.rulesCaption'
@@ -135,6 +139,12 @@ export const manageGroups: readonly ManageGroup[] = [
         labelKey: 'manage.items.payees',
         captionKey: 'manage.items.payeesCaption',
         Icon: Users,
+      },
+      {
+        to: '/manage/budgets',
+        labelKey: 'manage.items.budgets',
+        captionKey: 'manage.items.budgetsCaption',
+        Icon: PiggyBank,
       },
       {
         to: '/manage/rates',

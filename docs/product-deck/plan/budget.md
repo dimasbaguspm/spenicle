@@ -1,8 +1,8 @@
 # Plan — budget
 
 **Question** "I set Rp 1 500 000 for food this month. How much is left, and am I about to
-break it?" **State** decisions open (rollover, period length). **Blocks** nothing; blocked
-by categories being stable.
+break it?" **State** shipped v1 as [F12](../features/12-budgets.md): monthly only, no
+rollover, amount changes versioned from the current month. **Blocks** nothing.
 
 ## 1. The job
 
@@ -25,7 +25,7 @@ into a root. Budgets are the first feature that mostly **reads** the ledger.
 | **D. explicit `budget_periods` rows** | the worker materialises a row per month | rejected for v1: a new job that can fail, stale rows, and the same math computed twice |
 | **E. tag the entry** | `entries.budget_ref` | rejected: an entry belongs to one category and possibly several budgets; a tag would double-count on a correction |
 
-## 3. Data sketch (26th table)
+## 3. Data sketch (29th table; historical sketch — see shipped decisions below)
 
 ```
 budgets
@@ -104,6 +104,16 @@ Wire shapes follow the deck: money as minor-unit strings, `account_ref` in, `ref
 2. The `PATCH` versioning (archive old, insert new) — the only write with a subtle rule.
 3. The dashboard tile last, and only after the list screen exists: a tile with no way to
    edit is a trap.
+
+## 6a. Shipped decisions
+
+- **Monthly only.** v1 has no weekly period; `period_from` and `period_to` are calendar months
+  in the database timezone.
+- **No rollover.** The column is not shipped; unused or overspent amount resets each month.
+- **No `period`, `rollover` or `ends_on` columns.** Versions are `starts_on` + `archived_at`;
+  one live row per category.
+- **Effective date of an edit** is the current month's first day; completed months keep the
+  version that was in force. There is no restore of an archived version.
 
 ## 7. Open questions
 

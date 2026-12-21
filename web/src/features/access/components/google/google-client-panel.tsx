@@ -19,19 +19,13 @@ export function GoogleClientPanel({ status }: { status: GoogleStatus | undefined
   const { t } = useTranslation()
   const apiError = useApiError()
   const save = useSaveGoogleClient()
-  const configured = status?.client_configured === true
+  const configured = status?.client?.configured === true
   const [editing, setEditing] = useState(false)
   const [details, setDetails] = useState(false)
   const [clientId, setClientId] = useState('')
   const [clientSecret, setClientSecret] = useState('')
   const origin = window.location.origin
-  const redirects = [
-    { label: t('google.client.redirectSignin'), value: `${origin}/api/auth/google/callback` },
-    {
-      label: t('google.client.redirectMailbox'),
-      value: `${origin}/api/connections/google/callback`,
-    },
-  ]
+  const redirects = [{ label: t('google.client.redirect'), value: `${origin}/api/google/callback` }]
   const showSetup = !configured || editing
   const showDetails = showSetup || details
 

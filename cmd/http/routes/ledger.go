@@ -29,6 +29,7 @@ func ledgerRoutes(api *handlers.Server) []Route {
 			constant.ScopeRecurringWrite, api.PatchRecurring),
 
 		scoped(http.MethodGet, "/api/entries", constant.ScopeEntriesRead, api.ListEntries),
+		scoped(http.MethodGet, "/api/notes/suggestions", constant.ScopeEntriesRead, api.SuggestNotes),
 		scoped(http.MethodGet, "/api/entries/{ref}", constant.ScopeEntriesRead, api.GetEntry),
 		scoped(http.MethodPost, "/api/entries", constant.ScopeEntriesWrite, api.PostEntry),
 		scoped(http.MethodPost, "/api/entries/reconcile",

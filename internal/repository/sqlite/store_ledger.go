@@ -137,6 +137,52 @@ func (s *Store) EntryByRef(ctx context.Context, ref string) (entity.Entry, bool,
 	return entry, true, nil
 }
 
+func (s *Store) SuggestNotes(
+	ctx context.Context,
+	query string,
+	limit int,
+) ([]entity.NoteSuggestion, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.SuggestNotes")
+	defer endSpan()
+
+	pattern := "%" + escapeLike(query) + "%"
+	out := make([]entity.NoteSuggestion, 0, limit)
+
+	err := scanEach(ctx, s.db, "note suggestions", `
+		SELECT note, COUNT(*) AS uses, MAX(occurred_on) AS last_on
+		FROM entries
+		WHERE note IS NOT NULL AND trim(note) <> ''
+		  AND reversed_at IS NULL AND reversal_of_ref IS NULL
+		  AND note LIKE ? ESCAPE '\'
+		GROUP BY note
+		ORDER BY uses DESC, last_on DESC, note ASC
+		LIMIT ?`, []any{pattern, limit}, func(row rowScanner) error {
+		var (
+			suggestion entity.NoteSuggestion
+			lastOn     string
+		)
+
+		if scanErr := row.Scan(&suggestion.Note, &suggestion.Uses, &lastOn); scanErr != nil {
+			return fmt.Errorf("scan note suggestion: %w", scanErr)
+		}
+
+		parsed, parseErr := time.Parse(constant.DateLayout, lastOn)
+		if parseErr != nil {
+			return fmt.Errorf("last_on %q: %w", lastOn, parseErr)
+		}
+
+		suggestion.LastOn = parsed
+		out = append(out, suggestion)
+
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return out, nil
+}
+
 func (s *Store) ListEntries(
 	ctx context.Context,
 	filter entity.EntryFilter,

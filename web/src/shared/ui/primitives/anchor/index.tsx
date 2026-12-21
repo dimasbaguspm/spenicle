@@ -14,6 +14,7 @@ type RefRoute =
   | '/manage/payees/$ref'
   | '/manage/recurring/$ref'
   | '/manage/rules/$ref'
+  | '/manage/budgets/$ref'
   | '/manage/captures/$ref'
   | '/manage/imports/$ref'
   | '/manage/exports/$ref'

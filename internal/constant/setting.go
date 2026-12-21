@@ -8,5 +8,6 @@ const (
 	SettingSetupCompletedAt  = "setup_completed_at"
 	SettingVAPIDPrivateKey   = "vapid_private_key"
 	SettingSnapToJSON        = "snaptojson"
+	SettingExtraction        = "extraction"
 	SettingGoogleSignIn      = "google_signin"
 )

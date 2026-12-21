@@ -98,6 +98,16 @@ func (w *world) seedExtraction(ctx context.Context, settingsService *settings.Se
 	return err
 }
 
+func (w *world) railEndpoints() map[string]string {
+	endpoints := map[string]string{}
+
+	if w.railEndpoint != "" {
+		endpoints[snaptojson.RailName] = w.railEndpoint
+	}
+
+	return endpoints
+}
+
 func (w *world) extractionEndpoint() (string, error) {
 	if w.rail == "" {
 		return entity.DefaultSnapToJSONEndpoint, nil

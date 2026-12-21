@@ -98,7 +98,8 @@ inherited from the parent's `text-*` token.
 ### Forms
 
 `shared/ui/primitives/form/` is the form layer: `Form` owns the `FormProvider`, resolver, submit
-binding and `ActionBar`; `DebounceForm` saves on a quiet window; `QueryForm` binds URL filters; and
+binding and `ActionBar` (`ActionBar` is a plain static row at the end of the form on every screen:
+no sticky positioning, fill, blur or hairline); `DebounceForm` saves on a quiet window; `QueryForm` binds URL filters; and
 the `*Field` bindings (`TextField`, `SelectField`, `DateField`, `MoneyField`, …) read the enclosing
 form via `useFormProvider()`. A screen declares the value shape once (usually with an Effect Schema
 resolver) and composes fields without wiring `Controller`s. Effect validates values at the form
@@ -260,7 +261,8 @@ with **Home**, which is the dashboard), the title, one sentence and one action. 
 sentence are shown on a phone too, one size down (`1.5rem` and `0.8125rem`), because a crumb says
 where you are and not what you are looking at. The title never repeats the last crumb — `PAYEES / Who you pay`, not
 `PAYEES / Payees` — and a detail page drops its own name from the trail so the name is said once, in
-the title. The sentence under it says what the screen is for (`Every entry, newest first. Search or
+the title. The crumb for the current page carries no link, while every ancestor — including a
+detail page's final list crumb — links back. The sentence under it says what the screen is for (`Every entry, newest first. Search or
 filter to narrow it down.`), is desktop-only like the title, and is a sentence, not a hint. Page actions are
 the transparent `quiet` button, never a filled one.
 
@@ -488,7 +490,7 @@ account**, **To account**, **Amount**, **What was it**, **Day** and posts two mo
 categories, an income only income categories, and the two ref labels flip with them. Account
 selectors spell the kind (`Cash (asset)`, `Visa (liability)`), because "paid from Savings" does
 not say whether that account is money you had or money you owe. A phone stacks the fields in
-that reading order and keeps the action bar at the bottom of the screen.
+that reading order and keeps the action row after the last field.
 
 What is typed is kept in `sessionStorage` under `spenicle.entry-draft`, so a reload, a back gesture
 or a crash restores the half-typed entry; posting or cancelling throws it away.
@@ -555,7 +557,7 @@ IDR balance — a rule the API leaves open on purpose, because a currency belong
 so an approved or rejected capture stays readable after the decision, with the kind and the status
 as uppercase chips. On a desk the queue sits beside the selected capture; on a phone the queue and
 the reader are one screen at a time. `/manage/captures/{ref}` is the review screen: what arrived,
-what SnapToJSON read and the decisions — **Review entry** (or **Enter manually** when extraction
+what the extraction provider read and the decisions — **Review entry** (or **Enter manually** when extraction
 failed) and **Reject**, with an optional reason asked for only once someone reaches for it — with
 technical facts and the timeline folded underneath. **Review entry** opens
 `/ledger/new?mode=manual&capture={ref}`, the same composer as a new entry prefilled from the rail:
@@ -634,16 +636,19 @@ active-database cookie. There is no delete or rename in this slice.
 
 ## Google and Mailbox — one Google setup, separate jobs
 
-`/manage/access/google` owns everything Google, root-only: one shared Google OAuth client
-(`GET /api/google`, `POST /api/google/client`, secret sealed and never returned), two copyable
-redirect URIs (`<origin>/api/auth/google/callback` and `<origin>/api/connections/google/callback`),
-**Sign in with Google** (`POST /api/auth/google/link`, `DELETE /api/auth/google`, public
-`GET /api/auth/google` and its callback with a browser-bound state cookie and subject matching —
-a successful login issues the session cookie and redirects to `/?google=signed-in`, which the SPA
-consumes before the router guard marks its local session memory; the root password stays the master
-credential), and **Mailbox reading** (`POST
-/api/connections/google/authorize`, revoke, status from `GET /api/connections`). The page is one
-client panel above a responsive two-column sign-in/mailbox grid on a desk and one stack on a phone.
+`/manage/access/google` owns everything Google under one namespace, root-only except the two
+public redirect routes: one shared Google OAuth client (`GET /api/google`, `POST /api/google/client`,
+secret sealed and never returned), one copyable redirect URI
+(`<origin>/api/google/callback`), **Sign in with Google**
+(`POST /api/google/signin/link`, `POST /api/google/signin/unlink`, public `GET /api/google/signin`
+and the shared callback with a browser-bound state cookie and subject matching — a successful
+login issues the session cookie and redirects to `/?google=signed-in`, which the SPA consumes
+before the router guard marks its local session memory; the root password stays the master
+credential), and **Mailbox reading** (`POST /api/google/mailbox/authorize`,
+`POST /api/google/mailbox/revoke`, status from the `mailbox` object of `GET /api/google`; the
+callback redirects to `/manage/access/google?google=mailbox-linked`). Every mutating route answers
+the aggregate `{client, signin, mailbox}` document. The page is one client panel above a
+responsive two-column sign-in/mailbox grid on a desk and one stack on a phone.
 
 The Google client panel carries the Test-user/publishing reminder (while the OAuth app is in
 Testing, add every Google account that signs in as a Test user or publish the app; a Workspace admin
@@ -677,15 +682,46 @@ Between the form and the list is **Try a line**: type a payee name or a raw stat
 (`payee_default`, `rule_exact`, `rule_contains`, `none`). It writes nothing, which is what makes it
 safe to poke at while tuning a pattern.
 
-## Receipt reading — SnapToJSON in Manage
+## Budgets — one monthly limit per category
 
-`/manage/reading` is the root-only Receipt reading screen: status `On` / `Manual` and one SnapToJSON
-API key field, blank on arrival. Saving a key or removing it with the confirmation dialog calls
-`PATCH /api/settings/snaptojson` or `DELETE /api/settings/snaptojson`; the response carries only
-`enabled`, never the key. The endpoint is fixed to the server's vendor route and cannot be changed
-through the API or screen. A save or clear invalidates `settings`, `meta` and `bootstrap`, so
+The primary home of a budget is the category it governs: `/manage/categories/{ref}` shows an
+inline **Monthly budget** panel for every expense category other than `Unsorted`.
+`CategoryBudgetPanel` reads the category's budget (archived included), renders budgeted,
+spent, left and the percent bar for the current month, and lets a person set, change or
+archive the limit inline with a `MoneyField` form — no trip to another screen. An archived
+budget says so and offers Set a budget again; an account-archived category hides creation.
+A small History link opens the budget detail when one exists.
+
+`/manage/budgets` remains the cross-category overview: this month's live budgets in name
+order with a percent bar and "Rp300.000 left of Rp1.500.000", plus `/new`, `/{ref}` and
+`/{ref}/edit`. A budget is always monthly: the overview create form picks one live expense
+category and a `MoneyField` amount, with no period or rollover control. Editing posts
+`{amount_minor}` and follows the new version's ref, because the API archives the old version
+and writes a new one starting this month so completed months keep the old amount. Archive
+sends `{archived: true}` and the row stays readable. The dashboard renders the tightest
+budget of the month in `budget_ref` / `budget_left_minor` / `budget_pct` as a tile linking to
+the category page. Copy lives under `budget.*` in both catalogs.
+
+## Receipt reading — BYOK providers in Manage
+
+`/manage/reading` is the root-only Receipt reading screen, laid out as one straight column:
+a status card saying who reads new receipts (`On` with the provider name / `Manual`), then a
+responsive two-column grid (one column on phones) of provider cards with an icon, a one-line
+description, an `In use` / `Saved` badge, a `Set up key` / `Edit key` button and a switch on the
+right whose semantics are mutually exclusive — turning one on turns the previous one off, and
+turning the active one off leaves its key saved while receipt reading goes manual; switches on
+unsaved providers stay disabled until a key exists. Opening a card's button shows a credentials
+dialog for that provider: API key (blank for a new provider, optional replacement for a saved
+one), a model input with tappable suggestion chips for OpenAI-compatible providers, a primary
+button (`Save and use`, `Use this provider` when switching to a saved inactive one, or `Save
+changes`) and a confirmation-gated `Remove key` step inside the same dialog. The dialog closes on
+success; saving calls `PATCH /api/settings/extraction` with `provider`, an optional `api_key`,
+`model` where required, and `active:false` when a switch turns the active provider off. Providers
+stay saved across switches; no response ever carries a key, and provider base URLs are server-side
+presets. A save, switch or clear invalidates `extraction`, `settings`, `meta` and `bootstrap`, so
 `/ledger/new`'s `extraction_enabled` hint and the whole shell update immediately. Both processes
-pick up the change on the next request or worker pass, with no restart.
+pick up the change on the next request or worker pass, with no restart, and in-flight polls keep
+the rail recorded on the capture.
 
 ## Activity — one journal for the instance
 

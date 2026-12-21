@@ -622,3 +622,31 @@ func TestClaimExtractionsTakesACaptureWithNoDocument(t *testing.T) {
 		})
 	}
 }
+
+func TestAnyExtractingOnRail(t *testing.T) {
+	store := newStore(t)
+	ctx := t.Context()
+
+	pending := seedCapture(t, store, constant.CaptureStatusPending)
+	pending.ExtractionRail = "snaptojson"
+	if _, err := store.UpdateCapture(ctx, pending); err != nil {
+		t.Fatalf("set pending rail: %v", err)
+	}
+
+	extracting := seedCapture(t, store, constant.CaptureStatusExtracting)
+	extracting.ExtractionRail = "snaptojson"
+	extracting.JobRef = "job-1"
+	if _, err := store.UpdateCapture(ctx, extracting); err != nil {
+		t.Fatalf("set extracting rail: %v", err)
+	}
+
+	busy, err := store.AnyExtractingOnRail(ctx, "snaptojson")
+	if err != nil || !busy {
+		t.Fatalf("snaptojson busy = %v err = %v, want true", busy, err)
+	}
+
+	busy, err = store.AnyExtractingOnRail(ctx, "openai")
+	if err != nil || busy {
+		t.Fatalf("openai busy = %v err = %v, want false", busy, err)
+	}
+}

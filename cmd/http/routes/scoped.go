@@ -12,6 +12,7 @@ import (
 // demand one more for the action it takes.
 func ScopedRoutes(api *handlers.Server) []Route {
 	out := settingsRoutes(api)
+	out = append(out, budgetRoutes(api)...)
 	out = append(out, ledgerRoutes(api)...)
 
 	return out

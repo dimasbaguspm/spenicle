@@ -209,6 +209,12 @@ linters:
         linters:
           - ireturn
         text: Current returns interface
+      # The ProviderFunc seam returns Extractor by design; nolintlint reports an inline
+      # nolint as unused while ireturn still needs the finding suppressed, so the exclusion
+      # is the only form that agrees with itself.
+      - path: internal/repository/extraction/extraction\.go
+        linters:
+          - ireturn
       # A swagger annotation block is machine-read metadata, not prose: swag wants
       # it directly above the handler, where it cannot start with the symbol name,
       # end in a period or respect the column budget.

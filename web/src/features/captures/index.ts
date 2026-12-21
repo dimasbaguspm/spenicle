@@ -8,7 +8,13 @@ export { CaptureSource } from './components/source-panel'
 export { CaptureDetails, ReadPanel } from './components/review-panels'
 export { RejectDialog } from './components/reject-dialog'
 export { captureNeedsReview, captureStatus, type CaptureStatusInfo } from './model/status'
-export { captureKindLabel, captureRow, type CaptureLike, type CaptureRow } from './model/row'
+export {
+  captureKindLabel,
+  captureRow,
+  captureTitle,
+  type CaptureLike,
+  type CaptureRow,
+} from './model/row'
 export {
   captureMatches,
   captureQuery,

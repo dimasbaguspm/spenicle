@@ -25,6 +25,7 @@ here follows the same six sections, so a reader can jump to the part they need:
 | [F9](./09-gaps-and-next.md) | what we cannot ship yet | the honest list, with stale text corrected |
 | [F10](./10-categories.md) | categories that land in the same place every time | partial: recurring drafts bypass the resolver; an import commit learns only a row patched with its own payee and category; note+exact rules are not shipped |
 | [F11](./11-notifications.md) | Web Push notifications | partial: foundation plus capture-ready and entry-posted triggers; spend and report triggers are not wired |
+| [F12](./12-budgets.md) | monthly category budgets | shipped v1: monthly only, no rollover |
 
 "Partial" means the routes exist but the named piece is missing or unverified. The UAT
 suite asserts the scenarios named above; an acceptance block alone is not proof.
@@ -34,8 +35,8 @@ suite asserts the scenarios named above; an acceptance block alone is not proof.
 Every page describes the current contract, not a promise that every path is live. Check
 the page status before building against it, and treat the endpoint docs under
 [`../../endpoints/`](../../endpoints/README.md) as secondary to the code when they disagree.
-The two plans still asking questions are [budget](../plan/budget.md) (rollover, period) and
-[account-groups](../plan/account-groups.md) (group vs. parent).
+The shipped v1 of [budget](../plan/budget.md) answered monthly-only and no-rollover; the
+remaining question is [account-groups](../plan/account-groups.md) (group vs. parent).
 
 ## How a page gets here
 

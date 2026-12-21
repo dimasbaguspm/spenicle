@@ -1,0 +1,25 @@
+{
+  "budgets": [
+    {
+      "account_name": "Food",
+      "account_ref": "<ref>",
+      "archived": false,
+      "budgeted_minor": "1500000",
+      "category_archived": false,
+      "created_at": "<timestamp>",
+      "currency": "IDR",
+      "left_minor": "1500000",
+      "pct": 0,
+      "period_from": "2026-02-01",
+      "period_to": "2026-02-28",
+      "ref": "<ref>",
+      "spent_minor": "0",
+      "starts_on": "2026-02-01"
+    }
+  ],
+  "meta": {
+    "has_more": false,
+    "limit": 200
+  },
+  "month": "2026-02"
+}

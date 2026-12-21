@@ -15,18 +15,18 @@ export async function saveGoogleClient(body: GoogleClientBody): Promise<GoogleSt
   return unwrap<GoogleStatus>(api.POST('/api/google/client', { body }))
 }
 
-export async function startStoredMailboxAuth(redirectUrl: string): Promise<ConnectionStart> {
-  return unwrap<ConnectionStart>(
-    api.POST('/api/connections/google/authorize', {
-      body: { redirect_url: redirectUrl },
-    }),
-  )
+export async function startMailboxAuth(): Promise<ConnectionStart> {
+  return unwrap<ConnectionStart>(api.POST('/api/google/mailbox/authorize'))
+}
+
+export async function revokeMailboxAuth(): Promise<GoogleStatus> {
+  return unwrap<GoogleStatus>(api.POST('/api/google/mailbox/revoke'))
 }
 
 export async function startGoogleLink(): Promise<ConnectionStart> {
-  return unwrap<ConnectionStart>(api.POST('/api/auth/google/link'))
+  return unwrap<ConnectionStart>(api.POST('/api/google/signin/link'))
 }
 
 export async function unlinkGoogleSignIn(): Promise<GoogleStatus> {
-  return unwrap<GoogleStatus>(api.DELETE('/api/auth/google'))
+  return unwrap<GoogleStatus>(api.POST('/api/google/signin/unlink'))
 }

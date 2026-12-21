@@ -12,9 +12,10 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/common/logging"
 	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
 	"github.com/dimasbaguspm/spenicle/internal/common/seal"
+	"github.com/dimasbaguspm/spenicle/internal/entity"
 	"github.com/dimasbaguspm/spenicle/internal/module/auth"
-	"github.com/dimasbaguspm/spenicle/internal/module/connections"
-	"github.com/dimasbaguspm/spenicle/internal/repository/oauth/google"
+	googlemod "github.com/dimasbaguspm/spenicle/internal/module/google"
+	oauthgoogle "github.com/dimasbaguspm/spenicle/internal/repository/oauth/google"
 )
 
 func newGoogleTokenServer(t *testing.T, sub, email string) *httptest.Server {
@@ -38,7 +39,7 @@ func newGoogleTokenServer(t *testing.T, sub, email string) *httptest.Server {
 type googleLoginFixture struct {
 	server      *Server
 	authService *auth.Service
-	service     *connections.Service
+	service     *googlemod.Service
 	credential  string
 }
 
@@ -65,24 +66,24 @@ func newGoogleLoginFixture(t *testing.T) googleLoginFixture {
 		t.Fatalf("issue old session: %v", issueErr)
 	}
 
-	authorizer := google.New(nil, "", tokenServer.URL+"/token", tokenServer.URL+"/revoke")
-	service := connections.New(store, store, sealer, authorizer, clock.System{})
+	authorizer := oauthgoogle.New(nil, "", tokenServer.URL+"/token", tokenServer.URL+"/revoke")
+	service := googlemod.New(store, sealer, authorizer, clock.System{})
 
-	if saveErr := service.SaveClient(ctx, "client-id-123", "client-secret-123"); saveErr != nil {
+	if _, saveErr := service.SaveClient(ctx, "client-id-123", "client-secret-123"); saveErr != nil {
 		t.Fatalf("save client: %v", saveErr)
 	}
 
-	if _, linkErr := service.SaveGoogleSignIn(ctx, connections.Grant{
+	if _, linkErr := service.SaveSignIn(ctx, entity.OAuthGrant{
 		Sub: "linked-sub", Account: "owner@example.com",
 	}); linkErr != nil {
 		t.Fatalf("save linked account: %v", linkErr)
 	}
 
 	server := New(Deps{
-		Connections: service,
-		Sessions:    authService,
-		Auth:        authService,
-		Logger:      logging.New(telemetry.ComponentHTTP),
+		Google:   service,
+		Sessions: authService,
+		Auth:     authService,
+		Logger:   logging.New(telemetry.ComponentHTTP),
 	})
 
 	return googleLoginFixture{
@@ -94,20 +95,20 @@ func TestGoogleLoginRejectsDifferentSubjectAndClearsExistingSession(t *testing.T
 	fixture := newGoogleLoginFixture(t)
 	ctx := t.Context()
 
-	authorization, err := fixture.service.StartGoogleSignIn(ctx, "login",
-		"http://localhost:8080/api/auth/google/callback")
+	authorization, err := fixture.service.StartSignIn(ctx, "login",
+		"http://localhost:8080/api/google/callback")
 	if err != nil {
 		t.Fatalf("start login: %v", err)
 	}
 
 	request := httptest.NewRequest(http.MethodGet,
-		"/api/auth/google/callback?code=the-code&state="+url.QueryEscape(authorization.State),
+		"/api/google/callback?code=the-code&state="+url.QueryEscape(authorization.State),
 		http.NoBody)
 	request.AddCookie(&http.Cookie{Name: googleStateCookie, Value: authorization.State})
 	request.AddCookie(&http.Cookie{Name: auth.CookieName, Value: fixture.credential})
 	recorder := httptest.NewRecorder()
 
-	fixture.server.CompleteGoogleSignIn(recorder, request)
+	fixture.server.CompleteGoogleCallback(recorder, request)
 
 	if recorder.Code != http.StatusFound {
 		t.Fatalf("status = %d, want 302", recorder.Code)

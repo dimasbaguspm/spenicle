@@ -6,8 +6,9 @@
 
 The landing screen in one request: the newest month with data in the requested window,
 its month-by-month rollup, the number of captures received in that window and still
-waiting for review, and the biggest expense category in the same window. Every tile is
-derived from rows, so no counter can drift.
+waiting for review, the biggest expense category in the same window, and the tightest
+budget in the calendar month of `to` when the instance has one. Every tile is derived from
+rows, so no counter can drift.
 
 ## Upstream
 
@@ -18,7 +19,7 @@ one from the clock.
 
 `Settings.Load` for the base currency, `MonthlyTotals(from, to)` for the month tiles,
 `CaptureCount(from, to, status)` for the queue, `CategoryTotals(from, to, kind)` for the
-top category.
+top category and `Module.Budget.List` for the tightest budget in the month of `to`.
 
 ## Path / query params
 
@@ -51,7 +52,10 @@ inside the window; an empty window labels the month of `to` and answers zeroes. 
 carries every month in the window, oldest first, with the same four fields per row — a
 month with no postings is present with zeroes, so a chart drawn from it has no gaps. `pending_captures` counts captures with status `pending` whose `received_at` falls
 in the window. `top_category` is the largest expense category in the window and is omitted
-when there are no expenses.
+when there are no expenses. When the month of `to` has live budgets, the response adds
+`budget_ref`, `budget_account_ref`, `budget_account_name`, `budget_left_minor` and
+`budget_pct` for the budget with the highest `pct` (ties by account name); all five are
+omitted when there is no live budget for that month.
 
 ## Errors
 

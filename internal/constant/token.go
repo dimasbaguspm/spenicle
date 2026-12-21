@@ -21,6 +21,8 @@ const (
 	ScopeExportsWrite        = "exports:write"
 	ScopeAnalyticsRead       = "analytics:read"
 	ScopeAnalyticsWrite      = "analytics:write"
+	ScopeBudgetsRead         = "budgets:read"
+	ScopeBudgetsWrite        = "budgets:write"
 	ScopeAuditRead           = "audit:read"
 	ScopeDashboardRead       = "dashboard:read"
 	ScopeSettingsRead        = "settings:read"
@@ -52,6 +54,7 @@ func Scopes() []string {
 		ScopeImportsRead, ScopeImportsWrite,
 		ScopeExportsRead, ScopeExportsWrite,
 		ScopeAnalyticsRead, ScopeAnalyticsWrite,
+		ScopeBudgetsRead, ScopeBudgetsWrite,
 		ScopeCategorizationRead, ScopeCategorizationWrite,
 		ScopeRatesRead,
 		ScopeDashboardRead,

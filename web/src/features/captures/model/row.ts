@@ -53,6 +53,20 @@ export function captureKindLabel(kind: string | undefined, t: TFunction): string
   return key === undefined ? absent : t(key as never)
 }
 
+export function captureTitle(capture: CaptureLike, t: TFunction): string {
+  const merchant = parseDraft(capture.draft_json)?.merchant ?? ''
+  const line = firstLine(capture.raw_text ?? '')
+  const kindLabel = captureKindLabel(capture.kind ?? '', t)
+
+  return merchant !== ''
+    ? merchant
+    : line !== ''
+      ? line
+      : t('capture.row.untitled', {
+          kind: kindLabel === absent ? t('capture.timeline.capture') : kindLabel,
+        })
+}
+
 export function captureRow(
   capture: CaptureLike,
   unitsOf: (code: string) => number,
@@ -69,18 +83,10 @@ export function captureRow(
     : capture.extraction_error !== undefined && capture.extraction_error !== ''
       ? t('capture.list.notRead')
       : ''
-  const kindLabel = captureKindLabel(kind, t)
 
   return {
     ref: capture.ref,
-    title:
-      merchant !== ''
-        ? merchant
-        : firstLine(raw) !== ''
-          ? firstLine(raw)
-          : t('capture.row.untitled', {
-              kind: kindLabel === absent ? t('capture.timeline.capture') : kindLabel,
-            }),
+    title: captureTitle(capture, t),
     figure,
     preview: merchant === '' ? '' : firstLine(raw),
     when: formatDate(capture.received_at, DateFormat.Day),

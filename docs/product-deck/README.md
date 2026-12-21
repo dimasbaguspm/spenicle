@@ -45,11 +45,13 @@ Three surfaces, one API:
 | [F9](./features/09-gaps-and-next.md) | what we cannot ship yet | — (the honest list) |
 | [F10](./features/10-categories.md) | categories that land in the same place every time | suggest, rules, learning, per-month spend |
 | [F11](./features/11-notifications.md) | a notification channel before the triggers | Web Push subscriptions, dormant action preferences, outbox, test push |
+| [F12](./features/12-budgets.md) | monthly category budgets | budgeted / spent / left, monthly history, dashboard tile |
 
 Status is not uniform: F3 and F5 are closest to live; F1, F2, F4, F6, F7, F8 and F10 are
-partial; F11 is foundation only; F9 is the honest list with stale text corrected. The [feature table](./features/README.md)
-names the exact gap on each page. Green `make test`, `make uat` and `make lint` runs do not
-make every page live, and UAT coverage is uneven.
+partial; F11 is foundation only; F12 is shipped v1 (monthly only, no rollover); F9 is the
+honest list with stale text corrected. The [feature table](./features/README.md) names the
+exact gap on each page. Green `make test`, `make uat` and `make lint` runs do not make every
+page live, and UAT coverage is uneven.
 
 ## The client contract (applies to every page)
 

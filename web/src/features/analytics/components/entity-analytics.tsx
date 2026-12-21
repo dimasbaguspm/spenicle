@@ -95,7 +95,7 @@ export function EntityAnalytics({
   const payee = meta.data?.payees.find((row) => row.ref === entityRef)
   const categoryKind: 'expense' | 'income' = account?.kind === 'income' ? 'income' : 'expense'
   const name = (scope === 'payee' ? payee?.name : account?.name) ?? words.title
-  const copy = useEntityAnalyticsCopy(scope, name)
+  const copy = useEntityAnalyticsCopy(scope, name, entityRef)
   const tabs = entityTabsFor(scope, categoryKind)
   const activeTab = tabs.some((item) => item.id === tab) ? tab : 'overview'
   const query = entityQuery(scope, entityRef, from, to, compare)

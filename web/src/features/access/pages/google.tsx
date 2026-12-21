@@ -17,6 +17,7 @@ export function GooglePage() {
   const status = useGoogleStatus()
   const result = new URLSearchParams(window.location.search).get('google')
   const linked = result === 'linked'
+  const mailboxLinked = result === 'mailbox-linked'
   const failure = result === 'denied' || result === 'failed'
 
   return (
@@ -25,6 +26,12 @@ export function GooglePage() {
 
       {linked ? (
         <output className="text-success block text-xs leading-relaxed">{t('google.linked')}</output>
+      ) : null}
+
+      {mailboxLinked ? (
+        <output className="text-success block text-xs leading-relaxed">
+          {t('google.mailbox.linked')}
+        </output>
       ) : null}
 
       {failure ? (

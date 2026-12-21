@@ -99,6 +99,7 @@ func (w *world) clearDatabase(ctx context.Context) error {
 		"audit_log",
 		"recurring_rules",
 		"custom_queries",
+		"budgets",
 		"payees",
 		"fx_rates",
 		"accounts",

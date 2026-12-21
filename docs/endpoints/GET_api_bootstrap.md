@@ -17,8 +17,8 @@ has been opened before it asks for a password.
 
 ## Downstream
 
-`Module.Settings.Load` → the sealed `settings` row (its base currency), `Module.Settings.LoadSnapToJSON`
-→ only whether a receipt-reading key is saved, `Repository.Sqlite.Setting` → the
+`Module.Settings.Load` → the sealed `settings` row (its base currency), `Module.Settings.LoadExtraction`
+→ only whether the active provider has a saved key, `Repository.Sqlite.Setting` → the
 `setup_completed_at` and `worker_last_run_at` rows, and `Health.SchemaVersion` → the applied
 migration. No account, no entry, no payee and no secret is read or returned, and nothing here says
 whether the instance has an owner: it always does, because the boot writes one.
@@ -49,8 +49,9 @@ back to the codes this build knows.
 `500 internal_error` when the settings row, the `setup_completed_at` row, the schema version
 or the heartbeat cannot be read; the body is the generic message and the cause goes to the log.
 
-`extraction_enabled` states whether Manage → Receipt reading has a saved SnapToJSON key; it changes
-on the next request after that setting is saved or cleared, without a restart.
+`extraction_enabled` states whether Manage → Receipt reading has an active provider with a saved
+key; it changes on the next request after the provider map is saved, switched or cleared, without a
+restart.
 
 ## Limitations
 

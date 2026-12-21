@@ -43,11 +43,15 @@ export function useNewRecurringCopy() {
   }
 }
 
-export function useEditRecurringCopy() {
+export function useEditRecurringCopy(title: string, ref: string) {
   const { t } = useTranslation()
 
   return {
-    items: [...useRecurringCrumbs(), { label: t('recurring.edit') }],
+    items: [
+      ...useRecurringCrumbs(),
+      { label: title, to: `/manage/recurring/${ref}` },
+      { label: t('recurring.edit') },
+    ],
     title: t('recurring.update.title'),
   }
 }
@@ -57,7 +61,7 @@ export function useRecurringDetailCopy(title: string) {
   const { t } = useTranslation()
 
   return {
-    items: useRecurringCrumbs(),
+    items: [...useRecurringCrumbs(), { label: title }],
     title,
     subtitle: t('recurring.detail.subtitle'),
   }

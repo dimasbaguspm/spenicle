@@ -920,6 +920,8 @@
     "exports:write",
     "analytics:read",
     "analytics:write",
+    "budgets:read",
+    "budgets:write",
     "categorization:read",
     "categorization:write",
     "rates:read",
