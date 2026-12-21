@@ -14,6 +14,7 @@ const kindLabels: Record<(typeof activityKinds)[number], string> = {
   account: 'settings.activity.kinds.account',
   payee: 'settings.activity.kinds.payee',
   categorization_rule: 'settings.activity.kinds.rule',
+  budget: 'settings.activity.kinds.budget',
   recurring_rule: 'settings.activity.kinds.recurring',
   capture: 'settings.activity.kinds.capture',
   api_token: 'settings.activity.kinds.token',

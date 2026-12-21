@@ -1,9 +1,9 @@
 # What SnapToJSON sends, and what it must answer
 
-Spenicle reads a receipt through one rail. The contract is small on purpose: the vendor owns the
-document, Spenicle owns the ledger, and the only thing that crosses the line is one JSON object per
-capture. This page is the contract in full: the request, the report envelope, and the schema of the
-object inside it.
+Spenicle reads a receipt through one provider rail at a time — see
+[`extraction.md`](./extraction.md) for the provider-agnostic contract and BYOK setup. This page
+is the SnapToJSON rail's contract: the request, the report envelope, and the schema of the
+object inside it, which every provider's answer is validated against.
 
 The machine-readable schema is [`snaptojson-schema.json`](./snaptojson-schema.json).
 

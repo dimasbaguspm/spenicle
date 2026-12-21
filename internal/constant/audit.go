@@ -11,6 +11,7 @@ const (
 	AuditEntityUser                   = "user"
 	AuditEntitySession                = "session"
 	AuditEntityCategorizationRule     = "categorization_rule"
+	AuditEntityBudget                 = "budget"
 	AuditEntitySystem                 = "system"
 	AuditEntityNotificationPreference = "notification_preference"
 	AuditEntityPushSubscription       = "push_subscription"

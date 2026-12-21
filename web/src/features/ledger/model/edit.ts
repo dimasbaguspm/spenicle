@@ -1,6 +1,4 @@
-import type { TFunction } from 'i18next'
-
-import type { Account, Entry, Payee } from '@/shared/api/types'
+import type { Account, Entry } from '@/shared/api/types'
 import { accountIndex, isCategoryKind, isMoneyKind } from '@/shared/lib/account'
 import type { EntryFormValues } from '@/shared/lib/entry-form'
 import { formatMoney, type MoneyScale } from '@/shared/lib/money'
@@ -16,28 +14,23 @@ type EditDraft = {
   values: EntryEditValues | undefined
   /** true when the entry is a plain category entry or a two-account transfer the form can move */
   editable: boolean
-  moneyOptions: { label: string; value: string }[]
-  categoryOptions: { label: string; value: string }[]
-  payeeOptions: { label: string; value: string }[]
+  /** the accounts the shared entry form may offer: same-currency money legs and live categories */
+  accounts: Account[]
 }
 
 /**
  * Everything the edit screen derives before a keystroke: the postings as lines or as a transfer,
- * whether the money is live, and the three option lists. Pure, so the route is the wiring and this
- * is testable.
+ * whether the money is live, and the accounts the shared form may pick from. Pure, so the route is
+ * the wiring and this is testable.
  */
 export function editDraft({
   entry,
   accounts,
-  payees,
   scale,
-  t,
 }: {
   entry: Entry | undefined
   accounts: readonly Account[]
-  payees: readonly Payee[]
   scale: MoneyScale
-  t: TFunction
 }): EditDraft {
   const index = accountIndex(accounts)
   const postings = entry?.postings ?? []
@@ -102,25 +95,15 @@ export function editDraft({
   // picker never invites a USD entry onto an IDR balance, which no rule would refuse later
   const sameCurrency = accounts.filter((account) => account.currency === entry?.currency)
   const moneyAccounts = sameCurrency.filter((account) => isMoneyKind(account.kind))
+  const money =
+    moneyAccounts.length === 0
+      ? accounts.filter((account) => isMoneyKind(account.kind))
+      : moneyAccounts
+  const categories = accounts.filter((account) => isCategoryKind(account.kind) && !account.archived)
 
   return {
     values,
     editable,
-    moneyOptions: (moneyAccounts.length === 0
-      ? accounts.filter((account) => isMoneyKind(account.kind))
-      : moneyAccounts
-    ).map((account) => ({ label: account.name, value: account.ref })),
-    categoryOptions: accounts
-      .filter(
-        (account) =>
-          isCategoryKind(account.kind) &&
-          !account.archived &&
-          (account.kind === 'income') === incoming,
-      )
-      .map((account) => ({ label: account.name, value: account.ref })),
-    payeeOptions: [
-      { label: t('entry.composeForm.noPayee'), value: '' },
-      ...payees.map((payee) => ({ label: payee.name, value: payee.ref })),
-    ],
+    accounts: [...money, ...categories],
   }
 }

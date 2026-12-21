@@ -99,7 +99,7 @@ sequenceDiagram
     participant H as Captures handler
     participant Q as Captures module
     participant L as Ledger module
-    participant V as SnapToJSON
+    participant V as Extraction provider
     participant DB as SQLite
     UI->>H: PATCH /api/captures/{ref} {action}
     alt action approve

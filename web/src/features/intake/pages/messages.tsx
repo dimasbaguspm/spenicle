@@ -1,4 +1,4 @@
-import { useDeferredValue, useState } from 'react'
+import { useDeferredValue, useState, type ReactNode } from 'react'
 import { Link, Outlet, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { Mail, Search, SlidersHorizontal, X } from 'lucide-react'
@@ -14,7 +14,7 @@ import { SkeletonRows } from '@/shared/ui/primitives/skeleton'
 import { Text } from '@/shared/ui/primitives/text'
 import { TextInput } from '@/shared/ui/primitives/text-input'
 import { useApiError } from '@/shared/hooks/use-api-error'
-import { useMessagePages } from '../queries'
+import { useMessage, useMessagePages } from '../queries'
 import { deeplink } from '@/shared/lib/deeplink'
 import { cn } from '@/shared/lib/cn'
 import { MessageList } from '../components/message-list'
@@ -28,7 +28,7 @@ import {
   type MessageSearch,
   type MessageStatusFilter,
 } from '../model/message-filters'
-import { useMessagesCopy } from '../copy'
+import { useMessageDetailCopy, useMessagesCopy } from '../copy'
 
 const limit = 50
 
@@ -84,17 +84,20 @@ export function MailMessagesLayout() {
     })),
   ]
 
+  const mailboxAction = (
+    <Link {...deeplink.mail()} className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}>
+      <Mail className="size-3.5" aria-hidden="true" strokeWidth={2} />
+      {t('message.mailbox')}
+    </Link>
+  )
+
   return (
     <div className="space-y-4 sm:space-y-5">
-      <PageHeader
-        {...copy}
-        action={
-          <Link {...deeplink.mail()} className={cn(buttonStyles({ tone: 'quiet', size: 'sm' }))}>
-            <Mail className="size-3.5" aria-hidden="true" strokeWidth={2} />
-            {t('message.mailbox')}
-          </Link>
-        }
-      />
+      {selectedRef === '' ? (
+        <PageHeader {...copy} action={mailboxAction} />
+      ) : (
+        <MessageHeader messageRef={selectedRef} action={mailboxAction} />
+      )}
 
       <Panel className="overflow-hidden">
         <div className="grid lg:grid-cols-[minmax(19rem,23rem)_minmax(0,1fr)]">
@@ -272,4 +275,20 @@ export function MailMessagesLayout() {
 /** The inbox with no row chosen: on a desk it fills the reader side until a message is picked. */
 export function MailMessagesIndexPage() {
   return <MessageReaderEmpty />
+}
+
+/** One mail in the reader: its subject closes the trail instead of leaving the list as the page. */
+function MessageHeader({ messageRef, action }: { messageRef: string; action: ReactNode }) {
+  const { t } = useTranslation()
+  const held = useMessage(messageRef)
+  const data = held.data
+  const subject =
+    data === undefined
+      ? t('message.detail')
+      : data.subject?.trim() === '' || data.subject === undefined
+        ? t('message.noSubject')
+        : data.subject
+  const copy = useMessageDetailCopy(subject)
+
+  return <PageHeader {...copy} action={action} />
 }

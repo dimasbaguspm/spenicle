@@ -6,8 +6,14 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
+)
+
+var (
+	originPattern        = regexp.MustCompile(`https?://127\.0\.0\.1:\d+`)
+	encodedOriginPattern = regexp.MustCompile(`https?%3A%2F%2F127\.0\.0\.1%3A\d+`)
 )
 
 func walkContract(path string, value any) error {
@@ -144,6 +150,8 @@ func normalise(value any) any {
 
 func normaliseString(value string) string {
 	value = timestampPattern.ReplaceAllString(value, "<timestamp>")
+	value = encodedOriginPattern.ReplaceAllString(value, "<origin>")
+	value = originPattern.ReplaceAllString(value, "<origin>")
 
 	if strings.HasPrefix(value, "v1:") {
 		return "<sealed>"
@@ -162,7 +170,7 @@ func normaliseString(value string) string {
 		return "<ref>"
 	}
 
-	// a signed OAuth state is a timestamp and a MAC; the snapshot asserts it came back
+	// a signed OAuth state is a purpose, timestamp, nonce and MAC; the snapshot asserts it came back
 	if statePattern.MatchString(value) {
 		return statePattern.ReplaceAllString(value, "<state>")
 	}

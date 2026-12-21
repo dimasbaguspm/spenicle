@@ -36,13 +36,17 @@ func TestSaveSnapToJSONSealsTheKeyAndReloadsIt(t *testing.T) {
 		t.Fatalf("saved = %+v, want the trimmed key", saved)
 	}
 
-	raw, found, err := store.Setting(ctx, constant.SettingSnapToJSON)
+	raw, found, err := store.Setting(ctx, constant.SettingExtraction)
 	if err != nil || !found {
 		t.Fatalf("stored setting: found=%v err=%v", found, err)
 	}
 
 	if raw == "" || strings.Contains(raw, key) {
 		t.Fatal("the setting row must hold the sealed envelope, never the plaintext key")
+	}
+
+	if _, legacyFound, legacyErr := store.Setting(ctx, constant.SettingSnapToJSON); legacyErr != nil || legacyFound {
+		t.Fatalf("legacy setting row: found=%v err=%v, want absent", legacyFound, legacyErr)
 	}
 
 	loaded, err := service.LoadSnapToJSON(ctx)

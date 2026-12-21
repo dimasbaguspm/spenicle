@@ -6,6 +6,7 @@ import { PageHeader } from '@/shared/ui/primitives/page-header'
 import { useAccounts, usePatchAccount } from '../queries'
 import { useMeta } from '@/shared/hooks/use-meta'
 import { usePayees } from '@/features/payees'
+import { CategoryBudgetPanel } from '@/features/budgets'
 import { useEntryMovements, EntryMovements } from '@/features/ledger'
 import { useMoney } from '@/shared/hooks/use-money'
 
@@ -106,6 +107,15 @@ export function CategoryDetailPage() {
           />
         }
       />
+
+      {account === undefined ? null : (
+        <CategoryBudgetPanel
+          accountRef={account.ref}
+          accountName={account.name}
+          accountKind={account.kind}
+          accountArchived={account.archived === true}
+        />
+      )}
 
       <EntryMovements
         mode="category"

@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "invalid_request",
+    "message": "month: \"2026-13\" is not 2006-01"
+  }
+}

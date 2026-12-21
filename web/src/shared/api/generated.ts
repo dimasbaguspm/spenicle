@@ -272,70 +272,6 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/api/auth/google': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Start Sign in with Google
-     * @description Public. Redirects the browser to Google when the instance has a configured client and linked owner Google account; otherwise returns to the login screen with a safe error code.
-     */
-    get: operations['getApiAuthGoogle']
-    put?: never
-    post?: never
-    /**
-     * Unlink Google sign-in from the owner
-     * @description Root only. Clears the linked Google account while the instance password remains the master credential.
-     */
-    delete: operations['deleteApiAuthGoogle']
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/auth/google/callback': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Finish Sign in with Google or Google link
-     * @description Public callback for Google. Verifies the browser-bound state cookie, exchanges the code, requires the linked Google subject for login, sets the session cookie and redirects to `/?google=signed-in` (which the SPA consumes before its route guard) or a safe error code.
-     */
-    get: operations['getApiAuthGoogleCallback']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/auth/google/link': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Start linking the owner Google account for sign-in
-     * @description Root only. Uses the stored Google client and answers a Google authorize URL with a browser-bound state cookie; the callback links the Google subject to this owner.
-     */
-    post: operations['postApiAuthGoogleLink']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
   '/api/auth/sign-in': {
     parameters: {
       query?: never
@@ -394,6 +330,54 @@ export interface paths {
     options?: never
     head?: never
     patch?: never
+    trace?: never
+  }
+  '/api/budgets': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Every monthly budget and how much is left in the chosen month
+     * @description The month defaults to the current calendar month in the database timezone. Spent is derived from postings on every read; a category nets to zero when it has no spending. Archived budgets are omitted unless `include_archived=true`.
+     */
+    get: operations['getApiBudgets']
+    put?: never
+    /**
+     * Create a monthly budget for an expense category
+     * @description One live budget per category; a second live budget for the same category answers `409 duplicate`. The category must be an expense category other than `Unsorted`. `starts_on` defaults to the first day of the current month and may be an earlier month's first day. The response describes the current month.
+     */
+    post: operations['postApiBudgets']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/budgets/{ref}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * One budget with its month-by-month history
+     * @description Answers the budget in the current month and up to 60 trailing monthly windows; months before the budget started are omitted. Archived budgets remain readable here.
+     */
+    get: operations['getApiBudgetsByRef']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /**
+     * Change a budget amount or archive it
+     * @description Send either `amount_minor` or `archived`, not both. A new amount archives the live version and writes a new one starting at the current month, so completed months keep the old amount; the response carries the new ref. Archiving keeps the row and its history readable.
+     */
+    patch: operations['patchApiBudgetsByRef']
     trace?: never
   }
   '/api/captures': {
@@ -524,106 +508,6 @@ export interface paths {
     patch?: never
     trace?: never
   }
-  '/api/connections': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * The current Google mailbox connection, or `disconnected`
-     * @description Answers `disconnected` when no grant is stored; the secrets never leave the sealed row.
-     */
-    get: operations['getApiConnections']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/connections/google': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Store OAuth client credentials and start authorisation
-     * @description Writes the client id and secret into the sealed row and answers the URL the browser must visit. The secret is never echoed back.
-     */
-    post: operations['postApiConnectionsGoogle']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/connections/google/authorize': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Start Gmail reading with the stored Google OAuth client
-     * @description Root only. Uses the sealed Google client credentials and answers the Google authorize URL for the mailbox grant.
-     */
-    post: operations['postApiConnectionsGoogleAuthorize']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/connections/google/callback': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /**
-     * Finish the Google grant from the browser redirect
-     * @description Public route: the browser arrives here with `code` and `state`, not with a credential. An unknown or replayed `state` is refused.
-     */
-    get: operations['getApiConnectionsGoogleCallback']
-    put?: never
-    post?: never
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
-  '/api/connections/{ref}/revoke': {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    get?: never
-    put?: never
-    /**
-     * Disconnect the stored grant, keep the row
-     * @description Marks the connection revoked; a capture that already arrived keeps its evidence.
-     */
-    post: operations['postApiConnectionsByRefRevoke']
-    delete?: never
-    options?: never
-    head?: never
-    patch?: never
-    trace?: never
-  }
   '/api/dashboard': {
     parameters: {
       query?: never
@@ -633,7 +517,7 @@ export interface paths {
     }
     /**
      * The landing tiles in one response
-     * @description One round trip for the screen: the window totals, the month series, the pending capture count and the biggest category.
+     * @description One round trip for the screen: the window totals, the month series, the pending capture count, the biggest category and the tightest budget in the month of `to` when one exists (`budget_ref`, `budget_account_ref`, `budget_account_name`, `budget_left_minor`, `budget_pct`).
      */
     get: operations['getApiDashboard']
     put?: never
@@ -848,10 +732,30 @@ export interface paths {
       cookie?: never
     }
     /**
-     * Google OAuth client and sign-in link status
-     * @description Root only. Reports whether the shared Google OAuth client is configured and whether an owner Google account is linked for sign-in; never returns the client secret or Google subject.
+     * Google OAuth client, sign-in link and mailbox status
+     * @description Root only. Reports whether the shared Google OAuth client is configured, whether a Google account is linked for sign-in and whether a Gmail mailbox grant is stored; never returns a secret, token or Google subject.
      */
     get: operations['getApiGoogle']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/google/callback': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Finish a Google OAuth callback
+     * @description Public callback for Google. Verifies the browser-bound state cookie; the signed state purpose selects mailbox, sign-in or link. A mailbox grant returns to the Google page with `?google=mailbox-linked`; login issues the ordinary session cookie and redirects to `/?google=signed-in`; link requires the current owner session and redirects to `/manage/access/google?google=linked`; failures redirect to a safe error code.
+     */
+    get: operations['getApiGoogleCallback']
     put?: never
     post?: never
     delete?: never
@@ -871,9 +775,109 @@ export interface paths {
     put?: never
     /**
      * Save the shared Google OAuth client credentials
-     * @description Root only. Seals the client id and secret used by both Gmail reading and Google sign-in; the secret is never echoed back.
+     * @description Root only. Seals the client id and secret used by both Gmail reading and Google sign-in; the secret is never echoed back. Answers the aggregate Google status.
      */
     post: operations['postApiGoogleClient']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/google/mailbox/authorize': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Start Gmail reading with the stored Google OAuth client
+     * @description Root only. Uses the sealed Google client credentials and answers the Google authorize URL for the mailbox grant; the callback URL is this instance's own `/api/google/callback`.
+     */
+    post: operations['postApiGoogleMailboxAuthorize']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/google/mailbox/revoke': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Disconnect the Gmail mailbox grant
+     * @description Root only. Revokes the current Google mailbox connection and keeps the row; a capture that already arrived keeps its evidence.
+     */
+    post: operations['postApiGoogleMailboxRevoke']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/google/signin': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Start Sign in with Google
+     * @description Public. Redirects the browser to Google when the instance has a configured client and linked owner Google account; otherwise returns to the login screen with a safe error code.
+     */
+    get: operations['getApiGoogleSignin']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/google/signin/link': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Start linking the owner Google account for sign-in
+     * @description Root only. Uses the stored Google client and answers a Google authorize URL with a browser-bound state cookie; the callback links the Google subject to this owner.
+     */
+    post: operations['postApiGoogleSigninLink']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/google/signin/unlink': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Unlink Google sign-in from the owner
+     * @description Root only. Clears the linked Google account while the instance password remains the master credential. Answers the aggregate Google status.
+     */
+    post: operations['postApiGoogleSigninUnlink']
     delete?: never
     options?: never
     head?: never
@@ -1262,8 +1266,8 @@ export interface paths {
     get?: never
     put?: never
     /**
-     * Queue one test push to this session's devices
-     * @description The only producer in this foundation. One outbox row per active subscription of the calling session, delivered by the worker; limited to one request per 30 seconds per session.
+     * Queue one test push to every connected device
+     * @description The only producer in this foundation. One outbox row per active subscription across every live session, so every connected device receives the test; delivered by the worker; limited to one request per 30 seconds per session.
      */
     post: operations['postApiNotificationsTest']
     delete?: never
@@ -1524,6 +1528,34 @@ export interface paths {
     patch: operations['patchApiSettings']
     trace?: never
   }
+  '/api/settings/extraction': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * The extraction provider configuration
+     * @description Root credential only. Lists the built-in providers with whether each one has a saved key and which one is active, plus the model hints and media each provider accepts. A saved key is never echoed. `active` is empty when receipt reading is off.
+     */
+    get: operations['getApiSettingsExtraction']
+    put?: never
+    post?: never
+    /**
+     * Remove a saved extraction provider
+     * @description Root credential only. Clears one saved provider (or every provider when `provider` is omitted) and clears `active` when the removed provider was active. Refuses while a capture is still waiting for that provider to answer, because its credential is needed to finish the poll.
+     */
+    delete: operations['deleteApiSettingsExtraction']
+    options?: never
+    head?: never
+    /**
+     * Save an extraction provider, make it active, or turn it off
+     * @description Root credential only. Saves or replaces one provider's API key and optional model in the sealed extraction setting, and makes that provider the one new captures use. Switching to an already-saved provider may omit `api_key`; a new provider needs one. A model is required for OpenAI-compatible providers. `active:false` on the active provider turns receipt reading off without removing its key. The response never carries a key.
+     */
+    patch: operations['patchApiSettingsExtraction']
+    trace?: never
+  }
   '/api/settings/snaptojson': {
     parameters: {
       query?: never
@@ -1778,6 +1810,49 @@ export interface components {
       /** Format: date-time */
       worker_last_run_at?: string
     }
+    budgetCreateRequest: {
+      account_ref: string
+      amount_minor: string
+      starts_on?: string
+    }
+    budgetDetailResponse: {
+      budget?: components['schemas']['budgetResponse']
+      history?: components['schemas']['budgetMonthResponse'][]
+    }
+    budgetMonthResponse: {
+      budgeted_minor?: string
+      left_minor?: string
+      pct?: number
+      /** Format: date */
+      period_from?: string
+      /** Format: date */
+      period_to?: string
+      spent_minor?: string
+    }
+    budgetPatchRequest: {
+      amount_minor?: string
+      archived?: boolean
+    }
+    budgetResponse: {
+      account_name?: string
+      account_ref?: string
+      archived?: boolean
+      budgeted_minor?: string
+      category_archived?: boolean
+      /** Format: date-time */
+      created_at?: string
+      currency?: string
+      left_minor?: string
+      pct?: number
+      /** Format: date */
+      period_from?: string
+      /** Format: date */
+      period_to?: string
+      ref?: string
+      spent_minor?: string
+      /** Format: date */
+      starts_on?: string
+    }
     captureApprovedResponse: {
       capture?: components['schemas']['captureResponse']
       entry?: components['schemas']['entryResponse']
@@ -1849,11 +1924,6 @@ export interface components {
       scopes?: string[]
       status?: string
     }
-    connectionStartRequest: {
-      client_id: string
-      client_secret: string
-      redirect_url: string
-    }
     connectionStartResponse: {
       authorize_url?: string
       state?: string
@@ -1899,6 +1969,11 @@ export interface components {
     }
     dashboardResponse: {
       base_currency?: string
+      budget_account_name?: string
+      budget_account_ref?: string
+      budget_left_minor?: string
+      budget_pct?: number
+      budget_ref?: string
       /** Format: date */
       from?: string
       income_minor?: string
@@ -1991,6 +2066,26 @@ export interface components {
       /** Format: date */
       to?: string
     }
+    extractionPatchRequest: {
+      active?: boolean
+      api_key?: string
+      model?: string
+      provider: string
+    }
+    extractionProviderResponse: {
+      active?: boolean
+      id?: string
+      kind?: string
+      label?: string
+      media?: string[]
+      model?: string
+      models?: string[]
+      saved?: boolean
+    }
+    extractionResponse: {
+      active?: string
+      providers?: components['schemas']['extractionProviderResponse'][]
+    }
     focusResponse: {
       income_minor?: string
       months?: components['schemas']['monthTotalResponse'][]
@@ -2002,14 +2097,18 @@ export interface components {
       client_id: string
       client_secret: string
     }
-    googleRedirectRequest: {
-      redirect_url: string
+    googleClientStatusResponse: {
+      configured?: boolean
+    }
+    googleSigninStatusResponse: {
+      email?: string
+      linked?: boolean
+      linked_at?: string
     }
     googleStatusResponse: {
-      client_configured?: boolean
-      signin_email?: string
-      signin_linked?: boolean
-      signin_linked_at?: string
+      client?: components['schemas']['googleClientStatusResponse']
+      mailbox?: components['schemas']['connectionResponse']
+      signin?: components['schemas']['googleSigninStatusResponse']
     }
     habitAnalyticsResponse: {
       average_expense_minor?: string
@@ -3666,170 +3765,6 @@ export interface operations {
       }
     }
   }
-  getApiAuthGoogle: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Found */
-      302: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  deleteApiAuthGoogle: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['googleStatusResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiAuthGoogleCallback: {
-    parameters: {
-      query?: {
-        /** @description Google authorization code */
-        code?: string
-        /** @description Google OAuth state */
-        state?: string
-        /** @description Google OAuth error */
-        error?: string
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Found */
-      302: {
-        headers: {
-          [name: string]: unknown
-        }
-        content?: never
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  postApiAuthGoogleLink: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description Created */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['connectionStartResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
   'postApiAuthSign-in': {
     parameters: {
       query?: never
@@ -3943,6 +3878,294 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['bootstrapResponse']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  getApiBudgets: {
+    parameters: {
+      query?: {
+        /** @description calendar month, YYYY-MM */
+        month?: string
+        /** @description true to include archived budgets */
+        include_archived?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': {
+            budgets?: components['schemas']['budgetResponse'][]
+            meta?: components['schemas']['Meta']
+            month?: string
+          }
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  postApiBudgets: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description the request body */
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['budgetCreateRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['budgetResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description duplicate */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  getApiBudgetsByRef: {
+    parameters: {
+      query?: {
+        /** @description history months, default 12, max 60 */
+        months?: number
+      }
+      header?: never
+      path: {
+        /** @description budget ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['budgetDetailResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  patchApiBudgetsByRef: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description budget ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    /** @description the request body */
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['budgetPatchRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['budgetResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description invalid_state */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
         }
       }
       /** @description Internal Server Error */
@@ -4506,277 +4729,6 @@ export interface operations {
       }
       /** @description Unprocessable Entity */
       422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiConnections: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['connectionResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  postApiConnectionsGoogle: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** @description the request body */
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['connectionStartRequest']
-      }
-    }
-    responses: {
-      /** @description Created */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['connectionStartResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  postApiConnectionsGoogleAuthorize: {
-    parameters: {
-      query?: never
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    /** @description mailbox callback URL */
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['googleRedirectRequest']
-      }
-    }
-    responses: {
-      /** @description Created */
-      201: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['connectionStartResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  getApiConnectionsGoogleCallback: {
-    parameters: {
-      query: {
-        /** @description the grant code */
-        code: string
-        /** @description the state issued at start */
-        state: string
-      }
-      header?: never
-      path?: never
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['connectionResponse']
-        }
-      }
-      /** @description Unprocessable Entity */
-      422: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Internal Server Error */
-      500: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-    }
-  }
-  postApiConnectionsByRefRevoke: {
-    parameters: {
-      query?: never
-      header?: never
-      path: {
-        /** @description connection ref */
-        ref: string
-      }
-      cookie?: never
-    }
-    requestBody?: never
-    responses: {
-      /** @description OK */
-      200: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['connectionResponse']
-        }
-      }
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Forbidden */
-      403: {
-        headers: {
-          [name: string]: unknown
-        }
-        content: {
-          'application/json': components['schemas']['ErrorBody']
-        }
-      }
-      /** @description Not Found */
-      404: {
         headers: {
           [name: string]: unknown
         }
@@ -5858,6 +5810,40 @@ export interface operations {
       }
     }
   }
+  getApiGoogleCallback: {
+    parameters: {
+      query?: {
+        /** @description Google authorization code */
+        code?: string
+        /** @description Google OAuth state */
+        state?: string
+        /** @description Google OAuth error */
+        error?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Found */
+      302: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
   postApiGoogleClient: {
     parameters: {
       query?: never
@@ -5901,6 +5887,248 @@ export interface operations {
       }
       /** @description Unprocessable Entity */
       422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  postApiGoogleMailboxAuthorize: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['connectionStartResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  postApiGoogleMailboxRevoke: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['googleStatusResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  getApiGoogleSignin: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Found */
+      302: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  postApiGoogleSigninLink: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['connectionStartResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  postApiGoogleSigninUnlink: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['googleStatusResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
         headers: {
           [name: string]: unknown
         }
@@ -8256,6 +8484,182 @@ export interface operations {
         }
       }
       /** @description empty_patch */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  getApiSettingsExtraction: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['extractionResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  deleteApiSettingsExtraction: {
+    parameters: {
+      query?: {
+        /** @description provider id to remove; omit to remove every saved provider */
+        provider?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['extractionResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  patchApiSettingsExtraction: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description the provider configuration */
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['extractionPatchRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['extractionResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
       422: {
         headers: {
           [name: string]: unknown

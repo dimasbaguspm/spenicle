@@ -84,7 +84,7 @@ export function AppearanceDialogs({
         </Text>
         {previewCard}
         {step === 'icon' ? iconPicker : colorPicker}
-        <div className="border-border sticky bottom-0 z-10 mt-1 flex items-center justify-between gap-2 border-t bg-surface pt-3 pb-1">
+        <div className="mt-1 flex items-center justify-between gap-2 pt-3 pb-1">
           {resetButton}
           <div className="flex items-center gap-2">
             {step === 'color' ? (

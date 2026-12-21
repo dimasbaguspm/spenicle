@@ -30,9 +30,11 @@ instead of a capture that vanished.
 The worker still sweeps, and that is what makes the submit safe to move: every 5 seconds it
 submits any capture that carries a document **or a line of text**, no `job_ref` and no live claim — including one whose
 holder died between the swap and the rail, once `ExtractionClaimStale` (10 minutes) has passed — and
-every 20 seconds it polls the ones the rail accepted. SnapToJSON is the only rail; OpenAI is not a
-fallback, so an instance without a saved key in Manage → Receipt reading keeps every capture manual
-(both paths find nothing to claim).
+every 20 seconds it polls the ones the rail accepted, each through the provider recorded on the
+capture's `extraction_rail`. The catalog is SnapToJSON plus the OpenAI-compatible OpenAI,
+OpenRouter and OpenCode Go presets; there is no fallback between them, so an instance without an
+active saved provider in Manage → Receipt reading keeps every capture manual (both paths find
+nothing to claim).
 
 ## Path / query params
 
@@ -83,7 +85,7 @@ sequenceDiagram
     participant H as Captures handler
     participant Q as Captures module
     participant F as Filestore
-    participant V as SnapToJSON
+    participant V as Extraction provider
     participant DB as SQLite
     C->>H: POST /api/captures {kind, raw_text} or multipart file
     H->>Q: Create(input)

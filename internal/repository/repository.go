@@ -59,6 +59,7 @@ type Captures interface {
 	ClaimExtraction(ctx context.Context, ref string) (entity.Capture, bool, error)
 	ClaimExtractions(ctx context.Context, limit int) ([]entity.Capture, error)
 	ClaimPolls(ctx context.Context, limit int) ([]entity.Capture, error)
+	AnyExtractingOnRail(ctx context.Context, rail string) (bool, error)
 }
 
 type Accounts interface {
@@ -218,6 +219,19 @@ type Analytics interface {
 		filter, balanceFilter entity.AnalyticsFilter,
 	) (entity.AccountReport, error)
 	HabitReport(ctx context.Context, filter entity.AnalyticsFilter) (entity.HabitReport, error)
+}
+
+type Budgets interface {
+	CreateBudget(ctx context.Context, budget entity.Budget) (entity.Budget, error)
+	BudgetByRef(ctx context.Context, ref string) (entity.Budget, bool, error)
+	ListBudgetVersions(ctx context.Context, accountRef string) ([]entity.Budget, error)
+	ReplaceBudget(
+		ctx context.Context,
+		current entity.Budget,
+		next entity.Budget,
+		at time.Time,
+	) (entity.Budget, error)
+	ArchiveBudget(ctx context.Context, ref string, at time.Time) (entity.Budget, bool, error)
 }
 
 type CustomQueries interface {

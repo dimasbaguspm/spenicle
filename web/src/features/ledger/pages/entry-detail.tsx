@@ -19,6 +19,7 @@ import { useMoney } from '@/shared/hooks/use-money'
 import { cn } from '@/shared/lib/cn'
 import { accountIndex } from '@/shared/lib/account'
 import { EntryDetail } from '../components/entry-detail'
+import { entryRow } from '../model/row'
 
 /**
  * One entry, whole: its postings, the accounts behind them and the metadata a row cannot hold.
@@ -30,7 +31,6 @@ export function EntryDetailPage() {
   const { t } = useTranslation()
   const apiError = useApiError()
   const { ref } = useParams({ from: '/ledger/$ref' })
-  const entryCrumbs = [{ label: t('common.home'), to: '/dashboard' }, { label: t('nav.register') }]
   const entry = useEntry(ref)
   const meta = useMeta()
   const money = useMoney()
@@ -38,6 +38,16 @@ export function EntryDetailPage() {
   const scan = useLedgerAudit()
 
   const accounts = accountIndex(meta.data?.accounts ?? [])
+  const entryCrumbs = [
+    { label: t('common.home'), to: '/dashboard' },
+    { label: t('nav.register'), to: '/ledger' },
+    {
+      label:
+        entry.data === undefined
+          ? t('entry.register.entry')
+          : entryRow(entry.data, accounts, money.scale).title,
+    },
+  ]
   // A reversal cancels an entry; reversing it again would resurrect the pair, so the action is
   // offered only on an entry that stands on its own and has not been taken back.
   const reversible =

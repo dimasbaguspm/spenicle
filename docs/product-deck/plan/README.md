@@ -6,7 +6,7 @@ writes code. A plan is allowed to be wrong; a feature page is not.
 
 | plan | the question | state |
 | --- | --- | --- |
-| [budget](./budget.md) | "Rp 1 500 000 for food this month — am I okay?" | decisions open (rollover, period) |
+| [budget](./budget.md) | "Rp 1 500 000 for food this month — am I okay?" | shipped v1 as [F12](../features/12-budgets.md): monthly only, no rollover |
 | [account-groups](./account-groups.md) | "show me all liquid money, not one account" | decisions open (taxonomy vs. tags) |
 | [categories](./categories.md) | "KOPI KENANGAN should always land in Personal food, without me thinking" | partial — [F10](../features/10-categories.md); suggest/rules/approve-learning live, recurring drafts and import learning open |
 

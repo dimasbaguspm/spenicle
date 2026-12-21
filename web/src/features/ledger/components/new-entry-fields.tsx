@@ -53,6 +53,7 @@ export function ManualFields({
   hints,
   referenceTotalMinor,
   persistDraft = true,
+  keepArchivedAccounts = false,
   renderSuggestion,
 }: {
   form: UseFormReturn<EntryFormValues>
@@ -63,6 +64,8 @@ export function ManualFields({
   referenceTotalMinor?: string | undefined
   /** capture review keeps the form's own values instead of touching the create-draft slot */
   persistDraft?: boolean | undefined
+  /** an edit may still point at an archived account it already uses */
+  keepArchivedAccounts?: boolean | undefined
   /** the category field asks the suggestion rail, which is the route's query, so it is injected */
   renderSuggestion: (args: { direction: Direction; onPick: (ref: string) => void }) => ReactNode
 }) {
@@ -93,7 +96,7 @@ export function ManualFields({
       }))
 
   const accountOptions = accounts
-    .filter((account) => isMoneyKind(account.kind) && !account.archived)
+    .filter((account) => isMoneyKind(account.kind) && (keepArchivedAccounts || !account.archived))
     .map((account) => ({
       label: `${account.name} (${accountKindLabel(account.kind, t)})`,
       value: account.ref,

@@ -2,7 +2,7 @@
 
 Companion to [`v2-design.md`](./v2-design.md). Operational docs: [`../README.md`](../README.md).
 
-**25 tables plus `schema_migrations`, 96 operations over 78 paths.**
+**25 tables plus `schema_migrations`, 100 operations over 79 paths.**
 
 Base path `/api`. No version prefix: we are the only consumer, and an agent can adapt to a
 change faster than a `/v2` namespace can justify itself. Dates `YYYY-MM-DD`, timestamps ISO
@@ -34,7 +34,7 @@ Legend: **live** = shipped and covered by UAT, **partial** = some actions only,
 | - | `GET /api/notes/suggestions` | live: notes already used in live entries, most used first, for a note field |
 | 12 | `GET /api/captures` | live (status or comma-separated statuses, refs, cursor, limit) |
 | 12a | `POST /api/icons`, `GET /api/icons/{hash}` | live: local entity icon upload or public http(s) URL fetch and read, root only; account/payee `metadata` carries appearance |
-| 13 | `POST /api/captures` | live: JSON text or multipart `file`, submitted to SnapToJSON in the request when configured, swept by the worker otherwise |
+| 13 | `POST /api/captures` | live: JSON text or multipart `file`, submitted to the active extraction provider in the request when configured, swept by the worker otherwise |
 | 14 | `PATCH /api/captures/{ref}` | live: `approve`, `reject`, `retry`, `match`; an approved recurring capture resolves its rule from the sealed draft |
 | 21 | `GET /healthz` | live |
 | — | `GET /api/openapi.json` | live, public: the embedded OpenAPI 3.1 document, no credential |
@@ -43,7 +43,7 @@ Legend: **live** = shipped and covered by UAT, **partial** = some actions only,
 | 25 | `POST/GET /api/imports`, `GET /api/imports/{ref}`, `PATCH /api/imports/{ref}/rows/{index}`, `PATCH /api/imports/{ref}`, `GET /api/imports/{ref}/events` | live: a CSV statement drafts rows, one review action (`commit` or `reject`) closes it, an append-only event log records every step, idempotent by `idempotency_key` |
 | 1 | `POST /api/setup` | live: chooses the base currency once and optionally posts opening balances before setup completes |
 | 2 | `POST /api/password` | live: password rotation; it rewrites the hash in `users` and revokes every session in the same transaction, and an optional `token` body still mints a scoped token in the same call |
-| 4 | `GET/PATCH /api/settings`, `GET/PATCH/DELETE /api/settings/snaptojson` | `GET /api/settings` is live; `PATCH` changes the owner name, and the snapToJSON routes save/clear the sealed receipt-reading config without ever echoing the key |
+| 4 | `GET/PATCH /api/settings`, `GET/PATCH/DELETE /api/settings/snaptojson`, `GET/PATCH/DELETE /api/settings/extraction` | `GET /api/settings` is live; `PATCH` changes the owner name, the extraction routes save several provider configs with one active (never echoing a key), and the snaptojson routes remain a SnapToJSON alias |
 | 5, 6 | accounts create/patch | live |
 | 7, 8 | payees | live |
 | 15, 16 | recurring | live: a due rule queues a `captures` row and never posts the ledger; the approval posts it |
@@ -52,9 +52,10 @@ Legend: **live** = shipped and covered by UAT, **partial** = some actions only,
 | — | `GET/POST /api/databases`, `POST /api/databases/switch` | live root-only: one shared owner password/name; `default` plus named SQLite data trees under `./data/databases/<name>`, each with its own ledger, settings, files and worker; the `spenicle_db` HttpOnly cookie picks the active database and switching issues a session in the target database |
 | — | `GET /api/audit` | live: the journal, filtered by kind, ref, action, actor and a day range |
 | — | `GET/PATCH /api/intake`, `POST /api/intake/run`, `GET /api/intake/messages`, `GET /api/intake/messages/{ref}`, `POST /api/intake/messages/{ref}/refresh`, `POST /api/intake/messages/{ref}/capture` | live: a watchlist shapes the poll, each mail is stored with its subject, sender, body and the watch that brought it in, and one becomes a capture — by poll or on demand |
-| — | `GET /api/connections`, `POST /api/connections/google`, `GET /api/connections/google/callback`, `POST /api/connections/{ref}/revoke` | live: one sealed credential per provider, re-authorising replaces it |
+| — | `GET /api/google`, `POST /api/google/client`, `POST /api/google/mailbox/authorize`, `POST /api/google/mailbox/revoke`, `POST /api/google/signin/link`, `POST /api/google/signin/unlink`, `GET /api/google/signin`, `GET /api/google/callback` | live: one shared sealed Google client, one mailbox connection row, one linked Google sign-in subject and one browser callback for all three flows |
 | — | `GET /api/notifications`, `PATCH /api/notifications/preferences`, `POST /api/notifications/subscriptions`, `POST /api/notifications/subscriptions/{ref}/revoke`, `POST /api/notifications/test` | live: Web Push subscriptions, test delivery, and the `capture_ready` / `entry_posted` triggers (both default off); spend/report triggers are not wired |
 | — | `GET/POST /api/categorization/rules`, `PATCH /api/categorization/rules/{ref}`, `GET /api/categorization/suggest` | live: deterministic rules suggest a category, the suggestion endpoint explains the tier and never posts |
+| — | `GET/POST /api/budgets`, `GET/PATCH /api/budgets/{ref}` | live: monthly category limits, versioned by `starts_on`, with spent and left derived from postings on read; no weekly period and no rollover |
 
 ## Review rounds folded in
 
@@ -77,9 +78,11 @@ Legend: **live** = shipped and covered by UAT, **partial** = some actions only,
 | `APP_TIMEZONE` | `UTC` | the calendar every date decision uses; set once, at the first boot |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | OTLP/HTTP collector for spans, metrics and logs; empty makes all three no-ops. The URL's port wins, else 443 for `https://` and 4318 for `http://` |
 
-SnapToJSON is not an environment variable. The root-only `GET`/`PATCH`/`DELETE /api/settings/snaptojson`
-routes store the API key in the sealed `settings.snaptojson` row; the endpoint is fixed to the server's
-vendor route and cannot be set through the API. Responses carry only `enabled`, never the key.
+Extraction is not an environment variable. The root-only `GET`/`PATCH`/`DELETE
+/api/settings/extraction` routes store the saved providers in the sealed `settings.extraction`
+row (keys, optional model, active provider) and the root-only `GET`/`PATCH`/`DELETE
+/api/settings/snaptojson` routes remain a SnapToJSON alias over the same map. Provider base URLs
+are fixed server-side presets and cannot be set through the API. Responses never carry a key.
 
 Every limit has a default in `internal/common/config/config.go` and an override, so a
 self-hoster can raise a cap without a rebuild:
@@ -146,8 +149,8 @@ with the hash verbatim. Both are idempotent and keyed on `users` being empty.
 
 Scopes: `entries:read|write`, `captures:read|write`, `accounts:read|write`, `payees:read|write`,
 `recurring:read|write`, `imports:read|write`, `exports:read|write`, `analytics:read|write`,
-`categorization:read|write`, `audit:read`, `dashboard:read`, `settings:read`, `rates:read`,
-`admin`, plus `*`.
+`budgets:read|write`, `categorization:read|write`, `audit:read`, `dashboard:read`,
+`settings:read`, `rates:read`, `admin`, plus `*`.
 
 The route scope is the floor, not the whole answer: a handler declares any extra scope the
 action needs. `PATCH /api/captures/{ref}` needs `entries:write` to approve, `entries:read` to
@@ -206,15 +209,18 @@ proxy's `RemoteAddr`.
 
 Keys: `app_settings` (a sealed JSON row with `base_currency` and `timezone`; the password used to
 live here and is adopted out of it on the first boot after the upgrade),
-`snaptojson` (a sealed JSON row with the saved `api_key`; saved and cleared through
-`/api/settings/snaptojson`; the vendor endpoint is server-side), `secret_fingerprint`,
+`extraction` (a sealed JSON row with `active` and a `providers` map of id → `{api_key, model?}`;
+saved and cleared through `/api/settings/extraction`; the legacy `snaptojson` sealed row with a
+single `api_key` is read as fallback until the first new save; all provider endpoints are
+server-side presets), `secret_fingerprint`,
 `setup_completed_at`, `worker_last_run_at`,
 `google_client` and `vapid_private_key` (the sealed P-256 VAPID keypair generated once at first
 boot). `setup_completed_at` is the authoritative one-shot marker: once set, the base currency is
 locked even when the ledger is empty. A legacy database with ledger entries but no marker is also
 locked. `timezone` is pinned from `APP_TIMEZONE` at the first boot, and `extraction_enabled`
-reflects whether the saved SnapToJSON row has a key. The OpenAI adapter is reserved for a future
-chat rail and does not run extraction today.
+reflects whether the active provider has a saved key. The catalog is `snaptojson` (async
+multipart, `snap_id` polling) plus OpenAI-compatible presets `openai`, `openrouter` and
+`opencode_go` (one synchronous chat completion, `ErrNoPolling`).
 
 
 ## 1.2 `users`
@@ -386,8 +392,8 @@ The single review queue. One row per thing captured, from any channel.
 | `dedupe_key` | TEXT UNIQUE | cross-channel duplicate guard |
 | `group_label` | TEXT NULL | a client label (≤ 64) grouping rows of one statement — free text, not a row reference |
 | `artifact_hash` | TEXT NULL | `sha256`, the document lives at `artifacts/<hash[0:2]>/<hash[2:4]>/<hash>` |
-| `extraction_job_ref` | TEXT NULL | SnapToJSON job ref |
-| `extraction_rail` | TEXT NULL | `snaptojson` when extraction ran |
+| `extraction_job_ref` | TEXT NULL | rail job ref (SnapToJSON `snap_id`) |
+| `extraction_rail` | TEXT NULL | provider id that read the capture (`snaptojson`, `openai`, `openrouter`, `opencode_go`) |
 | `extraction_model` | TEXT NULL | model reported by the rail |
 | `resolved_entry_ref` | TEXT NULL | the entry produced, or the entry it matched |
 | `resolution_note` | TEXT NULL | sealed |
@@ -472,18 +478,40 @@ ordered — payee default, exact rule on the payee name, `contains`/`prefix` rul
 name, `contains`/`prefix` rule on the note, then `none` — and inside a tier it is decided by
 `priority DESC`, pattern length `DESC`, `created_at ASC`.
 
-## 1.16 Canonical DDL
+## 1.16 `budgets`
 
-`internal/repository/sqlite/migrations/0001_init.sql` through `0009_drop_balance_cache.sql`
+| column | type | notes |
+| --- | --- | --- |
+| `id` | INTEGER PK | |
+| `ref` | TEXT | 32 lowercase hex, the only wire identifier |
+| `account_ref` | TEXT | the expense category's `ref` |
+| `amount_minor` | INTEGER | positive minor units in the base currency |
+| `currency` | TEXT | the locked base currency at creation |
+| `starts_on` | TEXT | `YYYY-MM-DD`, first day of the month the version takes effect |
+| `archived_at` | TEXT NULL | superseded or archived; never deleted |
+| `created_at` | TEXT | |
+
+`CREATE UNIQUE INDEX ux_budgets_live ON budgets (account_ref) WHERE archived_at IS NULL`:
+one live budget per category. A budget is monthly only; there is no `period` or `rollover`
+column in v1. Editing the amount archives the live row and inserts a new one starting on the
+current month's first day, so completed months keep the version in force. `spent` is never
+stored: it sums `postings.base_amount_minor` on `expense` accounts for the calendar month of
+`occurred_on` with reversed entries and reversals excluded, so a past correction updates the
+past month.
+
+## 1.17 Canonical DDL
+
+`internal/repository/sqlite/migrations/0001_init.sql` through `0010_budgets.sql`
 (`//go:embed migrations/*.sql` in `migrate.go`) are the canonical DDL. They are embedded and
-applied in order on boot. There are 28 domain tables plus `schema_migrations`, managed in Go;
-`schema_version` is 9. `0001` is the ledger and the queues, `0002` adds `users` and `sessions`,
+applied in order on boot. There are 29 domain tables plus `schema_migrations`, managed in Go;
+`schema_version` is 10. `0001` is the ledger and the queues, `0002` adds `users` and `sessions`,
 `0003` adds `users.name`, `0004` adds the payee's place (`lat_e6`/`lng_e6`, microdegrees as
 integers), `0005` and `0006` add mail search and watch columns, `0007` adds free-form
 `metadata` to accounts and payees, `0008` adds `push_subscriptions`,
-`notification_preferences` and `notification_outbox` for the Web Push foundation, and
+`notification_preferences` and `notification_outbox` for the Web Push foundation,
 `0009` drops `entry_balances` and the `accounts` balance cache columns so balances derive
-from `postings` on read. The tables
+from `postings` on read, and `0010` adds `budgets` with one live version per expense category.
+The tables
 and columns highlighted above are the API-facing subset: `capture_payloads`, `artifacts`, `import_batches`, `import_rows`, `import_events`,
 `import_uploads`, `import_upload_chunks`, `exports`, `export_events`, `custom_queries`,
 `push_subscriptions`, `notification_preferences`, `notification_outbox` and
@@ -497,8 +525,9 @@ old file aside and start fresh.
 # 2. Endpoint map
 
 Public routes first; the rest are root-only or require the route scope shown. A token with
-`admin` or `*` reaches every scoped route. `GET /api/connections/google/callback` is public
-because the provider redirects a browser there; the signed `state` is its capability check.
+`admin` or `*` reaches every scoped route. `GET /api/google/callback` is public because the
+provider redirects a browser there; the signed `state` plus the state cookie are its capability
+check.
 `GET /api/openapi.json` is public by design so an agent can read the contract before it holds a
 token.
 
@@ -506,7 +535,8 @@ token.
 | --- | --- | --- | --- |
 | GET | `/healthz` | public | liveness, build, schema and worker heartbeat |
 | GET | `/api/openapi.json` | public | OpenAPI 3.1 document for this build |
-| GET | `/api/connections/google/callback` | public, signed `state` | finish a Google authorisation |
+| GET | `/api/google/signin` | public | start Google sign-in redirect when configured and linked |
+| GET | `/api/google/callback` | public, signed `state` + state cookie | finish mailbox, login or link OAuth redirect |
 | POST | `/api/auth/sign-in` | public | exchange the password for a session cookie |
 | POST | `/api/auth/sign-out` | public | revoke this device's session, clear the cookie |
 | GET | `/api/sessions` | root only | every device signed in, newest first |
@@ -517,20 +547,26 @@ token.
 | POST | `/api/setup` | root only | one-shot base currency and optional opening balances |
 | POST | `/api/password` | root only | rotate the instance password |
 | PATCH | `/api/settings` | root only | rename the owner |
-| GET | `/api/settings/snaptojson` | root only | receipt-reading status, never the key |
-| PATCH | `/api/settings/snaptojson` | root only | save the SnapToJSON key |
-| DELETE | `/api/settings/snaptojson` | root only | clear the key and turn receipt reading off |
+| GET | `/api/settings/snaptojson` | root only | legacy SnapToJSON status, never the key |
+| PATCH | `/api/settings/snaptojson` | root only | save the SnapToJSON key and make it active |
+| DELETE | `/api/settings/snaptojson` | root only | clear the saved SnapToJSON key |
+| GET | `/api/settings/extraction` | root only | provider catalog, saved/active state and model, never a key |
+| PATCH | `/api/settings/extraction` | root only | save one provider's key/model and make it active, or pass `active:false` to turn reading off |
+| DELETE | `/api/settings/extraction` | root only | remove one saved provider (`?provider=`) or all; refuses while it still polls |
 | GET | `/api/notifications` | root only | VAPID public key and the registered action preferences |
 | PATCH | `/api/notifications/preferences` | root only | toggle one registered action preference |
 | POST | `/api/notifications/subscriptions` | root only | register a sealed browser push subscription |
 | POST | `/api/notifications/subscriptions/{ref}/revoke` | root only | revoke a push subscription and keep its row |
-| POST | `/api/notifications/test` | root only | queue one test push for this session |
+| POST | `/api/notifications/test` | root only | queue one test push for every subscribed device |
 | GET | `/api/tokens` | root only | list issued tokens |
 | POST | `/api/tokens` | root only | mint a scoped token, plaintext once |
 | POST | `/api/tokens/{ref}/revoke` | root only | revoke without deleting |
-| GET | `/api/connections` | root only | provider connection status |
-| POST | `/api/connections/google` | root only | start the Google authorisation flow |
-| POST | `/api/connections/{ref}/revoke` | root only | revoke a connection |
+| GET | `/api/google` | root only | combined Google client, sign-in and mailbox status |
+| POST | `/api/google/client` | root only | save or replace the shared Google OAuth client |
+| POST | `/api/google/mailbox/authorize` | root only | start Gmail mailbox authorisation |
+| POST | `/api/google/mailbox/revoke` | root only | revoke the Gmail mailbox grant |
+| POST | `/api/google/signin/link` | root only | start linking the owner Google account |
+| POST | `/api/google/signin/unlink` | root only | unlink Google sign-in |
 | GET | `/api/intake` | root only | watchlist and polling state |
 | PATCH | `/api/intake` | root only | set `enabled` and replace the watchlist |
 | POST | `/api/intake/run` | root only | poll the mailbox once |
@@ -551,6 +587,10 @@ token.
 | PATCH | `/api/analytics/custom/{ref}` | `analytics:write` | edit a saved query |
 | GET | `/api/analytics/custom/{ref}` | `analytics:read` | run a saved query |
 | GET | `/api/dashboard` | `dashboard:read` | dashboard aggregates |
+| GET | `/api/budgets` | `budgets:read` | monthly budgets with derived spent, left and percent |
+| POST | `/api/budgets` | `budgets:write` | create a monthly budget on an expense category |
+| GET | `/api/budgets/{ref}` | `budgets:read` | one budget with its trailing monthly history |
+| PATCH | `/api/budgets/{ref}` | `budgets:write` | change the amount (new version) or archive |
 | GET | `/api/categorization/rules` | `categorization:read` | list deterministic rules |
 | POST | `/api/categorization/rules` | `categorization:write` | create a rule |
 | PATCH | `/api/categorization/rules/{ref}` | `categorization:write` | edit a rule |
@@ -600,7 +640,7 @@ token.
 | `POST /entries/{id}/void` | `PATCH /api/entries/{ref}` with `{"reverse":true,"reason":"..."}` |
 | separate approve/reject/retry endpoints | `PATCH /api/captures/{ref}` with a body `action` |
 | `POST /recurring/detect` | no HTTP detection route and no detection worker; create rules with `POST /api/recurring` |
-| `POST /internal/extractions/{id}/callback` | no extraction-provider callback; `PATCH /api/captures/{ref}` with `action:"retry"` polls the SnapToJSON `job_ref` |
+| `POST /internal/extractions/{id}/callback` | no extraction-provider callback; `PATCH /api/captures/{ref}` with `action:"retry"` polls the rail that owns the capture's `job_ref` |
 | `PATCH /api/tokens/{id}` | `POST /api/tokens/{ref}/revoke` |
 | `GET /api/months/{year_month}` | `GET /api/analytics/months` returns monthly totals only |
 | `raw/<sha256>` | `artifacts/`, `imports/` and `exports/` under `./data` |
@@ -1085,7 +1125,7 @@ sequenceDiagram
     API->>DB: SELECT monthly totals in the window
     API->>DB: SELECT pending captures received in the window
     API->>DB: SELECT top expense category in the window
-    API-->>UI: 200 {from, to, base_currency, month, spend_minor, income_minor, net_minor, months, pending_captures, top_category?}
+    API-->>UI: 200 {from, to, base_currency, month, spend_minor, income_minor, net_minor, months, pending_captures, top_category?, budget_*?}
 ```
 
 `from` and `to` are required, inclusive, and echoed in the response. The inclusive window
@@ -1093,9 +1133,42 @@ must not span more than 366 days. The month tile describes the newest month with
 that window; an empty window uses the month of `to`. `months` carries every month in the
 window, oldest first, zero-filled for months with no postings. `top_category` is omitted when the window has no
 expense category; when present it carries `account_ref`, `account_name` and `amount_minor`.
-There is no server-side default and no safe-to-spend, forecast or month-pace field.
+When the month of `to` has live budgets the response also carries `budget_ref`,
+`budget_account_ref`, `budget_account_name`, `budget_left_minor` and `budget_pct` for the
+tightest budget (highest percent, ties by account name). There is no server-side default and
+no safe-to-spend, forecast or month-pace field.
 
-## 3.18 `POST /api/tokens`
+## 3.18 Budgets
+
+`GET /api/budgets?month=YYYY-MM&include_archived=true|false` answers one row per live budget
+(or archived budget when asked) with `budgeted_minor`, `spent_minor`, `left_minor`, `pct`,
+`period_from` and `period_to`. `month` defaults to the current calendar month in the database
+timezone. `POST /api/budgets` takes `{account_ref, amount_minor, starts_on?}`; the category
+must be a live `expense` account other than `Unsorted`, `amount_minor` is positive, and
+`starts_on` defaults to the current month's first day. A second live budget for one category
+is `409 duplicate`. `GET /api/budgets/{ref}?months=12` adds `history` (oldest first, up to 60
+months) and keeps archived versions readable. `PATCH /api/budgets/{ref}` takes either
+`amount_minor` or `archived`: a new amount archives the live version and writes a new one
+from the current month; archiving stamps `archived_at` and never deletes. Every write appends
+its typed `budget` audit row in the same transaction. There is no weekly period, no rollover,
+no stored spent counter and no DELETE.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant UI as Budgets screen
+    participant API as Budget handler
+    participant B as budget module
+    participant DB as SQLite
+    UI->>API: GET /api/budgets?month=YYYY-MM
+    API->>B: List(month, include_archived)
+    B->>DB: SELECT budget versions and account
+    B->>DB: SELECT SUM(expense postings) for the month
+    B-->>API: summary rows
+    API-->>UI: 200 month, budgets, meta
+```
+
+## 3.19 `POST /api/tokens`
 
 Root-only. `{ "name":"laptop-agent", "scopes":["captures:write","dashboard:read"],
 "expires_at":"2026-12-31T00:00:00Z" }`; `expires_at` is optional. Returns the token row
@@ -1118,7 +1191,7 @@ sequenceDiagram
     API-->>U: 201 token row and plaintext secret shown once
 ```
 
-## 3.19 `POST /api/tokens/{ref}/revoke`
+## 3.20 `POST /api/tokens/{ref}/revoke`
 
 Root-only. Revocation stamps `revoked_at`; the row and its journal entries remain and the
 credential stops authenticating. The `200` response is the token row, never the secret.
@@ -1137,7 +1210,7 @@ sequenceDiagram
     API-->>U: 200 token row, secret never returned again
 ```
 
-## 3.20 `GET /healthz`
+## 3.21 `GET /healthz`
 
 Public.
 `200 {"status":"ok","version":"v0.1.1+e0d15ce"}`
@@ -1162,7 +1235,7 @@ boot state it used to publish — `started_at`, `schema_version`, `base_currency
 `worker_last_run_at` and the capability flags — is on the public `GET /api/bootstrap`, and
 the sealer's 16-hex fingerprint is on the credentialed `GET /api/meta`.
 
-## 3.21 `GET /api/openapi.json`
+## 3.22 `GET /api/openapi.json`
 
 Public, no credential.
 `200` the embedded OpenAPI 3.1 document (`Content-Type: application/json; charset=utf-8`,

@@ -7,6 +7,7 @@ import {
   Inbox,
   Layers,
   Palette,
+  PiggyBank,
   Plus,
   Receipt,
   Repeat,
@@ -88,6 +89,12 @@ const screens = [
     label: 'rule.crumb',
     hint: 'palette.hintRules',
     Icon: SlidersHorizontal,
+  },
+  {
+    key: 'screen:/manage/budgets',
+    label: 'budget.crumb',
+    hint: 'palette.hintBudgets',
+    Icon: PiggyBank,
   },
   {
     key: 'screen:/manage/activity',

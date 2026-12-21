@@ -27,13 +27,14 @@ export function useExportsCopy() {
 /** One job: the format names the page. */
 export function useExportJobCopy(format: string | undefined) {
   const { t } = useTranslation()
+  const title =
+    format === undefined || format === ''
+      ? t('export.label')
+      : t('export.title', { format: format.toUpperCase() })
 
   return {
-    items: useExportCrumbs(),
-    title:
-      format === undefined || format === ''
-        ? t('export.label')
-        : t('export.title', { format: format.toUpperCase() }),
+    items: [...useExportCrumbs(), { label: title }],
+    title,
     subtitle: t('export.job.subtitle'),
   }
 }
@@ -43,7 +44,7 @@ export function useNewExportCopy() {
   const { t } = useTranslation()
 
   return {
-    items: useExportCrumbs(),
+    items: [...useExportCrumbs(), { label: t('credential.newExport') }],
     title: t('export.create.title'),
     subtitle: t('export.create.subtitle'),
   }

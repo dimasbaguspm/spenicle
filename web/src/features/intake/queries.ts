@@ -10,8 +10,6 @@ import {
   refreshMessage,
   revokeConnection,
   runIntake,
-  startConnection,
-  type ConnectionStartRequest,
   type IntakeConfigPatch,
   type MessageFilters,
 } from './api'
@@ -25,20 +23,12 @@ export function useConnection() {
   })
 }
 
-export function useStartConnection() {
-  return useMutation({
-    mutationFn: (body: ConnectionStartRequest) => startConnection(body),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['connections'] })
-    },
-  })
-}
-
 export function useRevokeConnection() {
   return useMutation({
-    mutationFn: (ref: string) => revokeConnection(ref),
+    mutationFn: () => revokeConnection(),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['connections'] })
+      await queryClient.invalidateQueries({ queryKey: ['google'] })
     },
   })
 }

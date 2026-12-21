@@ -25,18 +25,20 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/constant"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
 	"github.com/dimasbaguspm/spenicle/internal/module/auth"
+	"github.com/dimasbaguspm/spenicle/internal/module/budget"
 	"github.com/dimasbaguspm/spenicle/internal/module/captures"
 	"github.com/dimasbaguspm/spenicle/internal/module/categorization"
 	"github.com/dimasbaguspm/spenicle/internal/module/connections"
 	"github.com/dimasbaguspm/spenicle/internal/module/export"
 	"github.com/dimasbaguspm/spenicle/internal/module/exports"
+	googlemod "github.com/dimasbaguspm/spenicle/internal/module/google"
 	"github.com/dimasbaguspm/spenicle/internal/module/imports"
 	"github.com/dimasbaguspm/spenicle/internal/module/intake"
 	"github.com/dimasbaguspm/spenicle/internal/module/ledger"
 	"github.com/dimasbaguspm/spenicle/internal/module/notifications"
 	"github.com/dimasbaguspm/spenicle/internal/module/settings"
 	"github.com/dimasbaguspm/spenicle/internal/module/tokens"
-	"github.com/dimasbaguspm/spenicle/internal/repository/oauth/google"
+	oauthgoogle "github.com/dimasbaguspm/spenicle/internal/repository/oauth/google"
 	"github.com/dimasbaguspm/spenicle/internal/repository/push"
 	"github.com/dimasbaguspm/spenicle/internal/repository/sqlite"
 )
@@ -120,6 +122,9 @@ func (w *world) openServer(deps handlers.Deps) {
 	client := w.server.Client()
 	client.Jar, _ = cookiejar.New(nil)
 	client.Transport = userAgentTransport{next: client.Transport}
+	client.CheckRedirect = func(*http.Request, []*http.Request) error {
+		return http.ErrUseLastResponse
+	}
 }
 
 // seedUser writes the owner row from the one hash the suite makes, instead of hashing the same
@@ -261,7 +266,9 @@ func (w *world) boot(ctx context.Context) error {
 	}
 
 	logger := logging.From(slog.New(w.logs), telemetry.ComponentHTTP)
-	rail := config.NewRail(settingsService, w.railEndpoint, vendorTimeout, limits.ArtifactMaxBytes, logger)
+	rail := config.NewRouter(
+		settingsService, w.railEndpoints(), vendorTimeout, limits.ArtifactMaxBytes, logger,
+	)
 	queue := captures.New(
 		store, ledgerService, sealer, artifacts, store, rail, store,
 		clockSystem, notificationsService,
@@ -301,6 +308,10 @@ func (w *world) boot(ctx context.Context) error {
 		return fmt.Errorf("record system start: %w", err)
 	}
 
+	googleService := googlemod.New(store, sealer,
+		oauthgoogle.New(nil, "", w.options.GoogleTokenEndpoint,
+			w.options.GoogleRevokeEndpoint), clockSystem)
+
 	w.openServer(handlers.Deps{
 		Ledger:   ledgerService,
 		Captures: queue,
@@ -318,20 +329,22 @@ func (w *world) boot(ctx context.Context) error {
 		Rules:          store,
 		Categorization: categorization.New(store),
 		Analytics:      store,
-		CustomQueries:  store,
-		Exports:        w.exports,
-		Artifacts:      store,
-		ArtifactFiles:  artifacts,
-		ExportFiles:    w.exportFiles,
-		Icons:          w.icons,
-		Health:         store,
-		Audit:          store,
-		Tokens:         tokens.New(store, sealer, settingsClock{at: w.apiAsOf}, logger),
-		Auth:           authService,
-		Sessions:       authService,
-		Connections: connections.New(store, store, sealer,
-			google.New(nil, "", w.options.GoogleTokenEndpoint,
-				w.options.GoogleRevokeEndpoint), clockSystem),
+		Budgets: budget.New(
+			store, store, store, settingsService, settingsClock{at: w.apiAsOf}, w.location,
+		),
+		CustomQueries:    store,
+		Exports:          w.exports,
+		Artifacts:        store,
+		ArtifactFiles:    artifacts,
+		ExportFiles:      w.exportFiles,
+		Icons:            w.icons,
+		Health:           store,
+		Audit:            store,
+		Tokens:           tokens.New(store, sealer, settingsClock{at: w.apiAsOf}, logger),
+		Auth:             authService,
+		Sessions:         authService,
+		Google:           googleService,
+		Connections:      connections.New(store, sealer, googleService, clockSystem),
 		Settings:         settingsService,
 		Rates:            built.rates,
 		Sealer:           sealer,

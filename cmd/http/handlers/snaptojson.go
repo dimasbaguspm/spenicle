@@ -18,7 +18,7 @@ type snapToJSONPatchRequest struct {
 }
 
 func (s *Server) extractionConfigured(ctx context.Context) (bool, error) {
-	config, err := s.deps.Settings.LoadSnapToJSON(ctx)
+	config, err := s.deps.Settings.LoadExtraction(ctx)
 	if err != nil {
 		return false, err
 	}
@@ -98,6 +98,19 @@ func (s *Server) PatchSnapToJSON(w http.ResponseWriter, r *http.Request) {
 func (s *Server) DeleteSnapToJSON(w http.ResponseWriter, r *http.Request) {
 	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.SnapToJSON.Delete")
 	defer endSpan()
+
+	busy, err := s.extractionRailBusy(ctx, entity.ExtractionProviderSnapToJSON)
+	if err != nil {
+		s.writeClassified(ctx, w, err)
+
+		return
+	}
+
+	if busy {
+		s.writeClassified(ctx, w, entity.ErrExtractionProviderInUse)
+
+		return
+	}
 
 	if err := s.deps.Settings.ClearSnapToJSON(ctx); err != nil {
 		s.writeClassified(ctx, w, err)

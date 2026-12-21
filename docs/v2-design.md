@@ -136,18 +136,21 @@ context and opens no span: there is no boundary to trace.
 Multi-user, tags, geo/map, TUI, envelope budgets, cross-currency account transfers,
 multi-currency account ledgers, auto-posting recurring rules, bank API integrations.
 
-## Schema (25 domain tables plus `schema_migrations`)
+## Schema (29 domain tables plus `schema_migrations`)
 
 Canonical DDL with every column lives in [`v2-api.md`](./v2-api.md). Summary:
 
 | table | purpose |
 | --- | --- |
 | `settings` | sealed app settings and key/value worker stamps |
+| `users` | the single owner row with the PBKDF2 hash |
+| `sessions` | one row per signed-in device, digest only |
 | `api_tokens` | hashed tokens with scopes, for agents and scripts |
 | `fx_rates` | ECB EUR pairs per business day |
 | `accounts` | assets, liabilities, and - as `expense`/`income` rows - categories |
 | `payees` | counterparties, with capture defaults |
 | `categorization_rules` | deterministic payee → category rules |
+| `budgets` | monthly category limits, versioned by `starts_on`; spent derived from postings |
 | `recurring_rules` | scheduled expectations; no detection path is shipped |
 | `entries` | what a human says happened |
 | `postings` | where money moved, zero-sum per entry |
@@ -165,6 +168,9 @@ Canonical DDL with every column lives in [`v2-api.md`](./v2-api.md). Summary:
 | `audit_log` | append-only record of every state change |
 | `connections` | one sealed credential per provider, shared by every service that needs it |
 | `mail_messages` | the reference a mailbox poll leaves behind: handle, revision, outcome |
+| `push_subscriptions` | sealed Web Push endpoints tied to a session |
+| `notification_preferences` | generic action kind toggles |
+| `notification_outbox` | per-subscription delivery queue with dedupe |
 
 `schema_migrations` is managed by the Go migrator and is not a domain table. There is no
 month table: monthly totals are derived from `postings`.
@@ -255,22 +261,38 @@ actions and cannot be reopened.
 
 ## Extraction contract
 
-Two rails are implemented, and they share one contract
-(`internal/repository/extraction`): `Rail()`, `Submit`, `Poll`. A rail owns its vendor's
-wire format and answers the unified `extraction.Report` — rail name, status
-(`running`/`completed`/`failed`), job ref, JSON data, violations, error. Nothing
-upstream knows which vendor produced a draft, and the rail name is stored on the
-capture.
+Extraction is provider-agnostic under one contract (`internal/repository/extraction`):
+`Rail()`, `Model()`, `Submit`, `Poll`. A rail owns its vendor's wire format and answers the
+unified `extraction.Report` — rail name, model, status (`running`/`completed`/`failed`), job
+ref, JSON data, violations, error. Nothing upstream knows which vendor produced a draft, and
+the rail name and model are stored on the capture.
 
 | rail | call shape | polling | span |
 | --- | --- | --- | --- |
 | `snaptojson` | multipart, one partner route | yes (`snap_id`) | `Repository.Snaptojson.Posting` / `.Polling` |
-| `openai` | one vision chat completion, JSON answer | no (`ErrNoPolling`) | `Repository.OpenAI.Posting` — adapter kept for the chat rail, not wired by `config.NewRail` today |
+| `openai`, `openrouter`, `opencode_go` | one synchronous OpenAI-compatible chat completion, JSON answer | no (`ErrNoPolling`) | `Repository.OpenAI.Posting` |
 
-Selection is the saved sealed `snaptojson` setting: `config.NewRail` resolves its key on each pass
-against the server's fixed vendor route, and without a key extraction is off and every capture
-stays manual. The OpenAI adapter is **not** a fallback — one vendor reads email, text and PDF, and
-the second code path is kept for the chat rail.
+The provider catalog is static product config in `internal/entity`: each id carries its label,
+kind (`snaptojson` or `openai_compatible`), server-owned base URL, model suggestions and media
+it accepts. `config.Router` resolves the saved providers from the sealed `extraction` setting
+on each pass, caches one client per provider configuration, and exposes `For(rail)` so a
+capture is always polled with the provider that produced its `job_ref` even after the active
+provider changes. The legacy sealed `snaptojson` row is read as a fallback until the first new
+save.
+
+**Several providers can be saved; exactly one is active.** New captures go to the active
+provider only; there is no automatic fallback to another vendor. Removing a provider that still
+has an `extracting` capture with its rail is refused. Without an active provider extraction is
+off and every capture stays manual.
+
+**Prompt and schema are backend-owned.** `internal/repository/extraction/draft` embeds the
+draft schema (`schema.json`, parity-tested with `docs/snaptojson-schema.json`), builds the
+system prompt (`draft-v1`) and validates any answer into `valid`/`violations` without
+rewriting it. BYOK supplies provider credentials and model; it does not supply a prompt.
+
+Routes (root only): `GET`/`PATCH`/`DELETE /api/settings/extraction` manage the provider map
+and active choice without ever echoing a key. `GET`/`PATCH`/`DELETE /api/settings/snaptojson`
+remain as a SnapToJSON-only alias with their original request and response shapes.
 
 ### SnapToJSON
 
@@ -311,7 +333,7 @@ polling and writes the report through a conditional update, so an approval that 
 during the vendor call wins.
 
 A vendor outage never loses the receipt: the capture row is written before the call,
-and every failure is recorded on it. With no SnapToJSON key saved nothing leaves
+and every failure is recorded on it. With no active provider saved nothing leaves
 the box — the capture lands as `pending` and the fields are typed by hand.
 
 The artifact bytes are stored once, before the vendor is called: content addressed under
@@ -484,10 +506,21 @@ Today captures arrive only through the API and the worker's mailbox poll.
 No tiles table. `GET /api/dashboard` requires `from` and `to` (ordered, at most 366 days)
 and returns `{from,to,base_currency,month,spend_minor,income_minor,net_minor,months,
 pending_captures,top_category?}`. `top_category` carries `account_ref`, `account_name`
-and `amount_minor` when the window has an expense category.
+and `amount_minor` when the window has an expense category. When the month of `to` has live
+budgets it also carries `budget_ref`, `budget_account_ref`, `budget_account_name`,
+`budget_left_minor` and `budget_pct` for the tightest budget.
 
 **Planned, not shipped:** safe-to-spend, 30/60/90 forecast, month pace and top-payee
 tiles. They are not fields on the live response.
+
+## Budgets
+
+Monthly category budgets are shipped v1: `GET/POST /api/budgets` and `GET/PATCH
+/api/budgets/{ref}` over the `budgets` table (`0010`). One live monthly limit per expense
+category other than `Unsorted`; `spent_minor` and `left_minor` derive from postings on read;
+an amount change archives the live version and inserts a new one starting the current
+month's first day, so completed months keep the old amount. There is no weekly period, no
+rollover and no stored snapshot: a past entry correction moves that past month's spent.
 
 ## Build order (historical)
 
@@ -545,11 +578,12 @@ Gmail mailbox the user controls and turns a message into a capture.
 
 Live routes: `GET/PATCH /api/intake`, `POST /api/intake/run`,
 `GET /api/intake/messages`, `GET /api/intake/messages/{ref}` and
-`POST /api/intake/messages/{ref}/refresh` are root-only; the root-only connections
-surface is `GET /api/connections`, `POST /api/connections/google` and
-`POST /api/connections/{ref}/revoke`. `GET /api/connections/google/callback` is the
-public provider redirect. The earlier `POST /api/connections/google/callback` route was
-superseded by `GET`.
+`POST /api/intake/messages/{ref}/refresh` are root-only; the root-only Google surface is
+`GET /api/google`, `POST /api/google/client`, `POST /api/google/mailbox/authorize`,
+`POST /api/google/mailbox/revoke`, `POST /api/google/signin/link` and
+`POST /api/google/signin/unlink`. `GET /api/google/callback` is the public provider redirect
+for mailbox, login and link, and `GET /api/google/signin` starts sign-in. The older
+`/api/connections*` and `/api/auth/google*` routes were superseded by this namespace.
 
 ## Notifications foundation
 
@@ -565,5 +599,7 @@ payloads carry a short summary — amount/merchant or raw snippet for a capture,
 payee/note, category and account for an entry — plus up to two same-origin deep-link actions
 (`Review`/`Draft`, `View`/`Edit`) handled by the service worker where the browser supports
 notification actions. The test route
-`POST /api/notifications/test` and both triggers share a per-subscription outbox delivered by the
-worker's 5-second tick; `PATCH /api/notifications/preferences` stores each action's preference.
+`POST /api/notifications/test` enqueues one row per active subscription across every live
+session — every connected device — and both triggers share the same per-subscription outbox
+delivered by the worker's 5-second tick; `PATCH /api/notifications/preferences` stores each
+action's preference.

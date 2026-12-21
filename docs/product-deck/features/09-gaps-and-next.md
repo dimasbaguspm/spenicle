@@ -22,7 +22,7 @@ The table below records them once; section (A) lists only what is still open.
 | 8 | `PATCH /api/captures/{ref}` accepts `{"action":"match","entry_ref":"…"}`, moving the capture to `duplicate` without touching the ledger; there is no user-facing unmatch action | `feat: resolve a capture with refs, never integer ids` |
 | G7 | `POST /api/exports` takes `from`/`to` (`YYYY-MM-DD`, both or neither), keeps them on the job as `exports.from_on`/`to_on`, drops every entry outside the window with its postings, and echoes the window on the listing, the job, the events and the download name; reading an export back in is still open, this ships the window only | `feat: render an export for a date window` |
 | G10 | `PATCH /api/settings` refusing every body is the design, not a defect: base currency is locked once setup completes and timezone after first boot | [v2-design.md](../../v2-design.md) |
-| G11 | verified: `config.NewRail` resolves the saved SnapToJSON config and builds SnapToJSON only; the OpenAI adapter is reserved for the future chat rail and `ai_assistance` is informational, never a capability gate | `docs: reserve the OpenAI adapter for the chat rail` |
+| G11 | verified: `config.Router` resolves saved extraction providers (SnapToJSON and OpenAI-compatible OpenAI, OpenRouter, OpenCode Go) from the sealed provider map with one active; the backend owns the prompt and draft schema, and `ai_assistance` is informational, never a capability gate | `docs: reserve the OpenAI adapter for the chat rail` |
 | G4 | the ledger resolves the rate itself: a foreign entry posted without `fx_rate` takes the exact sheet day, else the nearest earlier business day, else a cross rate through EUR, and the posting is stamped with the rate, its `fx_source` (`ecb`/`cached`) and the day actually used; `GET /api/rates` carries the nearest earlier day and answers `source: "cached"`; an explicit `fx_rate` still wins | `feat: resolve a missing rate in the ledger and carry a running balance` |
 
 | G13 | a commit teaches a payee the category the row landed in, once: a payee that already carries a default keeps it, and only a row with its own `category_ref` teaches (a fallback to `Unsorted` never does) | `feat: learn a payee's category on import commit` |
@@ -52,8 +52,9 @@ workload, while live updates need a durable cross-process change feed, replay cu
 connection lifecycle that the design has not locked. Revisit it when concurrent clients
 make polling a measured bottleneck; ETags and SSE are not promised until then.
 
-G10 and G11 are verified, not open work. Extraction is SnapToJSON only; OpenAI is
-reserved for a future chat endpoint, so `ai_assistance` must never gate a screen.
+G10 and G11 are verified, not open work. Extraction uses `config.Router` over the saved
+provider map (SnapToJSON plus OpenAI-compatible presets); `ai_assistance` still has no chat
+endpoint and must never gate a screen.
 
 ---
 

@@ -1,0 +1,12 @@
+{
+  "client": {
+    "configured": false
+  },
+  "mailbox": {
+    "provider": "google",
+    "status": "disconnected"
+  },
+  "signin": {
+    "linked": false
+  }
+}

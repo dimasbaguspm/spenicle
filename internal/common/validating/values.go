@@ -49,6 +49,21 @@ func Day(raw, name string) (time.Time, error) {
 	return parsed, nil
 }
 
+// Month turns a raw YYYY-MM calendar month into its first and last day in UTC; the
+// caller's timezone decides which month "now" is, never how a stored month label parses.
+func Month(raw, name string) (time.Time, time.Time, error) {
+	trimmed := strings.TrimSpace(raw)
+
+	parsed, err := time.Parse(constant.MonthLayout, trimmed)
+	if err != nil {
+		return time.Time{}, time.Time{}, fmt.Errorf("%s: %q is not %s", name, trimmed, constant.MonthLayout)
+	}
+
+	from := time.Date(parsed.Year(), parsed.Month(), 1, 0, 0, 0, 0, time.UTC)
+
+	return from, from.AddDate(0, 1, -1), nil
+}
+
 // Moment turns a raw date or date-time into the instant it names in loc: a bare date
 // is the first second of that day, a date-time is itself, and an RFC3339 value keeps
 // its own offset.

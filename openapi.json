@@ -456,6 +456,137 @@
         },
         "type": "object"
       },
+      "budgetCreateRequest": {
+        "properties": {
+          "account_ref": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "amount_minor": {
+            "type": "string"
+          },
+          "starts_on": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_ref",
+          "amount_minor"
+        ],
+        "type": "object"
+      },
+      "budgetDetailResponse": {
+        "properties": {
+          "budget": {
+            "$ref": "#/components/schemas/budgetResponse"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/budgetMonthResponse"
+            },
+            "type": "array",
+            "uniqueItems": false
+          }
+        },
+        "type": "object"
+      },
+      "budgetMonthResponse": {
+        "properties": {
+          "budgeted_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "left_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "pct": {
+            "type": "integer"
+          },
+          "period_from": {
+            "format": "date",
+            "type": "string"
+          },
+          "period_to": {
+            "format": "date",
+            "type": "string"
+          },
+          "spent_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "budgetPatchRequest": {
+        "properties": {
+          "amount_minor": {
+            "type": "string"
+          },
+          "archived": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "budgetResponse": {
+        "properties": {
+          "account_name": {
+            "type": "string"
+          },
+          "account_ref": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "budgeted_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "category_archived": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "currency": {
+            "maxLength": 3,
+            "minLength": 3,
+            "type": "string"
+          },
+          "left_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "pct": {
+            "type": "integer"
+          },
+          "period_from": {
+            "format": "date",
+            "type": "string"
+          },
+          "period_to": {
+            "format": "date",
+            "type": "string"
+          },
+          "ref": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "spent_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "starts_on": {
+            "format": "date",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "captureApprovedResponse": {
         "properties": {
           "capture": {
@@ -678,30 +809,6 @@
         },
         "type": "object"
       },
-      "connectionStartRequest": {
-        "properties": {
-          "client_id": {
-            "maxLength": 200,
-            "minLength": 8,
-            "type": "string"
-          },
-          "client_secret": {
-            "maxLength": 200,
-            "minLength": 8,
-            "type": "string"
-          },
-          "redirect_url": {
-            "maxLength": 500,
-            "type": "string"
-          }
-        },
-        "required": [
-          "client_id",
-          "client_secret",
-          "redirect_url"
-        ],
-        "type": "object"
-      },
       "connectionStartResponse": {
         "properties": {
           "authorize_url": {
@@ -853,6 +960,24 @@
           "base_currency": {
             "maxLength": 3,
             "minLength": 3,
+            "type": "string"
+          },
+          "budget_account_name": {
+            "type": "string"
+          },
+          "budget_account_ref": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "budget_left_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "budget_pct": {
+            "type": "integer"
+          },
+          "budget_ref": {
+            "pattern": "^[0-9a-f]{32}$",
             "type": "string"
           },
           "from": {
@@ -1133,6 +1258,81 @@
         },
         "type": "object"
       },
+      "extractionPatchRequest": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "api_key": {
+            "maxLength": 1024,
+            "type": "string"
+          },
+          "model": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "provider": {
+            "maxLength": 64,
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider"
+        ],
+        "type": "object"
+      },
+      "extractionProviderResponse": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "media": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": false
+          },
+          "model": {
+            "type": "string"
+          },
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": false
+          },
+          "saved": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "extractionResponse": {
+        "properties": {
+          "active": {
+            "type": "string"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/extractionProviderResponse"
+            },
+            "type": "array",
+            "uniqueItems": false
+          }
+        },
+        "type": "object"
+      },
       "focusResponse": {
         "properties": {
           "income_minor": {
@@ -1180,31 +1380,38 @@
         ],
         "type": "object"
       },
-      "googleRedirectRequest": {
+      "googleClientStatusResponse": {
         "properties": {
-          "redirect_url": {
-            "maxLength": 500,
+          "configured": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "googleSigninStatusResponse": {
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "linked": {
+            "type": "boolean"
+          },
+          "linked_at": {
             "type": "string"
           }
         },
-        "required": [
-          "redirect_url"
-        ],
         "type": "object"
       },
       "googleStatusResponse": {
         "properties": {
-          "client_configured": {
-            "type": "boolean"
+          "client": {
+            "$ref": "#/components/schemas/googleClientStatusResponse"
           },
-          "signin_email": {
-            "type": "string"
+          "mailbox": {
+            "$ref": "#/components/schemas/connectionResponse"
           },
-          "signin_linked": {
-            "type": "boolean"
-          },
-          "signin_linked_at": {
-            "type": "string"
+          "signin": {
+            "$ref": "#/components/schemas/googleSigninStatusResponse"
           }
         },
         "type": "object"
@@ -4864,214 +5071,6 @@
         "x-spenicle-scope": "audit:read"
       }
     },
-    "/api/auth/google": {
-      "delete": {
-        "description": "Root only. Clears the linked Google account while the instance password remains the master credential.",
-        "operationId": "deleteApiAuthGoogle",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/googleStatusResponse"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          }
-        },
-        "security": [
-          {
-            "Bearer": []
-          }
-        ],
-        "summary": "Unlink Google sign-in from the owner",
-        "tags": [
-          "google"
-        ],
-        "x-spenicle-group": "root",
-        "x-spenicle-scope": ""
-      },
-      "get": {
-        "description": "Public. Redirects the browser to Google when the instance has a configured client and linked owner Google account; otherwise returns to the login screen with a safe error code.",
-        "operationId": "getApiAuthGoogle",
-        "responses": {
-          "302": {
-            "description": "Found"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          }
-        },
-        "security": [],
-        "summary": "Start Sign in with Google",
-        "tags": [
-          "auth"
-        ],
-        "x-spenicle-group": "public",
-        "x-spenicle-scope": ""
-      }
-    },
-    "/api/auth/google/callback": {
-      "get": {
-        "description": "Public callback for Google. Verifies the browser-bound state cookie, exchanges the code, requires the linked Google subject for login, sets the session cookie and redirects to `/?google=signed-in` (which the SPA consumes before its route guard) or a safe error code.",
-        "operationId": "getApiAuthGoogleCallback",
-        "parameters": [
-          {
-            "description": "Google authorization code",
-            "in": "query",
-            "name": "code",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Google OAuth state",
-            "in": "query",
-            "name": "state",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "Google OAuth error",
-            "in": "query",
-            "name": "error",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "302": {
-            "description": "Found"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          }
-        },
-        "security": [],
-        "summary": "Finish Sign in with Google or Google link",
-        "tags": [
-          "auth"
-        ],
-        "x-spenicle-group": "public",
-        "x-spenicle-scope": ""
-      }
-    },
-    "/api/auth/google/link": {
-      "post": {
-        "description": "Root only. Uses the stored Google client and answers a Google authorize URL with a browser-bound state cookie; the callback links the Google subject to this owner.",
-        "operationId": "postApiAuthGoogleLink",
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/connectionStartResponse"
-                }
-              }
-            },
-            "description": "Created"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          }
-        },
-        "security": [
-          {
-            "Bearer": []
-          }
-        ],
-        "summary": "Start linking the owner Google account for sign-in",
-        "tags": [
-          "google"
-        ],
-        "x-spenicle-group": "root",
-        "x-spenicle-scope": ""
-      }
-    },
     "/api/auth/sign-in": {
       "post": {
         "description": "The only route that mints a session. The credential is returned in an `spenicle_session` cookie — HttpOnly, `SameSite=Lax`, `Secure` when the request arrived over TLS — and never in the body, so no script can read it. The password is not stored. Repeating the call signs this device in twice; each call is its own session row.",
@@ -5221,6 +5220,406 @@
         ],
         "x-spenicle-group": "public",
         "x-spenicle-scope": ""
+      }
+    },
+    "/api/budgets": {
+      "get": {
+        "description": "The month defaults to the current calendar month in the database timezone. Spent is derived from postings on every read; a category nets to zero when it has no spending. Archived budgets are omitted unless `include_archived=true`.",
+        "operationId": "getApiBudgets",
+        "parameters": [
+          {
+            "description": "calendar month, YYYY-MM",
+            "in": "query",
+            "name": "month",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "true to include archived budgets",
+            "in": "query",
+            "name": "include_archived",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "budgets": {
+                      "items": {
+                        "$ref": "#/components/schemas/budgetResponse"
+                      },
+                      "type": "array"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    },
+                    "month": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Every monthly budget and how much is left in the chosen month",
+        "tags": [
+          "budgets"
+        ],
+        "x-spenicle-group": "scoped",
+        "x-spenicle-scope": "budgets:read"
+      },
+      "post": {
+        "description": "One live budget per category; a second live budget for the same category answers `409 duplicate`. The category must be an expense category other than `Unsorted`. `starts_on` defaults to the first day of the current month and may be an earlier month's first day. The response describes the current month.",
+        "operationId": "postApiBudgets",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/budgetCreateRequest",
+                "description": "the request body",
+                "summary": "body"
+              }
+            }
+          },
+          "description": "the request body",
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/budgetResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "duplicate"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Create a monthly budget for an expense category",
+        "tags": [
+          "budgets"
+        ],
+        "x-spenicle-group": "scoped",
+        "x-spenicle-scope": "budgets:write"
+      }
+    },
+    "/api/budgets/{ref}": {
+      "get": {
+        "description": "Answers the budget in the current month and up to 60 trailing monthly windows; months before the budget started are omitted. Archived budgets remain readable here.",
+        "operationId": "getApiBudgetsByRef",
+        "parameters": [
+          {
+            "description": "budget ref",
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "history months, default 12, max 60",
+            "in": "query",
+            "name": "months",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/budgetDetailResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "One budget with its month-by-month history",
+        "tags": [
+          "budgets"
+        ],
+        "x-spenicle-group": "scoped",
+        "x-spenicle-scope": "budgets:read"
+      },
+      "patch": {
+        "description": "Send either `amount_minor` or `archived`, not both. A new amount archives the live version and writes a new one starting at the current month, so completed months keep the old amount; the response carries the new ref. Archiving keeps the row and its history readable.",
+        "operationId": "patchApiBudgetsByRef",
+        "parameters": [
+          {
+            "description": "budget ref",
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/budgetPatchRequest",
+                "description": "the request body",
+                "summary": "body"
+              }
+            }
+          },
+          "description": "the request body",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/budgetResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid_state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Change a budget amount or archive it",
+        "tags": [
+          "budgets"
+        ],
+        "x-spenicle-group": "scoped",
+        "x-spenicle-scope": "budgets:write"
       }
     },
     "/api/captures": {
@@ -6050,377 +6449,9 @@
         "x-spenicle-scope": "categorization:read"
       }
     },
-    "/api/connections": {
-      "get": {
-        "description": "Answers `disconnected` when no grant is stored; the secrets never leave the sealed row.",
-        "operationId": "getApiConnections",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/connectionResponse"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          }
-        },
-        "security": [
-          {
-            "Bearer": []
-          }
-        ],
-        "summary": "The current Google mailbox connection, or `disconnected`",
-        "tags": [
-          "connections"
-        ],
-        "x-spenicle-group": "root",
-        "x-spenicle-scope": ""
-      }
-    },
-    "/api/connections/google": {
-      "post": {
-        "description": "Writes the client id and secret into the sealed row and answers the URL the browser must visit. The secret is never echoed back.",
-        "operationId": "postApiConnectionsGoogle",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/connectionStartRequest",
-                "description": "the request body",
-                "summary": "body"
-              }
-            }
-          },
-          "description": "the request body",
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/connectionStartResponse"
-                }
-              }
-            },
-            "description": "Created"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          }
-        },
-        "security": [
-          {
-            "Bearer": []
-          }
-        ],
-        "summary": "Store OAuth client credentials and start authorisation",
-        "tags": [
-          "connections"
-        ],
-        "x-spenicle-group": "root",
-        "x-spenicle-scope": ""
-      }
-    },
-    "/api/connections/google/authorize": {
-      "post": {
-        "description": "Root only. Uses the sealed Google client credentials and answers the Google authorize URL for the mailbox grant.",
-        "operationId": "postApiConnectionsGoogleAuthorize",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/googleRedirectRequest",
-                "description": "mailbox callback URL",
-                "summary": "body"
-              }
-            }
-          },
-          "description": "mailbox callback URL",
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/connectionStartResponse"
-                }
-              }
-            },
-            "description": "Created"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          }
-        },
-        "security": [
-          {
-            "Bearer": []
-          }
-        ],
-        "summary": "Start Gmail reading with the stored Google OAuth client",
-        "tags": [
-          "google"
-        ],
-        "x-spenicle-group": "root",
-        "x-spenicle-scope": ""
-      }
-    },
-    "/api/connections/google/callback": {
-      "get": {
-        "description": "Public route: the browser arrives here with `code` and `state`, not with a credential. An unknown or replayed `state` is refused.",
-        "operationId": "getApiConnectionsGoogleCallback",
-        "parameters": [
-          {
-            "description": "the grant code",
-            "in": "query",
-            "name": "code",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "description": "the state issued at start",
-            "in": "query",
-            "name": "state",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/connectionResponse"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Unprocessable Entity"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          }
-        },
-        "security": [],
-        "summary": "Finish the Google grant from the browser redirect",
-        "tags": [
-          "connections"
-        ],
-        "x-spenicle-group": "public",
-        "x-spenicle-scope": ""
-      }
-    },
-    "/api/connections/{ref}/revoke": {
-      "post": {
-        "description": "Marks the connection revoked; a capture that already arrived keeps its evidence.",
-        "operationId": "postApiConnectionsByRefRevoke",
-        "parameters": [
-          {
-            "description": "connection ref",
-            "in": "path",
-            "name": "ref",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/connectionResponse"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "500": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Internal Server Error"
-          }
-        },
-        "security": [
-          {
-            "Bearer": []
-          }
-        ],
-        "summary": "Disconnect the stored grant, keep the row",
-        "tags": [
-          "connections"
-        ],
-        "x-spenicle-group": "root",
-        "x-spenicle-scope": ""
-      }
-    },
     "/api/dashboard": {
       "get": {
-        "description": "One round trip for the screen: the window totals, the month series, the pending capture count and the biggest category.",
+        "description": "One round trip for the screen: the window totals, the month series, the pending capture count, the biggest category and the tightest budget in the month of `to` when one exists (`budget_ref`, `budget_account_ref`, `budget_account_name`, `budget_left_minor`, `budget_pct`).",
         "operationId": "getApiDashboard",
         "parameters": [
           {
@@ -7888,7 +7919,7 @@
     },
     "/api/google": {
       "get": {
-        "description": "Root only. Reports whether the shared Google OAuth client is configured and whether an owner Google account is linked for sign-in; never returns the client secret or Google subject.",
+        "description": "Root only. Reports whether the shared Google OAuth client is configured, whether a Google account is linked for sign-in and whether a Gmail mailbox grant is stored; never returns a secret, token or Google subject.",
         "operationId": "getApiGoogle",
         "responses": {
           "200": {
@@ -7937,7 +7968,7 @@
             "Bearer": []
           }
         ],
-        "summary": "Google OAuth client and sign-in link status",
+        "summary": "Google OAuth client, sign-in link and mailbox status",
         "tags": [
           "google"
         ],
@@ -7945,9 +7976,63 @@
         "x-spenicle-scope": ""
       }
     },
+    "/api/google/callback": {
+      "get": {
+        "description": "Public callback for Google. Verifies the browser-bound state cookie; the signed state purpose selects mailbox, sign-in or link. A mailbox grant returns to the Google page with `?google=mailbox-linked`; login issues the ordinary session cookie and redirects to `/?google=signed-in`; link requires the current owner session and redirects to `/manage/access/google?google=linked`; failures redirect to a safe error code.",
+        "operationId": "getApiGoogleCallback",
+        "parameters": [
+          {
+            "description": "Google authorization code",
+            "in": "query",
+            "name": "code",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Google OAuth state",
+            "in": "query",
+            "name": "state",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Google OAuth error",
+            "in": "query",
+            "name": "error",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [],
+        "summary": "Finish a Google OAuth callback",
+        "tags": [
+          "auth"
+        ],
+        "x-spenicle-group": "public",
+        "x-spenicle-scope": ""
+      }
+    },
     "/api/google/client": {
       "post": {
-        "description": "Root only. Seals the client id and secret used by both Gmail reading and Google sign-in; the secret is never echoed back.",
+        "description": "Root only. Seals the client id and secret used by both Gmail reading and Google sign-in; the secret is never echoed back. Answers the aggregate Google status.",
         "operationId": "postApiGoogleClient",
         "requestBody": {
           "content": {
@@ -8020,6 +8105,300 @@
           }
         ],
         "summary": "Save the shared Google OAuth client credentials",
+        "tags": [
+          "google"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
+      }
+    },
+    "/api/google/mailbox/authorize": {
+      "post": {
+        "description": "Root only. Uses the sealed Google client credentials and answers the Google authorize URL for the mailbox grant; the callback URL is this instance's own `/api/google/callback`.",
+        "operationId": "postApiGoogleMailboxAuthorize",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/connectionStartResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Start Gmail reading with the stored Google OAuth client",
+        "tags": [
+          "google"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
+      }
+    },
+    "/api/google/mailbox/revoke": {
+      "post": {
+        "description": "Root only. Revokes the current Google mailbox connection and keeps the row; a capture that already arrived keeps its evidence.",
+        "operationId": "postApiGoogleMailboxRevoke",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/googleStatusResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Disconnect the Gmail mailbox grant",
+        "tags": [
+          "google"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
+      }
+    },
+    "/api/google/signin": {
+      "get": {
+        "description": "Public. Redirects the browser to Google when the instance has a configured client and linked owner Google account; otherwise returns to the login screen with a safe error code.",
+        "operationId": "getApiGoogleSignin",
+        "responses": {
+          "302": {
+            "description": "Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [],
+        "summary": "Start Sign in with Google",
+        "tags": [
+          "auth"
+        ],
+        "x-spenicle-group": "public",
+        "x-spenicle-scope": ""
+      }
+    },
+    "/api/google/signin/link": {
+      "post": {
+        "description": "Root only. Uses the stored Google client and answers a Google authorize URL with a browser-bound state cookie; the callback links the Google subject to this owner.",
+        "operationId": "postApiGoogleSigninLink",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/connectionStartResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Start linking the owner Google account for sign-in",
+        "tags": [
+          "google"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
+      }
+    },
+    "/api/google/signin/unlink": {
+      "post": {
+        "description": "Root only. Clears the linked Google account while the instance password remains the master credential. Answers the aggregate Google status.",
+        "operationId": "postApiGoogleSigninUnlink",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/googleStatusResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Unlink Google sign-in from the owner",
         "tags": [
           "google"
         ],
@@ -9948,7 +10327,7 @@
     },
     "/api/notifications/test": {
       "post": {
-        "description": "The only producer in this foundation. One outbox row per active subscription of the calling session, delivered by the worker; limited to one request per 30 seconds per session.",
+        "description": "The only producer in this foundation. One outbox row per active subscription across every live session, so every connected device receives the test; delivered by the worker; limited to one request per 30 seconds per session.",
         "operationId": "postApiNotificationsTest",
         "responses": {
           "202": {
@@ -10017,7 +10396,7 @@
             "Bearer": []
           }
         ],
-        "summary": "Queue one test push to this session's devices",
+        "summary": "Queue one test push to every connected device",
         "tags": [
           "notifications"
         ],
@@ -11358,6 +11737,232 @@
           }
         ],
         "summary": "Rename the owner",
+        "tags": [
+          "settings"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
+      }
+    },
+    "/api/settings/extraction": {
+      "delete": {
+        "description": "Root credential only. Clears one saved provider (or every provider when `provider` is omitted) and clears `active` when the removed provider was active. Refuses while a capture is still waiting for that provider to answer, because its credential is needed to finish the poll.",
+        "operationId": "deleteApiSettingsExtraction",
+        "parameters": [
+          {
+            "description": "provider id to remove; omit to remove every saved provider",
+            "in": "query",
+            "name": "provider",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/extractionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Remove a saved extraction provider",
+        "tags": [
+          "settings"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
+      },
+      "get": {
+        "description": "Root credential only. Lists the built-in providers with whether each one has a saved key and which one is active, plus the model hints and media each provider accepts. A saved key is never echoed. `active` is empty when receipt reading is off.",
+        "operationId": "getApiSettingsExtraction",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/extractionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "The extraction provider configuration",
+        "tags": [
+          "settings"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
+      },
+      "patch": {
+        "description": "Root credential only. Saves or replaces one provider's API key and optional model in the sealed extraction setting, and makes that provider the one new captures use. Switching to an already-saved provider may omit `api_key`; a new provider needs one. A model is required for OpenAI-compatible providers. `active:false` on the active provider turns receipt reading off without removing its key. The response never carries a key.",
+        "operationId": "patchApiSettingsExtraction",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/extractionPatchRequest",
+                "description": "the provider configuration",
+                "summary": "body"
+              }
+            }
+          },
+          "description": "the provider configuration",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/extractionResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Save an extraction provider, make it active, or turn it off",
         "tags": [
           "settings"
         ],

@@ -57,7 +57,6 @@ type Provider interface {
 
 type ProviderFunc func(ctx context.Context) (Extractor, error)
 
-//nolint:ireturn // the provider seam returns the extractor interface by design
 func (f ProviderFunc) Current(ctx context.Context) (Extractor, error) {
 	return f(ctx)
 }

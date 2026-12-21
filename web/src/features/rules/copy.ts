@@ -34,11 +34,15 @@ export function useNewRuleCopy() {
   }
 }
 
-export function useEditRuleCopy() {
+export function useEditRuleCopy(pattern: string, ref: string) {
   const { t } = useTranslation()
 
   return {
-    items: [...useRuleCrumbs(), { label: t('rule.edit') }],
+    items: [
+      ...useRuleCrumbs(),
+      { label: pattern, to: `/manage/rules/${ref}` },
+      { label: t('rule.edit') },
+    ],
     title: t('rule.update.title'),
   }
 }
@@ -48,7 +52,7 @@ export function useRuleDetailCopy(pattern: string) {
   const { t } = useTranslation()
 
   return {
-    items: useRuleCrumbs(),
+    items: [...useRuleCrumbs(), { label: pattern }],
     title: pattern,
     subtitle: t('rule.detail.subtitle'),
   }

@@ -81,10 +81,10 @@ func iCompleteTheGoogleAuthorisation(ctx context.Context, code string) (context.
 	}
 
 	if err := json.Unmarshal(w.body, &started); err != nil || started.State == "" {
-		return ctx, errors.New(`no authorisation state: send a POST to "/api/connections/google" first`)
+		return ctx, errors.New(`no authorisation state: send a POST to "/api/google/mailbox/authorize" first`)
 	}
 
-	path := "/api/connections/google/callback?code=" + url.QueryEscape(code) +
+	path := "/api/google/callback?code=" + url.QueryEscape(code) +
 		"&state=" + url.QueryEscape(started.State)
 
 	if err := w.do(ctx, http.MethodGet, path, nil); err != nil {

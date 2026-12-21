@@ -1,3 +1,4 @@
+import { useRouterState } from '@tanstack/react-router'
 import { CircleHelp } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -48,8 +49,12 @@ export function PageHeader({
 }) {
   const { t } = useTranslation()
   const home = t('common.home')
-  // a screen that already starts at the dashboard carries its own crumb; the rest get one prepended
-  const trail = items[0]?.label === home ? items : [{ label: home, to: '/dashboard' }, ...items]
+  const onDashboard = useRouterState({
+    select: (state) => state.location.pathname === '/dashboard',
+  })
+  // a screen that is the dashboard, or already starts with its crumb, keeps its own trail
+  const own = onDashboard || items[0]?.label === home
+  const trail = own ? items : [{ label: home, to: '/dashboard' }, ...items]
   const [open, setOpen] = useState(false)
 
   return (

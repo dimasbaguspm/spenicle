@@ -79,7 +79,7 @@ export function LoginPage() {
       {bootstrap.google_signin_enabled ? (
         <div className="space-y-4">
           <a
-            href="/api/auth/google"
+            href="/api/google/signin"
             className={cn(buttonStyles({ tone: 'quiet', size: 'lg', block: true }))}
           >
             <span className="font-sans font-semibold" aria-hidden="true">

@@ -7,6 +7,7 @@ import { buttonStyles } from '@/shared/ui/primitives/button'
 import { BalanceValue } from '@/shared/ui/primitives/balance-value'
 import { PageHeader } from '@/shared/ui/primitives/page-header'
 import { Text } from '@/shared/ui/primitives/text'
+import { BudgetDashboardTile } from '@/features/budgets'
 import { captureRow, useCaptures, WaitingCapturesPanel } from '@/features/captures'
 import { useDashboard } from '../queries'
 import { EntryTicker, useEntries } from '@/features/ledger'
@@ -102,6 +103,10 @@ export function DashboardPage() {
               figure={money.figure}
               hidden={hidden}
             />
+          )}
+
+          {data === undefined ? null : (
+            <BudgetDashboardTile budget={data} figure={money.figure} hidden={hidden} />
           )}
 
           <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-6">
