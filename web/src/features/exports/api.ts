@@ -1,6 +1,7 @@
 import { api } from '../../shared/api/client'
 import { unwrap } from '../../shared/api/unwrap'
 import { apiError } from '../../shared/api/error'
+import { apiFetch } from '../../shared/api/fetch'
 import type {
   components,
   ExportCreate,
@@ -51,7 +52,7 @@ export async function listExportEvents(ref: string): Promise<ExportEventList> {
 
 /** The bytes are a route, and that route wants a header: the file is fetched, not linked. */
 export async function downloadExport(ref: string): Promise<Blob> {
-  const response = await fetch(`/api/exports/${ref}/download`, {})
+  const response = await apiFetch(`/api/exports/${ref}/download`, {})
 
   if (!response.ok) {
     const payload: unknown = await response.json().catch(() => null)

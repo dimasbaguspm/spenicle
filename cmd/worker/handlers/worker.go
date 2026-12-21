@@ -88,6 +88,7 @@ type Runner struct {
 	clock       TimeSource
 	loc         *time.Location
 	logger      *logging.Logger
+	Database    string
 }
 
 func New(
@@ -135,7 +136,16 @@ func (r *Runner) record(ctx context.Context, at time.Time) {
 
 	if err := r.store.SetSetting(ctx, constant.SettingWorkerLastRunAt, value); err != nil {
 		r.logger.Warn(ctx, "worker heartbeat not stored", slog.Any("error", err))
+
+		return
 	}
+
+	database := r.Database
+	if database == "" {
+		database = "default"
+	}
+
+	telemetry.RecordWorkerHeartbeat(ctx, database, at)
 }
 
 func (r *Runner) optimizeStats(ctx context.Context) {

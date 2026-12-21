@@ -594,7 +594,7 @@
     },
     {
       "datasource": { "type": "prometheus", "uid": "${datasource}" },
-      "description": "Seconds since worker_last_run_at, the row /healthz reports. Nothing exports spenicle_worker_last_run_timestamp_seconds today: publish it with a textfile exporter or a probe of GET /healthz, otherwise this panel stays empty.",
+      "description": "Seconds since worker_last_run_at, the row /api/bootstrap reports. Recorded by the worker after a completed run, one series per database via spenicle_database.",
       "fieldConfig": {
         "defaults": {
           "noValue": "No data",
@@ -622,8 +622,8 @@
         {
           "datasource": { "type": "prometheus", "uid": "${datasource}" },
           "editorMode": "code",
-          "expr": "time() - max(spenicle_worker_last_run_timestamp_seconds)",
-          "legendFormat": "heartbeat age",
+          "expr": "time() - max by (spenicle_database) (spenicle_worker_last_run_timestamp_seconds)",
+          "legendFormat": "{{spenicle_database}}",
           "range": true,
           "refId": "A"
         }

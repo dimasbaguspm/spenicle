@@ -22,6 +22,10 @@ first finishes cancels the first run. The four lint steps each use their own con
 and report separately inside the one job, so a style failure cannot hide a security
 finding.
 
+`.github/workflows/security.yml` runs `govulncheck` and production `pnpm audit` on every
+pull request and weekly; `.github/dependabot.yml` opens grouped weekly updates for Go,
+`web/`, `site/`, GitHub Actions and the Docker base images.
+
 ## Release: one command
 
 ```bash
@@ -56,6 +60,10 @@ One artifact: **the container image**, and a GitHub release whose notes are link
    Every tag is multi-arch (`linux/amd64`, `linux/arm64`). Whether the SPA is
    embedded is the `-tags web` build tag, chosen by the image target, never by an
    environment variable a self-hoster could set.
+
+   Both published images are scanned with Trivy (`HIGH,CRITICAL`, unfixed ignored), signed
+   keyless with cosign, and published with buildx provenance and SBOM attestations. Base
+   images are digest-pinned; Dependabot updates the digests and actions weekly.
 
 2. **GitHub release** — no attached files. The notes carry a table (the published
    tags, digests, platforms, the commit and the version `/healthz` reports) and then every

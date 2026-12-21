@@ -126,7 +126,7 @@ page. Fonts change headings, text and numbers. The background stays behind every
   like a regular app. It is the same web page your own computer serves, not a separate store app or
   cloud sync.
 - **How it runs.** One small app on your computer. No extra servers to manage. One container runs
-  the web app and its worker against one SQLite file.
+  the web app and its worker against one SQLite file, and its healthcheck probes `/healthz`.
 - **One command.** Start with Docker, keep one folder, and get a first-run password. Keep the data
   folder and `APP_SECRET` together when you back up.
 

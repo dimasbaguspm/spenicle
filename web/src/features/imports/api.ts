@@ -1,6 +1,7 @@
 import { api } from '../../shared/api/client'
 import { unwrap } from '../../shared/api/unwrap'
 import { apiError } from '../../shared/api/error'
+import { apiFetch } from '../../shared/api/fetch'
 import type {
   ImportBatch,
   ImportDetail,
@@ -88,7 +89,7 @@ export async function createImport(input: ImportUpload): Promise<ImportDetail> {
     body.set('account_ref', input.accountRef)
   }
 
-  const response = await fetch('/api/imports', {
+  const response = await apiFetch('/api/imports', {
     method: 'POST',
     body,
   })

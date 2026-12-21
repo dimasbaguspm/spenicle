@@ -66,6 +66,7 @@ func newRunner(process *config.Process) (*handlers.Runner, error) {
 		clock.Zoned{Loc: process.Location}, process.Location, process.Logger,
 	)
 
+	runner.Database = process.Database
 	runner.Sifter = captured
 	runner.Notifier = notifications.NewDeliverer(
 		store, process.Sealer, push.NewClient(process.PushKey, process.Cfg.PushTimeout),

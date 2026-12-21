@@ -3,6 +3,7 @@ import createClient from 'openapi-fetch'
 import type { paths } from '@/shared/api/generated'
 
 import { apiError } from './error'
+import { apiFetch } from './fetch'
 import { clearSession } from '@/shared/lib/session'
 
 /**
@@ -10,7 +11,7 @@ import { clearSession } from '@/shared/lib/session'
  * `/api` on the same port, so there is no base URL to configure and no CORS — and the
  * session cookie rides along because the request is same-origin.
  */
-export const api = createClient<paths>({ baseUrl: '' })
+export const api = createClient<paths>({ baseUrl: '', fetch: apiFetch })
 
 api.use({
   onResponse({ response }) {

@@ -33,6 +33,7 @@ target "common" {
   # where a quarter of an hour went. `mode=max` keeps the intermediate stages too.
   cache-from = ["type=gha"]
   cache-to   = ["type=gha,mode=max"]
+  attest     = ["type=provenance,mode=max", "type=sbom"]
 }
 
 # The whole product: API, worker and the embedded SPA.

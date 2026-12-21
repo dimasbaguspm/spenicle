@@ -104,6 +104,7 @@ func StartManager(ctx context.Context, serviceName string) (*Manager, error) {
 	}
 
 	process.StartedAt = rt.startedAt
+	process.Database = DefaultDatabase
 
 	if err := process.recordStart(ctx, serviceName); err != nil {
 		process.Close(ctx)
@@ -234,6 +235,7 @@ func (m *Manager) Process(ctx context.Context, name string) (*Process, error) {
 	}
 
 	process.StartedAt = time.Now().UTC()
+	process.Database = slug
 	process.stopTelemetry = nil
 
 	if slug != DefaultDatabase {
@@ -402,6 +404,7 @@ func (m *Manager) createProcess(
 	}
 
 	process.StartedAt = time.Now().UTC()
+	process.Database = slug
 	process.stopTelemetry = nil
 
 	if mirrorErr := m.mirrorOwner(ctx, m.defaultProcess, process); mirrorErr != nil {

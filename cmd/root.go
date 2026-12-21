@@ -37,7 +37,7 @@ func root() *cobra.Command {
 		Short: "Self-hosted, single-user expense tracker",
 	}
 
-	command.AddCommand(httpcmd.Command(), workercmd.Command(), allCommand())
+	command.AddCommand(httpcmd.Command(), workercmd.Command(), allCommand(), healthcheckCommand())
 
 	return command
 }

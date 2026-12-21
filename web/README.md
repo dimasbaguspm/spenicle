@@ -850,6 +850,9 @@ Each feature's `api.ts` calls `api.GET/POST/PATCH` through the shared client and
 result to `unwrap<T>()`, which either returns the typed body or throws `ApiError` (`status`,
 `code`, `traceId`, message read from the shared `{ error: { … } }` envelope). Direct `fetch`
 stays only for multipart uploads, blob downloads and icon uploads, and uses the same envelope.
+Both paths go through `shared/api/fetch.ts`: 15 seconds for ordinary requests, 120 seconds for
+uploads and downloads, with a caller's abort signal still winning; a timeout is `ApiError` code
+`timeout`.
 Its `queries.ts` wraps those callers in TanStack Query with stable keys and invalidations; its
 `model/` is pure and table-testable; `copy.ts` holds translated page-header copy. A page composes
 its own feature's components and may import another feature's public `index.ts`, but never its

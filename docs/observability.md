@@ -79,6 +79,7 @@ defect.
 | `spenicle.worker.runs` | counter | `{run}` | `spenicle.job`, `spenicle.outcome` |
 | `spenicle.worker.items` | counter | `{item}` | `spenicle.job`, `spenicle.outcome` |
 | `spenicle.worker.run.duration` | histogram | `s` | `spenicle.job`, `spenicle.outcome` |
+| `spenicle.worker.last_run.timestamp` | gauge | `s` | `spenicle.database` |
 | `spenicle.entries` | counter | `{entry}` | `spenicle.entry.source` |
 | `spenicle.postings` | counter | `{posting}` | `spenicle.entry.source` |
 | `spenicle.captures.transitions` | counter | `{transition}` | `spenicle.capture.kind`, `spenicle.outcome` |
@@ -174,7 +175,7 @@ curl -s http://localhost:3000/api/dashboards/db \
 | Worker | Runs by job and outcome | `sum by (spenicle_job, spenicle_outcome) (rate(spenicle_worker_runs_total[5m]))` |
 | | Items by job | `sum by (spenicle_job) (rate(spenicle_worker_items_total[5m]))` |
 | | Run duration p95 (`s`) | `histogram_quantile(0.95, sum by (le, spenicle_job) (rate(spenicle_worker_run_duration_seconds_bucket[5m])))` |
-| | Heartbeat age (stat, `s`) | `time() - max(spenicle_worker_last_run_timestamp_seconds)` |
+| | Heartbeat age (stat, `s`) | `time() - max by (spenicle_database) (spenicle_worker_last_run_timestamp_seconds)` |
 | Domain | Ledger entries by source | `sum by (spenicle_entry_source) (rate(spenicle_entries_total[5m]))` |
 | | Captures by outcome | `sum by (spenicle_capture_kind, spenicle_outcome) (rate(spenicle_captures_transitions_total[5m]))` |
 | | Import rows and clashes | `sum(rate(spenicle_imports_rows_total[5m]))` and `sum by (spenicle_clash_kind) (rate(spenicle_imports_clashes_total[5m]))` |
@@ -213,13 +214,12 @@ lost the write lock without carrying a ref or an unbounded label. Both alerts ar
 operation; sustained contention means the `http` and `worker` processes are competing for the
 one SQLite writer.
 
-The heartbeat panel reads `spenicle_worker_last_run_timestamp_seconds`, which nothing exports
-today. The durable source is `worker_last_run_at` in `settings`, written by the worker only
-after every stage in a run has finished and reported by `GET /healthz`; publish it with a
-textfile exporter or a probe of `/healthz` if you want the panel lit. Until then the panel
-reads `No data`, not wrong. The same endpoint reports this process's `version` and
-`started_at`, and `GET /api/audit?entity_kind=system&action=start` holds one durable row per
-boot, which is how an operator identifies the build and start of an earlier process.
+The heartbeat panel reads `spenicle_worker_last_run_timestamp_seconds`, the gauge the worker
+records after storing `worker_last_run_at`; its `spenicle_database` label keeps one series per
+named database. The durable source is the same `worker_last_run_at` row, reported by
+`GET /api/bootstrap`. The same endpoint reports this process's `version` and `started_at`, and
+`GET /api/audit?entity_kind=system&action=start` holds one durable row per boot, which is how an
+operator identifies the build and start of an earlier process.
 
 ## Joining a log line to its span
 

@@ -1,4 +1,5 @@
 import { apiError } from '../../shared/api/error'
+import { apiFetch } from '../../shared/api/fetch'
 
 export type IconAsset = {
   hash: string
@@ -11,7 +12,7 @@ export async function uploadIcon(file: File): Promise<IconAsset> {
   const form = new FormData()
   form.set('file', file)
 
-  const response = await fetch('/api/icons', { method: 'POST', body: form })
+  const response = await apiFetch('/api/icons', { method: 'POST', body: form })
   const payload: unknown = await response.json().catch(() => null)
 
   if (!response.ok) {
@@ -26,7 +27,7 @@ export async function uploadIconFromUrl(url: string): Promise<IconAsset> {
   const form = new FormData()
   form.set('url', url)
 
-  const response = await fetch('/api/icons', { method: 'POST', body: form })
+  const response = await apiFetch('/api/icons', { method: 'POST', body: form })
   const payload: unknown = await response.json().catch(() => null)
 
   if (!response.ok) {
