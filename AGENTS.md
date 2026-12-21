@@ -1177,7 +1177,7 @@ layer-qualified (`Repository.Sqlite.InsertEntry`) and opened directly with
   remember that deleting `spenicle.db` starts over with a new printed password and no
   receipts. `GET /api/bootstrap` reports `setup_completed: false` until the wizard lands.
 - Migrations are embedded and applied on boot (`internal/repository/sqlite/migrations`).
-  Ten files: `0001_init.sql` through `0010_budgets.sql`, so `schema_version` is 10.
+  Eleven files: `0001_init.sql` through `0011_covering_postings_index.sql`, so `schema_version` is 11.
   `0007` adds the free-form `metadata` JSON text to accounts/categories and payees; the web app
   keeps its `appearance` block there (`icon` preset, uploaded `icon_ref`, or hex `color`), while the
   API preserves any other JSON object up to 16 KiB verbatim. Uploaded icons live outside the
@@ -1195,8 +1195,9 @@ layer-qualified (`Repository.Sqlite.InsertEntry`) and opened directly with
   cache columns (`balance_minor`, `balance_dirty`, `balance_through_on`); every balance is
   summed from `postings` on read. `0010` adds `budgets` (one live monthly limit per expense
   category enforced by a partial unique index, amount versions keyed by `starts_on`, no
-  `period`, `rollover` or `ends_on` column; spent is derived from postings on read).
-  **Forwards only from here** — every schema change is a new
+  `period`, `rollover` or `ends_on` column; spent is derived from postings on read). `0011`
+  rebuilds `ix_postings_account_ref` with `base_amount_minor` so balance and running-balance
+  reads are covering. **Forwards only from here** — every schema change is a new
   numbered file, never an edit to one that has shipped. A database reporting a version this
   build does not embed is refused at boot (`ErrUnsupportedSchema`), which is what stops a
   downgrade from half-reading a newer schema. The splitter is naive: no `;` inside a

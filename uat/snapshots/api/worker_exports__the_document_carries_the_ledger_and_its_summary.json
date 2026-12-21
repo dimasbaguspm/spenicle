@@ -79,7 +79,7 @@
     "recurring": []
   },
   "exported_at": "<timestamp>",
-  "schema_version": 10,
+  "schema_version": 11,
   "summary": {
     "accounts": [
       {

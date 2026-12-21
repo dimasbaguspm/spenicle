@@ -25,9 +25,10 @@ func TestHotQueriesUseTheirIndexes(t *testing.T) {
 	}
 
 	cases := []struct {
-		name  string
-		query string
-		index string
+		name     string
+		query    string
+		index    string
+		covering bool
 	}{
 		{
 			name: "entries by day",
@@ -57,7 +58,8 @@ func TestHotQueriesUseTheirIndexes(t *testing.T) {
 				FROM accounts a
 				LEFT JOIN postings p ON p.account_ref = a.ref
 				GROUP BY a.ref`,
-			index: "ix_postings_account_ref",
+			index:    "ix_postings_account_ref",
+			covering: true,
 		},
 		{
 			name: "running balance by account",
@@ -68,40 +70,53 @@ func TestHotQueriesUseTheirIndexes(t *testing.T) {
 				JOIN entries e ON e.ref = p.entry_ref
 				WHERE p.account_ref = '00000000000000000000000000000000'
 				GROUP BY e.id, e.ref, e.occurred_on, e.reversed_at, e.reversal_of_ref, e.reconciled_at`,
-			index: "ix_postings_account_ref",
+			index:    "ix_postings_account_ref",
+			covering: true,
 		},
 	}
 
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
-			rows, queryErr := store.DB().QueryContext(t.Context(), "EXPLAIN QUERY PLAN "+testCase.query)
-			if queryErr != nil {
-				t.Fatalf("explain: %v", queryErr)
+			plan := queryPlan(t, store, testCase.query)
+			if !strings.Contains(plan, testCase.index) {
+				t.Fatalf("plan %q does not use %s", plan, testCase.index)
 			}
 
-			defer func() { _ = rows.Close() }()
-
-			var details []string
-
-			for rows.Next() {
-				var (
-					id, parent, unused int
-					detail             string
-				)
-				if scanErr := rows.Scan(&id, &parent, &unused, &detail); scanErr != nil {
-					t.Fatalf("scan plan: %v", scanErr)
-				}
-
-				details = append(details, detail)
-			}
-
-			if err := rows.Err(); err != nil {
-				t.Fatalf("iterate plan: %v", err)
-			}
-
-			if !strings.Contains(strings.Join(details, " | "), testCase.index) {
-				t.Fatalf("plan %v does not use %s", details, testCase.index)
+			if testCase.covering && !strings.Contains(plan, "USING COVERING INDEX") {
+				t.Fatalf("plan %q is not covering", plan)
 			}
 		})
 	}
+}
+
+func queryPlan(t *testing.T, store *sqlite.Store, query string) string {
+	t.Helper()
+
+	rows, err := store.DB().QueryContext(t.Context(), "EXPLAIN QUERY PLAN "+query)
+	if err != nil {
+		t.Fatalf("explain: %v", err)
+	}
+
+	defer func() { _ = rows.Close() }()
+
+	var details []string
+
+	for rows.Next() {
+		var (
+			id, parent, unused int
+			detail             string
+		)
+
+		if scanErr := rows.Scan(&id, &parent, &unused, &detail); scanErr != nil {
+			t.Fatalf("scan plan: %v", scanErr)
+		}
+
+		details = append(details, detail)
+	}
+
+	if err := rows.Err(); err != nil {
+		t.Fatalf("iterate plan: %v", err)
+	}
+
+	return strings.Join(details, " | ")
 }

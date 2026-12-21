@@ -16,7 +16,7 @@ import (
 // wantSchemaVersion is the version the files in migrations/ add up to. A new migration bumps
 // this line, and the fixtures below rewind a real database instead of faking its rows, so a
 // file that alters a table 0001 made fails here instead of in CI.
-const wantSchemaVersion = 10
+const wantSchemaVersion = 11
 
 func TestMigrateRefusesUnsupportedSchemaVersions(t *testing.T) {
 	tests := []struct {

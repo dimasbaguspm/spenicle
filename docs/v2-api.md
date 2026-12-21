@@ -502,16 +502,18 @@ past month.
 
 ## 1.17 Canonical DDL
 
-`internal/repository/sqlite/migrations/0001_init.sql` through `0010_budgets.sql`
+`internal/repository/sqlite/migrations/0001_init.sql` through `0011_covering_postings_index.sql`
 (`//go:embed migrations/*.sql` in `migrate.go`) are the canonical DDL. They are embedded and
 applied in order on boot. There are 29 domain tables plus `schema_migrations`, managed in Go;
-`schema_version` is 10. `0001` is the ledger and the queues, `0002` adds `users` and `sessions`,
+`schema_version` is 11. `0001` is the ledger and the queues, `0002` adds `users` and `sessions`,
 `0003` adds `users.name`, `0004` adds the payee's place (`lat_e6`/`lng_e6`, microdegrees as
 integers), `0005` and `0006` add mail search and watch columns, `0007` adds free-form
 `metadata` to accounts and payees, `0008` adds `push_subscriptions`,
 `notification_preferences` and `notification_outbox` for the Web Push foundation,
 `0009` drops `entry_balances` and the `accounts` balance cache columns so balances derive
-from `postings` on read, and `0010` adds `budgets` with one live version per expense category.
+from `postings` on read, `0010` adds `budgets` with one live version per expense category, and
+`0011` rebuilds `ix_postings_account_ref` as `(account_ref, entry_ref, base_amount_minor)` so
+account balance reads are covering.
 The tables
 and columns highlighted above are the API-facing subset: `capture_payloads`, `artifacts`, `import_batches`, `import_rows`, `import_events`,
 `import_uploads`, `import_upload_chunks`, `exports`, `export_events`, `custom_queries`,
