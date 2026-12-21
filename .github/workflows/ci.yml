@@ -1,12 +1,14 @@
 name: ci
 
-# Speed of ship: build, unit tests, UAT and lint run as four parallel jobs.
+# Speed of ship: build, web, unit tests, UAT and lint run as five parallel jobs.
 # Lint is one runner with four steps so every config still has its own report,
-# and no finding hides another behind a failed earlier step.
+# and no finding hides another behind a failed earlier step. Release calls this
+# workflow through workflow_call, so a tag cannot publish a red tree.
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
 
 concurrency:
   group: ci-${{ github.ref }}

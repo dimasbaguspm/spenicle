@@ -6,11 +6,12 @@ the release**.
 
 ## CI
 
-`.github/workflows/ci.yml` — four parallel jobs: `build`, `test`, `uat` and `lint`.
+`.github/workflows/ci.yml` — five parallel jobs: `build`, `web`, `test`, `uat` and `lint`.
 
 | job | what |
 |---|---|
-| `build` | `go build ./...` |
+| `build` | `go build ./...` and `make web && go build -tags web ./...` |
+| `web` | `make web web-check` — SPA build, precache budget, typecheck, lint, format, size and vitest |
 | `test` | `make test` — unit and integration tests, without UAT |
 | `uat` | `make uat` — the Gherkin suite with its containerised mocks |
 | `lint` | one runner; four steps, one per lint config |
@@ -30,16 +31,17 @@ git push origin v0.2.0
 
 That is the whole procedure. The tag must be semver (`vMAJOR.MINOR.PATCH`); any
 other tag matching `v*` fails the run before anything is published, so a typo never
-becomes a release. Annotated tags are preferred because they carry a message and a
-tagger.
+becomes a release. The release job calls the same CI workflow first (`workflow_call`),
+so a red test, lint or web check stops the image before it is built or pushed.
+Annotated tags are preferred because they carry a message and a tagger.
 
 ## What a release produces
 
 One artifact: **the container image**, and a GitHub release whose notes are links.
 
-1. **Images** — four targets from one `docker buildx bake` run
-   (`docker-bake.hcl`), so the Dockerfile's stages are built once and the extra
-   targets cost a copy layer, not a rebuild:
+1. **Images** — both published targets from one `docker buildx bake` run
+   (`docker-bake.hcl`), so the Dockerfile stages are built once and the extra
+   target costs a copy layer, not a rebuild:
 
    | tag | what runs |
    |---|---|
@@ -55,10 +57,10 @@ One artifact: **the container image**, and a GitHub release whose notes are link
    embedded is the `-tags web` build tag, chosen by the image target, never by an
    environment variable a self-hoster could set.
 
-2. **GitHub release** — no attached files. The notes carry a table (the four
-   tags, the commit, the version `/healthz` reports) and then every commit
-   since the previous tag, each one a **clickable link** to its commit, followed by
-   a compare link across the whole range:
+2. **GitHub release** — no attached files. The notes carry a table (the published
+   tags, digests, platforms, the commit and the version `/healthz` reports) and then every
+   commit since the previous tag, each one a **clickable link** to its commit, followed by a
+   compare link across the whole range:
 
    ```markdown
    - [`ef11104`](https://github.com/owner/spenicle/commit/ef111044…) feat: trace every method

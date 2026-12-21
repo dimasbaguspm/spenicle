@@ -1,7 +1,7 @@
-// docker buildx bake: one invocation, four images, shared stages.
+// docker buildx bake: one invocation, shared stages, the published targets.
 //
 // The Dockerfile's `gosrc`, `spa` and `runtime` stages are built once and reused, so
-// publishing four targets costs what publishing one costs plus the copy layers.
+// publishing both targets costs what publishing one costs plus the copy layers.
 variable "REGISTRY" {
   default = "ghcr.io"
 }
