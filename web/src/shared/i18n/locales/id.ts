@@ -2872,6 +2872,7 @@ export const id: IdCatalogue = {
     archived: 'Itu sudah diarsipkan, jadi hanya bisa dibaca.',
     no_subscription: 'Perangkat ini belum disiapkan untuk notifikasi.',
     rate_limited: 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.',
+    timeout: 'Permintaan terlalu lama. Periksa koneksi lalu coba lagi.',
     snaptojson_key_invalid: 'Masukkan kunci API SnapToJSON untuk menyalakan pembacaan struk.',
     database_exists: 'Basis data dengan nama itu sudah ada.',
   },

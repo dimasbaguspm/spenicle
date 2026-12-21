@@ -2883,6 +2883,7 @@ export const en = {
     archived: 'That is archived, so it is read-only.',
     no_subscription: 'This device is not set up for notifications.',
     rate_limited: 'Too many attempts. Wait a moment, then try again.',
+    timeout: 'The request took too long. Check the connection and try again.',
     snaptojson_key_invalid: 'Enter a SnapToJSON API key to turn receipt reading on.',
     database_exists: 'A database with that name already exists.',
   },

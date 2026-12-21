@@ -37,6 +37,7 @@ const knownCodes = [
   'archived',
   'no_subscription',
   'rate_limited',
+  'timeout',
   'snaptojson_key_invalid',
   'database_exists',
 ] as const

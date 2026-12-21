@@ -1,6 +1,7 @@
 import { api } from '../../shared/api/client'
 import { unwrap } from '../../shared/api/unwrap'
 import { apiError } from '../../shared/api/error'
+import { apiFetch } from '../../shared/api/fetch'
 import type { Capture, CaptureApproval, CaptureReview, Paged, Paths } from '../../shared/api/types'
 
 type CapturesPage = Paths['/api/captures']['get']['responses'][200]['content']['application/json']
@@ -83,7 +84,7 @@ export type ArtifactFile = {
  * reach the screen as the API worded them.
  */
 export async function downloadArtifact(ref: string): Promise<ArtifactFile> {
-  const response = await fetch(`/api/captures/${ref}/artifact`, {})
+  const response = await apiFetch(`/api/captures/${ref}/artifact`, {})
 
   if (!response.ok) {
     const payload: unknown = await response.json().catch(() => null)
