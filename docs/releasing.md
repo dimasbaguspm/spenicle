@@ -22,6 +22,10 @@ first finishes cancels the first run. The four lint steps each use their own con
 and report separately inside the one job, so a style failure cannot hide a security
 finding.
 
+`.github/workflows/security.yml` runs `govulncheck` and production `pnpm audit` on every
+pull request and weekly; `.github/dependabot.yml` opens grouped weekly updates for Go,
+`web/`, `site/`, GitHub Actions and the Docker base images.
+
 ## Release: one command
 
 ```bash
