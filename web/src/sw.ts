@@ -23,6 +23,7 @@ type PrecacheManifest = Parameters<typeof precacheAndRoute>[0]
 declare let self: ServiceWorkerGlobalScope & { __WB_MANIFEST: PrecacheManifest }
 
 const fallbackTitle = 'Spenicle'
+const runtimeCacheName = 'spenicle-runtime-v1'
 
 cleanupOutdatedCaches()
 // oxlint-disable-next-line eslint/no-underscore-dangle -- Workbox injects the manifest at this exact token
@@ -31,6 +32,33 @@ registerRoute(
   new NavigationRoute(createHandlerBoundToURL('/index.html'), {
     denylist: [/^\/api\//],
   }),
+)
+
+async function cacheFirst(request: Request): Promise<Response> {
+  const cache = await caches.open(runtimeCacheName)
+  const cached = await cache.match(request)
+
+  if (cached !== undefined) {
+    return cached
+  }
+
+  const response = await fetch(request)
+
+  if (response.ok) {
+    await cache.put(request, response.clone())
+  }
+
+  return response
+}
+
+registerRoute(
+  ({ request, url }) =>
+    request.method === 'GET' &&
+    url.origin === self.location.origin &&
+    (url.pathname.startsWith('/palettes/') ||
+      url.pathname.endsWith('.woff2') ||
+      /\/(engine|three)-[^/]+\.js$/.test(url.pathname)),
+  ({ request }) => cacheFirst(request),
 )
 
 self.addEventListener('message', (event) => {

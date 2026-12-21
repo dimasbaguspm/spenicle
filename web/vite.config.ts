@@ -17,12 +17,22 @@ export default defineConfig({
       filename: 'sw.ts',
       manifest: false,
       injectManifest: {
-        // the shell is cached; /api is never cached, so no stale money
+        // The shell and the default look are cached; /api is never cached, so no stale money.
+        // Non-default palette icons and fonts are runtime-cached on first use instead of bloating
+        // the install/update download on a phone.
         globPatterns: [
-          '**/*.{js,css,html,svg,png,webmanifest}',
-          '**/*-latin-*-normal-*.woff2',
-          '**/*-latin-ext-*-normal-*.woff2',
+          '**/*.{js,css,html}',
+          'manifest.webmanifest',
+          'favicon.svg',
+          'apple-touch-icon.png',
+          'icon-*.png',
+          'palettes/spenicle/**',
+          '**/inter-latin-*-normal-*.woff2',
+          '**/jetbrains-mono-latin-*-normal-*.woff2',
         ],
+        // The WebGL engine and three.js are optional decoration; the CSS aura is the fallback and
+        // the runtime cache keeps them after the first online scene.
+        globIgnores: ['**/engine-*.js', '**/three-*.js'],
       },
     }),
   ],
