@@ -57,6 +57,10 @@ One artifact: **the container image**, and a GitHub release whose notes are link
    embedded is the `-tags web` build tag, chosen by the image target, never by an
    environment variable a self-hoster could set.
 
+   Both published images are scanned with Trivy (`HIGH,CRITICAL`, unfixed ignored), signed
+   keyless with cosign, and published with buildx provenance and SBOM attestations. Base
+   images are digest-pinned; Dependabot updates the digests and actions weekly.
+
 2. **GitHub release** — no attached files. The notes carry a table (the published
    tags, digests, platforms, the commit and the version `/healthz` reports) and then every
    commit since the previous tag, each one a **clickable link** to its commit, followed by a

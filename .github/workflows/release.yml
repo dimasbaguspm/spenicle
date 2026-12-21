@@ -14,6 +14,7 @@ concurrency:
 permissions:
   contents: write
   packages: write
+  id-token: write
 
 jobs:
   verify:
@@ -56,6 +57,32 @@ jobs:
           SHA7: ${{ steps.v.outputs.sha7 }}
           REPO: ${{ github.repository }}
         run: docker buildx bake --push --metadata-file bake.json
+
+      - name: Scan latest image
+        uses: aquasecurity/trivy-action@0.36.0
+        with:
+          image-ref: ghcr.io/${{ github.repository }}:sha-${{ steps.v.outputs.sha7 }}
+          format: table
+          exit-code: '1'
+          ignore-unfixed: true
+          severity: HIGH,CRITICAL
+
+      - name: Scan server image
+        uses: aquasecurity/trivy-action@0.36.0
+        with:
+          image-ref: ghcr.io/${{ github.repository }}:sha-${{ steps.v.outputs.sha7 }}-server
+          format: table
+          exit-code: '1'
+          ignore-unfixed: true
+          severity: HIGH,CRITICAL
+
+      - uses: sigstore/cosign-installer@v4.1.4
+
+      - name: Sign images
+        env:
+          SHORT: ${{ steps.v.outputs.short }}
+          REPO: ${{ github.repository }}
+        run: cosign sign --yes "ghcr.io/${REPO}:${SHORT}" "ghcr.io/${REPO}:server"
 
       - name: Write notes
         env:

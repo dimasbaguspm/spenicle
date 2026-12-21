@@ -9,7 +9,7 @@
 # per release and produces the same bytes as `GOARCH=arm64` on the host.
 #
 # The SPA build. Its output is what `-tags web` embeds, so nothing else has to copy it around.
-FROM --platform=$BUILDPLATFORM node:22-alpine AS spa
+FROM --platform=$BUILDPLATFORM node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400 AS spa
 
 RUN corepack enable
 
@@ -23,7 +23,7 @@ COPY web/ ./
 # check inside an image build is a minute of release time for a fact already known.
 RUN pnpm exec vite build
 
-FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS gosrc
+FROM --platform=$BUILDPLATFORM golang:1.26-alpine@sha256:4d2cf55d41880773be5cf6ad35fbdd53d3555d44e476a7892594482eac973bbe AS gosrc
 
 WORKDIR /src
 
@@ -66,7 +66,7 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build \
     -o /out/spenicle .
 
 # Supervised runtime: both processes, one container, one SQLite file.
-FROM debian:13-slim AS runtime
+FROM debian:13-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS runtime
 
 # ca-certificates for outbound TLS (ECB rates, extraction provider), tzdata so the
 # APP_TIMEZONE business-day shift behaves, runit to supervise the two processes.
@@ -87,6 +87,8 @@ RUN chmod 755 /etc/service/*/run /etc/service/*/finish
 WORKDIR /
 VOLUME ["/data"]
 EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=3s --start-period=15s --retries=3 \
+  CMD ["/spenicle", "healthcheck"]
 
 # runsvdir stays PID 1 as root and starts one runsv per service directory; each
 # run script drops to uid 10001 through chpst.
@@ -97,7 +99,7 @@ FROM runtime AS server
 COPY --from=build-api /out/spenicle /spenicle
 
 # The CLI: the binary and nothing else, so `docker run … server migrate` style commands work.
-FROM debian:13-slim AS cli
+FROM debian:13-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS cli
 RUN apt-get update \
     && apt-get install --no-install-recommends -y ca-certificates tzdata \
     && rm -rf /var/lib/apt/lists/*
@@ -106,7 +108,7 @@ COPY --from=build-api /out/spenicle /spenicle
 ENTRYPOINT ["/spenicle"]
 
 # The SPA alone, for a split deploy: nginx serves the same `dist` the full image embeds.
-FROM nginx:1.27-alpine AS web
+FROM nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10 AS web
 COPY config/nginx/default.conf /etc/nginx/conf.d/default.conf
 COPY --from=spa /src/web/dist /usr/share/nginx/html
 EXPOSE 8080
