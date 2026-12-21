@@ -608,6 +608,7 @@ stores and every timeout are constants in `internal/common/config/config.go`.
 | `APP_SECRET` | **required** | ≥ 16 bytes; seals sensitive columns, identifies the database |
 | `APP_TIMEZONE` | `UTC` | IANA name for every calendar decision (the worker's "today"); set once, at the first boot |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | — | OTLP/HTTP collector for all three signals (spans, metrics, logs); empty = all three are no-ops. A port in the URL wins; without one `https://` means 443 and `http://` means the collector's 4318 |
+| `APP_TRUSTED_PROXIES` | — | comma-separated proxy IPs/CIDRs whose `X-Forwarded-For` is trusted for client-IP rate limits; empty trusts only the direct peer |
 
 Extraction is product config, not an env var. The root-only `GET`/`PATCH`/`DELETE
 /api/settings/extraction` routes save several provider entries (a key and optional model each)
@@ -791,12 +792,12 @@ and the release images pick the tag per target (`latest` embeds, `server`/`cli` 
 Dockerfile's `APP_WEB` build arg is our switch only and refuses `off` for the full image — a
 self-hoster cannot turn a UI on in bytes that are not there.
 
-Only those nine are environment variables. **Every other knob — listen address, data
+Only those thirteen are environment variables. **Every other knob — listen address, data
 dir, DB path, HTTP timeouts, shutdown budgets, `/healthz` timeout, request body cap, pool
 sizes, service timeouts, artifact dir, retention and size cap, export dir, retention and
 stale window, import body/row caps and commit chunk, service name (also the tracer name) —
 has its default in `internal/common/config/config.go`**, and the resulting value object is
-`entity.AppConfig`. No viper, on purpose: nine variables and one file beat a precedence
+`entity.AppConfig`. No viper, on purpose: thirteen variables and one file beat a precedence
 chain nobody can predict. A new knob means a new constant and field in those two files,
 nothing else; removing one means deleting the constant, the read and the field.
 

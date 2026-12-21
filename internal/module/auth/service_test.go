@@ -191,17 +191,17 @@ func TestSignInAndVerify(t *testing.T) {
 		t.Fatal("the stored row must not hold the plaintext credential")
 	}
 
-	verified, found, err := service.Verify(t.Context(), credential)
-	if err != nil || !found {
-		t.Fatalf("the issued credential must verify: found=%v err=%v", found, err)
+	verification, err := service.Verify(t.Context(), credential)
+	if err != nil || !verification.Found {
+		t.Fatalf("the issued credential must verify: found=%v err=%v", verification.Found, err)
 	}
 
-	if verified.Ref != session.Ref {
-		t.Fatalf("verified session = %q, want %q", verified.Ref, session.Ref)
+	if verification.Session.Ref != session.Ref {
+		t.Fatalf("verified session = %q, want %q", verification.Session.Ref, session.Ref)
 	}
 
-	if _, found, err := service.Verify(t.Context(), "not-a-credential"); err != nil || found {
-		t.Fatalf("an unknown credential must not verify: found=%v err=%v", found, err)
+	if verification, err := service.Verify(t.Context(), "not-a-credential"); err != nil || verification.Found {
+		t.Fatalf("an unknown credential must not verify: found=%v err=%v", verification.Found, err)
 	}
 }
 
@@ -240,9 +240,9 @@ func TestRevokeEndsOneDevice(t *testing.T) {
 		{name: "the revoked laptop", credential: laptopCredential},
 		{name: "the phone", credential: phoneCredential, wantFound: true},
 	} {
-		if _, found, verifyErr := service.Verify(t.Context(), device.credential); verifyErr != nil ||
-			found != device.wantFound {
-			t.Fatalf("%s: found=%v err=%v", device.name, found, verifyErr)
+		if verification, verifyErr := service.Verify(t.Context(), device.credential); verifyErr != nil ||
+			verification.Found != device.wantFound {
+			t.Fatalf("%s: found=%v err=%v", device.name, verification.Found, verifyErr)
 		}
 	}
 
@@ -284,8 +284,8 @@ func TestSetPasswordSignsEveryDeviceOut(t *testing.T) {
 	}
 
 	for name, credential := range map[string]string{"first": firstCredential, "second": secondCredential} {
-		if _, found, err := service.Verify(t.Context(), credential); err != nil || found {
-			t.Fatalf("%s session survived a password change: found=%v err=%v", name, found, err)
+		if verification, err := service.Verify(t.Context(), credential); err != nil || verification.Found {
+			t.Fatalf("%s session survived a password change: found=%v err=%v", name, verification.Found, err)
 		}
 	}
 
@@ -320,8 +320,41 @@ func TestVerifyRefusesAnExpiredSession(t *testing.T) {
 
 	expired := auth.New(store, newSealer(t), fixedClock{at: time.Now().UTC().Add(auth.SessionTTL + time.Hour)})
 
-	if _, found, err := expired.Verify(t.Context(), credential); err != nil || found {
-		t.Fatalf("an expired session must not verify: found=%v err=%v", found, err)
+	if verification, err := expired.Verify(t.Context(), credential); err != nil || verification.Found {
+		t.Fatalf("an expired session must not verify: found=%v err=%v", verification.Found, err)
+	}
+}
+
+func TestVerifyReportsWhenTheSessionSlides(t *testing.T) {
+	service, store := newService(t)
+	seed(t, service)
+
+	now := time.Now().UTC()
+	clocked := auth.New(store, newSealer(t), fixedClock{at: now})
+
+	_, credential, err := clocked.Issue(t.Context(), auth.Device{})
+	if err != nil {
+		t.Fatalf("issue: %v", err)
+	}
+
+	first, err := clocked.Verify(t.Context(), credential)
+	if err != nil || !first.Found || !first.Refreshed {
+		t.Fatalf("the first verify must slide the untouched session: found=%v refreshed=%v err=%v",
+			first.Found, first.Refreshed, err)
+	}
+
+	second, err := clocked.Verify(t.Context(), credential)
+	if err != nil || !second.Found || second.Refreshed {
+		t.Fatalf("a fresh touch must not slide again: found=%v refreshed=%v err=%v",
+			second.Found, second.Refreshed, err)
+	}
+
+	later := auth.New(store, newSealer(t), fixedClock{at: now.Add(auth.TouchInterval + time.Minute)})
+
+	third, err := later.Verify(t.Context(), credential)
+	if err != nil || !third.Found || !third.Refreshed {
+		t.Fatalf("a stale touch must slide again: found=%v refreshed=%v err=%v",
+			third.Found, third.Refreshed, err)
 	}
 }
 

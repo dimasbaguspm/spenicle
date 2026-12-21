@@ -230,7 +230,7 @@ func (s *Server) SwitchDatabase(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if target != active {
-		credential, issueErr := s.deps.Databases.IssueSession(ctx, target, deviceOf(r))
+		credential, issueErr := s.deps.Databases.IssueSession(ctx, target, s.deviceOf(r))
 		if issueErr != nil {
 			s.writeClassified(ctx, w, issueErr)
 
@@ -244,7 +244,7 @@ func (s *Server) SwitchDatabase(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 
-		setSessionCookie(w, r, credential)
+		SetSessionCookie(w, r, credential)
 
 		active = target
 	}

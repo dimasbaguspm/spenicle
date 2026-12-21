@@ -121,6 +121,10 @@ func (s *Store) UpdateAccount(ctx context.Context, account entity.Account) (enti
 
 	err := withAudit(ctx, s,
 		func(ctx context.Context, tx *sql.Tx) (auditRecord, error) {
+			if guardErr := guardAccountUpdate(ctx, tx, account); guardErr != nil {
+				return auditRecord{}, guardErr
+			}
+
 			parent, resolveErr := s.resolveParent(ctx, tx, account, account.ParentRef)
 			if resolveErr != nil {
 				return auditRecord{}, resolveErr
@@ -172,6 +176,49 @@ func (s *Store) UpdateAccount(ctx context.Context, account entity.Account) (enti
 	}
 
 	return account, nil
+}
+
+func guardAccountUpdate(ctx context.Context, tx *sql.Tx, account entity.Account) error {
+	var (
+		currentName     string
+		currentKind     string
+		currentArchived sql.NullString
+	)
+
+	if readErr := tx.QueryRowContext(ctx,
+		`SELECT name, kind, archived_at FROM accounts WHERE ref = ?`, account.Ref,
+	).Scan(&currentName, &currentKind, &currentArchived); readErr != nil {
+		if errors.Is(readErr, sql.ErrNoRows) {
+			return fmt.Errorf("%w: account %s", entity.ErrNotFound, account.Ref)
+		}
+
+		return fmt.Errorf("load account %q: %w", account.Ref, readErr)
+	}
+
+	if currentName == constant.SeedExpenseAccount && currentKind == constant.AccountKindExpense {
+		if account.Name != currentName {
+			return fmt.Errorf("%w: %s cannot be renamed", entity.ErrInUse, constant.SeedExpenseAccount)
+		}
+
+		if account.ArchivedAt != nil && !currentArchived.Valid {
+			return fmt.Errorf("%w: %s cannot be archived", entity.ErrInUse, constant.SeedExpenseAccount)
+		}
+	}
+
+	if account.ArchivedAt == nil || currentArchived.Valid {
+		return nil
+	}
+
+	rules, err := recurringRulesUsingAccount(ctx, tx, account.Ref)
+	if err != nil {
+		return err
+	}
+
+	if len(rules) > 0 {
+		return fmt.Errorf("%w: account is used by %d recurring rule(s)", entity.ErrInUse, len(rules))
+	}
+
+	return nil
 }
 
 func (s *Store) resolveParent(

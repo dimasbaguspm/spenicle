@@ -176,6 +176,31 @@ func assertIdentifyOutcome(
 	}
 }
 
+func TestIdentifyRefreshesTheSessionCookieWhenTheSessionSlides(t *testing.T) {
+	fixture := newIdentifyFixture(t)
+
+	first := fixture.call(t, "", true)
+	refreshed := sessionCookie(first)
+	if refreshed == nil || refreshed.Value != fixture.session || refreshed.MaxAge <= 0 {
+		t.Fatalf("first verify did not refresh the session cookie: %v", first.Result().Cookies())
+	}
+
+	second := fixture.call(t, "", true)
+	if again := sessionCookie(second); again != nil {
+		t.Fatalf("a fresh touch must not rewrite the session cookie: %v", again)
+	}
+}
+
+func sessionCookie(recorder *httptest.ResponseRecorder) *http.Cookie {
+	for _, cookie := range recorder.Result().Cookies() {
+		if cookie.Name == auth.CookieName {
+			return cookie
+		}
+	}
+
+	return nil
+}
+
 func TestIdentifyCredentialPrecedence(t *testing.T) {
 	fixture := newIdentifyFixture(t)
 

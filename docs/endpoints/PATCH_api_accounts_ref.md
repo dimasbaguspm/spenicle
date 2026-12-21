@@ -6,7 +6,9 @@
 
 Change what an account says about itself: its name, its icon, its parent, or whether it
 is archived. Archiving hides it from pickers while every historical posting keeps
-pointing at it — nothing is deleted, ever.
+pointing at it — nothing is deleted, ever. The seeded `Unsorted` account is protected
+from rename and archive, and an account referenced by a non-ended recurring rule
+cannot be archived.
 
 ## Upstream
 
@@ -48,17 +50,19 @@ parse.
 
 ## Errors
 
-`404 not_found` when no account carries that `ref`; `422 invalid_request` for a name or
-icon over the limit, a parent of another `kind`, a move that would close a cycle, and a
-move that would push the subtree below the third level; `422 unknown_reference` when
-`parent_ref` names no account; `409 duplicate` when a rename lands on an existing
-`name` + `kind`.
+`404 not_found` when no account carries that `ref`; `409 in_use` when renaming or archiving
+`Unsorted`, or when archiving an account still referenced by a recurring rule in `active`,
+`paused` or `suggested` state; `422 invalid_request` for a name or icon over the limit, a parent
+of another `kind`, a move that would close a cycle, and a move that would push the subtree below
+the third level; `422 unknown_reference` when `parent_ref` names no account; `409 duplicate` when
+a rename lands on an existing `name` + `kind`.
 
 ## Limitations
 
 No kind change: `kind` is what the double-entry invariants and the past balances are
 built on, so archive the account and create a new one instead. Reparenting is allowed
-within one `kind` and stops at three levels (`child → parent → grandparent`).
+within one `kind` and stops at three levels (`child → parent → grandparent`). Pause or
+end a recurring rule before archiving the account it uses; restore is always allowed.
 
 ## Sequence
 
@@ -73,9 +77,10 @@ sequenceDiagram
     alt no row
         H-->>C: 404 not_found
     else row
+        H->>H: refuse Unsorted rename/archive and accounts used by live rules (409 in_use)
         H->>DB: SELECT the new parent's ancestor chain and the moved subtree
         H->>H: same kind, no cycle, depth ≤ 3 (else 422)
-        H->>DB: UPDATE accounts SET name, icon, archived_at, parent_id WHERE ref = ?
+        H->>DB: UPDATE accounts SET name, icon, archived_at, parent_ref WHERE ref = ?
         H-->>C: 200 account
     end
 ```

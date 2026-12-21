@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "pnpm run typecheck && vite build",
+    "build": "pnpm run typecheck && vite build && node scripts/check-precache.mjs",
     "preview": "vite preview",
     "typecheck": "tsgo --noEmit",
     "lint": "oxlint --deny-warnings --threads=2",

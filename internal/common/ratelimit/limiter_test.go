@@ -115,6 +115,42 @@ func TestLimiterSuccessResetsTheKey(t *testing.T) {
 	}
 }
 
+func TestLimiterSuccessDoesNotResetOtherFailures(t *testing.T) {
+	clock := &fakeClock{at: time.Date(2026, 2, 1, 12, 0, 0, 0, time.UTC)}
+	limiter := ratelimit.New(ratelimit.Config{
+		Window: time.Minute, MaxPerKey: 2, MaxGlobal: 3, MaxInFlight: 2, MaxKeys: 8,
+	}, clock.Now)
+
+	fail := func(key string) {
+		t.Helper()
+
+		finish, _, ok := limiter.Begin(key)
+		if !ok {
+			t.Fatalf("attempt for %s blocked unexpectedly", key)
+		}
+
+		finish(true)
+	}
+
+	fail("one")
+
+	finish, _, ok := limiter.Begin("one")
+	if !ok {
+		t.Fatal("the first key should still have one attempt left")
+	}
+
+	finish(false)
+
+	fail("one")
+	fail("two")
+
+	if finish, _, ok := limiter.Begin("three"); ok {
+		finish(false)
+
+		t.Fatal("a success on one key must not clear the global failure window")
+	}
+}
+
 func TestLimiterCapsInFlightAttempts(t *testing.T) {
 	clock := &fakeClock{at: time.Date(2026, 2, 1, 12, 0, 0, 0, time.UTC)}
 	limiter := ratelimit.New(ratelimit.Config{

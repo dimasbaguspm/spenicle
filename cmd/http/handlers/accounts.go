@@ -116,7 +116,7 @@ func (s *Server) parentExists(ctx context.Context, w http.ResponseWriter, ref st
 }
 
 // @Summary     Rename, re-icon, reparent or archive an account
-// @Description Send absolute values only; an omitted field is left alone. Archiving is `archived: true` and never deletes the row.
+// @Description Send absolute values only; an omitted field is left alone. Archiving is `archived: true` and never deletes the row. The seeded `Unsorted` account cannot be renamed or archived, and an account still used by an active, paused or suggested recurring rule cannot be archived (`409 in_use`).
 // @Tags        accounts
 // @Accept      json
 // @Param       body body accountPatchRequest true "the request body"
@@ -126,6 +126,7 @@ func (s *Server) parentExists(ctx context.Context, w http.ResponseWriter, ref st
 // @Failure     401 {object} httpx.ErrorBody
 // @Failure     403 {object} httpx.ErrorBody
 // @Failure     404 {object} httpx.ErrorBody
+// @Failure     409 {object} httpx.ErrorBody "duplicate, in_use"
 // @Failure     422 {object} httpx.ErrorBody
 // @Failure     500 {object} httpx.ErrorBody
 // @Router      /api/accounts/{ref} [patch]

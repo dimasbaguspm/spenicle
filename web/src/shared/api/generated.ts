@@ -63,7 +63,7 @@ export interface paths {
     head?: never
     /**
      * Rename, re-icon, reparent or archive an account
-     * @description Send absolute values only; an omitted field is left alone. Archiving is `archived: true` and never deletes the row.
+     * @description Send absolute values only; an omitted field is left alone. Archiving is `archived: true` and never deletes the row. The seeded `Unsorted` account cannot be renamed or archived, and an account still used by an active, paused or suggested recurring rule cannot be archived (`409 in_use`).
      */
     patch: operations['patchApiAccountsByRef']
     trace?: never
@@ -1375,7 +1375,7 @@ export interface paths {
     head?: never
     /**
      * Rename, re-default or archive a payee
-     * @description Absolute values only; `archived: true` hides the payee from a prefill without deleting it.
+     * @description Absolute values only; `archived: true` hides the payee from a prefill without deleting it. A payee still used by an active, paused or suggested recurring rule cannot be archived (`409 in_use`).
      */
     patch: operations['patchApiPayeesByRef']
     trace?: never
@@ -2962,6 +2962,15 @@ export interface operations {
       }
       /** @description Not Found */
       404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description duplicate, in_use */
+      409: {
         headers: {
           [name: string]: unknown
         }
@@ -7908,6 +7917,15 @@ export interface operations {
       }
       /** @description Not Found */
       404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description duplicate, in_use */
+      409: {
         headers: {
           [name: string]: unknown
         }

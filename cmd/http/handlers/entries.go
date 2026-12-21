@@ -405,6 +405,7 @@ var errorMappings = []errorMapping{ //nolint:gochecknoglobals // read-only table
 	{entity.ErrSecretMismatch, http.StatusConflict, "secret_mismatch"},
 	{entity.ErrNotFound, http.StatusNotFound, "not_found"},
 	{entity.ErrDuplicate, http.StatusConflict, "duplicate"},
+	{entity.ErrInUse, http.StatusConflict, "in_use"},
 	{entity.ErrArchived, http.StatusUnprocessableEntity, "archived"},
 	{entity.ErrSetupRequired, http.StatusConflict, "setup_required"},
 	{entity.ErrInvalidDatabaseName, http.StatusUnprocessableEntity, codeInvalidInput},

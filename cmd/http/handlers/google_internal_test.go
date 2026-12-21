@@ -118,8 +118,8 @@ func TestGoogleLoginRejectsDifferentSubjectAndClearsExistingSession(t *testing.T
 		t.Fatalf("Location = %q, want /?google=unlinked", location)
 	}
 
-	if _, found, verifyErr := fixture.authService.Verify(ctx, fixture.credential); verifyErr != nil || found {
-		t.Fatalf("existing session still valid: found=%v err=%v", found, verifyErr)
+	if verification, verifyErr := fixture.authService.Verify(ctx, fixture.credential); verifyErr != nil || verification.Found {
+		t.Fatalf("existing session still valid: found=%v err=%v", verification.Found, verifyErr)
 	}
 
 	for _, cookie := range recorder.Result().Cookies() {

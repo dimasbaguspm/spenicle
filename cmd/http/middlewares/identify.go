@@ -106,19 +106,23 @@ func (i Identify) identifyCookie(w http.ResponseWriter, r *http.Request) (Creden
 		return Credential{}, false
 	}
 
-	session, found, err := i.Sessions.Verify(r.Context(), cookie.Value)
+	verification, err := i.Sessions.Verify(r.Context(), cookie.Value)
 	if err != nil {
 		return Credential{}, i.fail(r.Context(), w, err)
 	}
 
-	if !found {
+	if !verification.Found {
 		httpx.WriteError(w, http.StatusUnauthorized, "unauthorized",
 			"this session is no longer valid: sign in again")
 
 		return Credential{}, false
 	}
 
-	return Credential{Root: true, Actor: userActor(session.Ref)}, true
+	if verification.Refreshed {
+		handlers.SetSessionCookie(w, r, cookie.Value)
+	}
+
+	return Credential{Root: true, Actor: userActor(verification.Session.Ref)}, true
 }
 
 func (i Identify) fail(ctx context.Context, w http.ResponseWriter, err error) bool {

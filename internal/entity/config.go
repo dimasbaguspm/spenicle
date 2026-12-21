@@ -32,7 +32,8 @@ type AppConfig struct {
 
 	ServiceName string
 
-	Timezone string
+	Timezone       string
+	TrustedProxies []string
 
 	ReadHeaderTimeout        time.Duration
 	ReadTimeout              time.Duration

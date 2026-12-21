@@ -1,7 +1,8 @@
 name: release
 
 # A release is one annotated semver tag: `git tag -a v0.2.0 -m v0.2.0 && git push origin v0.2.0`.
-# It publishes four container images from docker-bake.hcl and a release whose notes link every commit.
+# It publishes the two release targets from docker-bake.hcl (`latest` and `server`)
+# and a release whose notes link every commit, after CI passes on the tag.
 on:
   push:
     tags: ['v*']
@@ -15,7 +16,11 @@ permissions:
   packages: write
 
 jobs:
+  verify:
+    uses: ./.github/workflows/ci.yml
+
   release:
+    needs: verify
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -42,19 +47,20 @@ jobs:
       - name: Log in to GHCR
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
-      # One build for four images: bake shares the Dockerfile's `gosrc`, `spa` and `runtime`
-      # stages, so the second, third and fourth target cost a copy layer, not a rebuild.
+      # One build for both published targets: bake shares the Dockerfile's `gosrc`, `spa` and `runtime`
+      # stages, so the second target costs a copy layer, not a rebuild.
       - name: Build and push
         env:
           VERSION: ${{ steps.v.outputs.version }}
           SHORT: ${{ steps.v.outputs.short }}
           SHA7: ${{ steps.v.outputs.sha7 }}
           REPO: ${{ github.repository }}
-        run: docker buildx bake --push
+        run: docker buildx bake --push --metadata-file bake.json
 
       - name: Write notes
         env:
           VERSION: ${{ steps.v.outputs.version }}
+          SHORT: ${{ steps.v.outputs.short }}
           FULL: ${{ steps.v.outputs.full }}
           SHA7: ${{ steps.v.outputs.sha7 }}
           REPO: ${{ github.repository }}
@@ -64,12 +70,37 @@ jobs:
           prev="$(git describe --tags --abbrev=0 "${VERSION}^" 2>/dev/null || true)"
           if [ -n "$prev" ]; then range="${prev}..${VERSION}"; else range="${VERSION}"; fi
 
+          digest_of() {
+            local target="$1" ref="$2" digest
+            digest="$(python3 - "$target" <<'PY'
+          import json, sys
+          try:
+              data = json.load(open("bake.json", encoding="utf-8"))
+          except OSError:
+              raise SystemExit(0)
+          target = data.get(sys.argv[1], {})
+          print(target.get("containerimage.digest", "") if isinstance(target, dict) else "")
+          PY
+          )"
+            if [ -z "$digest" ]; then
+              digest="$(docker buildx imagetools inspect "$ref" --format '{{.Manifest.Digest}}' 2>/dev/null || true)"
+            fi
+            printf '%s' "$digest"
+          }
+
+          latest_digest="$(digest_of latest "ghcr.io/${REPO}:${SHORT}")"
+          server_digest="$(digest_of server "ghcr.io/${REPO}:server")"
+
           {
             echo "The release is a container image. Nothing to download, nothing to unpack."
             echo
             echo "| | |"
             echo "|---|---|"
-            echo "| images | \`ghcr.io/${REPO}:latest\`, \`:server\`, \`:web\`, \`:cli\` |"
+            echo "| latest images | \`ghcr.io/${REPO}:latest\`, \`:${SHORT}\`, \`:${VERSION}\`, \`:sha-${SHA7}\` |"
+            echo "| server images | \`ghcr.io/${REPO}:server\`, \`:sha-${SHA7}-server\` |"
+            echo "| latest digest | \`${latest_digest:-see GHCR}\` |"
+            echo "| server digest | \`${server_digest:-see GHCR}\` |"
+            echo "| platforms | \`linux/amd64\`, \`linux/arm64\` |"
             echo "| version in \`/healthz\` | \`${FULL}\` |"
             echo "| commit | [\`${SHA7}\`](${BASE}/commit/$GITHUB_SHA) |"
             echo

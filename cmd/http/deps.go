@@ -8,6 +8,8 @@ import (
 	"github.com/dimasbaguspm/spenicle/cmd/http/handlers"
 	"github.com/dimasbaguspm/spenicle/internal/common/clock"
 	"github.com/dimasbaguspm/spenicle/internal/common/config"
+	"github.com/dimasbaguspm/spenicle/internal/common/httpx"
+	"github.com/dimasbaguspm/spenicle/internal/common/ratelimit"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
 	"github.com/dimasbaguspm/spenicle/internal/module/budget"
 	"github.com/dimasbaguspm/spenicle/internal/module/captures"
@@ -59,7 +61,14 @@ func openReadStores(dataDir, iconDir string) (*filestore.Parts, *iconstore.Store
 	return parts, icons, nil
 }
 
-func BuildDeps(process *config.Process, databases handlers.DatabaseStore) (handlers.Deps, error) {
+type sharedDeps struct {
+	limiter    *ratelimit.Limiter
+	ipResolver *httpx.IPResolver
+}
+
+func BuildDeps(
+	process *config.Process, databases handlers.DatabaseStore, shared sharedDeps,
+) (handlers.Deps, error) {
 	rail := config.NewRouter(process.Settings, nil,
 		config.DefaultExtractionTimeout, process.Cfg.ArtifactMaxBytes, process.Logger)
 
@@ -100,17 +109,10 @@ func BuildDeps(process *config.Process, databases handlers.DatabaseStore) (handl
 		Exports: exports.New(
 			store, store, store, process.Exports, process.Cfg.ExportRetention, clock.System{},
 		),
-		Settings: process.Settings,
-		Auth:     process.Auth,
-		Sessions: process.Auth,
-		Imports: imports.New(
-			store, store, store, store, process.Ledger, process.Artifacts, parts, process.Settings,
-			clock.System{},
-			imports.Options{
-				MaxRows:     process.Cfg.ImportMaxRows,
-				CommitChunk: process.Cfg.ImportCommitChunk,
-			},
-		),
+		Settings:         process.Settings,
+		Auth:             process.Auth,
+		Sessions:         process.Auth,
+		Imports:          buildImports(process, parts),
 		Health:           store,
 		Audit:            store,
 		Tokens:           tokens.New(store, process.Sealer, clock.System{}, process.Logger),
@@ -128,6 +130,19 @@ func BuildDeps(process *config.Process, databases handlers.DatabaseStore) (handl
 		MaxArtifactBytes: process.Cfg.ArtifactMaxBytes,
 		MaxIconBytes:     process.Cfg.IconMaxBytes,
 		ImportMaxBytes:   process.Cfg.ImportMaxBytes,
+		PasswordLimiter:  shared.limiter,
+		IPResolver:       shared.ipResolver,
 		Logger:           process.Logger,
 	}, nil
+}
+
+func buildImports(process *config.Process, parts *filestore.Parts) imports.Contract {
+	return imports.New(
+		process.Store, process.Store, process.Store, process.Store, process.Ledger,
+		process.Artifacts, parts, process.Settings, clock.System{},
+		imports.Options{
+			MaxRows:     process.Cfg.ImportMaxRows,
+			CommitChunk: process.Cfg.ImportCommitChunk,
+		},
+	)
 }

@@ -65,12 +65,20 @@ type Owner interface {
 	SetName(ctx context.Context, name string) (entity.User, error)
 }
 
+// Verification is what a cookie answered: the session when it is live, and whether
+// this request slid its expiry so the browser cookie has to move with it.
+type Verification struct {
+	Session   entity.Session
+	Found     bool
+	Refreshed bool
+}
+
 // Sessions is the device side: one row per signed-in browser, each revokable on
 // its own.
 type Sessions interface {
 	SignIn(ctx context.Context, password string, device Device) (entity.Session, string, error)
 	Issue(ctx context.Context, device Device) (entity.Session, string, error)
-	Verify(ctx context.Context, credential string) (entity.Session, bool, error)
+	Verify(ctx context.Context, credential string) (Verification, error)
 	List(ctx context.Context, filter entity.SessionFilter) ([]entity.Session, error)
 	Revoke(ctx context.Context, ref string) (entity.Session, error)
 	RevokeAll(ctx context.Context) (int, error)

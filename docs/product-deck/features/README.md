@@ -17,8 +17,8 @@ here follows the same six sections, so a reader can jump to the part they need:
 | [F1](./01-access-and-bootstrap.md) | open the instance, then keep it closed | partial: OAuth state is HMAC+TTL with no replay guard |
 | [F2](./02-capture-inbox.md) | capture now, decide later | partial: the OpenAI adapter is wired nowhere in production; malformed POST JSON is `400 invalid_request`; retry and unbalanced approval are covered by UAT |
 | [F3](./03-ledger.md) | the ledger is the truth | live on the core paths: the day, the note and the payee edit in place; moved postings reverse and repost |
-| [F4](./04-accounts-and-payees.md) | accounts, categories, merchants | partial: create response omits `base_amount_minor`; no backend refusal to archive an account with active rules |
-| [F5](./05-recurring.md) | predictable money arrives on its own | partial: 60-capture cap is implemented and covered by UAT; archive guard is client-side only |
+| [F4](./04-accounts-and-payees.md) | accounts, categories, merchants | partial: create response omits `base_amount_minor` |
+| [F5](./05-recurring.md) | predictable money arrives on its own | partial: 60-capture cap is implemented and covered by UAT |
 | [F6](./06-statement-import.md) | a bank CSV becomes a reviewable draft | partial: no partial-failure report on a commit; an expired draft's event is unreachable through `GET .../events` |
 | [F7](./07-insights.md) | how did the month go | partial: category ordering on a tie is untested; duplicate custom-query `409` is covered by UAT |
 | [F8](./08-export.md) | the door out | partial: resume runs before stale sweep and is covered by UAT; the stale-failure path is normally unreachable; filenames use a `spenicle-` prefix |

@@ -1,7 +1,8 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { extname, join, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const root = new URL('../src/', import.meta.url)
+const root = fileURLToPath(new URL('../src/', import.meta.url))
 const maxLines = 300
 const ignored = [/(?:^|\/)generated\.ts$/, /(?:^|\/)locales\//, /\.test\.[jt]sx?$/]
 
@@ -24,8 +25,8 @@ async function filesIn(dir) {
 
 const offenders = (
   await Promise.all(
-    (await filesIn(root.pathname)).map(async (path) => {
-      const rel = relative(root.pathname, path).replaceAll('\\', '/')
+    (await filesIn(root)).map(async (path) => {
+      const rel = relative(root, path).replaceAll('\\', '/')
 
       if (ignored.some((pattern) => pattern.test(rel))) {
         return null

@@ -828,7 +828,10 @@ and it exists because a mounted SPA is invisible to both halves of a deploy:
 - **The service worker.** `vite.config.ts` registers it in `prompt` mode, so a downloaded build
   waits instead of swapping under a page whose old chunks are already running;
   `useRegisterSW` (`virtual:pwa-register/react`) turns that into "A new version is ready" and a
-  Reload that calls `updateServiceWorker(true)`.
+  Reload that calls `updateServiceWorker(true)`. The precache holds the shell, the default
+  palette and the default font pair; other palettes, fonts and the lazy WebGL engine are
+  runtime-cached on first use, and `pnpm run build` fails through
+  `scripts/check-precache.mjs` when non-default assets or the size budget slip in.
 - **The server.** `GET /healthz` is public and answers `version`, so the prompt polls it once a
   minute with `cache: 'no-store'` and remembers the build seen at boot; a different answer means the
   container was redeployed while this tab was open, and the same Reload catches up.
@@ -1000,7 +1003,9 @@ Register month headers use `--desk-sticky-offset` so they stick just below the f
 
 The fonts are self-hosted (`@fontsource-variable/*` and Latin-subset static `@fontsource/*`,
 bundled by Vite) and mapped to the `--font-*` tokens, so nothing waits on a third-party CDN
-and the app renders offline. The default is **Inter Variable** + **JetBrains Mono Variable**;
+and the default pair renders offline. Non-default faces are fetched and runtime-cached the
+first time a browser chooses that pair. The default is **Inter Variable** + **JetBrains Mono
+Variable**;
 `/manage/font` picks one of eight browser-local pairs stored in `spenicle.font` and sets
 `data-font` before first paint in `index.html` (through `FontProvider`):
 

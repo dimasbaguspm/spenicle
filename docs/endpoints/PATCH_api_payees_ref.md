@@ -39,15 +39,18 @@ one `UPDATE` of `name`, both default ids and `archived_at`.
 
 ## Errors
 
-`404 not_found` for an unknown payee; `422 invalid_request` when the body sends half a point or
-`clear_place` beside one; `422 invalid_request` when a new `default_category_ref`
-names an `asset`/`liability` account; `422 unknown_reference` when a new default points at an
-account nobody owns; `409 duplicate` when a rename lands on an existing name.
+`404 not_found` for an unknown payee; `409 in_use` when archiving a payee still referenced
+by a recurring rule in `active`, `paused` or `suggested` state; `422 invalid_request` when the
+body sends half a point or `clear_place` beside one; `422 invalid_request` when a new
+`default_category_ref` names an `asset`/`liability` account; `422 unknown_reference` when a new
+default points at an account nobody owns; `409 duplicate` when a rename lands on an existing
+name.
 
 ## Limitations
 
 No merge, no delete (archive instead), and no "rename everywhere" — historical entries
-keep the payee ref they were posted with.
+keep the payee ref they were posted with. Pause or end a recurring rule before archiving
+the payee it uses; restore is always allowed.
 
 The place is not exported: `GET /api/exports/{ref}/download` renders the ledger, and a payee's
 coordinates are a working fact for the suggestion strip rather than a figure in the books. If an
@@ -66,7 +69,8 @@ sequenceDiagram
     alt no row
         H-->>C: 404 not_found
     else row
-        H->>DB: UPDATE payees SET name, default ids, archived_at
+        H->>H: refuse archive when a live recurring rule uses the payee (409 in_use)
+        H->>DB: UPDATE payees SET name, default refs, archived_at
         H-->>C: 200 payee
     end
 ```

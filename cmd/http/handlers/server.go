@@ -16,8 +16,9 @@ import (
 )
 
 type Server struct {
-	deps     Deps
-	location *time.Location
+	deps       Deps
+	location   *time.Location
+	ipResolver *httpx.IPResolver
 }
 
 func New(deps Deps) *Server {
@@ -31,7 +32,11 @@ func New(deps Deps) *Server {
 		}, clock.System{}.Now)
 	}
 
-	return &Server{deps: deps, location: loadLocation(deps.Timezone)}
+	return &Server{
+		deps:       deps,
+		location:   loadLocation(deps.Timezone),
+		ipResolver: deps.IPResolver,
+	}
 }
 
 func loadLocation(name string) *time.Location {
@@ -52,7 +57,7 @@ func (s *Server) NotFound(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) beginPasswordAttempt(w http.ResponseWriter, r *http.Request) (func(bool), bool) {
-	finish, retry, ok := s.deps.PasswordLimiter.Begin(clientIP(r))
+	finish, retry, ok := s.deps.PasswordLimiter.Begin(s.clientIP(r))
 	if ok {
 		return finish, true
 	}

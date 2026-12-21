@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/dimasbaguspm/spenicle/internal/common/httpx"
 	"github.com/dimasbaguspm/spenicle/internal/common/list"
@@ -299,7 +299,7 @@ func (s *Server) SignIn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	session, credential, err := s.deps.Sessions.SignIn(ctx, request.Password, deviceOf(r))
+	session, credential, err := s.deps.Sessions.SignIn(ctx, request.Password, s.deviceOf(r))
 	finish(errors.Is(err, entity.ErrPasswordMismatch))
 
 	if err != nil {
@@ -308,7 +308,7 @@ func (s *Server) SignIn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	setSessionCookie(w, r, credential)
+	SetSessionCookie(w, r, credential)
 	httpx.WriteJSON(w, http.StatusOK, toSessionResponse(session))
 }
 
@@ -323,15 +323,15 @@ func (s *Server) SignOut(w http.ResponseWriter, r *http.Request) {
 	defer endSpan()
 
 	if cookie, err := r.Cookie(auth.CookieName); err == nil {
-		session, found, verifyErr := s.deps.Sessions.Verify(ctx, cookie.Value)
+		verification, verifyErr := s.deps.Sessions.Verify(ctx, cookie.Value)
 		if verifyErr != nil {
 			s.writeClassified(ctx, w, verifyErr)
 
 			return
 		}
 
-		if found {
-			if _, revokeErr := s.deps.Sessions.Revoke(ctx, session.Ref); revokeErr != nil {
+		if verification.Found {
+			if _, revokeErr := s.deps.Sessions.Revoke(ctx, verification.Session.Ref); revokeErr != nil {
 				s.writeClassified(ctx, w, revokeErr)
 
 				return
@@ -446,20 +446,19 @@ func databaseSlug(r *http.Request) string {
 	return defaultDatabase
 }
 
-func clientIP(r *http.Request) string {
-	host := r.RemoteAddr
-	if split, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
-		host = split
+func (s *Server) clientIP(r *http.Request) string {
+	if s.ipResolver != nil {
+		return s.ipResolver.ClientIP(r)
 	}
 
-	return host
+	return httpx.RemoteIP(r)
 }
 
-func deviceOf(r *http.Request) auth.Device {
-	return auth.Device{UserAgent: r.UserAgent(), IP: clientIP(r)}
+func (s *Server) deviceOf(r *http.Request) auth.Device {
+	return auth.Device{UserAgent: r.UserAgent(), IP: s.clientIP(r)}
 }
 
-func setSessionCookie(w http.ResponseWriter, r *http.Request, credential string) {
+func SetSessionCookie(w http.ResponseWriter, r *http.Request, credential string) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     auth.CookieName,
 		Value:    credential,
@@ -468,6 +467,7 @@ func setSessionCookie(w http.ResponseWriter, r *http.Request, credential string)
 		SameSite: http.SameSiteLaxMode,
 		Secure:   secureRequest(r),
 		MaxAge:   int(auth.SessionTTL.Seconds()),
+		Expires:  time.Now().Add(auth.SessionTTL),
 	})
 }
 

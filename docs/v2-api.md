@@ -77,6 +77,7 @@ Legend: **live** = shipped and covered by UAT, **partial** = some actions only,
 | `APP_SECRET` | **required** | seals capture payloads and artifacts; keys the root credential and the token digests |
 | `APP_TIMEZONE` | `UTC` | the calendar every date decision uses; set once, at the first boot |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | OTLP/HTTP collector for spans, metrics and logs; empty makes all three no-ops. The URL's port wins, else 443 for `https://` and 4318 for `http://` |
+| `APP_TRUSTED_PROXIES` | unset | comma-separated proxy IPs or CIDRs whose `X-Forwarded-For` is trusted for client-IP rate limits; empty trusts only the direct peer |
 
 Extraction is not an environment variable. The root-only `GET`/`PATCH`/`DELETE
 /api/settings/extraction` routes store the saved providers in the sealed `settings.extraction`

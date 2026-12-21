@@ -92,7 +92,7 @@ func (s *Server) CreatePayee(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary     Rename, re-default or archive a payee
-// @Description Absolute values only; `archived: true` hides the payee from a prefill without deleting it.
+// @Description Absolute values only; `archived: true` hides the payee from a prefill without deleting it. A payee still used by an active, paused or suggested recurring rule cannot be archived (`409 in_use`).
 // @Tags        payees
 // @Accept      json
 // @Param       body body payeePatchRequest true "the request body"
@@ -102,6 +102,7 @@ func (s *Server) CreatePayee(w http.ResponseWriter, r *http.Request) {
 // @Failure     401 {object} httpx.ErrorBody
 // @Failure     403 {object} httpx.ErrorBody
 // @Failure     404 {object} httpx.ErrorBody
+// @Failure     409 {object} httpx.ErrorBody "duplicate, in_use"
 // @Failure     422 {object} httpx.ErrorBody
 // @Failure     500 {object} httpx.ErrorBody
 // @Router      /api/payees/{ref} [patch]

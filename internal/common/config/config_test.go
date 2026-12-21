@@ -16,6 +16,7 @@ func clearEnv(t *testing.T) {
 		config.EnvAppSecret,
 		config.EnvOTLPEndpoint,
 		config.EnvTimezone,
+		config.EnvTrustedProxies,
 	} {
 		t.Setenv(key, "")
 	}
@@ -140,6 +141,62 @@ func TestDefaultsAreUsable(t *testing.T) {
 
 	if want := filepath.Join(config.DataDir, config.DefaultDBFile); cfg.DBPath != want {
 		t.Fatalf("default db path = %q, want %q", cfg.DBPath, want)
+	}
+}
+
+func TestLoadTrustedProxies(t *testing.T) {
+	cases := []struct {
+		name    string
+		value   string
+		want    []string
+		wantErr string
+	}{
+		{name: "empty keeps the direct peer", value: ""},
+		{
+			name:  "CIDRs and bare addresses are accepted",
+			value: "10.0.0.0/8, 127.0.0.1, ::1",
+			want:  []string{"10.0.0.0/8", "127.0.0.1/32", "::1/128"},
+		},
+		{name: "a bad value fails and names it", value: "not-an-ip", wantErr: "not-an-ip"},
+		{name: "a bad CIDR fails and names it", value: "10.0.0.0/99", wantErr: "10.0.0.0/99"},
+	}
+
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			clearEnv(t)
+			t.Setenv(config.EnvAppSecret, "0123456789abcdef")
+			t.Setenv(config.EnvTrustedProxies, testCase.value)
+
+			cfg, err := config.Load(t.Context())
+
+			if testCase.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), testCase.wantErr) {
+					t.Fatalf("load error = %v, want it to mention %q", err, testCase.wantErr)
+				}
+
+				return
+			}
+
+			if err != nil {
+				t.Fatalf("load: %v", err)
+			}
+
+			assertTrustedProxies(t, cfg.TrustedProxies, testCase.want)
+		})
+	}
+}
+
+func assertTrustedProxies(t *testing.T, got, want []string) {
+	t.Helper()
+
+	if len(got) != len(want) {
+		t.Fatalf("trusted proxies = %v, want %v", got, want)
+	}
+
+	for index := range want {
+		if got[index] != want[index] {
+			t.Fatalf("trusted proxies = %v, want %v", got, want)
+		}
 	}
 }
 
