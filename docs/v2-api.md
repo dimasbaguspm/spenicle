@@ -2,7 +2,7 @@
 
 Companion to [`v2-design.md`](./v2-design.md). Operational docs: [`../README.md`](../README.md).
 
-**25 tables plus `schema_migrations`, 95 operations over 77 paths.**
+**25 tables plus `schema_migrations`, 96 operations over 78 paths.**
 
 Base path `/api`. No version prefix: we are the only consumer, and an agent can adapt to a
 change faster than a `/v2` namespace can justify itself. Dates `YYYY-MM-DD`, timestamps ISO
@@ -31,6 +31,7 @@ Legend: **live** = shipped and covered by UAT, **partial** = some actions only,
 | 9 | `GET /api/entries/{ref}` | live: one entry with its postings, `404` for an unknown ref |
 | 10 | `POST /api/entries` | live |
 | 11 | `PATCH /api/entries/{ref}` | live: `reverse` (writes the reversal) and `payee_ref` |
+| - | `GET /api/notes/suggestions` | live: notes already used in live entries, most used first, for a note field |
 | 12 | `GET /api/captures` | live (status or comma-separated statuses, refs, cursor, limit) |
 | 12a | `POST /api/icons`, `GET /api/icons/{hash}` | live: local entity icon upload or public http(s) URL fetch and read, root only; account/payee `metadata` carries appearance |
 | 13 | `POST /api/captures` | live: JSON text or multipart `file`, submitted to SnapToJSON in the request when configured, swept by the worker otherwise |
@@ -564,6 +565,7 @@ token.
 | POST | `/api/recurring` | `recurring:write` | create a rule |
 | PATCH | `/api/recurring/{ref}` | `recurring:write` | edit a rule |
 | GET | `/api/entries` | `entries:read` | list entries and postings |
+| GET | `/api/notes/suggestions` | `entries:read` | notes already used in live entries, for a note field |
 | GET | `/api/entries/{ref}` | `entries:read` | one entry with postings |
 | POST | `/api/entries` | `entries:write` | post a balanced entry |
 | POST | `/api/entries/reconcile` | `entries:write` | tick a batch off against the statement |
@@ -803,6 +805,12 @@ one `account_ref` adds `running_balance_minor`, the balance of that account afte
 (one windowed `SUM(base_amount_minor)` query per page); without one account there is no
 single balance to walk and the field is omitted.
 [`endpoints/GET_api_entries.md`](./endpoints/GET_api_entries.md) is the current contract.
+
+`GET /api/notes/suggestions?q&limit` is an `entries:read` scope read: live notes containing `q`
+(case-insensitive), grouped by exact text, `uses` descending then `last_on` descending, default 8
+and max 20. It backs the note field's combobox on the new, review and edit entry forms and writes
+nothing; the contract is
+[`endpoints/GET_api_notes_suggestions.md`](./endpoints/GET_api_notes_suggestions.md).
 
 ```mermaid
 sequenceDiagram

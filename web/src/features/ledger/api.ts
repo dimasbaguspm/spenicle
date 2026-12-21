@@ -11,13 +11,38 @@ import type {
 } from '../../shared/api/types'
 
 type EntriesPage = Paths['/api/entries']['get']['responses'][200]['content']['application/json']
+type NoteSuggestPage =
+  Paths['/api/notes/suggestions']['get']['responses'][200]['content']['application/json']
 
 export type { EntryFilters }
 
 export type EntryList = Paged<EntriesPage, 'entries', Entry>
 
+export type NoteSuggestion = {
+  note: string
+  uses: number
+  last_on: string
+}
+
 export async function listEntries(filters: EntryFilters = {}): Promise<EntryList> {
   return unwrap<EntryList>(api.GET('/api/entries', { params: { query: filters } }))
+}
+
+/** Notes already written in live entries; an empty query lists the notes used most. */
+export async function suggestNotes(query: string): Promise<NoteSuggestion[]> {
+  const answer = await unwrap<NoteSuggestPage>(
+    api.GET('/api/notes/suggestions', {
+      params: { query: query === '' ? {} : { q: query } },
+    }),
+  )
+
+  return (answer.notes ?? [])
+    .filter((row) => row.note !== undefined && row.note !== '')
+    .map((row) => ({
+      note: row.note ?? '',
+      uses: row.uses ?? 0,
+      last_on: row.last_on ?? '',
+    }))
 }
 
 export async function getEntry(ref: string): Promise<Entry> {

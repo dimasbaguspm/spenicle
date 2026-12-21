@@ -11,9 +11,11 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/repository"
 )
 
+//nolint:interfacebloat // one narrow ledger surface the handlers and sibling modules consume
 type Contract interface {
 	Post(ctx context.Context, in PostInput) (entity.Entry, bool, error)
 	List(ctx context.Context, filter entity.EntryFilter) ([]entity.Entry, error)
+	SuggestNotes(ctx context.Context, query string, limit int) ([]entity.NoteSuggestion, error)
 	Get(ctx context.Context, ref string) (entity.Entry, error)
 	EntrySummary(ctx context.Context, entry entity.Entry) string
 	Reverse(ctx context.Context, ref, reason string) (entity.Entry, error)

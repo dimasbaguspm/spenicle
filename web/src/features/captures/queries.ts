@@ -45,6 +45,7 @@ export function useReviewCapture() {
       await queryClient.invalidateQueries({ queryKey: ['captures'] })
       await queryClient.invalidateQueries({ queryKey: ['entries'] })
       await queryClient.invalidateQueries({ queryKey: ['meta'] })
+      await queryClient.invalidateQueries({ queryKey: ['notes'] })
     },
   })
 }

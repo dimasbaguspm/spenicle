@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -7,6 +7,7 @@ import {
   listEntries,
   patchEntry,
   reconcileEntries,
+  suggestNotes,
   type EntryFilters,
 } from './api'
 import { queryClient } from '@/shared/api/query'
@@ -15,6 +16,16 @@ import { reportStatus } from '@/shared/lib/status'
 
 export function useEntries(filters: EntryFilters = {}, enabled = true) {
   return useQuery({ queryKey: ['entries', filters], queryFn: () => listEntries(filters), enabled })
+}
+
+/** Past notes that contain the typed words; the previous list stays until the next one lands. */
+export function useNoteSuggestions(query: string) {
+  return useQuery({
+    queryKey: ['notes', 'suggest', query],
+    queryFn: () => suggestNotes(query),
+    placeholderData: keepPreviousData,
+    staleTime: 30_000,
+  })
 }
 
 /** The register, a page at a time: a cursor is what the API answers, so it is what we keep. */
@@ -41,6 +52,7 @@ export function usePatchEntry() {
       await queryClient.invalidateQueries({ queryKey: ['entries'] })
       // a patch is journaled: the row's own timeline has to read the new line
       await queryClient.invalidateQueries({ queryKey: ['audit'] })
+      await queryClient.invalidateQueries({ queryKey: ['notes'] })
     },
   })
 }
@@ -78,6 +90,7 @@ export function useCreateEntry() {
       })
       await queryClient.invalidateQueries({ queryKey: ['entries'] })
       await queryClient.invalidateQueries({ queryKey: ['meta'] })
+      await queryClient.invalidateQueries({ queryKey: ['notes'] })
     },
   })
 }

@@ -18,6 +18,7 @@ type Ledger interface {
 	EntryByIdempotencyKey(ctx context.Context, clientID string) (entity.Entry, bool, error)
 	EntryByRef(ctx context.Context, ref string) (entity.Entry, bool, error)
 	ListEntries(ctx context.Context, filter entity.EntryFilter) ([]entity.Entry, error)
+	SuggestNotes(ctx context.Context, query string, limit int) ([]entity.NoteSuggestion, error)
 	ReverseEntry(ctx context.Context, ref, reason string, at time.Time) (entity.Entry, error)
 	SetEntryReconciled(ctx context.Context, ref string, reconciled bool, at time.Time) (entity.Entry, error)
 	ReconcileEntries(ctx context.Context, refs []string, reconciled bool, at time.Time) (int, error)

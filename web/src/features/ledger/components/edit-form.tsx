@@ -2,12 +2,13 @@ import { useTranslation } from 'react-i18next'
 
 import { Panel, PanelBody, PanelHead } from '@/shared/ui/primitives/panel'
 import { Text } from '@/shared/ui/primitives/text'
-import { DateField, Form, SelectField, TextField } from '@/shared/ui/primitives/form'
+import { DateField, Form, SelectField } from '@/shared/ui/primitives/form'
 import { entryResolver } from '@/shared/lib/entry-form'
 import type { MoneyScale } from '@/shared/lib/money'
 
 import type { EntryEditValues } from '../model/edit'
 import { AmountField } from './amount-field'
+import { NoteField } from './note-field'
 import { SplitLines } from './split-lines'
 
 type Option = { label: string; value: string }
@@ -84,7 +85,7 @@ export function EntryEditForm({
               ) : null}
 
               <div className="grid gap-4 sm:grid-cols-2">
-                <TextField<EntryEditValues>
+                <NoteField<EntryEditValues>
                   name="note"
                   label={t(transfer ? 'entry.composeForm.whatWasIt' : 'entry.composeForm.note')}
                 />

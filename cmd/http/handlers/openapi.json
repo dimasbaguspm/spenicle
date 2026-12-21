@@ -1883,6 +1883,33 @@
         },
         "type": "object"
       },
+      "noteSuggestResponse": {
+        "properties": {
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/noteSuggestionResponse"
+            },
+            "type": "array",
+            "uniqueItems": false
+          }
+        },
+        "type": "object"
+      },
+      "noteSuggestionResponse": {
+        "properties": {
+          "last_on": {
+            "format": "date",
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "uses": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "notificationActionResponse": {
         "properties": {
           "enabled": {
@@ -9517,6 +9544,93 @@
         ],
         "x-spenicle-group": "scoped",
         "x-spenicle-scope": "settings:read"
+      }
+    },
+    "/api/notes/suggestions": {
+      "get": {
+        "description": "Case-insensitive substring match on the notes of live entries (reversed and correcting entries are skipped): most used first, then most recent. An empty `q` lists the notes used most.",
+        "operationId": "getApiNotesSuggestions",
+        "parameters": [
+          {
+            "description": "substring of a note, max 200",
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "max 20, default 8",
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/noteSuggestResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Notes already used in live entries, most used first",
+        "tags": [
+          "entries"
+        ],
+        "x-spenicle-group": "scoped",
+        "x-spenicle-scope": "entries:read"
       }
     },
     "/api/notifications": {

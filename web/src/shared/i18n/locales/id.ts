@@ -700,6 +700,13 @@ export const id: IdCatalogue = {
       whatWasIt: 'Untuk apa',
       whatWasItPlaceholder: 'kopi, taksi, gaji',
       transferNotePlaceholder: 'pindah ke tabungan, transfer bulanan',
+      showNoteSuggestions: 'Tampilkan catatan sebelumnya',
+      noNoteMatches:
+        'Belum ada catatan sebelumnya yang cocok. Yang kamu ketik tetap seperti adanya.',
+      notesUnavailable:
+        'Catatan sebelumnya sedang tidak tersedia. Yang kamu ketik tetap seperti adanya.',
+      noteUses_other: 'dipakai {{count}} kali',
+      noteResults_other: '{{count}} catatan sebelumnya',
       paidTo: 'Dibayar ke',
       receivedFrom: 'Diterima dari',
       paidFrom: 'Dibayar dari',

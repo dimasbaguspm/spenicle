@@ -409,3 +409,126 @@ func TestClashCandidatesSkipBothHalvesOfAReversal(t *testing.T) {
 		t.Fatalf("candidate = %v, want the 30000 that still stands", candidates[0])
 	}
 }
+
+func postNotedEntry(
+	t *testing.T,
+	store *sqlite.Store,
+	day time.Time,
+	note string,
+	amount int64,
+	asset, expense entity.Account,
+) entity.Entry {
+	t.Helper()
+
+	entry, err := entity.NewEntry(entity.Entry{
+		OccurredOn: day,
+		Note:       note,
+		Currency:   "IDR",
+		Source:     constant.EntrySourceManual,
+		Postings: []entity.Posting{
+			{AccountRef: asset.Ref, AmountMinor: -amount, BaseAmountMinor: -amount},
+			{AccountRef: expense.Ref, AmountMinor: amount, BaseAmountMinor: amount},
+		},
+	})
+	if err != nil {
+		t.Fatalf("new entry: %v", err)
+	}
+
+	saved, err := store.InsertEntry(t.Context(), entry)
+	if err != nil {
+		t.Fatalf("insert entry: %v", err)
+	}
+
+	return saved
+}
+
+func TestSuggestNotes(t *testing.T) {
+	t.Parallel()
+
+	store := newStore(t)
+	asset, expense := baseline(t, store)
+	day := func(offset int) time.Time {
+		return time.Date(2026, time.March, 1+offset, 0, 0, 0, 0, time.UTC)
+	}
+
+	postNotedEntry(t, store, day(0), "flat white", 100, asset, expense)
+	postNotedEntry(t, store, day(2), "flat white", 100, asset, expense)
+	postNotedEntry(t, store, day(1), "Flat White", 100, asset, expense)
+	postNotedEntry(t, store, day(1), "kopi susu", 100, asset, expense)
+	postNotedEntry(t, store, day(1), "kopi susu", 200, asset, expense)
+	postNotedEntry(t, store, day(0), "100% juice", 100, asset, expense)
+	postNotedEntry(t, store, day(0), "1000 juice", 100, asset, expense)
+	postNotedEntry(t, store, day(0), "   ", 100, asset, expense)
+	postNotedEntry(t, store, day(0), "", 100, asset, expense)
+
+	reversed := postNotedEntry(t, store, day(0), "old note", 100, asset, expense)
+	if _, err := store.ReverseEntry(t.Context(), reversed.Ref, "test", reversed.CreatedAt); err != nil {
+		t.Fatalf("reverse entry: %v", err)
+	}
+
+	format := func(rows []entity.NoteSuggestion) []string {
+		out := make([]string, 0, len(rows))
+		for _, row := range rows {
+			out = append(out, row.Note+"|"+strconv.Itoa(row.Uses)+"|"+row.LastOn.Format(constant.DateLayout))
+		}
+
+		return out
+	}
+
+	tests := []struct {
+		name  string
+		query string
+		limit int
+		want  []string
+	}{
+		{
+			name:  "an empty query ranks by uses then recency",
+			query: "",
+			limit: 8,
+			want: []string{
+				"flat white|2|2026-03-03",
+				"kopi susu|2|2026-03-02",
+				"Flat White|1|2026-03-02",
+				"100% juice|1|2026-03-01",
+				"1000 juice|1|2026-03-01",
+			},
+		},
+		{
+			name:  "a substring matches case-insensitively",
+			query: "FLAT",
+			limit: 8,
+			want:  []string{"flat white|2|2026-03-03", "Flat White|1|2026-03-02"},
+		},
+		{
+			name:  "wildcard characters are literal",
+			query: "%",
+			limit: 8,
+			want:  []string{"100% juice|1|2026-03-01"},
+		},
+		{
+			name:  "the limit trims the list",
+			query: "",
+			limit: 2,
+			want:  []string{"flat white|2|2026-03-03", "kopi susu|2|2026-03-02"},
+		},
+		{
+			name:  "reversed entries and empty notes are skipped",
+			query: "old",
+			limit: 8,
+			want:  []string{},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := store.SuggestNotes(t.Context(), tc.query, tc.limit)
+			if err != nil {
+				t.Fatalf("suggest notes: %v", err)
+			}
+
+			if rows := format(got); !slices.Equal(rows, tc.want) {
+				t.Fatalf("notes = %v, want %v", rows, tc.want)
+			}
+		})
+	}
+}
