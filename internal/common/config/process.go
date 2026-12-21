@@ -37,6 +37,7 @@ type Process struct {
 	PushKey       *push.KeyPair
 	Notifications *notifications.Service
 	BaseCurrency  string
+	Database      string
 	Location      *time.Location
 	StartedAt     time.Time
 
@@ -57,6 +58,7 @@ func Start(ctx context.Context, serviceName string) (*Process, error) {
 	}
 
 	process.StartedAt = rt.startedAt
+	process.Database = DefaultDatabase
 	process.stopTelemetry = rt.stopTelemetry
 
 	if err := process.recordStart(ctx, serviceName); err != nil {

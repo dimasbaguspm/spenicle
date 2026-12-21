@@ -22,6 +22,7 @@ const (
 	AttrSource    = "spenicle.entry.source"
 	AttrKind      = "spenicle.capture.kind"
 	AttrClashKind = "spenicle.clash.kind"
+	AttrDatabase  = "spenicle.database"
 
 	AttrMethod = "http.request.method"
 	AttrRoute  = "http.route"
@@ -101,6 +102,7 @@ type instrumentSet struct {
 	workerRuns             metric.Int64Counter
 	workerItems            metric.Int64Counter
 	workerDuration         metric.Float64Histogram
+	workerHeartbeat        metric.Float64Gauge
 	entries                metric.Int64Counter
 	postings               metric.Int64Counter
 	captures               metric.Int64Counter
@@ -139,6 +141,8 @@ func newInstruments() *instrumentSet {
 			"Items a worker step handled, by job and outcome"),
 		workerDuration: mustFloatHistogram(meter, "spenicle.worker.run.duration", unitSecond,
 			"Wall-clock time one worker step took", latencyBounds...),
+		workerHeartbeat: mustFloatGauge(meter, "spenicle.worker.last_run.timestamp", unitSecond,
+			"Unix timestamp of the last completed worker run, by database"),
 		entries: mustCounter(meter, "spenicle.entries", unitEntry,
 			"Ledger entries posted, by source"),
 		postings: mustCounter(meter, "spenicle.postings", unitPosting,
@@ -182,6 +186,18 @@ func mustUpDownCounter(
 	}
 
 	return counter
+}
+
+func mustFloatGauge(
+	meter metric.Meter,
+	name, unit, description string,
+) metric.Float64Gauge {
+	gauge, err := meter.Float64Gauge(name, metric.WithUnit(unit), metric.WithDescription(description))
+	if err != nil {
+		otel.Handle(err)
+	}
+
+	return gauge
 }
 
 func mustFloatHistogram(
@@ -279,6 +295,12 @@ func RecordWorkerRun(ctx context.Context, job, outcome string, items int64, dura
 	set.workerRuns.Add(ctx, 1, attrs)
 	set.workerItems.Add(ctx, items, attrs)
 	set.workerDuration.Record(ctx, duration.Seconds(), attrs)
+}
+
+func RecordWorkerHeartbeat(ctx context.Context, database string, at time.Time) {
+	attrs := metric.WithAttributes(attribute.String(AttrDatabase, database))
+
+	instruments().workerHeartbeat.Record(ctx, float64(at.Unix()), attrs)
 }
 
 func RecordLedgerPost(ctx context.Context, source string, postings int64) {
