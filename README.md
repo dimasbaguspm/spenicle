@@ -171,13 +171,14 @@ so finish the wizard.
 
 ## Environment
 
-Twelve variables: three you might care about, and nine limits you probably will not.
+Thirteen variables: four you might care about, and nine limits you probably will not.
 
 | var | default | meaning |
 | --- | --- | --- |
 | `APP_SECRET` | **required** | 16 bytes or more. Seals settings and artifacts, and identifies the database |
 | `APP_TIMEZONE` | `UTC` | IANA name for every calendar decision. Set once, at the first start |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | OTLP/HTTP collector for spans, metrics and logs |
+| `APP_TRUSTED_PROXIES` | unset | comma-separated proxy CIDRs whose `X-Forwarded-For` is trusted for client-IP rate limits |
 
 SnapToJSON is configured in the app under Manage → Receipt reading, not through env vars. The API
 key is stored sealed and never returned after saving.

@@ -159,7 +159,6 @@ func prune(entries []time.Time, cutoff time.Time) []time.Time {
 }
 
 func (l *Limiter) resetLocked(keys []string) {
-	l.global = nil
 	for _, key := range keys {
 		delete(l.failures, key)
 	}

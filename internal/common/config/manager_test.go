@@ -105,12 +105,12 @@ func assertSessionIsolated(
 		t.Fatalf("issue business session: %v", err)
 	}
 
-	if _, ok, verifyErr := business.Auth.Verify(t.Context(), credential); verifyErr != nil || !ok {
-		t.Fatalf("business session verify: ok=%v err=%v", ok, verifyErr)
+	if verification, verifyErr := business.Auth.Verify(t.Context(), credential); verifyErr != nil || !verification.Found {
+		t.Fatalf("business session verify: ok=%v err=%v", verification.Found, verifyErr)
 	}
 
-	if _, ok, verifyErr := defaults.Auth.Verify(t.Context(), credential); verifyErr != nil || ok {
-		t.Fatalf("default accepted business session: ok=%v err=%v", ok, verifyErr)
+	if verification, verifyErr := defaults.Auth.Verify(t.Context(), credential); verifyErr != nil || verification.Found {
+		t.Fatalf("default accepted business session: ok=%v err=%v", verification.Found, verifyErr)
 	}
 }
 

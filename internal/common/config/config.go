@@ -10,6 +10,7 @@ package config
 import (
 	"context"
 	"fmt"
+	"net"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -23,9 +24,10 @@ import (
 )
 
 const (
-	EnvAppSecret    = "APP_SECRET"
-	EnvOTLPEndpoint = "OTEL_EXPORTER_OTLP_ENDPOINT"
-	EnvTimezone     = "APP_TIMEZONE"
+	EnvAppSecret      = "APP_SECRET"
+	EnvOTLPEndpoint   = "OTEL_EXPORTER_OTLP_ENDPOINT"
+	EnvTimezone       = "APP_TIMEZONE"
+	EnvTrustedProxies = "APP_TRUSTED_PROXIES"
 
 	EnvMaxBodyBytes     = "APP_MAX_BODY_BYTES"
 	EnvArtifactMaxBytes = "APP_ARTIFACT_MAX_BYTES"
@@ -78,7 +80,7 @@ const (
 
 	DefaultAuthWindow         = time.Minute
 	DefaultAuthPerIPFailures  = 5
-	DefaultAuthGlobalFailures = 15
+	DefaultAuthGlobalFailures = 100
 	DefaultAuthMaxInFlight    = 2
 	DefaultAuthMaxKeys        = 1024
 
@@ -141,6 +143,13 @@ func Load(ctx context.Context) (entity.AppConfig, error) {
 	}
 
 	cfg.Timezone = timezone
+
+	proxies, err := loadTrustedProxies(os.Getenv(EnvTrustedProxies))
+	if err != nil {
+		return entity.AppConfig{}, err
+	}
+
+	cfg.TrustedProxies = proxies
 
 	for _, knob := range []struct {
 		env   string
@@ -231,4 +240,41 @@ func loadTimezone(value string) (string, error) {
 	}
 
 	return location.String(), nil
+}
+
+func loadTrustedProxies(value string) ([]string, error) {
+	trimmed := strings.TrimSpace(value)
+	if trimmed == "" {
+		return nil, nil
+	}
+
+	out := make([]string, 0)
+
+	for _, raw := range strings.Split(trimmed, ",") {
+		entry := strings.TrimSpace(raw)
+		if entry == "" {
+			continue
+		}
+
+		if !strings.Contains(entry, "/") {
+			ip := net.ParseIP(entry)
+			if ip == nil {
+				return nil, fmt.Errorf("APP_TRUSTED_PROXIES %q is not an IP address or CIDR", entry)
+			}
+
+			if ip.To4() != nil {
+				entry += "/32"
+			} else {
+				entry += "/128"
+			}
+		}
+
+		if _, _, err := net.ParseCIDR(entry); err != nil {
+			return nil, fmt.Errorf("APP_TRUSTED_PROXIES %q is not a valid CIDR: %w", entry, err)
+		}
+
+		out = append(out, entry)
+	}
+
+	return out, nil
 }

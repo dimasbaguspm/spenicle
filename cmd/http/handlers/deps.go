@@ -3,6 +3,7 @@ package handlers
 import (
 	"time"
 
+	"github.com/dimasbaguspm/spenicle/internal/common/httpx"
 	"github.com/dimasbaguspm/spenicle/internal/common/logging"
 	"github.com/dimasbaguspm/spenicle/internal/common/ratelimit"
 	"github.com/dimasbaguspm/spenicle/internal/common/seal"
@@ -59,5 +60,6 @@ type Deps struct {
 	MaxIconBytes     int64
 	ImportMaxBytes   int64
 	PasswordLimiter  *ratelimit.Limiter
+	IPResolver       *httpx.IPResolver
 	Logger           *logging.Logger
 }

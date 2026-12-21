@@ -323,14 +323,14 @@ func (s *Server) finishGoogleLogin(
 		return
 	}
 
-	_, credential, issueErr := s.deps.Sessions.Issue(ctx, deviceOf(r))
+	_, credential, issueErr := s.deps.Sessions.Issue(ctx, s.deviceOf(r))
 	if issueErr != nil {
 		http.Redirect(w, r, "/?google=failed", http.StatusFound)
 
 		return
 	}
 
-	setSessionCookie(w, r, credential)
+	SetSessionCookie(w, r, credential)
 	// the session cookie is HttpOnly, so the client learns of the server's answer from the URL
 	// and keeps its own local memory before the route guard runs
 	http.Redirect(w, r, "/?google=signed-in", http.StatusFound)
@@ -346,8 +346,8 @@ func googleReturnURL(purpose, result string) string {
 
 func (s *Server) clearBrowserSession(ctx context.Context, w http.ResponseWriter, r *http.Request) {
 	if cookie, err := r.Cookie(auth.CookieName); err == nil {
-		if session, found, verifyErr := s.deps.Sessions.Verify(ctx, cookie.Value); verifyErr == nil && found {
-			_, _ = s.deps.Sessions.Revoke(ctx, session.Ref)
+		if verification, verifyErr := s.deps.Sessions.Verify(ctx, cookie.Value); verifyErr == nil && verification.Found {
+			_, _ = s.deps.Sessions.Revoke(ctx, verification.Session.Ref)
 		}
 	}
 
@@ -360,9 +360,9 @@ func (s *Server) googleLinkSession(ctx context.Context, r *http.Request) bool {
 		return false
 	}
 
-	_, found, err := s.deps.Sessions.Verify(ctx, cookie.Value)
+	verification, err := s.deps.Sessions.Verify(ctx, cookie.Value)
 
-	return err == nil && found
+	return err == nil && verification.Found
 }
 
 func googleCallbackURL(r *http.Request, path string) string {

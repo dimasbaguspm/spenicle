@@ -12,10 +12,12 @@ import (
 	"github.com/dimasbaguspm/spenicle/cmd/http/middlewares"
 	"github.com/dimasbaguspm/spenicle/internal/common/access"
 	"github.com/dimasbaguspm/spenicle/internal/common/actor"
+	"github.com/dimasbaguspm/spenicle/internal/common/clock"
 	"github.com/dimasbaguspm/spenicle/internal/common/config"
 	"github.com/dimasbaguspm/spenicle/internal/common/httpx"
 	"github.com/dimasbaguspm/spenicle/internal/common/logging"
 	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
+	"github.com/dimasbaguspm/spenicle/internal/common/ratelimit"
 	"github.com/dimasbaguspm/spenicle/internal/constant"
 	webui "github.com/dimasbaguspm/spenicle/web"
 )
@@ -32,10 +34,26 @@ type server struct {
 // Handler composes one HTTP surface per database and routes a request to the database named by
 // the spenicle_db cookie, falling back to the default database.
 func Handler(ctx context.Context, manager *config.Manager) (http.Handler, error) {
+	defaultProcess := manager.DefaultProcess()
+	limiter := ratelimit.New(ratelimit.Config{
+		Window:      config.DefaultAuthWindow,
+		MaxPerKey:   config.DefaultAuthPerIPFailures,
+		MaxGlobal:   config.DefaultAuthGlobalFailures,
+		MaxInFlight: config.DefaultAuthMaxInFlight,
+		MaxKeys:     config.DefaultAuthMaxKeys,
+	}, clock.System{}.Now)
+
+	ipResolver, err := httpx.NewIPResolver(defaultProcess.Cfg.TrustedProxies)
+	if err != nil {
+		return nil, err
+	}
+
 	router := &databaseRouter{
-		manager:  manager,
-		logger:   manager.DefaultProcess().Logger,
-		handlers: map[string]http.Handler{},
+		manager:    manager,
+		logger:     defaultProcess.Logger,
+		handlers:   map[string]http.Handler{},
+		limiter:    limiter,
+		ipResolver: ipResolver,
 	}
 
 	if _, err := router.handler(ctx, config.DefaultDatabase); err != nil {
@@ -46,10 +64,12 @@ func Handler(ctx context.Context, manager *config.Manager) (http.Handler, error)
 }
 
 type databaseRouter struct {
-	manager  *config.Manager
-	logger   *logging.Logger
-	mu       sync.RWMutex
-	handlers map[string]http.Handler
+	manager    *config.Manager
+	logger     *logging.Logger
+	mu         sync.RWMutex
+	handlers   map[string]http.Handler
+	limiter    *ratelimit.Limiter
+	ipResolver *httpx.IPResolver
 }
 
 func (d *databaseRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -83,7 +103,7 @@ func (d *databaseRouter) handler(ctx context.Context, slug string) (http.Handler
 		return nil, err
 	}
 
-	deps, err := BuildDeps(process, d.manager)
+	deps, err := BuildDeps(process, d.manager, sharedDeps{limiter: d.limiter, ipResolver: d.ipResolver})
 	if err != nil {
 		return nil, err
 	}

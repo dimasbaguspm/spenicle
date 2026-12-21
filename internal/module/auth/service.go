@@ -257,36 +257,39 @@ func (s *Service) Issue(ctx context.Context, device Device) (entity.Session, str
 // session is not found: the row stays for the journal, the credential does not
 // work. A session seen after TouchInterval slides forward, so a device that is
 // used is never signed out mid-use.
-func (s *Service) Verify(ctx context.Context, credential string) (entity.Session, bool, error) {
+func (s *Service) Verify(ctx context.Context, credential string) (Verification, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Auth.Verify")
 	defer endSpan()
 
 	trimmed := strings.TrimSpace(credential)
 	if trimmed == "" {
-		return entity.Session{}, false, nil
+		return Verification{}, nil
 	}
 
 	session, found, err := s.store.SessionByDigest(ctx, s.digestor.Digest(trimmed))
 	if err != nil || !found {
-		return entity.Session{}, false, err
+		return Verification{}, err
 	}
 
 	now := s.clock.Now()
 	if !session.Active(now) {
-		return entity.Session{}, false, nil
+		return Verification{}, nil
 	}
+
+	refreshed := false
 
 	if session.LastUsedAt == nil || now.Sub(*session.LastUsedAt) > TouchInterval {
 		expires := now.Add(SessionTTL)
 		if err := s.store.TouchSession(ctx, session.Ref, now, expires); err != nil {
-			return entity.Session{}, false, err
+			return Verification{}, err
 		}
 
 		session.LastUsedAt = &now
 		session.ExpiresAt = expires
+		refreshed = true
 	}
 
-	return session, true, nil
+	return Verification{Session: session, Found: true, Refreshed: refreshed}, nil
 }
 
 func (s *Service) List(
