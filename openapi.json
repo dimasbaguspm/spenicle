@@ -3427,7 +3427,7 @@
     },
     "/api/accounts/{ref}": {
       "patch": {
-        "description": "Send absolute values only; an omitted field is left alone. Archiving is `archived: true` and never deletes the row.",
+        "description": "Send absolute values only; an omitted field is left alone. Archiving is `archived: true` and never deletes the row. The seeded `Unsorted` account cannot be renamed or archived, and an account still used by an active, paused or suggested recurring rule cannot be archived (`409 in_use`).",
         "operationId": "patchApiAccountsByRef",
         "parameters": [
           {
@@ -3493,6 +3493,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "duplicate, in_use"
           },
           "422": {
             "content": {
@@ -10334,7 +10344,7 @@
     },
     "/api/payees/{ref}": {
       "patch": {
-        "description": "Absolute values only; `archived: true` hides the payee from a prefill without deleting it.",
+        "description": "Absolute values only; `archived: true` hides the payee from a prefill without deleting it. A payee still used by an active, paused or suggested recurring rule cannot be archived (`409 in_use`).",
         "operationId": "patchApiPayeesByRef",
         "parameters": [
           {
@@ -10400,6 +10410,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "duplicate, in_use"
           },
           "422": {
             "content": {

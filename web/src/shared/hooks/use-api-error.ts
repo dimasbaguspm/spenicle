@@ -33,6 +33,7 @@ const knownCodes = [
   'empty_patch',
   'invalid_split',
   'duplicate',
+  'in_use',
   'archived',
   'no_subscription',
   'rate_limited',

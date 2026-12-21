@@ -2764,6 +2764,7 @@ export const id: IdCatalogue = {
     empty_patch: 'Tidak ada yang diubah.',
     invalid_split: 'Pembagian itu tidak berjumlah pas.',
     duplicate: 'Itu sudah ada.',
+    in_use: 'Itu masih dipakai rencana berulang. Jeda atau akhiri rencananya dulu.',
     archived: 'Itu sudah diarsipkan, jadi hanya bisa dibaca.',
     no_subscription: 'Perangkat ini belum disiapkan untuk notifikasi.',
     rate_limited: 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.',

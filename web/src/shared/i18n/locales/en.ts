@@ -2774,6 +2774,7 @@ export const en = {
     empty_patch: 'Nothing was changed.',
     invalid_split: 'That split does not add up.',
     duplicate: 'That already exists.',
+    in_use: 'That is still used by a recurring plan. Pause or end the plan first.',
     archived: 'That is archived, so it is read-only.',
     no_subscription: 'This device is not set up for notifications.',
     rate_limited: 'Too many attempts. Wait a moment, then try again.',

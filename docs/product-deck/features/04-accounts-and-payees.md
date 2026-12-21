@@ -1,6 +1,6 @@
 # F4 — Accounts, categories and merchants
 
-**Status** partial (create response omits `base_amount_minor`; no backend refusal to archive an account with active rules) · **Client** chart of accounts, account sheet, payee picker, payee sheet
+**Status** partial (create response omits `base_amount_minor`) · **Client** chart of accounts, account sheet, payee picker, payee sheet
 **Routes** `GET /api/accounts` · `POST /api/accounts` · `PATCH /api/accounts/{ref}` · `POST /api/accounts/merge` · `GET /api/payees` · `POST /api/payees` · `PATCH /api/payees/{ref}` · `POST /api/payees/merge`
 
 ## 1. The job the user has
@@ -53,7 +53,9 @@ PATCH /api/accounts/{ref}
 rewritten as it is). `archived: true` stamps `archived_at`; every historical posting keeps
 pointing at the account, and the balance stays visible wherever the client does not filter
 archived rows out.
-The backend does not refuse an archive when active recurring rules point at the account; the client must check `GET /api/recurring` first.
+The backend refuses an archive when a recurring rule in `active`, `paused` or `suggested`
+state points at the account (`409 in_use`); pause or end the rule first. It also refuses
+renaming or archiving the seeded `Unsorted` account.
 
 `kind` cannot change (it would break the double-entry references). `parent_ref` can
 move an account within the same `kind`, up to three levels; a cycle or a deeper move is
@@ -135,7 +137,7 @@ PATCH/api/payees     Handler.Payees.Patch   → PayeeByRef → UpdatePayee → a
 
 | risk | why it hurts | mitigation |
 | --- | --- | --- |
-| `Unsorted` archived or renamed by the user | capture approve and import commit fall back to it by name (`constant.SeedExpenseAccount`) and then answer `404 not_found` | the client should refuse to archive `Unsorted` and say why; the same client-side guard is the only check for an account with active recurring rules; the backend keeps `Unsorted` findable by name, so a rename is worse than an archive |
+| `Unsorted` archived or renamed by the user | capture approve and import commit fall back to it by name (`constant.SeedExpenseAccount`) and then answer `404 not_found` | the API refuses both with `409 in_use`; the UI shows the translated sentence |
 | duplicate `name`+`kind` | the user sees a conflict for a typo | create and patch answer `409 duplicate`; validate against the loaded list for a friendlier message |
 | per-pair balances are base-only | a USD account reports IDR, which reads wrong on an account screen | label the column "in <base currency>"; the native amount lives on the postings, not on the account |
 | reparenting changes history | moving a category re-labels past reports | same `kind`, cycle guard and three-level cap; prefer archive + create for a real taxonomy change |

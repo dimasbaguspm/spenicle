@@ -119,6 +119,29 @@ func (s *Store) UpdatePayee(ctx context.Context, payee entity.Payee) (entity.Pay
 	}
 
 	err := s.WithTx(ctx, func(ctx context.Context, tx *sql.Tx) error {
+		var currentArchived sql.NullString
+		if readErr := tx.QueryRowContext(ctx,
+			`SELECT archived_at FROM payees WHERE ref = ?`, payee.Ref,
+		).Scan(&currentArchived); readErr != nil {
+			if errors.Is(readErr, sql.ErrNoRows) {
+				return fmt.Errorf("%w: payee %s", entity.ErrNotFound, payee.Ref)
+			}
+
+			return fmt.Errorf("load payee %q: %w", payee.Ref, readErr)
+		}
+
+		if payee.ArchivedAt != nil && !currentArchived.Valid {
+			rules, rulesErr := recurringRulesUsingPayee(ctx, tx, payee.Ref)
+			if rulesErr != nil {
+				return rulesErr
+			}
+
+			if len(rules) > 0 {
+				return fmt.Errorf("%w: payee is used by %d recurring rule(s)",
+					entity.ErrInUse, len(rules))
+			}
+		}
+
 		if _, execErr := tx.ExecContext(ctx, `
 			UPDATE payees SET name = ?, default_account_ref = ?, default_category_ref = ?,
 				archived_at = ?, lat_e6 = ?, lng_e6 = ?, metadata = ?

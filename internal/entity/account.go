@@ -6,7 +6,10 @@ import (
 	"time"
 )
 
-var ErrInvalidParent = errors.New("invalid parent")
+var (
+	ErrInvalidParent = errors.New("invalid parent")
+	ErrInUse         = errors.New("still in use")
+)
 
 const AccountMaxDepth = 3
 
