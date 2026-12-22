@@ -59,7 +59,7 @@ jobs:
         run: docker buildx bake --push --metadata-file bake.json
 
       - name: Scan latest image
-        uses: aquasecurity/trivy-action@0.36.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ghcr.io/${{ github.repository }}:sha-${{ steps.v.outputs.sha7 }}
           format: table
@@ -68,7 +68,7 @@ jobs:
           severity: HIGH,CRITICAL
 
       - name: Scan server image
-        uses: aquasecurity/trivy-action@0.36.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ghcr.io/${{ github.repository }}:sha-${{ steps.v.outputs.sha7 }}-server
           format: table
