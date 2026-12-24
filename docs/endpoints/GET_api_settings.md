@@ -35,8 +35,9 @@ None.
 
 `name` is the only field [`PATCH /api/settings`](./PATCH_api_settings.md) accepts, and it is
 decorative: it appears in no credential and in no journal key. `extraction_enabled` reflects
-whether the active extraction provider in the sealed `extraction` setting has a saved key (the
-legacy `snaptojson` row counts as a fallback), and changes immediately when
+whether the active extraction provider in the sealed `extraction` setting has a saved, usable
+configuration (a key, plus a `schema_id` for SnapToJSON; the legacy `snaptojson` row counts as a
+fallback), and changes immediately when
 `/api/settings/extraction` or `/api/settings/snaptojson` saves, switches or clears a provider;
 no key is ever in this payload. `ai_assistance` is reserved and always `false`, because no chat
 endpoint is wired. The two are independent: a configured extraction provider reports

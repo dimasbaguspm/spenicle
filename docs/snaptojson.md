@@ -1,56 +1,91 @@
 # What SnapToJSON sends, and what it must answer
 
-Spenicle reads a receipt through one provider rail at a time — see
+Spenicle reads a receipt through one provider rail at a time - see
 [`extraction.md`](./extraction.md) for the provider-agnostic contract and BYOK setup. This page
-is the SnapToJSON rail's contract: the request, the report envelope, and the schema of the
+is the SnapToJSON rail's contract: the request, the job report envelope, and the schema of the
 object inside it, which every provider's answer is validated against.
 
 The machine-readable schema is [`snaptojson-schema.json`](./snaptojson-schema.json).
 
 ## The request
 
-One endpoint, `POST` multipart form-data, `Authorization: Bearer <saved SnapToJSON API key>`,
-`Accept: application/json`, called twice per capture:
+One partner route, `POST /partner/v1/snaps`, called twice per capture. The credential is the raw
+saved SnapToJSON project key (`s2j_<43 base64url chars>`) in the `Authorization` header, with no
+`Bearer ` prefix. `Accept: application/json` is sent on both calls.
 
 | call | body | answer |
 |---|---|---|
-| submit | one `file` part — the artifact's filename and content type; a dictated line arrives as `dictation.txt` / `text/plain; charset=utf-8` | `200` or `202` with the report below |
-| poll | one `snap_id` field holding the `job_ref` of the first answer | the same report, told again |
+| submit | multipart form-data with `schema_id` (the saved schema version ref) plus one `file` part - the artifact's filename and content type; a dictated line arrives as `dictation.txt` / `text/plain; charset=utf-8` | `200` or `202` with the unified job report below |
+| poll | multipart form-data with only `job_id` holding the `job_id` of the first answer - no file and no other fields | the same report, told again |
+
+The vendor's partner route also accepts optional `context` and `job_id` fields on submit; this
+binary sends only `schema_id` and `file`. `schema_id` is saved with the SnapToJSON API key under
+Manage -> Receipt reading and is required: the partner route has no fallback schema.
 
 The vendor reads at most 10 MiB per file, and that ceiling holds whatever `APP_ARTIFACT_MAX_BYTES`
 says: our limit decides whether the bytes are stored, theirs decides whether they can be read.
 
-Anything other than `200`/`202` is read as an error: the body's `error`/`message` are kept on the
-capture, the artifact stays, and the worker tries the capture again on its next pass.
+Anything other than `200`/`202` carries the error envelope `{"error":{"code","message"}}`. The
+rail keeps `code: message`; a failed submit records it on the capture as `extraction_error` and
+leaves the capture retryable, and the artifact stays.
 
 ## The report envelope
 
 ```json
 {
-  "job_ref": "snap_123",
+  "job_id": "0123456789abcdef0123456789abcdef",
   "status": "COMPLETED",
+  "kind": "schema",
+  "schema": {
+    "key": "default",
+    "preset_code": null,
+    "schema_id": "0123456789abcdef0123456789abcdef",
+    "version": 1
+  },
   "result": {
-    "data": { },
+    "data": {},
+    "pages": null,
     "valid": true,
     "violations": [{ "pointer": "/total", "error": "expected digits" }]
   },
-  "error_message": ""
+  "error": null,
+  "usage": {
+    "cached": false,
+    "prompt_tokens": 1500,
+    "completion_tokens": 150,
+    "total_tokens": 1650
+  },
+  "activity": {
+    "attempts": 1,
+    "duration_ms": 117,
+    "provider": "openai",
+    "model": "fake-vision-1",
+    "events": []
+  },
+  "poll_interval_seconds": 5,
+  "created_at": "2026-12-22T00:00:00Z",
+  "updated_at": "2026-12-22T00:00:01Z"
 }
 ```
 
 | field | required | meaning |
 |---|---|---|
-| `job_ref` | on submit | the id to poll with. Stored on the capture as `job_ref`, and the only way back to the answer |
-| `status` | yes | `COMPLETED` and `FAILED` are understood; **anything else** is read as still running, which is what makes a queue-based vendor work |
-| `result` | when `COMPLETED` | the answer. Absent while running |
+| `job_id` | yes | the id to poll with. Stored on the capture as `job_ref`, and the only way back to the answer |
+| `status` | yes | `REGISTERED` and `EXECUTING` are read as still running; `COMPLETED` and `FAILED` are terminal |
+| `kind` | yes | `schema` for the partner schema route; parsed and not stored |
+| `schema` | on schema jobs | the schema version the job ran with (`key`, `preset_code`, `schema_id`, `version`); parsed and not stored |
+| `result` | when `COMPLETED` | the answer; `null` while running or on failure |
 | `result.data` | when `COMPLETED` | the object described by the schema below, stored byte for byte |
 | `result.valid` | when `COMPLETED` | the rail's own verdict on its own `data`. `false` is kept, not thrown away: a draft a person can correct beats a silence |
-| `result.violations` | optional | `pointer` is a JSON Pointer into `data`, `error` is one sentence for the reader |
-| `error_message` | on `FAILED` | what went wrong, in the rail's words |
+| `result.violations` | when `COMPLETED` | `pointer` is a JSON Pointer into `data`, `error` is one sentence for the reader; always an array |
+| `result.pages` | optional | pagination details for a paginated document; `null` otherwise |
+| `error` | on `FAILED` | `{"code","message"}` from the vendor; `null` otherwise. Stored on the capture as `code: message` |
+| `usage` | optional | token and cache accounting; parsed and not stored |
+| `activity`, `poll_interval_seconds`, `created_at`, `updated_at` | optional | the vendor's job timeline and polling hint; parsed and not stored |
 
-Spenicle stores the envelope as `capture_payloads.draft_json` — sealed, never edited, never deleted —
-and answers it back through `GET /api/captures/{ref}` as `draft_json`, so a reviewer sees the same
-bytes the rail sent.
+Spenicle stores the completed report's `data`, `valid` and `violations` as
+`capture_payloads.draft_json` - sealed, never edited, never deleted - and answers it back through
+`GET /api/captures/{ref}` as `draft_json`, so a reviewer sees the same fields the rail sent.
 
 ## The object in `data`
 
@@ -68,7 +103,7 @@ bytes the rail sent.
 }
 ```
 
-Four fields are required — `merchant`, `occurred_on`, `currency`, `total` — and everything else is
+Four fields are required - `merchant`, `occurred_on`, `currency`, `total` - and everything else is
 optional, because a till receipt and a forwarded email do not print the same things. The rules that
 matter, and why:
 
@@ -107,6 +142,6 @@ to the rule that queued it.
 
 ## What this contract does not promise
 
-No confidence score, no bounding boxes, no page numbers, and no vendor-specific extras in the
-required set: a rail that answers only the four required fields is compliant, and Spenicle's review
-screen has to work with an empty form anyway.
+No confidence score, no bounding boxes, no vendor-specific extras in the required set: a rail that
+answers only the four required fields is compliant, and Spenicle's review screen has to work with
+an empty form anyway.

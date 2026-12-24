@@ -11,14 +11,15 @@ import (
 )
 
 type extractionProviderResponse struct {
-	ID     string   `json:"id"`
-	Label  string   `json:"label"`
-	Kind   string   `json:"kind"`
-	Models []string `json:"models"`
-	Media  []string `json:"media"`
-	Saved  bool     `json:"saved"`
-	Active bool     `json:"active"`
-	Model  string   `json:"model,omitempty"`
+	ID       string   `json:"id"`
+	Label    string   `json:"label"`
+	Kind     string   `json:"kind"`
+	Models   []string `json:"models"`
+	Media    []string `json:"media"`
+	Saved    bool     `json:"saved"`
+	Active   bool     `json:"active"`
+	SchemaID string   `json:"schema_id,omitempty"`
+	Model    string   `json:"model,omitempty"`
 }
 
 type extractionResponse struct {
@@ -27,10 +28,11 @@ type extractionResponse struct {
 }
 
 type extractionPatchRequest struct {
-	Provider string  `json:"provider"          validate:"required,max=64"`
-	APIKey   *string `json:"api_key,omitempty" validate:"omitempty,max=1024"`
-	Model    *string `json:"model,omitempty"   validate:"omitempty,max=200"`
-	Active   *bool   `json:"active,omitempty"  validate:"omitempty"`
+	Provider string  `json:"provider"            validate:"required,max=64"`
+	APIKey   *string `json:"api_key,omitempty"   validate:"omitempty,max=1024"`
+	SchemaID *string `json:"schema_id,omitempty" validate:"omitempty,max=64"`
+	Model    *string `json:"model,omitempty"     validate:"omitempty,max=200"`
+	Active   *bool   `json:"active,omitempty"    validate:"omitempty"`
 }
 
 type extractionDeleteRequest struct {
@@ -38,7 +40,7 @@ type extractionDeleteRequest struct {
 }
 
 // @Summary     The extraction provider configuration
-// @Description Root credential only. Lists the built-in providers with whether each one has a saved key and which one is active, plus the model hints and media each provider accepts. A saved key is never echoed. `active` is empty when receipt reading is off.
+// @Description Root credential only. Lists the built-in providers with whether each one has a saved key and which one is active, plus the model hints and media each provider accepts. SnapToJSON also reports its saved schema_id. A saved key is never echoed. `active` is empty when receipt reading is off.
 // @Tags        settings
 // @Produce     json
 // @Success     200 {object} extractionResponse
@@ -61,7 +63,7 @@ func (s *Server) GetExtraction(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary     Save an extraction provider, make it active, or turn it off
-// @Description Root credential only. Saves or replaces one provider's API key and optional model in the sealed extraction setting, and makes that provider the one new captures use. Switching to an already-saved provider may omit `api_key`; a new provider needs one. A model is required for OpenAI-compatible providers. `active:false` on the active provider turns receipt reading off without removing its key. The response never carries a key.
+// @Description Root credential only. Saves or replaces one provider's API key and optional model in the sealed extraction setting, and makes that provider the one new captures use. Switching to an already-saved provider may omit `api_key`; a new provider needs one. A model is required for OpenAI-compatible providers, and SnapToJSON needs a `schema_id` on its first save (optional afterwards to keep the saved schema). `active:false` on the active provider turns receipt reading off without removing its key. The response never carries a key.
 // @Tags        settings
 // @Accept      json
 // @Param       body body extractionPatchRequest true "the provider configuration"
@@ -149,6 +151,10 @@ func applyExtractionPatch(
 		return entity.Extraction{}, entity.ErrExtractionKey
 	}
 
+	if request.SchemaID != nil {
+		entry.SchemaID = strings.TrimSpace(*request.SchemaID)
+	}
+
 	if request.Model != nil {
 		entry.Model = strings.TrimSpace(*request.Model)
 	}
@@ -157,8 +163,14 @@ func applyExtractionPatch(
 		if entry.Model == "" {
 			return entity.Extraction{}, entity.ErrExtractionModel
 		}
+
+		entry.SchemaID = ""
 	} else {
 		entry.Model = ""
+
+		if spec.Kind == entity.ExtractionKindSnapToJSON && entry.SchemaID == "" {
+			return entity.Extraction{}, entity.ErrExtractionSchema
+		}
 	}
 
 	if current.Providers == nil {
@@ -248,14 +260,15 @@ func toExtractionResponse(config entity.Extraction) extractionResponse {
 		provider, saved := normalized.Provider(spec.ID)
 
 		response.Providers = append(response.Providers, extractionProviderResponse{
-			ID:     spec.ID,
-			Label:  spec.Label,
-			Kind:   spec.Kind,
-			Models: spec.Models,
-			Media:  spec.Media,
-			Saved:  saved,
-			Active: normalized.Active == spec.ID,
-			Model:  provider.Model,
+			ID:       spec.ID,
+			Label:    spec.Label,
+			Kind:     spec.Kind,
+			Models:   spec.Models,
+			Media:    spec.Media,
+			Saved:    saved,
+			Active:   normalized.Active == spec.ID,
+			SchemaID: provider.SchemaID,
+			Model:    provider.Model,
 		})
 	}
 

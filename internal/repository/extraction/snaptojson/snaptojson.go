@@ -1,11 +1,11 @@
 // Package snaptojson is the SnapToJSON rail. Contract source:
 // https://snaptojson.com/docs/api — one partner route, one verb:
 //
-//	POST {endpoint}                       submit a file, or read a snap back
-//	Authorization: Bearer <project key>   the only credential
-//	multipart/form-data                   file=<bytes> or snap_id=<job_ref>
+//	POST {endpoint}                       submit a file, or read a job back
+//	Authorization: <raw project key>      s2j_<43 base64url chars>, no Bearer prefix
+//	multipart/form-data                   schema_id=<schema version ref> + file, or job_id=<job ref>
 //
-// Answers 200 (terminal SnapReport), 202 (still running, post the id back) or an
+// Answers 200 (terminal JobResponse), 202 (still running, post the job_id back) or an
 // ErrorEnvelope. This package owns that wire format and returns the unified
 // extraction.Report, so nothing upstream knows the vendor's words.
 package snaptojson
@@ -55,13 +55,24 @@ func (e *APIError) Error() string {
 type Client struct {
 	endpoint string
 	apiKey   string
+	schemaID string
 	http     *http.Client
 	maxBytes int64
 }
 
-func New(endpoint, apiKey string, timeout time.Duration, maxBytes int64) (*Client, error) {
-	if strings.TrimSpace(apiKey) == "" {
+func New(
+	endpoint, apiKey, schemaID string,
+	timeout time.Duration,
+	maxBytes int64,
+) (*Client, error) {
+	apiKey = strings.TrimSpace(apiKey)
+	if apiKey == "" {
 		return nil, ErrNotConfigured
+	}
+
+	schemaID = strings.TrimSpace(schemaID)
+	if schemaID == "" {
+		return nil, errors.New("snaptojson: schema_id is required")
 	}
 
 	if strings.TrimSpace(endpoint) == "" {
@@ -71,6 +82,7 @@ func New(endpoint, apiKey string, timeout time.Duration, maxBytes int64) (*Clien
 	return &Client{
 		endpoint: endpoint,
 		apiKey:   apiKey,
+		schemaID: schemaID,
 		http:     &http.Client{Timeout: timeout, Transport: otelhttp.NewTransport(http.DefaultTransport)},
 		maxBytes: artifactCeiling(maxBytes),
 	}, nil
@@ -118,6 +130,10 @@ func (c *Client) Submit(
 	}
 
 	report, err := c.post(ctx, func(writer *multipart.Writer) error {
+		if fieldErr := writer.WriteField("schema_id", c.schemaID); fieldErr != nil {
+			return fmt.Errorf("snaptojson: schema_id field: %w", fieldErr)
+		}
+
 		part, partErr := writer.CreatePart(filePart(filename, contentType))
 		if partErr != nil {
 			return fmt.Errorf("snaptojson: form part: %w", partErr)
@@ -145,7 +161,11 @@ func (c *Client) Poll(ctx context.Context, jobRef string) (extraction.Report, er
 	}
 
 	report, err := c.post(ctx, func(writer *multipart.Writer) error {
-		return writer.WriteField("snap_id", jobRef)
+		if fieldErr := writer.WriteField("job_id", jobRef); fieldErr != nil {
+			return fmt.Errorf("snaptojson: job_id field: %w", fieldErr)
+		}
+
+		return nil
 	})
 	if err != nil {
 		return extraction.Report{}, err
@@ -155,10 +175,49 @@ func (c *Client) Poll(ctx context.Context, jobRef string) (extraction.Report, er
 }
 
 type snapReport struct {
-	JobRef string      `json:"job_ref"`
-	Status string      `json:"status"`
-	Result *snapResult `json:"result"`
-	Error  string      `json:"error_message"`
+	JobID               string          `json:"job_id"`
+	Status              string          `json:"status"`
+	Kind                string          `json:"kind"`
+	Schema              *snapSchema     `json:"schema"`
+	Result              *snapResult     `json:"result"`
+	Error               *snapError      `json:"error"`
+	Usage               *snapUsage      `json:"usage"`
+	Activity            json.RawMessage `json:"activity"`
+	PollIntervalSeconds int             `json:"poll_interval_seconds"`
+	CreatedAt           string          `json:"created_at"`
+	UpdatedAt           string          `json:"updated_at"`
+}
+
+type snapSchema struct {
+	Key        string  `json:"key"`
+	PresetCode *string `json:"preset_code"`
+	SchemaID   string  `json:"schema_id"`
+	Version    int     `json:"version"`
+}
+
+type snapUsage struct {
+	Cached           bool `json:"cached"`
+	PromptTokens     int  `json:"prompt_tokens"`
+	CompletionTokens int  `json:"completion_tokens"`
+	TotalTokens      int  `json:"total_tokens"`
+}
+
+type snapError struct {
+	Code    string `json:"code"`
+	Message string `json:"message"`
+}
+
+func (e *snapError) text() string {
+	switch {
+	case e == nil:
+		return ""
+	case e.Code == "":
+		return e.Message
+	case e.Message == "":
+		return e.Code
+	default:
+		return e.Code + ": " + e.Message
+	}
 }
 
 type snapViolation struct {
@@ -168,6 +227,7 @@ type snapViolation struct {
 
 type snapResult struct {
 	Data       json.RawMessage `json:"data"`
+	Pages      json.RawMessage `json:"pages"`
 	Valid      bool            `json:"valid"`
 	Violations []snapViolation `json:"violations"`
 }
@@ -175,8 +235,8 @@ type snapResult struct {
 func unify(report snapReport) extraction.Report {
 	unified := extraction.Report{
 		Rail:   RailName,
-		JobRef: report.JobRef,
-		Error:  report.Error,
+		JobRef: report.JobID,
+		Error:  report.Error.text(),
 	}
 
 	switch report.Status {
@@ -231,7 +291,7 @@ func (c *Client) post(
 		return snapReport{}, fmt.Errorf("snaptojson: request: %w", err)
 	}
 
-	request.Header.Set("Authorization", "Bearer "+c.apiKey)
+	request.Header.Set("Authorization", c.apiKey)
 	request.Header.Set("Content-Type", writer.FormDataContentType())
 	request.Header.Set("Accept", "application/json")
 

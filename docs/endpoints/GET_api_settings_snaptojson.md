@@ -4,7 +4,7 @@
 
 ## Purpose
 
-The safe SnapToJSON status the legacy route reads: whether a SnapToJSON key is saved. The endpoint is fixed on the server and the saved API key is never returned. It answers over the shared extraction provider map, independently of which provider is active.
+The safe SnapToJSON status the legacy route reads: whether a SnapToJSON key and schema_id are saved. The endpoint is fixed on the server and the saved API key is never returned. It answers over the shared extraction provider map, independently of which provider is active.
 
 ## Upstream
 
@@ -27,10 +27,10 @@ None.
 **200**
 
 ```json
-{"enabled":true}
+{"enabled":true,"schema_id":"0123456789abcdef0123456789abcdef"}
 ```
 
-`enabled` is true when the extraction map holds a saved `snaptojson` key, whether or not it is active.
+`enabled` is true when the extraction map holds a saved `snaptojson` key and schema_id, whether or not it is active. `schema_id` is omitted until one is saved.
 
 ## Errors
 
@@ -40,7 +40,7 @@ None.
 
 ## Limitations
 
-The API key never appears in this response, masked or otherwise. Clearing the key is `DELETE /api/settings/snaptojson`; replacing it is `PATCH` with `api_key`.
+The API key never appears in this response, masked or otherwise. Clearing the key and schema_id is `DELETE /api/settings/snaptojson`; replacing them is `PATCH` with `api_key` and `schema_id`.
 
 ## Sequence
 

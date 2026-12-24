@@ -443,8 +443,10 @@ var errorMappings = []errorMapping{ //nolint:gochecknoglobals // read-only table
 	{notifications.ErrNoSubscription, http.StatusConflict, "no_subscription"},
 	{notifications.ErrRateLimited, http.StatusTooManyRequests, "rate_limited"},
 	{entity.ErrSnapToJSONKey, http.StatusUnprocessableEntity, "snaptojson_key_invalid"},
+	{entity.ErrSnapToJSONSchema, http.StatusUnprocessableEntity, "snaptojson_schema_invalid"},
 	{entity.ErrExtractionProviderUnknown, http.StatusUnprocessableEntity, "extraction_provider_unknown"},
 	{entity.ErrExtractionKey, http.StatusUnprocessableEntity, "extraction_key_invalid"},
+	{entity.ErrExtractionSchema, http.StatusUnprocessableEntity, "extraction_schema_invalid"},
 	{entity.ErrExtractionModel, http.StatusUnprocessableEntity, "extraction_model_invalid"},
 	{entity.ErrExtractionProviderInUse, http.StatusConflict, "extraction_provider_in_use"},
 }

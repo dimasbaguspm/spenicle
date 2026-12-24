@@ -11,7 +11,7 @@ Feature: GET /api/settings/snaptojson
     Given a running API
     When I send a PATCH to "/api/settings/snaptojson" with:
       """json
-      {"api_key":"sjs_super_secret_key"}
+      {"api_key":"s2j_super_secret_key","schema_id":"0123456789abcdef0123456789abcdef"}
       """
     Then the response status is 200
     When I send a GET to "/api/settings/snaptojson"

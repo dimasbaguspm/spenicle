@@ -10,7 +10,10 @@ import (
 
 func TestSnapToJSONResponseNeverCarriesTheAPIKey(t *testing.T) {
 	secret := "sjs_never_echo_me"
-	body, err := json.Marshal(toSnapToJSONResponse(entity.SnapToJSON{APIKey: secret}))
+	schemaID := "0123456789abcdef0123456789abcdef"
+	body, err := json.Marshal(toSnapToJSONResponse(entity.SnapToJSON{
+		APIKey: secret, SchemaID: schemaID,
+	}))
 	if err != nil {
 		t.Fatalf("encode payload: %v", err)
 	}
@@ -28,7 +31,11 @@ func TestSnapToJSONResponseNeverCarriesTheAPIKey(t *testing.T) {
 		t.Fatalf("enabled = %v, want true", fields["enabled"])
 	}
 
-	if len(fields) != 1 {
-		t.Fatalf("fields = %v, want only enabled", fields)
+	if fields["schema_id"] != schemaID {
+		t.Fatalf("schema_id = %v, want %q", fields["schema_id"], schemaID)
+	}
+
+	if len(fields) != 2 {
+		t.Fatalf("fields = %v, want enabled and schema_id", fields)
 	}
 }

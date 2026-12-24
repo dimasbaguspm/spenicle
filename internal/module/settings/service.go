@@ -245,14 +245,17 @@ func (s *Service) LoadExtraction(ctx context.Context) (entity.Extraction, error)
 		return entity.Extraction{}, err
 	}
 
-	if !legacy.Enabled() {
+	if strings.TrimSpace(legacy.APIKey) == "" {
 		return entity.DefaultExtraction(), nil
 	}
 
 	return entity.Extraction{
 		Active: entity.ExtractionProviderSnapToJSON,
 		Providers: map[string]entity.ExtractionProvider{
-			entity.ExtractionProviderSnapToJSON: {APIKey: legacy.APIKey},
+			entity.ExtractionProviderSnapToJSON: {
+				APIKey:   legacy.APIKey,
+				SchemaID: legacy.SchemaID,
+			},
 		},
 	}.Normalize(), nil
 }
@@ -315,7 +318,7 @@ func (s *Service) LoadSnapToJSON(ctx context.Context) (entity.SnapToJSON, error)
 
 	provider, _ := extraction.Provider(entity.ExtractionProviderSnapToJSON)
 
-	return entity.SnapToJSON{APIKey: provider.APIKey}, nil
+	return entity.SnapToJSON{APIKey: provider.APIKey, SchemaID: provider.SchemaID}, nil
 }
 
 func (s *Service) SaveSnapToJSON(
@@ -327,12 +330,16 @@ func (s *Service) SaveSnapToJSON(
 
 	normalized := config.Normalize()
 
-	if !normalized.Enabled() {
+	if normalized.APIKey == "" || len(normalized.APIKey) > 1024 {
 		return entity.SnapToJSON{}, entity.ErrSnapToJSONKey
 	}
 
+	if normalized.SchemaID == "" {
+		return entity.SnapToJSON{}, entity.ErrSnapToJSONSchema
+	}
+
 	if err := normalized.Validate(); err != nil {
-		return entity.SnapToJSON{}, entity.ErrSnapToJSONKey
+		return entity.SnapToJSON{}, err
 	}
 
 	current, err := s.LoadExtraction(ctx)
@@ -345,7 +352,8 @@ func (s *Service) SaveSnapToJSON(
 	}
 
 	current.Providers[entity.ExtractionProviderSnapToJSON] = entity.ExtractionProvider{
-		APIKey: normalized.APIKey,
+		APIKey:   normalized.APIKey,
+		SchemaID: normalized.SchemaID,
 	}
 	current.Active = entity.ExtractionProviderSnapToJSON
 
@@ -354,7 +362,9 @@ func (s *Service) SaveSnapToJSON(
 		return entity.SnapToJSON{}, err
 	}
 
-	return entity.SnapToJSON{APIKey: saved.Providers[entity.ExtractionProviderSnapToJSON].APIKey}, nil
+	provider := saved.Providers[entity.ExtractionProviderSnapToJSON]
+
+	return entity.SnapToJSON{APIKey: provider.APIKey, SchemaID: provider.SchemaID}, nil
 }
 
 func (s *Service) ClearSnapToJSON(ctx context.Context) error {

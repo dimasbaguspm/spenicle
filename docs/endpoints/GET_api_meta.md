@@ -82,9 +82,11 @@ Each account and payee also carries its optional free-form `metadata` object whe
 app keeps the appearance block (`icon` preset, uploaded `icon_hash`, hex `color`) there.
 
 The settings block is the same shape as `GET /api/settings`, including
-`timezone`. `settings.extraction_enabled` is true when the sealed `snaptojson` setting saved through
-[`PATCH /api/settings/snaptojson`](./PATCH_api_settings_snaptojson.md) has a key. The key itself is
-never in this payload. `settings.ai_assistance` is reserved and always
+`timezone`. `settings.extraction_enabled` is true when the active provider has a usable saved
+configuration (a key, plus a `schema_id` for SnapToJSON; saved through
+[`PATCH /api/settings/extraction`](./PATCH_api_settings_extraction.md), with the legacy
+[`PATCH /api/settings/snaptojson`](./PATCH_api_settings_snaptojson.md) still accepted). The key
+itself is never in this payload. `settings.ai_assistance` is reserved and always
 `false`: no chat rail is wired, and the field stays on the wire so a client's shape does not
 change when one lands. Only `extraction_enabled` gates a working feature.
 

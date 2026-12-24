@@ -10,11 +10,13 @@ import (
 )
 
 type snapToJSONResponse struct {
-	Enabled bool `json:"enabled"`
+	Enabled  bool   `json:"enabled"`
+	SchemaID string `json:"schema_id,omitempty"`
 }
 
 type snapToJSONPatchRequest struct {
-	APIKey *string `json:"api_key" validate:"omitempty,min=1,max=1024"`
+	APIKey   *string `json:"api_key"   validate:"omitempty,min=1,max=1024"`
+	SchemaID *string `json:"schema_id" validate:"omitempty,min=1,max=64"`
 }
 
 func (s *Server) extractionConfigured(ctx context.Context) (bool, error) {
@@ -27,7 +29,7 @@ func (s *Server) extractionConfigured(ctx context.Context) (bool, error) {
 }
 
 // @Summary     The SnapToJSON receipt-reading configuration
-// @Description Root credential only. Reports whether receipt reading is configured. The API key never leaves the sealed settings row and is never echoed here or anywhere else.
+// @Description Root credential only. Reports whether receipt reading is configured and its saved schema_id when present. The API key never leaves the sealed settings row and is never echoed here or anywhere else.
 // @Tags        settings
 // @Produce     json
 // @Success     200 {object} snapToJSONResponse
@@ -50,7 +52,7 @@ func (s *Server) GetSnapToJSON(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary     Save the SnapToJSON receipt-reading configuration
-// @Description Root credential only. Saves or replaces the API key and turns receipt reading on. An empty key is refused; use DELETE to turn receipt reading off. The response reports the enabled state only, never the key.
+// @Description Root credential only. Saves or replaces the API key and schema_id and turns receipt reading on. Both are required; an empty value is refused, and use DELETE to turn receipt reading off. The response reports the enabled state and schema_id only, never the key.
 // @Tags        settings
 // @Accept      json
 // @Param       body body snapToJSONPatchRequest true "the request body"
@@ -70,13 +72,22 @@ func (s *Server) PatchSnapToJSON(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if request.APIKey == nil {
+	if request.APIKey == nil && request.SchemaID == nil {
 		httpx.WriteError(w, http.StatusUnprocessableEntity, "empty_patch", "nothing to change")
 
 		return
 	}
 
-	saved, err := s.deps.Settings.SaveSnapToJSON(ctx, entity.SnapToJSON{APIKey: *request.APIKey})
+	config := entity.SnapToJSON{}
+	if request.APIKey != nil {
+		config.APIKey = *request.APIKey
+	}
+
+	if request.SchemaID != nil {
+		config.SchemaID = *request.SchemaID
+	}
+
+	saved, err := s.deps.Settings.SaveSnapToJSON(ctx, config)
 	if err != nil {
 		s.writeClassified(ctx, w, err)
 
@@ -122,5 +133,5 @@ func (s *Server) DeleteSnapToJSON(w http.ResponseWriter, r *http.Request) {
 }
 
 func toSnapToJSONResponse(config entity.SnapToJSON) snapToJSONResponse {
-	return snapToJSONResponse{Enabled: config.Enabled()}
+	return snapToJSONResponse{Enabled: config.Enabled(), SchemaID: config.SchemaID}
 }

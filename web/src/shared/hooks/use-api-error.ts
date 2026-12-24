@@ -39,6 +39,10 @@ const knownCodes = [
   'rate_limited',
   'timeout',
   'snaptojson_key_invalid',
+  'snaptojson_schema_invalid',
+  'extraction_key_invalid',
+  'extraction_schema_invalid',
+  'extraction_model_invalid',
   'database_exists',
 ] as const
 

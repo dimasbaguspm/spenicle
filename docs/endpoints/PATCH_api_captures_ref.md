@@ -118,7 +118,7 @@ sequenceDiagram
     else action retry
         Q->>Q: refuse approved, rejected and duplicate
         Q->>V: poll job_ref
-        V-->>Q: SnapReport
+        V-->>Q: JobResponse
         Q->>DB: conditional UPDATE of an unresolved row
         H-->>UI: 200 capture, or 409 capture_resolved
     else action match

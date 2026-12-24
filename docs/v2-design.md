@@ -27,7 +27,7 @@ place to defer a decision. v2 fixes all three.
 | currencies | embedded ISO 4217 list, not a table |
 | FX rates | ECB daily EUR reference rates (XML feed), persisted and cached in memory, warmed at boot; scheduled refresh and HTML fallback are planned, not shipped |
 | foreign amounts | a property of the transaction, not of the account |
-| extraction | optional SnapToJSON rail, configured under Manage → Receipt reading, called by the worker on its own 5s submit and 20s poll pass (and submitted in the creating request); without a saved key captures stay raw for manual entry. The OpenAI adapter is unwired |
+| extraction | optional SnapToJSON rail, configured under Manage → Receipt reading, called by the worker on its own 5s submit and 20s poll pass (and submitted in the creating request); SnapToJSON needs a saved key and schema ID, without them captures stay raw for manual entry. The OpenAI adapter is unwired |
 | recurring | rules generate `captures`; **always** require a tap |
 | month close | none: no lock and no snapshot; monthly totals are derived from the ledger. The four-way month report is planned, not shipped |
 | history | fresh start; statement import commits accepted CSV rows, and extraction is not part of import |
@@ -269,7 +269,7 @@ the rail name and model are stored on the capture.
 
 | rail | call shape | polling | span |
 | --- | --- | --- | --- |
-| `snaptojson` | multipart, one partner route | yes (`snap_id`) | `Repository.Snaptojson.Posting` / `.Polling` |
+| `snaptojson` | multipart, one partner route (`schema_id` + `file`, polls with `job_id`) | yes (`job_id`) | `Repository.Snaptojson.Posting` / `.Polling` |
 | `openai`, `openrouter`, `opencode_go` | one synchronous OpenAI-compatible chat completion, JSON answer | no (`ErrNoPolling`) | `Repository.OpenAI.Posting` |
 
 The provider catalog is static product config in `internal/entity`: each id carries its label,
@@ -285,14 +285,16 @@ provider only; there is no automatic fallback to another vendor. Removing a prov
 has an `extracting` capture with its rail is refused. Without an active provider extraction is
 off and every capture stays manual.
 
-**Prompt and schema are backend-owned.** `internal/repository/extraction/draft` embeds the
-draft schema (`schema.json`, parity-tested with `docs/snaptojson-schema.json`), builds the
-system prompt (`draft-v1`) and validates any answer into `valid`/`violations` without
-rewriting it. BYOK supplies provider credentials and model; it does not supply a prompt.
+**Prompt and draft validation are backend-owned; the SnapToJSON schema ID is product config.**
+`internal/repository/extraction/draft` embeds the draft schema (`schema.json`, parity-tested with
+`docs/snaptojson-schema.json`), builds the system prompt (`draft-v1`) and validates any answer into
+`valid`/`violations` without rewriting it. BYOK supplies provider credentials, the SnapToJSON
+`schema_id` and the model; it does not supply a prompt.
 
 Routes (root only): `GET`/`PATCH`/`DELETE /api/settings/extraction` manage the provider map
-and active choice without ever echoing a key. `GET`/`PATCH`/`DELETE /api/settings/snaptojson`
-remain as a SnapToJSON-only alias with their original request and response shapes.
+and active choice without ever echoing a key or schema ID; `schema_id` is required for a saved
+SnapToJSON provider. `GET`/`PATCH`/`DELETE /api/settings/snaptojson` remain as a SnapToJSON-only
+alias over the same map; its PATCH takes both `api_key` and `schema_id`.
 
 ### SnapToJSON
 
@@ -301,30 +303,31 @@ The vendor owns the schema and the route. Contract source:
 
 ```
 POST https://api.snaptojson.com/partner/v1/snaps
-Authorization: Bearer <project key>
-multipart/form-data: file=<bytes>            submit (≤ 10 MiB, images today)
-                     snap_id=<job_ref>       read a snap back
+Authorization: <raw project key> (s2j_<43 base64url chars>, no Bearer prefix)
+multipart/form-data: schema_id=<schema ref> + file=<bytes>   submit (<= 10 MiB, images today)
+                     job_id=<job ref>                        read a job back (alone)
 ```
 
 | answer | meaning | what we do |
 | --- | --- | --- |
-| `200` SnapReport | terminal | store the draft, status `pending` (or `failed` on `FAILED`) |
-| `202` SnapReport | still running | keep `job_ref`, status `extracting`, read back with `retry` |
-| `401/402/404/413/415/422/500/503` ErrorEnvelope | vendor refused | keep the capture, record `code: message` in `extraction_error` |
+| `200` JobResponse | terminal | store the draft, status `pending` (or `failed` on `FAILED`) |
+| `202` JobResponse | still running | keep `job_id` as `job_ref`, status `extracting`, read back with `retry` |
+| `401/402/404/409/413/415/422/429/500/503` ErrorEnvelope | vendor refused | keep the capture, record `code: message` in `extraction_error` |
 
-`SnapReport` is `{job_ref, status: REGISTERED|EXECUTING|COMPLETED|FAILED, result:
-{data, valid, violations[]}, error_message}`. `valid: false` is an answer with
-violations, not a failure: the review screen shows the fields the reader was unsure
-about instead of hiding the capture. The field-level contract this binary reads, key by
-key, is [`snaptojson.md`](./snaptojson.md) with its
-[`snaptojson-schema.json`](./snaptojson-schema.json).
+`JobResponse` is `{job_id, status: REGISTERED|EXECUTING|COMPLETED|FAILED, kind, schema,
+result: {data, pages, valid, violations[]}, error: {code, message}, usage, activity,
+poll_interval_seconds, created_at, updated_at}`. `valid: false` is an answer with violations, not a
+failure: the review screen shows the fields the reader was unsure about instead of hiding the
+capture. The field-level contract this binary reads, key by key, is
+[`snaptojson.md`](./snaptojson.md) with its [`snaptojson-schema.json`](./snaptojson-schema.json).
+The saved `schema_id` is sent on every submit and saved alongside the key.
 
 Mapping, in one place (`module/captures`):
 
 | vendor | capture status | stored |
 | --- | --- | --- |
-| `COMPLETED` | `pending` | sealed `draft_json` = whole `result`, `job_ref` |
-| `FAILED` | `failed` | `error_message`, `job_ref` |
+| `COMPLETED` | `pending` | sealed `draft_json` = `{data, valid, violations}`, `job_ref` |
+| `FAILED` | `failed` | `error: code: message`, `job_ref` |
 | `REGISTERED`, `EXECUTING` | `extracting` | `job_ref` |
 | API error | `pending` | `extraction_error` = `code: message` |
 

@@ -2586,6 +2586,10 @@ export const en = {
     apiKeyReplacePlaceholder: 'Paste a new key to replace the saved one',
     apiKeyHint: 'Stored encrypted on this server and never shown again.',
     apiKeySavedHint: 'A key is already saved. Leave this blank to keep it.',
+    schemaID: 'Schema ID',
+    schemaPlaceholder: 'Paste the receipt schema ID',
+    schemaHint:
+      'The schema version this key reads receipts into. Stored with the key on this server.',
     model: 'Model',
     modelSuggestions: 'Suggested models',
     modelHint: 'Pick a suggestion or type a model id.',
@@ -2885,6 +2889,10 @@ export const en = {
     rate_limited: 'Too many attempts. Wait a moment, then try again.',
     timeout: 'The request took too long. Check the connection and try again.',
     snaptojson_key_invalid: 'Enter a SnapToJSON API key to turn receipt reading on.',
+    snaptojson_schema_invalid: 'Enter the receipt schema ID for SnapToJSON.',
+    extraction_key_invalid: 'Enter an API key for this provider.',
+    extraction_schema_invalid: 'Enter the receipt schema ID for SnapToJSON.',
+    extraction_model_invalid: 'Enter a model for this provider.',
     database_exists: 'A database with that name already exists.',
   },
   rates: {

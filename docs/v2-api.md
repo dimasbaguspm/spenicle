@@ -43,7 +43,7 @@ Legend: **live** = shipped and covered by UAT, **partial** = some actions only,
 | 25 | `POST/GET /api/imports`, `GET /api/imports/{ref}`, `PATCH /api/imports/{ref}/rows/{index}`, `PATCH /api/imports/{ref}`, `GET /api/imports/{ref}/events` | live: a CSV statement drafts rows, one review action (`commit` or `reject`) closes it, an append-only event log records every step, idempotent by `idempotency_key` |
 | 1 | `POST /api/setup` | live: chooses the base currency once and optionally posts opening balances before setup completes |
 | 2 | `POST /api/password` | live: password rotation; it rewrites the hash in `users` and revokes every session in the same transaction, and an optional `token` body still mints a scoped token in the same call |
-| 4 | `GET/PATCH /api/settings`, `GET/PATCH/DELETE /api/settings/snaptojson`, `GET/PATCH/DELETE /api/settings/extraction` | `GET /api/settings` is live; `PATCH` changes the owner name, the extraction routes save several provider configs with one active (never echoing a key), and the snaptojson routes remain a SnapToJSON alias |
+| 4 | `GET/PATCH /api/settings`, `GET/PATCH/DELETE /api/settings/snaptojson`, `GET/PATCH/DELETE /api/settings/extraction` | `GET /api/settings` is live; `PATCH` changes the owner name, the extraction routes save several provider configs with one active (never echoing a key, with `schema_id` for SnapToJSON), and the snaptojson routes remain a SnapToJSON alias |
 | 5, 6 | accounts create/patch | live |
 | 7, 8 | payees | live |
 | 15, 16 | recurring | live: a due rule queues a `captures` row and never posts the ledger; the approval posts it |
@@ -81,9 +81,10 @@ Legend: **live** = shipped and covered by UAT, **partial** = some actions only,
 
 Extraction is not an environment variable. The root-only `GET`/`PATCH`/`DELETE
 /api/settings/extraction` routes store the saved providers in the sealed `settings.extraction`
-row (keys, optional model, active provider) and the root-only `GET`/`PATCH`/`DELETE
-/api/settings/snaptojson` routes remain a SnapToJSON alias over the same map. Provider base URLs
-are fixed server-side presets and cannot be set through the API. Responses never carry a key.
+row (keys, optional schema_id for SnapToJSON, optional model, active provider) and the root-only
+`GET`/`PATCH`/`DELETE /api/settings/snaptojson` routes remain a SnapToJSON alias over the same
+map. Provider base URLs are fixed server-side presets and cannot be set through the API.
+Responses never carry a key.
 
 Every limit has a default in `internal/common/config/config.go` and an override, so a
 self-hoster can raise a cap without a rebuild:
@@ -210,7 +211,7 @@ proxy's `RemoteAddr`.
 
 Keys: `app_settings` (a sealed JSON row with `base_currency` and `timezone`; the password used to
 live here and is adopted out of it on the first boot after the upgrade),
-`extraction` (a sealed JSON row with `active` and a `providers` map of id → `{api_key, model?}`;
+`extraction` (a sealed JSON row with `active` and a `providers` map of id → `{api_key, schema_id?, model?}`;
 saved and cleared through `/api/settings/extraction`; the legacy `snaptojson` sealed row with a
 single `api_key` is read as fallback until the first new save; all provider endpoints are
 server-side presets), `secret_fingerprint`,
@@ -219,9 +220,10 @@ server-side presets), `secret_fingerprint`,
 boot). `setup_completed_at` is the authoritative one-shot marker: once set, the base currency is
 locked even when the ledger is empty. A legacy database with ledger entries but no marker is also
 locked. `timezone` is pinned from `APP_TIMEZONE` at the first boot, and `extraction_enabled`
-reflects whether the active provider has a saved key. The catalog is `snaptojson` (async
-multipart, `snap_id` polling) plus OpenAI-compatible presets `openai`, `openrouter` and
-`opencode_go` (one synchronous chat completion, `ErrNoPolling`).
+reflects whether the active provider has a saved key (and, for SnapToJSON, a saved `schema_id`).
+The catalog is `snaptojson` (async multipart `schema_id` + `file`, `job_id` polling) plus
+OpenAI-compatible presets `openai`, `openrouter` and `opencode_go` (one synchronous chat
+completion, `ErrNoPolling`).
 
 
 ## 1.2 `users`
@@ -393,7 +395,7 @@ The single review queue. One row per thing captured, from any channel.
 | `dedupe_key` | TEXT UNIQUE | cross-channel duplicate guard |
 | `group_label` | TEXT NULL | a client label (≤ 64) grouping rows of one statement — free text, not a row reference |
 | `artifact_hash` | TEXT NULL | `sha256`, the document lives at `artifacts/<hash[0:2]>/<hash[2:4]>/<hash>` |
-| `extraction_job_ref` | TEXT NULL | rail job ref (SnapToJSON `snap_id`) |
+| `extraction_job_ref` | TEXT NULL | rail job ref (SnapToJSON `job_id`) |
 | `extraction_rail` | TEXT NULL | provider id that read the capture (`snaptojson`, `openai`, `openrouter`, `opencode_go`) |
 | `extraction_model` | TEXT NULL | model reported by the rail |
 | `resolved_entry_ref` | TEXT NULL | the entry produced, or the entry it matched |
@@ -550,11 +552,11 @@ token.
 | POST | `/api/setup` | root only | one-shot base currency and optional opening balances |
 | POST | `/api/password` | root only | rotate the instance password |
 | PATCH | `/api/settings` | root only | rename the owner |
-| GET | `/api/settings/snaptojson` | root only | legacy SnapToJSON status, never the key |
-| PATCH | `/api/settings/snaptojson` | root only | save the SnapToJSON key and make it active |
-| DELETE | `/api/settings/snaptojson` | root only | clear the saved SnapToJSON key |
-| GET | `/api/settings/extraction` | root only | provider catalog, saved/active state and model, never a key |
-| PATCH | `/api/settings/extraction` | root only | save one provider's key/model and make it active, or pass `active:false` to turn reading off |
+| GET | `/api/settings/snaptojson` | root only | legacy SnapToJSON status (`enabled`, `schema_id`), never the key |
+| PATCH | `/api/settings/snaptojson` | root only | save the SnapToJSON key and schema_id and make it active |
+| DELETE | `/api/settings/snaptojson` | root only | clear the saved SnapToJSON key and schema_id |
+| GET | `/api/settings/extraction` | root only | provider catalog, saved/active state, schema_id/model, never a key |
+| PATCH | `/api/settings/extraction` | root only | save one provider's key/schema_id/model and make it active, or pass `active:false` to turn reading off |
 | DELETE | `/api/settings/extraction` | root only | remove one saved provider (`?provider=`) or all; refuses while it still polls |
 | GET | `/api/notifications` | root only | VAPID public key and the registered action preferences |
 | PATCH | `/api/notifications/preferences` | root only | toggle one registered action preference |
@@ -1025,7 +1027,7 @@ sequenceDiagram
     UI->>API: PATCH capture with action and fields
     API->>DB: SELECT capture and refuse a resolved one
     alt action retry
-        API->>X: poll the stored job_ref
+        API->>X: poll the stored job_ref (job_id only)
         X-->>API: report
         API->>DB: update draft and status through an unresolved-only write
         API-->>UI: 200 capture

@@ -16,6 +16,7 @@ const (
 	ExtractionMediaImage         = "image"
 	ExtractionMediaText          = "text"
 	maxExtractionAPIKeyLength    = 1024
+	maxExtractionSchemaIDLength  = 64
 	maxExtractionModelLength     = 200
 	openAIChatCompletionsPath    = "/chat/completions"
 	defaultOpenAIBaseURL         = "https://api.openai.com/v1"
@@ -27,6 +28,7 @@ var (
 	ErrExtractionProviderUnknown = errors.New("unknown extraction provider")
 	ErrExtractionKey             = errors.New("an extraction provider needs an API key (1-1024 characters)")
 	ErrExtractionModel           = errors.New("an extraction provider needs a model (1-200 characters)")
+	ErrExtractionSchema          = errors.New("SnapToJSON needs a schema_id (1-64 characters)")
 	ErrExtractionProviderInUse   = errors.New("an extraction provider still has captures waiting")
 )
 
@@ -91,8 +93,9 @@ func ExtractionProviderByID(id string) (ExtractionProviderSpec, bool) {
 }
 
 type ExtractionProvider struct {
-	APIKey string `json:"api_key"`
-	Model  string `json:"model,omitempty"`
+	APIKey   string `json:"api_key"`
+	SchemaID string `json:"schema_id,omitempty"`
+	Model    string `json:"model,omitempty"`
 }
 
 type Extraction struct {
@@ -114,12 +117,17 @@ func (e Extraction) Normalize() Extraction {
 		}
 
 		entry := ExtractionProvider{
-			APIKey: strings.TrimSpace(provider.APIKey),
-			Model:  strings.TrimSpace(provider.Model),
+			APIKey:   strings.TrimSpace(provider.APIKey),
+			SchemaID: strings.TrimSpace(provider.SchemaID),
+			Model:    strings.TrimSpace(provider.Model),
 		}
 
-		if spec, ok := ExtractionProviderByID(trimmedID); ok && !spec.RequiresModel() {
-			entry.Model = ""
+		if spec, ok := ExtractionProviderByID(trimmedID); ok {
+			if spec.Kind == ExtractionKindSnapToJSON {
+				entry.Model = ""
+			} else {
+				entry.SchemaID = ""
+			}
 		}
 
 		if entry.APIKey == "" {
@@ -129,7 +137,8 @@ func (e Extraction) Normalize() Extraction {
 		normalized.Providers[trimmedID] = entry
 	}
 
-	if _, ok := normalized.Providers[normalized.Active]; !ok {
+	if provider, ok := normalized.Providers[normalized.Active]; !ok ||
+		(normalized.Active == ExtractionProviderSnapToJSON && provider.SchemaID == "") {
 		normalized.Active = ""
 	}
 
@@ -137,11 +146,17 @@ func (e Extraction) Normalize() Extraction {
 }
 
 func (e Extraction) Enabled() bool {
-	if _, ok := e.Providers[e.Active]; !ok {
+	provider, ok := e.Providers[e.Active]
+
+	if !ok || e.Active == "" {
 		return false
 	}
 
-	return e.Active != ""
+	if e.Active == ExtractionProviderSnapToJSON {
+		return provider.APIKey != "" && provider.SchemaID != ""
+	}
+
+	return true
 }
 
 func (e Extraction) Provider(id string) (ExtractionProvider, bool) {
@@ -152,21 +167,8 @@ func (e Extraction) Provider(id string) (ExtractionProvider, bool) {
 
 func (e Extraction) Validate() error {
 	for id, provider := range e.Providers {
-		spec, ok := ExtractionProviderByID(id)
-		if !ok {
-			return ErrExtractionProviderUnknown
-		}
-
-		if provider.APIKey == "" || len(provider.APIKey) > maxExtractionAPIKeyLength {
-			return ErrExtractionKey
-		}
-
-		if spec.RequiresModel() {
-			if provider.Model == "" || len(provider.Model) > maxExtractionModelLength {
-				return ErrExtractionModel
-			}
-		} else if provider.Model != "" {
-			return ErrExtractionModel
+		if err := validateExtractionProvider(id, provider); err != nil {
+			return err
 		}
 	}
 
@@ -174,6 +176,35 @@ func (e Extraction) Validate() error {
 		if _, ok := e.Providers[e.Active]; !ok {
 			return ErrExtractionProviderUnknown
 		}
+	}
+
+	return nil
+}
+
+func validateExtractionProvider(id string, provider ExtractionProvider) error {
+	spec, ok := ExtractionProviderByID(id)
+	if !ok {
+		return ErrExtractionProviderUnknown
+	}
+
+	if provider.APIKey == "" || len(provider.APIKey) > maxExtractionAPIKeyLength {
+		return ErrExtractionKey
+	}
+
+	if spec.RequiresModel() {
+		if provider.Model == "" || len(provider.Model) > maxExtractionModelLength {
+			return ErrExtractionModel
+		}
+	} else if provider.Model != "" {
+		return ErrExtractionModel
+	}
+
+	if spec.Kind == ExtractionKindSnapToJSON {
+		if provider.SchemaID == "" || len(provider.SchemaID) > maxExtractionSchemaIDLength {
+			return ErrExtractionSchema
+		}
+	} else if provider.SchemaID != "" {
+		return ErrExtractionSchema
 	}
 
 	return nil

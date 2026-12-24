@@ -25,18 +25,26 @@ export function ExtractionProviderDialog({
 
   const [open, setOpen] = useState(false)
   const [apiKey, setApiKey] = useState('')
+  const [schemaId, setSchemaId] = useState('')
   const [model, setModel] = useState('')
   const [modelTouched, setModelTouched] = useState(false)
   const [confirmRemove, setConfirmRemove] = useState(false)
 
   const needsModel = provider.kind === 'openai_compatible'
+  const needsSchema = provider.kind === 'snaptojson'
   const savedModel = provider.model ?? provider.models[0] ?? ''
   const effectiveModel = model !== '' ? model : savedModel
+  const savedSchema = provider.schema_id ?? ''
+  const effectiveSchema = schemaId.trim()
   const keyFilled = apiKey.trim() !== ''
-  const edits = keyFilled || (needsModel && modelTouched && effectiveModel !== savedModel)
+  const schemaChanged = needsSchema && effectiveSchema !== savedSchema
+  const schemaMissing = needsSchema && effectiveSchema === ''
+  const edits =
+    keyFilled || schemaChanged || (needsModel && modelTouched && effectiveModel !== savedModel)
   const canSave =
     !save.isPending &&
     (provider.saved || keyFilled) &&
+    !schemaMissing &&
     (!needsModel || effectiveModel.trim() !== '') &&
     (edits || !provider.saved || !provider.active)
 
@@ -48,6 +56,7 @@ export function ExtractionProviderDialog({
 
   const reset = () => {
     setApiKey('')
+    setSchemaId(provider.schema_id ?? '')
     setModel('')
     setModelTouched(false)
     setConfirmRemove(false)
@@ -64,6 +73,9 @@ export function ExtractionProviderDialog({
     const body: ExtractionPatch = { provider: provider.id }
     if (keyFilled) {
       body.api_key = apiKey.trim()
+    }
+    if (schemaChanged) {
+      body.schema_id = effectiveSchema
     }
     if (needsModel) {
       body.model = effectiveModel.trim()
@@ -167,10 +179,13 @@ export function ExtractionProviderDialog({
           formId={formId}
           provider={provider}
           apiKey={apiKey}
+          schemaId={schemaId}
           effectiveModel={effectiveModel}
           needsModel={needsModel}
+          needsSchema={needsSchema}
           error={error}
           onApiKey={setApiKey}
+          onSchemaId={setSchemaId}
           onModel={(next) => {
             setModel(next)
             setModelTouched(true)

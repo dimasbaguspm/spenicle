@@ -19,9 +19,8 @@ const (
 	addr       = ":8080"
 	readHeader = 5 * time.Second
 
-	maxMemory   = 1 << 20
-	maxBody     = 1 << 20
-	bearerCheck = "Bearer "
+	maxMemory = 1 << 20
+	maxBody   = 1 << 20
 
 	jsonType = "application/json; charset=utf-8"
 	xmlType  = "application/xml; charset=utf-8"

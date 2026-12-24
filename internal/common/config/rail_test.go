@@ -52,7 +52,9 @@ func TestRouterResolvesTheSavedSnapToJSONConfigWithoutRestart(t *testing.T) {
 		t.Fatalf("disabled rail: extractor=%v err=%v", disabled, err)
 	}
 
-	if _, err = service.SaveSnapToJSON(ctx, entity.SnapToJSON{APIKey: "first-key"}); err != nil {
+	if _, err = service.SaveSnapToJSON(ctx, entity.SnapToJSON{
+		APIKey: "first-key", SchemaID: "schema-ref",
+	}); err != nil {
 		t.Fatalf("save first: %v", err)
 	}
 
@@ -66,7 +68,9 @@ func TestRouterResolvesTheSavedSnapToJSONConfigWithoutRestart(t *testing.T) {
 		t.Fatal("an unchanged config must reuse the constructed client")
 	}
 
-	if _, err = service.SaveSnapToJSON(ctx, entity.SnapToJSON{APIKey: "second-key"}); err != nil {
+	if _, err = service.SaveSnapToJSON(ctx, entity.SnapToJSON{
+		APIKey: "second-key", SchemaID: "schema-ref",
+	}); err != nil {
 		t.Fatalf("save second: %v", err)
 	}
 
@@ -96,7 +100,7 @@ func TestRouterKeepsSavedProvidersResolvableForPolling(t *testing.T) {
 	saved := entity.Extraction{
 		Active: entity.ExtractionProviderOpenAI,
 		Providers: map[string]entity.ExtractionProvider{
-			entity.ExtractionProviderSnapToJSON: {APIKey: "snap-key"},
+			entity.ExtractionProviderSnapToJSON: {APIKey: "snap-key", SchemaID: "schema-ref"},
 			entity.ExtractionProviderOpenAI:     {APIKey: "openai-key", Model: "gpt-4o-mini"},
 		},
 	}

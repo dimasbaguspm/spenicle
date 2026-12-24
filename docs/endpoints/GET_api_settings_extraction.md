@@ -4,7 +4,7 @@
 
 ## Purpose
 
-The provider catalog plus which providers have a saved key, which one is active, and the saved model. The API key is never returned.
+The provider catalog plus which providers have a saved key, which one is active, and the saved schema_id (for SnapToJSON) or model (for OpenAI-compatible providers). The API key is never returned.
 
 ## Upstream
 
@@ -30,7 +30,7 @@ None.
 {"active":"openai","providers":[{"id":"snaptojson","label":"SnapToJSON","kind":"snaptojson","models":[],"media":["image","text"],"saved":false,"active":false},{"id":"openai","label":"OpenAI","kind":"openai_compatible","models":["gpt-4o-mini","gpt-4o","gpt-4.1-mini"],"media":["image","text"],"saved":true,"active":true,"model":"gpt-4o-mini"}]}
 ```
 
-`active` is omitted when receipt reading is off. `saved` says a key exists; `model` is omitted for providers that do not use one.
+`active` is omitted when receipt reading is off. `saved` says a key exists; `schema_id` is present for a saved SnapToJSON provider, and `model` is omitted for providers that do not use one.
 
 ## Errors
 
