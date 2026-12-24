@@ -11,7 +11,8 @@
 # The SPA build. Its output is what `-tags web` embeds, so nothing else has to copy it around.
 FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS spa
 
-RUN corepack enable
+# Node 26 no longer ships corepack, so install the pnpm version pinned by web/package.json.
+RUN npm install -g pnpm@10.34.5
 
 WORKDIR /src/web
 
