@@ -8,9 +8,10 @@ import (
 )
 
 const (
-	DefaultTimezone           = "UTC"
-	DefaultSnapToJSONEndpoint = "https://api.snaptojson.com/partner/v1/snaps"
-	maxSnapToJSONAPIKeyLength = 1024
+	DefaultTimezone             = "UTC"
+	DefaultSnapToJSONEndpoint   = "https://api.snaptojson.com/partner/v1/snaps"
+	maxSnapToJSONAPIKeyLength   = 1024
+	maxSnapToJSONSchemaIDLength = 64
 )
 
 var (
@@ -24,10 +25,12 @@ var (
 	ErrNameRequired     = errors.New("a name is 1 to 80 characters")
 	ErrNameTooLong      = errors.New("a name is at most 80 characters")
 	ErrSnapToJSONKey    = errors.New("a SnapToJSON API key must be 1 to 1024 characters")
+	ErrSnapToJSONSchema = errors.New("a SnapToJSON schema_id must be 1 to 64 characters")
 )
 
 type SnapToJSON struct {
-	APIKey string `json:"api_key"`
+	APIKey   string `json:"api_key"`
+	SchemaID string `json:"schema_id,omitempty"`
 }
 
 func DefaultSnapToJSON() SnapToJSON {
@@ -35,16 +38,23 @@ func DefaultSnapToJSON() SnapToJSON {
 }
 
 func (s SnapToJSON) Normalize() SnapToJSON {
-	return SnapToJSON{APIKey: strings.TrimSpace(s.APIKey)}
+	return SnapToJSON{
+		APIKey:   strings.TrimSpace(s.APIKey),
+		SchemaID: strings.TrimSpace(s.SchemaID),
+	}
 }
 
 func (s SnapToJSON) Enabled() bool {
-	return strings.TrimSpace(s.APIKey) != ""
+	return strings.TrimSpace(s.APIKey) != "" && strings.TrimSpace(s.SchemaID) != ""
 }
 
 func (s SnapToJSON) Validate() error {
 	if len(strings.TrimSpace(s.APIKey)) > maxSnapToJSONAPIKeyLength {
 		return ErrSnapToJSONKey
+	}
+
+	if len(strings.TrimSpace(s.SchemaID)) > maxSnapToJSONSchemaIDLength {
+		return ErrSnapToJSONSchema
 	}
 
 	return nil

@@ -1537,7 +1537,7 @@ export interface paths {
     }
     /**
      * The extraction provider configuration
-     * @description Root credential only. Lists the built-in providers with whether each one has a saved key and which one is active, plus the model hints and media each provider accepts. A saved key is never echoed. `active` is empty when receipt reading is off.
+     * @description Root credential only. Lists the built-in providers with whether each one has a saved key and which one is active, plus the model hints and media each provider accepts. SnapToJSON also reports its saved schema_id. A saved key is never echoed. `active` is empty when receipt reading is off.
      */
     get: operations['getApiSettingsExtraction']
     put?: never
@@ -1551,7 +1551,7 @@ export interface paths {
     head?: never
     /**
      * Save an extraction provider, make it active, or turn it off
-     * @description Root credential only. Saves or replaces one provider's API key and optional model in the sealed extraction setting, and makes that provider the one new captures use. Switching to an already-saved provider may omit `api_key`; a new provider needs one. A model is required for OpenAI-compatible providers. `active:false` on the active provider turns receipt reading off without removing its key. The response never carries a key.
+     * @description Root credential only. Saves or replaces one provider's API key and optional model in the sealed extraction setting, and makes that provider the one new captures use. Switching to an already-saved provider may omit `api_key`; a new provider needs one. A model is required for OpenAI-compatible providers, and SnapToJSON needs a `schema_id` on its first save (optional afterwards to keep the saved schema). `active:false` on the active provider turns receipt reading off without removing its key. The response never carries a key.
      */
     patch: operations['patchApiSettingsExtraction']
     trace?: never
@@ -1565,7 +1565,7 @@ export interface paths {
     }
     /**
      * The SnapToJSON receipt-reading configuration
-     * @description Root credential only. Reports whether receipt reading is configured. The API key never leaves the sealed settings row and is never echoed here or anywhere else.
+     * @description Root credential only. Reports whether receipt reading is configured and its saved schema_id when present. The API key never leaves the sealed settings row and is never echoed here or anywhere else.
      */
     get: operations['getApiSettingsSnaptojson']
     put?: never
@@ -1579,7 +1579,7 @@ export interface paths {
     head?: never
     /**
      * Save the SnapToJSON receipt-reading configuration
-     * @description Root credential only. Saves or replaces the API key and turns receipt reading on. An empty key is refused; use DELETE to turn receipt reading off. The response reports the enabled state only, never the key.
+     * @description Root credential only. Saves or replaces the API key and schema_id and turns receipt reading on. Both are required; an empty value is refused, and use DELETE to turn receipt reading off. The response reports the enabled state and schema_id only, never the key.
      */
     patch: operations['patchApiSettingsSnaptojson']
     trace?: never
@@ -2071,6 +2071,7 @@ export interface components {
       api_key?: string
       model?: string
       provider: string
+      schema_id?: string
     }
     extractionProviderResponse: {
       active?: boolean
@@ -2081,6 +2082,7 @@ export interface components {
       model?: string
       models?: string[]
       saved?: boolean
+      schema_id?: string
     }
     extractionResponse: {
       active?: string
@@ -2611,9 +2613,11 @@ export interface components {
     }
     snapToJSONPatchRequest: {
       api_key?: string
+      schema_id?: string
     }
     snapToJSONResponse: {
       enabled?: boolean
+      schema_id?: string
     }
     suggestResponse: {
       account_name?: string

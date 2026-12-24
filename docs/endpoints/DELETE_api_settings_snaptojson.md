@@ -4,7 +4,7 @@
 
 ## Purpose
 
-Turn receipt reading off by clearing the saved SnapToJSON API key.
+Turn receipt reading off by clearing the saved SnapToJSON API key and schema_id.
 
 ## Upstream
 
@@ -39,7 +39,7 @@ None.
 
 ## Limitations
 
-Clearing does not delete captures already in the review queue; those with a `job_ref` still poll while their provider entry is kept, and an `extracting` capture blocks removal. Other saved providers stay available and the active provider becomes empty when it was the one removed. The audit row records a change of the `extraction` setting key, never a key value.
+Clearing does not delete captures already in the review queue; those with a `job_ref` still poll while their provider entry is kept, and an `extracting` capture blocks removal. Other saved providers stay available and the active provider becomes empty when it was the one removed. The audit row records a change of the `extraction` setting key, never a key or schema value.
 
 ## Sequence
 

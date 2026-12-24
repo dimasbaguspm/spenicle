@@ -182,7 +182,8 @@ Thirteen variables: four you might care about, and nine limits you probably will
 
 Receipt reading is configured in the app under Manage → Receipt reading, not through env vars.
 You can save several provider keys (SnapToJSON, OpenAI, OpenRouter, OpenCode Go) and pick which one
-is active. Keys are stored sealed and never returned after saving.
+is active. SnapToJSON also stores the receipt schema ID alongside its key. Keys are stored sealed
+and never returned after saving.
 
 The nine limits are `APP_MAX_BODY_BYTES`, `APP_ARTIFACT_MAX_BYTES`, `APP_IMPORT_MAX_BYTES`,
 `APP_ARTIFACT_RETENTION`, `APP_MAIL_RETENTION`, `APP_EXPORT_RETENTION`, `APP_WORKER_INTERVAL`,

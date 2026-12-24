@@ -77,8 +77,10 @@ beforeEach(() => {
   state.clear.mockClear()
 })
 
+const schemaID = '0123456789abcdef0123456789abcdef'
+
 describe('ReadingPage', () => {
-  it('opens the credentials dialog and sends the provider and key', async () => {
+  it('opens the credentials dialog and sends the provider, key and schema id', async () => {
     renderPage()
 
     expect(screen.getByText(i18n.t('reading.statusOff'))).toBeInTheDocument()
@@ -88,13 +90,40 @@ describe('ReadingPage', () => {
     expect(save).toBeDisabled()
 
     fireEvent.change(dialog.getByLabelText(i18n.t('reading.apiKey')), {
-      target: { value: ' sjs_test_key ' },
+      target: { value: ' s2j_test_key ' },
+    })
+    expect(save).toBeDisabled()
+    fireEvent.change(dialog.getByLabelText(i18n.t('reading.schemaID')), {
+      target: { value: ` ${schemaID} ` },
     })
     expect(save).toBeEnabled()
     fireEvent.click(save)
 
     expect(state.save).toHaveBeenCalledWith(
-      { provider: 'snaptojson', api_key: 'sjs_test_key' },
+      { provider: 'snaptojson', api_key: 's2j_test_key', schema_id: schemaID },
+      expect.anything(),
+    )
+  })
+
+  it('updates the schema id of a saved SnapToJSON provider', async () => {
+    state.config.data = {
+      active: 'snaptojson',
+      providers: [{ ...snaptojson, saved: true, active: true, schema_id: schemaID }],
+    }
+
+    renderPage()
+
+    const dialog = await openProvider('SnapToJSON', true)
+    const field = dialog.getByLabelText(i18n.t('reading.schemaID'))
+    expect(field).toHaveValue(schemaID)
+
+    fireEvent.change(field, {
+      target: { value: 'fedcba9876543210fedcba9876543210' },
+    })
+    fireEvent.click(dialog.getByRole('button', { name: i18n.t('reading.saveChanges') }))
+
+    expect(state.save).toHaveBeenCalledWith(
+      { provider: 'snaptojson', schema_id: 'fedcba9876543210fedcba9876543210' },
       expect.anything(),
     )
   })
@@ -121,7 +150,7 @@ describe('ReadingPage', () => {
     state.config.data = {
       active: 'openai',
       providers: [
-        { ...snaptojson, saved: true },
+        { ...snaptojson, saved: true, schema_id: schemaID },
         { ...openai, saved: true, active: true, model: 'gpt-4o-mini' },
       ],
     }
@@ -139,7 +168,7 @@ describe('ReadingPage', () => {
     state.config.data = {
       active: 'openai',
       providers: [
-        { ...snaptojson, saved: true },
+        { ...snaptojson, saved: true, schema_id: schemaID },
         { ...openai, saved: true, active: true, model: 'gpt-4o-mini' },
       ],
     }

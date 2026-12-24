@@ -7,7 +7,6 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 	"time"
 
@@ -19,11 +18,17 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/repository/extraction/snaptojson"
 )
 
+const (
+	testSchemaID = "0123456789abcdef0123456789abcdef"
+	testJobID    = "fedcba9876543210fedcba9876543210"
+)
+
 type captured struct {
 	apiKey   string
 	fileName string
 	fileBody string
-	snapID   string
+	schemaID string
+	jobID    string
 }
 
 func newServer(t *testing.T, status int, body string) (*httptest.Server, *captured) {
@@ -32,7 +37,7 @@ func newServer(t *testing.T, status int, body string) (*httptest.Server, *captur
 	seen := &captured{}
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		seen.apiKey = strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+		seen.apiKey = r.Header.Get("Authorization")
 
 		mediaType, params, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 		if err != nil || mediaType != "multipart/form-data" {
@@ -58,8 +63,10 @@ func newServer(t *testing.T, status int, body string) (*httptest.Server, *captur
 			case "file":
 				seen.fileName = part.FileName()
 				seen.fileBody = string(payload)
-			case "snap_id":
-				seen.snapID = string(payload)
+			case "schema_id":
+				seen.schemaID = string(payload)
+			case "job_id":
+				seen.jobID = string(payload)
 			}
 		}
 
@@ -73,15 +80,23 @@ func newServer(t *testing.T, status int, body string) (*httptest.Server, *captur
 	return server, seen
 }
 
-func TestSubmitSendsTheDocumentedShapeAndUnifies(t *testing.T) {
+//nolint:cyclop // one submit request asserts auth, form fields, report and data together
+func TestSubmitSendsSchemaAndFileWithRawAuthAndUnifies(t *testing.T) {
 	server, seen := newServer(t, http.StatusOK, `{
-		"job_ref":"snap_123",
+		"job_id":"`+testJobID+`",
 		"status":"COMPLETED",
-		"result":{"data":{"total":"25000"},"valid":true,"violations":[]},
-		"error_message":""
+		"kind":"schema",
+		"schema":{"key":"default","preset_code":null,"schema_id":"`+testSchemaID+`","version":1},
+		"result":{"data":{"total":"25000"},"pages":null,"valid":true,"violations":[]},
+		"error":null,
+		"usage":{"cached":false,"prompt_tokens":10,"completion_tokens":5,"total_tokens":15},
+		"activity":{"attempts":1,"provider":"openai","model":"fake"},
+		"poll_interval_seconds":5,
+		"created_at":"2026-12-22T00:00:00Z",
+		"updated_at":"2026-12-22T00:00:01Z"
 	}`)
 
-	rail, err := snaptojson.New(server.URL, "project-key", 5*time.Second, 0)
+	rail, err := snaptojson.New(server.URL, "s2j_project_key", testSchemaID, 5*time.Second, 0)
 	if err != nil {
 		t.Fatalf("new: %v", err)
 	}
@@ -99,8 +114,12 @@ func TestSubmitSendsTheDocumentedShapeAndUnifies(t *testing.T) {
 		t.Fatalf("submit: %v", err)
 	}
 
-	if seen.apiKey != "project-key" {
-		t.Fatalf("authorization = %q", seen.apiKey)
+	if seen.apiKey != "s2j_project_key" {
+		t.Fatalf("authorization = %q, want the raw key with no Bearer prefix", seen.apiKey)
+	}
+
+	if seen.schemaID != testSchemaID {
+		t.Fatalf("schema_id = %q, want %q", seen.schemaID, testSchemaID)
 	}
 
 	if seen.fileName != "receipt.jpg" || seen.fileBody != "jpeg bytes" {
@@ -109,6 +128,10 @@ func TestSubmitSendsTheDocumentedShapeAndUnifies(t *testing.T) {
 
 	if report.Rail != "snaptojson" || report.Status != extraction.StatusCompleted {
 		t.Fatalf("report = %+v", report)
+	}
+
+	if report.JobRef != testJobID {
+		t.Fatalf("job ref = %q, want job_id %q", report.JobRef, testJobID)
 	}
 
 	if !report.Valid {
@@ -121,33 +144,50 @@ func TestSubmitSendsTheDocumentedShapeAndUnifies(t *testing.T) {
 }
 
 func TestSubmitReturnsARunningReport(t *testing.T) {
-	server, _ := newServer(t, http.StatusAccepted, `{"job_ref":"snap_456","status":"EXECUTING"}`)
+	server, seen := newServer(t, http.StatusAccepted, `{
+		"job_id":"`+testJobID+`",
+		"status":"EXECUTING",
+		"kind":"schema",
+		"schema":{"key":"default","preset_code":null,"schema_id":"`+testSchemaID+`","version":1},
+		"result":null,
+		"error":null
+	}`)
 
-	rail, _ := snaptojson.New(server.URL, "k", 5*time.Second, 0)
+	rail, _ := snaptojson.New(server.URL, "s2j_project_key", testSchemaID, 5*time.Second, 0)
 
 	report, err := rail.Submit(t.Context(), extraction.Artifact{Bytes: []byte("x")})
 	if err != nil {
 		t.Fatalf("202 is not an error: %v", err)
 	}
 
-	if report.Status != extraction.StatusRunning || report.JobRef != "snap_456" {
+	if report.Status != extraction.StatusRunning || report.JobRef != testJobID {
 		t.Fatalf("report = %+v", report)
+	}
+
+	if seen.schemaID != testSchemaID || seen.fileName != "artifact" {
+		t.Fatalf("submit form = schema_id=%q file=%q", seen.schemaID, seen.fileName)
 	}
 }
 
-func TestPollPostsSnapIDAndKeepsViolations(t *testing.T) {
-	server, seen := newServer(t, http.StatusOK, `{"job_ref":"snap_789","status":"COMPLETED",
-		"result":{"data":{},"valid":false,"violations":[{"pointer":"/total","error":"required"}]}}`)
+func TestPollPostsOnlyJobIDAndKeepsViolations(t *testing.T) {
+	server, seen := newServer(t, http.StatusOK, `{
+		"job_id":"`+testJobID+`",
+		"status":"COMPLETED",
+		"result":{"data":{},"pages":null,"valid":false,
+			"violations":[{"pointer":"/total","error":"required"}]},
+		"error":null
+	}`)
 
-	rail, _ := snaptojson.New(server.URL, "k", 5*time.Second, 0)
+	rail, _ := snaptojson.New(server.URL, "k", testSchemaID, 5*time.Second, 0)
 
-	report, err := rail.Poll(t.Context(), "snap_789")
+	report, err := rail.Poll(t.Context(), testJobID)
 	if err != nil {
 		t.Fatalf("poll: %v", err)
 	}
 
-	if seen.snapID != "snap_789" || seen.fileName != "" {
-		t.Fatalf("read-back must send snap_id only, got snap_id=%q file=%q", seen.snapID, seen.fileName)
+	if seen.jobID != testJobID || seen.schemaID != "" || seen.fileName != "" {
+		t.Fatalf("read-back must send job_id only, got job_id=%q schema_id=%q file=%q",
+			seen.jobID, seen.schemaID, seen.fileName)
 	}
 
 	if report.Valid || len(report.Violations) != 1 || report.Violations[0].Pointer != "/total" {
@@ -155,11 +195,34 @@ func TestPollPostsSnapIDAndKeepsViolations(t *testing.T) {
 	}
 }
 
+func TestUnifiesAFailedJobError(t *testing.T) {
+	server, _ := newServer(t, http.StatusOK, `{
+		"job_id":"`+testJobID+`",
+		"status":"FAILED",
+		"error":{"code":"provider_error","message":"the model refused the document"}
+	}`)
+
+	rail, _ := snaptojson.New(server.URL, "k", testSchemaID, 5*time.Second, 0)
+
+	report, err := rail.Poll(t.Context(), testJobID)
+	if err != nil {
+		t.Fatalf("poll: %v", err)
+	}
+
+	if report.Status != extraction.StatusFailed {
+		t.Fatalf("status = %q, want failed", report.Status)
+	}
+
+	if report.Error != "provider_error: the model refused the document" {
+		t.Fatalf("error = %q", report.Error)
+	}
+}
+
 func TestErrorsCarryTheEnvelope(t *testing.T) {
 	cases := map[int]string{
 		401: "invalid_credential",
 		402: "insufficient_credits",
-		404: "snap_not_found",
+		404: "schema_not_found",
 		413: "image_too_large",
 		415: "input_unsupported",
 		422: "invalid_body",
@@ -171,7 +234,7 @@ func TestErrorsCarryTheEnvelope(t *testing.T) {
 		t.Run(code, func(t *testing.T) {
 			server, _ := newServer(t, status, `{"error":{"code":"`+code+`","message":"nope"}}`)
 
-			rail, _ := snaptojson.New(server.URL, "k", 5*time.Second, 0)
+			rail, _ := snaptojson.New(server.URL, "k", testSchemaID, 5*time.Second, 0)
 
 			_, err := rail.Submit(t.Context(), extraction.Artifact{Bytes: []byte("x")})
 
@@ -187,14 +250,18 @@ func TestErrorsCarryTheEnvelope(t *testing.T) {
 	}
 }
 
-func TestNewRefusesAnEmptyKey(t *testing.T) {
-	if _, err := snaptojson.New("https://example.test", "", time.Second, 0); err == nil {
+func TestNewRefusesAnEmptyKeyOrSchemaID(t *testing.T) {
+	if _, err := snaptojson.New("https://example.test", "", testSchemaID, time.Second, 0); err == nil {
 		t.Fatal("an empty key must fail: the vendor has no anonymous mode")
+	}
+
+	if _, err := snaptojson.New("https://example.test", "k", "", time.Second, 0); err == nil {
+		t.Fatal("an empty schema_id must fail: the partner route requires one")
 	}
 }
 
 func TestPostingAndPollingUseDistinctSpans(t *testing.T) {
-	server, _ := newServer(t, http.StatusOK, `{"job_ref":"snap_1","status":"COMPLETED"}`)
+	server, _ := newServer(t, http.StatusOK, `{"job_id":"`+testJobID+`","status":"COMPLETED"}`)
 
 	recorder := tracetest.NewSpanRecorder()
 	provider := sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(recorder))
@@ -204,13 +271,13 @@ func TestPostingAndPollingUseDistinctSpans(t *testing.T) {
 	otel.SetTracerProvider(provider)
 	t.Cleanup(func() { otel.SetTracerProvider(previous) })
 
-	rail, _ := snaptojson.New(server.URL, "k", 5*time.Second, 0)
+	rail, _ := snaptojson.New(server.URL, "k", testSchemaID, 5*time.Second, 0)
 
 	if _, err := rail.Submit(t.Context(), extraction.Artifact{Bytes: []byte("x")}); err != nil {
 		t.Fatalf("submit: %v", err)
 	}
 
-	if _, err := rail.Poll(t.Context(), "snap_1"); err != nil {
+	if _, err := rail.Poll(t.Context(), testJobID); err != nil {
 		t.Fatalf("poll: %v", err)
 	}
 

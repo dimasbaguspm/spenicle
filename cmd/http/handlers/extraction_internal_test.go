@@ -11,10 +11,11 @@ import (
 //nolint:cyclop // one response asserting catalog, secret absence and saved/active flags
 func TestExtractionResponseNeverCarriesAKey(t *testing.T) {
 	secret := "sk-or-never-echo-me"
+	schemaID := "0123456789abcdef0123456789abcdef"
 	body, err := json.Marshal(toExtractionResponse(entity.Extraction{
 		Active: entity.ExtractionProviderOpenRouter,
 		Providers: map[string]entity.ExtractionProvider{
-			entity.ExtractionProviderSnapToJSON: {APIKey: "snap-secret"},
+			entity.ExtractionProviderSnapToJSON: {APIKey: "snap-secret", SchemaID: schemaID},
 			entity.ExtractionProviderOpenRouter: {APIKey: secret, Model: "openai/gpt-4o-mini"},
 		},
 	}))
@@ -54,6 +55,11 @@ func TestExtractionResponseNeverCarriesAKey(t *testing.T) {
 
 	if !seen[entity.ExtractionProviderSnapToJSON].Saved || seen[entity.ExtractionProviderSnapToJSON].Active {
 		t.Fatalf("snaptojson entry = %+v", seen[entity.ExtractionProviderSnapToJSON])
+	}
+
+	if seen[entity.ExtractionProviderSnapToJSON].SchemaID != schemaID {
+		t.Fatalf("snaptojson schema_id = %q, want %q",
+			seen[entity.ExtractionProviderSnapToJSON].SchemaID, schemaID)
 	}
 
 	if !seen[entity.ExtractionProviderOpenRouter].Active ||

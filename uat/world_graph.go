@@ -93,7 +93,10 @@ func (w *world) seedExtraction(ctx context.Context, settingsService *settings.Se
 		return fmt.Errorf("unknown extraction rail %q", w.rail)
 	}
 
-	_, err = settingsService.SaveSnapToJSON(ctx, entity.SnapToJSON{APIKey: stubKey})
+	_, err = settingsService.SaveSnapToJSON(ctx, entity.SnapToJSON{
+		APIKey:   stubKey,
+		SchemaID: stubSchemaID,
+	})
 
 	return err
 }

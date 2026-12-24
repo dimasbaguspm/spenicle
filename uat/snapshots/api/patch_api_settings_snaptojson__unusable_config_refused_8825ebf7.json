@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "snaptojson_schema_invalid",
+    "message": "a SnapToJSON schema_id must be 1 to 64 characters"
+  }
+}

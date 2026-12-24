@@ -18,7 +18,8 @@ import (
 const (
 	mockImage       = "gcr.io/distroless/static-debian12:nonroot"
 	mockPort        = "8080/tcp"
-	mockKey         = "project-key"
+	mockKey         = "s2j_MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY"
+	mockSchemaID    = "0123456789abcdef0123456789abcdef"
 	mockBinary      = "mock"
 	mockSnaps       = "/partner/v1/snaps"
 	mockSnapsDown   = "/partner/v1/down"

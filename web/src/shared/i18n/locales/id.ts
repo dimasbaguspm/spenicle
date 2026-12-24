@@ -2574,6 +2574,10 @@ export const id: IdCatalogue = {
     apiKeyReplacePlaceholder: 'Tempel kunci baru untuk mengganti yang tersimpan',
     apiKeyHint: 'Disimpan terenkripsi di server ini dan tidak ditampilkan lagi.',
     apiKeySavedHint: 'Kunci sudah tersimpan. Biarkan kosong untuk mempertahankannya.',
+    schemaID: 'ID skema',
+    schemaPlaceholder: 'Tempel ID skema struk',
+    schemaHint:
+      'Versi skema yang dipakai kunci ini untuk membaca struk. Disimpan bersama kunci di server ini.',
     model: 'Model',
     modelSuggestions: 'Saran model',
     modelHint: 'Pilih saran atau tulis id model.',
@@ -2874,6 +2878,10 @@ export const id: IdCatalogue = {
     rate_limited: 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.',
     timeout: 'Permintaan terlalu lama. Periksa koneksi lalu coba lagi.',
     snaptojson_key_invalid: 'Masukkan kunci API SnapToJSON untuk menyalakan pembacaan struk.',
+    snaptojson_schema_invalid: 'Masukkan ID skema struk untuk SnapToJSON.',
+    extraction_key_invalid: 'Masukkan kunci API untuk penyedia ini.',
+    extraction_schema_invalid: 'Masukkan ID skema struk untuk SnapToJSON.',
+    extraction_model_invalid: 'Masukkan model untuk penyedia ini.',
     database_exists: 'Basis data dengan nama itu sudah ada.',
   },
   rates: {

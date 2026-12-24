@@ -151,7 +151,7 @@ func (r *Router) extractor(
 	}
 
 	fingerprint := sha256.Sum256([]byte(strings.Join(
-		[]string{providerID, endpoint, provider.Model, provider.APIKey}, "\x00",
+		[]string{providerID, endpoint, provider.SchemaID, provider.Model, provider.APIKey}, "\x00",
 	)))
 
 	r.mu.Lock()
@@ -185,7 +185,7 @@ func buildClient(
 ) (extraction.Extractor, error) {
 	switch spec.Kind {
 	case entity.ExtractionKindSnapToJSON:
-		client, err := snaptojson.New(endpoint, provider.APIKey, timeout, maxBytes)
+		client, err := snaptojson.New(endpoint, provider.APIKey, provider.SchemaID, timeout, maxBytes)
 		if err != nil {
 			return nil, err
 		}

@@ -48,12 +48,25 @@ func TestExtractionNormalize(t *testing.T) {
 			name: "a snaptojson provider never carries a model",
 			in: entity.Extraction{
 				Providers: map[string]entity.ExtractionProvider{
-					"snaptojson": {APIKey: "snap", Model: "ignored"},
+					"snaptojson": {APIKey: "snap", SchemaID: " schema-ref ", Model: "ignored"},
 				},
 			},
 			want: entity.Extraction{
 				Providers: map[string]entity.ExtractionProvider{
-					entity.ExtractionProviderSnapToJSON: {APIKey: "snap"},
+					entity.ExtractionProviderSnapToJSON: {APIKey: "snap", SchemaID: "schema-ref"},
+				},
+			},
+		},
+		{
+			name: "an openai-compatible provider never carries a schema id",
+			in: entity.Extraction{
+				Providers: map[string]entity.ExtractionProvider{
+					"openai": {APIKey: "key", SchemaID: "ignored", Model: "gpt-4o-mini"},
+				},
+			},
+			want: entity.Extraction{
+				Providers: map[string]entity.ExtractionProvider{
+					entity.ExtractionProviderOpenAI: {APIKey: "key", Model: "gpt-4o-mini"},
 				},
 			},
 		},
@@ -91,6 +104,17 @@ func TestExtractionValidate(t *testing.T) {
 				Active: entity.ExtractionProviderOpenAI,
 				Providers: map[string]entity.ExtractionProvider{
 					entity.ExtractionProviderOpenAI: {APIKey: "key", Model: "gpt-4o-mini"},
+				},
+			},
+		},
+		{
+			name: "valid snaptojson provider",
+			in: entity.Extraction{
+				Active: entity.ExtractionProviderSnapToJSON,
+				Providers: map[string]entity.ExtractionProvider{
+					entity.ExtractionProviderSnapToJSON: {
+						APIKey: "key", SchemaID: "0123456789abcdef0123456789abcdef",
+					},
 				},
 			},
 		},
@@ -135,10 +159,37 @@ func TestExtractionValidate(t *testing.T) {
 			in: entity.Extraction{
 				Active: entity.ExtractionProviderOpenRouter,
 				Providers: map[string]entity.ExtractionProvider{
-					entity.ExtractionProviderSnapToJSON: {APIKey: "key"},
+					entity.ExtractionProviderSnapToJSON: {APIKey: "key", SchemaID: "schema-ref"},
 				},
 			},
 			want: entity.ErrExtractionProviderUnknown,
+		},
+		{
+			name: "snaptojson needs a schema id",
+			in: entity.Extraction{
+				Providers: map[string]entity.ExtractionProvider{
+					entity.ExtractionProviderSnapToJSON: {APIKey: "key"},
+				},
+			},
+			want: entity.ErrExtractionSchema,
+		},
+		{
+			name: "snaptojson refuses an oversize schema id",
+			in: entity.Extraction{
+				Providers: map[string]entity.ExtractionProvider{
+					entity.ExtractionProviderSnapToJSON: {APIKey: "key", SchemaID: strings.Repeat("s", 65)},
+				},
+			},
+			want: entity.ErrExtractionSchema,
+		},
+		{
+			name: "openai-compatible refuses a schema id",
+			in: entity.Extraction{
+				Providers: map[string]entity.ExtractionProvider{
+					entity.ExtractionProviderOpenAI: {APIKey: "key", SchemaID: "schema-ref", Model: "gpt-4o-mini"},
+				},
+			},
+			want: entity.ErrExtractionSchema,
 		},
 	}
 

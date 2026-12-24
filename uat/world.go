@@ -67,7 +67,8 @@ const (
 
 	appSecret = "uat-secret-0123456789"
 
-	stubKey       = "project-key"
+	stubKey       = "s2j_MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY"
+	stubSchemaID  = "0123456789abcdef0123456789abcdef"
 	stubModel     = "gpt-4o-mini"
 	vendorTimeout = 10 * time.Second
 

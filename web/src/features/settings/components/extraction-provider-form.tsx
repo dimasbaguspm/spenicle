@@ -12,20 +12,26 @@ export function ExtractionProviderForm({
   formId,
   provider,
   apiKey,
+  schemaId,
   effectiveModel,
   needsModel,
+  needsSchema,
   error,
   onApiKey,
+  onSchemaId,
   onModel,
   onSubmit,
 }: {
   formId: string
   provider: ExtractionProviderInfo
   apiKey: string
+  schemaId: string
   effectiveModel: string
   needsModel: boolean
+  needsSchema: boolean
   error: string | undefined
   onApiKey: (next: string) => void
+  onSchemaId: (next: string) => void
   onModel: (next: string) => void
   onSubmit: () => void
 }) {
@@ -59,6 +65,26 @@ export function ExtractionProviderForm({
           {t(provider.saved ? 'reading.apiKeySavedHint' : 'reading.apiKeyHint')}
         </Text>
       </div>
+
+      {needsSchema ? (
+        <div className="space-y-1.5">
+          <Field label={t('reading.schemaID')}>
+            <TextInput
+              name="extraction-schema-id"
+              autoComplete="off"
+              value={schemaId}
+              placeholder={t('reading.schemaPlaceholder')}
+              aria-label={t('reading.schemaID')}
+              onChange={(event) => {
+                onSchemaId(event.target.value)
+              }}
+            />
+          </Field>
+          <Text as="p" tone="caption" className="text-text-faint">
+            {t('reading.schemaHint')}
+          </Text>
+        </div>
+      ) : null}
 
       {needsModel ? (
         <div className="space-y-2">

@@ -36,11 +36,11 @@ never edit it by hand, and change the page here when you change the block.
 | `POST` | `/api/password` | rotate the instance password, optionally minting a token | [`POST_api_password.md`](./POST_api_password.md) |
 | `GET` | `/api/settings` | the in-app settings the shell reads | [`GET_api_settings.md`](./GET_api_settings.md) |
 | `PATCH` | `/api/settings` | rename the owner; no other field is patchable | [`PATCH_api_settings.md`](./PATCH_api_settings.md) |
-| `GET` | `/api/settings/snaptojson` | receipt-reading status, never the key (root only) | [`GET_api_settings_snaptojson.md`](./GET_api_settings_snaptojson.md) |
-| `PATCH` | `/api/settings/snaptojson` | save the SnapToJSON key (root only) | [`PATCH_api_settings_snaptojson.md`](./PATCH_api_settings_snaptojson.md) |
-| `DELETE` | `/api/settings/snaptojson` | clear the saved key and turn receipt reading off (root only) | [`DELETE_api_settings_snaptojson.md`](./DELETE_api_settings_snaptojson.md) |
-| `GET` | `/api/settings/extraction` | extraction providers, saved/active state and model, never a key (root only) | [`GET_api_settings_extraction.md`](./GET_api_settings_extraction.md) |
-| `PATCH` | `/api/settings/extraction` | save one provider's key/model and make it active (root only) | [`PATCH_api_settings_extraction.md`](./PATCH_api_settings_extraction.md) |
+| `GET` | `/api/settings/snaptojson` | legacy receipt-reading status (`enabled`, `schema_id`), never the key (root only) | [`GET_api_settings_snaptojson.md`](./GET_api_settings_snaptojson.md) |
+| `PATCH` | `/api/settings/snaptojson` | save the SnapToJSON key and schema_id (root only) | [`PATCH_api_settings_snaptojson.md`](./PATCH_api_settings_snaptojson.md) |
+| `DELETE` | `/api/settings/snaptojson` | clear the saved key and schema_id and turn receipt reading off (root only) | [`DELETE_api_settings_snaptojson.md`](./DELETE_api_settings_snaptojson.md) |
+| `GET` | `/api/settings/extraction` | extraction providers, saved/active state, schema_id/model, never a key (root only) | [`GET_api_settings_extraction.md`](./GET_api_settings_extraction.md) |
+| `PATCH` | `/api/settings/extraction` | save one provider's key/schema_id/model and make it active (root only) | [`PATCH_api_settings_extraction.md`](./PATCH_api_settings_extraction.md) |
 | `DELETE` | `/api/settings/extraction` | remove a saved provider (or all); refuses while it still polls (root only) | [`DELETE_api_settings_extraction.md`](./DELETE_api_settings_extraction.md) |
 | `GET` | `/api/meta` | bootstrap payload: settings, accounts, payees, recurring rules, currencies | [`GET_api_meta.md`](./GET_api_meta.md) |
 | `GET` | `/api/accounts` | every account with the balance the ledger implies | [`GET_api_accounts.md`](./GET_api_accounts.md) |

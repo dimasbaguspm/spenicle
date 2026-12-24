@@ -330,8 +330,9 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       — SnapToJSON and OpenAI-compatible OpenAI, OpenRouter and OpenCode Go —
                       each with a mutually exclusive switch that activates a saved provider or
                       turns reading off without dropping keys, a Set up/Edit key button opening
-                      a credentials dialog with API key, model field/suggestions for compatible
-                      providers and confirmation-gated Remove key; provider base URLs are
+                      a credentials dialog with API key, schema ID for SnapToJSON, model
+                      field/suggestions for compatible providers and confirmation-gated Remove
+                      key; provider base URLs are
                       server-side presets and cannot be set through the API or UI; keys are never
                       echoed, logged or journaled, and every process resolves changes without a
                       restart),
@@ -611,16 +612,17 @@ stores and every timeout are constants in `internal/common/config/config.go`.
 | `APP_TRUSTED_PROXIES` | — | comma-separated proxy IPs/CIDRs whose `X-Forwarded-For` is trusted for client-IP rate limits; empty trusts only the direct peer |
 
 Extraction is product config, not an env var. The root-only `GET`/`PATCH`/`DELETE
-/api/settings/extraction` routes save several provider entries (a key and optional model each)
-under the sealed `extraction` setting with one active; `GET`/`PATCH`/`DELETE
-/api/settings/snaptojson` stay as a SnapToJSON alias over the same map, and the legacy
-`snaptojson` row is read as fallback until the first new save. Provider base URLs are fixed
-server-side presets. Responses never carry a key, and the key is never echoed, logged, or written
-to the journal. Both processes resolve the saved providers on their next pass through
-`config.Router`; a capture is polled with the provider recorded on its `extraction_rail`, so the
-active provider can change without misrouting a queued job. The prompt, embedded draft schema
+/api/settings/extraction` routes save several provider entries (a key, a `schema_id` for SnapToJSON,
+and an optional model each) under the sealed `extraction` setting with one active;
+`GET`/`PATCH`/`DELETE /api/settings/snaptojson` stay as a SnapToJSON alias over the same map (its
+PATCH takes both `api_key` and `schema_id`), and the legacy `snaptojson` row is read as fallback
+until the first new save. Provider base URLs are fixed server-side presets. Responses never carry
+a key, and the key is never echoed, logged, or written to the journal. Both processes resolve the
+saved providers on their next pass through `config.Router`; a capture is polled with the provider
+recorded on its `extraction_rail`, so the active provider can change without misrouting a queued
+job. The prompt, embedded draft schema
 (`internal/repository/extraction/draft`) and validation are backend-owned (`draft-v1`); BYOK
-supplies provider and model only.
+supplies provider, the SnapToJSON schema ID and model only.
 
 `APP_SECRET` is mandatory: `config.Load` fails without it, and `EnsureBaseline`
 fails when its fingerprint does not match `settings.secret_fingerprint`. There is no

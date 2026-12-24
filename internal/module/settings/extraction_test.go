@@ -32,8 +32,10 @@ func TestSaveExtractionKeepsSeveralProvidersSealed(t *testing.T) {
 	in := entity.Extraction{
 		Active: entity.ExtractionProviderOpenAI,
 		Providers: map[string]entity.ExtractionProvider{
-			entity.ExtractionProviderSnapToJSON: {APIKey: "sjs_secret"},
-			entity.ExtractionProviderOpenAI:     {APIKey: "sk-or-secret", Model: "gpt-4o-mini"},
+			entity.ExtractionProviderSnapToJSON: {
+				APIKey: "sjs_secret", SchemaID: "schema-ref",
+			},
+			entity.ExtractionProviderOpenAI: {APIKey: "sk-or-secret", Model: "gpt-4o-mini"},
 		},
 	}
 
@@ -81,6 +83,10 @@ func TestSaveExtractionKeepsSeveralProvidersSealed(t *testing.T) {
 	if reloaded.Providers[entity.ExtractionProviderOpenAI].APIKey != "sk-or-secret" {
 		t.Fatal("switching active must keep the other provider's key")
 	}
+
+	if reloaded.Providers[entity.ExtractionProviderSnapToJSON].SchemaID != "schema-ref" {
+		t.Fatal("switching active must keep the other provider's schema id")
+	}
 }
 
 func TestLoadExtractionFallsBackToTheLegacySnapToJSONRow(t *testing.T) {
@@ -111,9 +117,12 @@ func TestLoadExtractionFallsBackToTheLegacySnapToJSONRow(t *testing.T) {
 		t.Fatalf("load: %v", err)
 	}
 
-	if config.Active != entity.ExtractionProviderSnapToJSON ||
-		config.Providers[entity.ExtractionProviderSnapToJSON].APIKey != "legacy-key" {
-		t.Fatalf("legacy fallback = %+v", config)
+	if config.Active != "" || config.Enabled() {
+		t.Fatalf("legacy fallback = %+v, want a saved key with reading off until a schema id is set", config)
+	}
+
+	if config.Providers[entity.ExtractionProviderSnapToJSON].APIKey != "legacy-key" {
+		t.Fatalf("legacy fallback = %+v, want the old key kept", config)
 	}
 
 	if _, err = service.ClearExtractionProvider(ctx, entity.ExtractionProviderSnapToJSON); err != nil {
@@ -185,7 +194,9 @@ func TestSaveSnapToJSONMergesIntoTheExtractionMap(t *testing.T) {
 		t.Fatalf("save extraction: %v", err)
 	}
 
-	if _, err = service.SaveSnapToJSON(ctx, entity.SnapToJSON{APIKey: "snap-key"}); err != nil {
+	if _, err = service.SaveSnapToJSON(ctx, entity.SnapToJSON{
+		APIKey: "snap-key", SchemaID: "schema-ref",
+	}); err != nil {
 		t.Fatalf("save snaptojson: %v", err)
 	}
 
