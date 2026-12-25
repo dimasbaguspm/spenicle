@@ -23,11 +23,11 @@ const posting = (accountRef: string, amountMinor: string): Posting =>
     fx_source: 'identity',
   }) as unknown as Posting
 
-const entry = (postings: Posting[]): Entry =>
+const entry = (postings: Posting[], currency = 'IDR'): Entry =>
   ({
     ref: 'e'.repeat(32),
     occurred_on: '2026-12-12',
-    currency: 'IDR',
+    currency,
     source: 'manual',
     postings,
   }) as unknown as Entry
@@ -95,5 +95,17 @@ describe('editDraft', () => {
     })
 
     expect([expense.values?.type, income.values?.type]).toStrictEqual(['expense', 'income'])
+  })
+
+  it('reads a foreign entry at its own currency scale', () => {
+    const draft = editDraft({
+      entry: entry([posting('groceries', '1000'), posting('cash', '-1000')], 'USD'),
+      accounts,
+      scale: { currency: 'IDR', units: 0, unitsOf: (code) => (code === 'USD' ? 2 : 0) },
+    })
+
+    expect(draft.scale).toMatchObject({ currency: 'USD', units: 2 })
+    expect(draft.values?.currency).toBe('USD')
+    expect(draft.values?.lines[0]?.amount).toBe('10.00')
   })
 })

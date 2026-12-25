@@ -60,7 +60,7 @@ export function NewRecurringPage() {
               submitLabel={t('recurring.form.save')}
               onCancel={() => void navigate({ to: '/manage/recurring' })}
               onSubmit={(values) => {
-                const body = recurringBody(values, money.scale.currency, money.scale.units)
+                const body = recurringBody(values, money.scale.units)
 
                 if (body === undefined) {
                   setInvalid(true)

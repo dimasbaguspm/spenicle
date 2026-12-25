@@ -25,6 +25,7 @@ export const EntryForm = Schema.Struct({
   accountRef: Schema.NonEmptyString,
   toAccountRef: Schema.String,
   payeeRef: Schema.String,
+  currency: Schema.String.pipe(Schema.check(Schema.isPattern(/^[A-Z]{3}$/))),
   lines: Schema.Array(EntryLine),
 })
 
@@ -36,9 +37,25 @@ export type EntryFormValues = typeof EntryForm.Type
  * categories it paid for, the account it touched, and which day. A transfer reads type, from, to,
  * amount, note, day. Every form that writes an entry reads these two lists.
  */
-export const entryFieldOrder = ['type', 'note', 'payee', 'lines', 'account', 'day'] as const
+export const entryFieldOrder = [
+  'type',
+  'note',
+  'payee',
+  'currency',
+  'lines',
+  'account',
+  'day',
+] as const
 
-export const transferFieldOrder = ['type', 'account', 'toAccount', 'lines', 'note', 'day'] as const
+export const transferFieldOrder = [
+  'type',
+  'account',
+  'toAccount',
+  'currency',
+  'lines',
+  'note',
+  'day',
+] as const
 
 export type EntryField = (typeof entryFieldOrder)[number]
 export type TransferField = (typeof transferFieldOrder)[number]
@@ -53,6 +70,7 @@ export const emptyEntryForm = (
     type?: EntryType | undefined
     accountRef?: string | undefined
     categoryRef?: string | undefined
+    currency?: string | undefined
   } = {},
 ): EntryFormValues => ({
   type: first.type ?? 'expense',
@@ -61,6 +79,7 @@ export const emptyEntryForm = (
   payeeRef: '',
   accountRef: first.accountRef ?? '',
   toAccountRef: '',
+  currency: first.currency ?? '',
   lines: [{ categoryRef: first.categoryRef ?? '', amount: '' }],
 })
 
@@ -167,6 +186,10 @@ export const entryResolver: Resolver<EntryFormValues> = (values) => {
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(values.occurredOn)) {
     errors.occurredOn = { type: 'validate', message: 'form.pickDay' }
+  }
+
+  if (!/^[A-Z]{3}$/.test(values.currency)) {
+    errors.currency = { type: 'validate', message: 'form.pickCurrency' }
   }
 
   if (Object.keys(errors).length > 0) {

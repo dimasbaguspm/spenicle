@@ -1,7 +1,7 @@
 import type { Account, Entry } from '@/shared/api/types'
 import { accountIndex, isCategoryKind, isMoneyKind } from '@/shared/lib/account'
 import type { EntryFormValues } from '@/shared/lib/entry-form'
-import { formatMoney, type MoneyScale } from '@/shared/lib/money'
+import { scaleForCurrency, formatMoney, type MoneyScale } from '@/shared/lib/money'
 
 /**
  * The fields a client may type into the edit form, as the form itself holds them. A split is the
@@ -16,6 +16,8 @@ type EditDraft = {
   editable: boolean
   /** the accounts the shared entry form may offer: same-currency money legs and live categories */
   accounts: Account[]
+  /** the entry's own currency scale: its native amounts are never read at the base scale */
+  scale: MoneyScale
 }
 
 /**
@@ -34,6 +36,9 @@ export function editDraft({
 }): EditDraft {
   const index = accountIndex(accounts)
   const postings = entry?.postings ?? []
+  const entryScale =
+    entry === undefined ? scale : scaleForCurrency(entry.currency || scale.currency, scale)
+  const currency = entry?.currency || entryScale.currency
   const moneyLegs = postings.filter((posting) => isMoneyKind(index.get(posting.account_ref)?.kind))
   const categoryLegs = postings.filter((posting) =>
     isCategoryKind(index.get(posting.account_ref)?.kind),
@@ -62,7 +67,7 @@ export function editDraft({
             ? -BigInt(outgoingLeg.amount_minor)
             : BigInt(outgoingLeg.amount_minor)
           ).toString(),
-          scale.units,
+          entryScale.units,
         ).toDecimal()
 
   const values: EntryEditValues | undefined =
@@ -76,6 +81,7 @@ export function editDraft({
             payeeRef: entry.payee?.ref ?? '',
             accountRef: outgoingLeg?.account_ref ?? '',
             toAccountRef: targetLeg?.account_ref ?? '',
+            currency,
             lines: [{ categoryRef: '', amount: transferAmount }],
           }
         : {
@@ -85,9 +91,10 @@ export function editDraft({
             payeeRef: entry.payee?.ref ?? '',
             accountRef: moneyLeg?.account_ref ?? '',
             toAccountRef: '',
+            currency,
             lines: categoryLegs.map((posting) => ({
               categoryRef: posting.account_ref,
-              amount: formatMoney(posting.amount_minor, scale.units).absolute().toDecimal(),
+              amount: formatMoney(posting.amount_minor, entryScale.units).absolute().toDecimal(),
             })),
           }
 
@@ -105,5 +112,6 @@ export function editDraft({
     values,
     editable,
     accounts: [...money, ...categories],
+    scale: entryScale,
   }
 }

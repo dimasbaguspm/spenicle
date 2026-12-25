@@ -15,6 +15,7 @@ const values = (over: Partial<EntryFormValues> = {}): EntryFormValues => ({
   payeeRef: '',
   accountRef: 'cash',
   toAccountRef: '',
+  currency: 'IDR',
   lines: [{ categoryRef: 'groceries', amount: '60000' }],
   ...over,
 })
@@ -27,14 +28,15 @@ const resolve = (form: EntryFormValues) =>
 
 describe('emptyEntryForm', () => {
   it('starts as a list of one empty line and an explicit type', () => {
-    const form = emptyEntryForm('2026-12-12', { accountRef: 'cash' })
+    const form = emptyEntryForm('2026-12-12', { accountRef: 'cash', currency: 'USD' })
 
-    expect([form.type, form.accountRef, form.toAccountRef, form.lines]).toStrictEqual([
-      'expense',
-      'cash',
-      '',
-      [{ categoryRef: '', amount: '' }],
-    ])
+    expect([
+      form.type,
+      form.accountRef,
+      form.toAccountRef,
+      form.currency,
+      form.lines,
+    ]).toStrictEqual(['expense', 'cash', '', 'USD', [{ categoryRef: '', amount: '' }]])
   })
 })
 
@@ -125,9 +127,15 @@ describe('entryResolver', () => {
   const cases: {
     name: string
     form: EntryFormValues
-    field: 'lines' | 'accountRef' | 'toAccountRef' | 'occurredOn'
+    field: 'lines' | 'accountRef' | 'toAccountRef' | 'occurredOn' | 'currency'
     want: string
   }[] = [
+    {
+      name: 'names the missing currency',
+      form: values({ currency: '' }),
+      field: 'currency',
+      want: 'form.pickCurrency',
+    },
     {
       name: 'names the line that has no category',
       form: values({

@@ -1,13 +1,14 @@
 import type { Account, Entry } from '@/shared/api/types'
-import { formatMoney, type MoneyScale } from '@/shared/lib/money'
+import { formatMoney, scaleForCurrency, type MoneyScale } from '@/shared/lib/money'
 import { isCategoryKind, isMoneyKind } from '@/shared/lib/account'
 
-/** The four answers a rule starts from, spelled as the new-rule page reads them. */
+/** The five answers a rule starts from, spelled as the new-rule page reads them. */
 export type RecurringPrefill = {
   payee: string
   account: string
   category: string
   amount: string
+  currency: string
 }
 
 /**
@@ -33,10 +34,13 @@ export function recurringPrefill(
     return undefined
   }
 
+  const entryScale = scaleForCurrency(entry.currency || scale.currency, scale)
+
   return {
     payee: entry.payee?.ref ?? '',
     account: money.account_ref,
     category: category.account_ref,
-    amount: formatMoney(money.amount_minor, scale.units).absolute().toDecimal(),
+    amount: formatMoney(money.amount_minor, entryScale.units).absolute().toDecimal(),
+    currency: entryScale.currency,
   }
 }

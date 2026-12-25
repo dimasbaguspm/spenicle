@@ -113,6 +113,7 @@ export function CaptureEntryPage({ captureRef }: { captureRef: string }) {
     rawText: capture.raw_text,
     refs,
     income: draft?.income === true,
+    currency: money.scale.currency,
   })
   const hints = {
     payee:

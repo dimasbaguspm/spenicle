@@ -6,6 +6,7 @@ import {
   entrySearch,
   messageSearch,
   newEntrySearch,
+  recurringPrefillSearch,
   welcomeSearch,
 } from './search'
 
@@ -87,5 +88,11 @@ describe('route drawer search', () => {
     expect(welcomeSearch({ step: 'start' })).toStrictEqual({ step: 'start' })
     expect(welcomeSearch({ step: 'unknown' })).toStrictEqual({})
     expect(welcomeSearch({})).toStrictEqual({})
+  })
+
+  it('carries a recurring prefill currency with the rest', () => {
+    expect(
+      recurringPrefillSearch({ amount: '10.00', currency: 'USD', payee: 'p'.repeat(32) }),
+    ).toStrictEqual({ amount: '10.00', currency: 'USD', payee: 'p'.repeat(32) })
   })
 })

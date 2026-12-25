@@ -169,6 +169,7 @@ export function ManualFields({
 
   const fields: Record<EntryField | TransferField, ReactNode> = {
     type: <EntryTypeField form={form} onChange={changeType} />,
+    currency: null,
     note: (
       <NoteField<EntryFormValues>
         name="note"

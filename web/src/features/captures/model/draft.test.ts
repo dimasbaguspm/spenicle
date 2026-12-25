@@ -110,8 +110,9 @@ describe('draft matching', () => {
 
   it('writes the matched refs into the form defaults', () => {
     const values = draftDefaults({
-      read: { amount: '42000', occurredOn: '2026-12-15', note: 'Kopi Susu' },
+      read: { amount: '42000', occurredOn: '2026-12-15', note: 'Kopi Susu', currency: 'IDR' },
       rawText: 'raw',
+      currency: 'IDR',
       refs: {
         payeeRef: 'kopi',
         accountRef: 'bca',
@@ -122,6 +123,7 @@ describe('draft matching', () => {
 
     expect(values.payeeRef).toBe('kopi')
     expect(values.accountRef).toBe('bca')
+    expect(values.currency).toBe('IDR')
     expect(values.lines[0]).toStrictEqual({ categoryRef: 'grocery', amount: '42000' })
     expect(values.occurredOn).toBe('2026-12-15')
     expect(values.note).toBe('Kopi Susu')
