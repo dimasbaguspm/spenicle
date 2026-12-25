@@ -15,11 +15,11 @@ const accounts = accountIndex([
   { ref: 'salary', name: 'Salary', kind: 'income' } as unknown as Account,
 ])
 
-const posting = (accountRef: string, amountMinor: string): Posting =>
+const posting = (accountRef: string, amountMinor: string, baseMinor = amountMinor): Posting =>
   ({
     account_ref: accountRef,
     amount_minor: amountMinor,
-    base_amount_minor: amountMinor,
+    base_amount_minor: baseMinor,
     fx_rate: '1',
     fx_source: 'identity',
   }) as unknown as Posting
@@ -137,6 +137,18 @@ describe('entryRow', () => {
 
     expect(row.baseMinor).toBe('-100000')
   })
+
+  it('shows a foreign entry in the base currency at the base scale', () => {
+    const usd = entry([posting('groceries', '1000', '160000'), posting('cash', '-1000', '-160000')])
+
+    expect(
+      entryRow(usd, accounts, {
+        currency: 'IDR',
+        units: 0,
+        unitsOf: (code) => (code === 'USD' ? 2 : 0),
+      }),
+    ).toMatchObject({ amount: '160.000', baseMinor: '-160000' })
+  })
 })
 
 describe('entryLines', () => {
@@ -182,5 +194,16 @@ describe('entryLines', () => {
     })
 
     expect(wrong.map((tc) => tc.name)).toStrictEqual([])
+  })
+
+  it('shows a foreign split line in the base currency at the base scale', () => {
+    const usd = entry([posting('groceries', '1000', '160000'), posting('cash', '-1000', '-160000')])
+    const lines = entryLines(usd, accounts, {
+      currency: 'IDR',
+      units: 0,
+      unitsOf: (code) => (code === 'USD' ? 2 : 0),
+    })
+
+    expect(lines.map((line) => line.amount)).toStrictEqual(['160.000'])
   })
 })

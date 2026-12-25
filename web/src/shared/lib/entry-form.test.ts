@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest'
 
 import {
   emptyEntryForm,
+  entryPayload,
   entryPostings,
   entryResolver,
   linesTotal,
+  withEntryDraft,
   type EntryFormValues,
 } from './entry-form'
 
@@ -15,6 +17,7 @@ const values = (over: Partial<EntryFormValues> = {}): EntryFormValues => ({
   payeeRef: '',
   accountRef: 'cash',
   toAccountRef: '',
+  currency: 'IDR',
   lines: [{ categoryRef: 'groceries', amount: '60000' }],
   ...over,
 })
@@ -27,14 +30,15 @@ const resolve = (form: EntryFormValues) =>
 
 describe('emptyEntryForm', () => {
   it('starts as a list of one empty line and an explicit type', () => {
-    const form = emptyEntryForm('2026-12-12', { accountRef: 'cash' })
+    const form = emptyEntryForm('2026-12-12', { accountRef: 'cash', currency: 'USD' })
 
-    expect([form.type, form.accountRef, form.toAccountRef, form.lines]).toStrictEqual([
-      'expense',
-      'cash',
-      '',
-      [{ categoryRef: '', amount: '' }],
-    ])
+    expect([
+      form.type,
+      form.accountRef,
+      form.toAccountRef,
+      form.currency,
+      form.lines,
+    ]).toStrictEqual(['expense', 'cash', '', 'USD', [{ categoryRef: '', amount: '' }]])
   })
 })
 
@@ -49,7 +53,60 @@ describe('linesTotal', () => {
   })
 })
 
+describe('withEntryDraft', () => {
+  const base = emptyEntryForm('2026-12-12', { accountRef: 'cash', currency: 'IDR' })
+
+  it('fills an old persisted draft that has no currency from the base currency', () => {
+    expect(withEntryDraft(base, { note: 'old' }, 'IDR')).toMatchObject({
+      note: 'old',
+      currency: 'IDR',
+    })
+  })
+
+  it('keeps the draft currency when it named one', () => {
+    expect(withEntryDraft(base, { currency: 'USD' }, 'IDR').currency).toBe('USD')
+  })
+})
+
+describe('entryPayload', () => {
+  const scale = {
+    currency: 'IDR',
+    units: 0,
+    unitsOf: (code: string) => (code === 'USD' ? 2 : 0),
+  }
+
+  it('posts a switched foreign currency with its own minor units', () => {
+    expect(
+      entryPayload(
+        values({
+          currency: 'USD',
+          lines: [{ categoryRef: 'groceries', amount: '10.00' }],
+        }),
+        scale,
+      ),
+    ).toStrictEqual({
+      currency: 'USD',
+      postings: [
+        { account_ref: 'groceries', amount_minor: '1000' },
+        { account_ref: 'cash', amount_minor: '-1000' },
+      ],
+    })
+  })
+})
+
 describe('entryPostings', () => {
+  it('converts a foreign amount at its own units', () => {
+    const postings = entryPostings(
+      values({ currency: 'USD', lines: [{ categoryRef: 'groceries', amount: '10.00' }] }),
+      2,
+    )
+
+    expect(postings).toStrictEqual([
+      { account_ref: 'groceries', amount_minor: '1000' },
+      { account_ref: 'cash', amount_minor: '-1000' },
+    ])
+  })
+
   it('splits an expense across its categories and one money leg', () => {
     const postings = entryPostings(
       values({
@@ -105,6 +162,21 @@ describe('entryPostings', () => {
 })
 
 describe('entryResolver', () => {
+  it('keeps edit conversion fields through decoding', () => {
+    const result = resolve(values({ baseTotal: '165000', fxRate: '16500' }))
+
+    expect(result.errors).toStrictEqual({})
+    expect(result.values).toMatchObject({ baseTotal: '165000', fxRate: '16500' })
+  })
+
+  it('refuses a foreign edit with no positive converted total', () => {
+    const result = resolve(values({ baseTotal: '', fxRate: '' }))
+
+    expect(result.errors).toMatchObject({
+      baseTotal: { message: 'form.pickConvertedTotal' },
+    })
+  })
+
   it('accepts a line with a category and an amount', () => {
     expect(resolve(values()).errors).toStrictEqual({})
   })
@@ -125,9 +197,15 @@ describe('entryResolver', () => {
   const cases: {
     name: string
     form: EntryFormValues
-    field: 'lines' | 'accountRef' | 'toAccountRef' | 'occurredOn'
+    field: 'lines' | 'accountRef' | 'toAccountRef' | 'occurredOn' | 'currency'
     want: string
   }[] = [
+    {
+      name: 'names the missing currency',
+      form: values({ currency: '' }),
+      field: 'currency',
+      want: 'form.pickCurrency',
+    },
     {
       name: 'names the line that has no category',
       form: values({

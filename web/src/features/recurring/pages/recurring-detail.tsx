@@ -13,7 +13,7 @@ import { usePatchRecurring, useRecurring } from '../queries'
 import { useApiError } from '@/shared/hooks/use-api-error'
 import { useMoney } from '@/shared/hooks/use-money'
 import { cn } from '@/shared/lib/cn'
-import { formatMoney } from '@/shared/lib/money'
+import { formatMoney, scaleForCurrency } from '@/shared/lib/money'
 import { deeplink } from '@/shared/lib/deeplink'
 import { absent } from '@/shared/lib/text'
 import { OccurrenceList } from '../components/occurrence-list'
@@ -134,9 +134,10 @@ export function RecurringDetailPage() {
                 {rule.total_minor === undefined ? null : (
                   <Fact
                     label={t('recurring.detail.total')}
-                    value={formatMoney(rule.total_minor, money.scale.units).toDisplay(
-                      money.scale.currency,
-                    )}
+                    value={formatMoney(
+                      rule.total_minor,
+                      scaleForCurrency(rule.currency, money.scale).units,
+                    ).toDisplay(rule.currency)}
                   />
                 )}
                 <Fact label={t('recurring.detail.endsOn')} value={rule.ends_on ?? absent} />

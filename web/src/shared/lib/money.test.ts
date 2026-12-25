@@ -1,6 +1,21 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatMoney, groupFigure, parseMoney, plainFigure } from '@/shared/lib/money'
+import {
+  formatMoney,
+  groupFigure,
+  parseMoney,
+  plainFigure,
+  scaleForCurrency,
+} from '@/shared/lib/money'
+
+describe('scaleForCurrency', () => {
+  it('resolves another currency scale through unitsOf', () => {
+    const base = { currency: 'IDR', units: 0, unitsOf: (code: string) => (code === 'USD' ? 2 : 0) }
+
+    expect(scaleForCurrency('USD', base)).toMatchObject({ currency: 'USD', units: 2 })
+    expect(scaleForCurrency('XYZ', base)).toMatchObject({ currency: 'XYZ', units: 0 })
+  })
+})
 
 describe('groupFigure', () => {
   it('spends the dot on the thousands when the currency has no fraction', () => {

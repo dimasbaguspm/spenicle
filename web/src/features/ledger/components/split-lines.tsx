@@ -129,22 +129,22 @@ export function SplitLines({ form, options, scale }: SplitLinesProps) {
  * document is visible while it is being typed rather than after it is posted.
  */
 export function SplitReference({
-  totalMinor,
-  scale,
+  reference,
 }: {
-  totalMinor: string | undefined
-  scale: MoneyScale
+  reference: { totalMinor: string; scale: MoneyScale } | undefined
 }) {
   const { t } = useTranslation()
 
-  if (totalMinor === undefined || totalMinor === '') {
+  if (reference === undefined || reference.totalMinor === '') {
     return null
   }
 
   return (
     <Text as="span" tone="caption" className="text-text-faint tabular-nums">
       {t('entry.composeForm.readTotal', {
-        total: formatMoney(totalMinor, scale.units).absolute().toDisplay(scale.currency),
+        total: formatMoney(reference.totalMinor, reference.scale.units)
+          .absolute()
+          .toDisplay(reference.scale.currency),
       })}
     </Text>
   )

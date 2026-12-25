@@ -3,7 +3,7 @@ import { invalidFormKey } from '@/shared/lib/form-error'
 import type { FieldErrors, Resolver } from 'react-hook-form'
 
 import { DateFormat, formatDate } from '@/shared/lib/date'
-import { parseMoney, type MoneyAmount } from '@/shared/lib/money'
+import { parseMoney, scaleForCurrency, type MoneyAmount, type MoneyScale } from '@/shared/lib/money'
 
 /**
  * One entry is a payment and the categories it paid for, or a transfer between two of the
@@ -25,7 +25,10 @@ export const EntryForm = Schema.Struct({
   accountRef: Schema.NonEmptyString,
   toAccountRef: Schema.String,
   payeeRef: Schema.String,
+  currency: Schema.String.pipe(Schema.check(Schema.isPattern(/^[A-Z]{3}$/))),
   lines: Schema.Array(EntryLine),
+  baseTotal: Schema.optionalKey(Schema.String),
+  fxRate: Schema.optionalKey(Schema.String),
 })
 
 export type EntryLineValues = typeof EntryLine.Type
@@ -36,9 +39,25 @@ export type EntryFormValues = typeof EntryForm.Type
  * categories it paid for, the account it touched, and which day. A transfer reads type, from, to,
  * amount, note, day. Every form that writes an entry reads these two lists.
  */
-export const entryFieldOrder = ['type', 'note', 'payee', 'lines', 'account', 'day'] as const
+export const entryFieldOrder = [
+  'type',
+  'note',
+  'payee',
+  'currency',
+  'lines',
+  'account',
+  'day',
+] as const
 
-export const transferFieldOrder = ['type', 'account', 'toAccount', 'lines', 'note', 'day'] as const
+export const transferFieldOrder = [
+  'type',
+  'account',
+  'toAccount',
+  'currency',
+  'lines',
+  'note',
+  'day',
+] as const
 
 export type EntryField = (typeof entryFieldOrder)[number]
 export type TransferField = (typeof transferFieldOrder)[number]
@@ -53,6 +72,7 @@ export const emptyEntryForm = (
     type?: EntryType | undefined
     accountRef?: string | undefined
     categoryRef?: string | undefined
+    currency?: string | undefined
   } = {},
 ): EntryFormValues => ({
   type: first.type ?? 'expense',
@@ -61,6 +81,7 @@ export const emptyEntryForm = (
   payeeRef: '',
   accountRef: first.accountRef ?? '',
   toAccountRef: '',
+  currency: first.currency ?? '',
   lines: [{ categoryRef: first.categoryRef ?? '', amount: '' }],
 })
 
@@ -70,6 +91,25 @@ export function linesTotal(lines: readonly EntryLineValues[], units: number): Mo
     (sum, line) => sum.add(parseMoney(line.amount, units)),
     parseMoney('0', units),
   )
+}
+
+/** The persisted draft merged over the fresh form, with the base currency when it has none. */
+export function withEntryDraft(
+  base: EntryFormValues,
+  draft: Partial<EntryFormValues> | null,
+  currency: string,
+): EntryFormValues {
+  return { ...base, ...draft, currency: draft?.currency || currency }
+}
+
+/** What the form sends: the chosen currency and the postings at its own minor units. */
+export function entryPayload(
+  values: EntryFormValues,
+  base: MoneyScale,
+): { currency: string; postings: { account_ref: string; amount_minor: string }[] } {
+  const scale = scaleForCurrency(values.currency || base.currency, base)
+
+  return { currency: scale.currency, postings: entryPostings(values, scale.units) }
 }
 
 /**
@@ -167,6 +207,19 @@ export const entryResolver: Resolver<EntryFormValues> = (values) => {
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(values.occurredOn)) {
     errors.occurredOn = { type: 'validate', message: 'form.pickDay' }
+  }
+
+  if (!/^[A-Z]{3}$/.test(values.currency)) {
+    errors.currency = { type: 'validate', message: 'form.pickCurrency' }
+  }
+
+  if (
+    values.fxRate !== undefined &&
+    (!amountIsPositive(values.baseTotal ?? '') ||
+      !/^[0-9]+(\.[0-9]+)?$/.test(values.fxRate) ||
+      !/[1-9]/.test(values.fxRate))
+  ) {
+    errors.baseTotal = { type: 'validate', message: 'form.pickConvertedTotal' }
   }
 
   if (Object.keys(errors).length > 0) {

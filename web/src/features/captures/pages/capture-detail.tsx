@@ -45,7 +45,13 @@ export function CaptureReviewPage() {
   const draft = parseDraft(capture?.draft_json)
   const unitsOf = (code: string): number =>
     meta.data?.currencies.find((row) => row.code === code)?.minor_units ?? money.scale.units
-  const facts = draftFacts(draft, unitsOf, money.scale.currency, t)
+  const facts = draftFacts(
+    draft,
+    unitsOf,
+    money.scale.currency,
+    t,
+    (meta.data?.currencies ?? []).map((row) => row.code),
+  )
 
   const settled = useEntry(capture?.resolved_entry_ref ?? '')
   const prefill = recurringPrefill(settled.data, meta.data?.accounts ?? [], money.scale)

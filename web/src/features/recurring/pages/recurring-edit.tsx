@@ -13,6 +13,7 @@ import { usePatchRecurring, useRecurring } from '../queries'
 import { useMoney } from '@/shared/hooks/use-money'
 import { absent } from '@/shared/lib/text'
 import { deeplink } from '@/shared/lib/deeplink'
+import { scaleForCurrency } from '@/shared/lib/money'
 import { RecurringFields } from '../components/rule-form'
 import { recurringPatch, recurringResolver, recurringValues } from '../model/form'
 import { recurringRow } from '../model/row'
@@ -35,6 +36,7 @@ export function EditRecurringPage() {
   const [invalid, setInvalid] = useState(false)
 
   const rule = held.data?.recurring[0]
+  const ruleScale = rule === undefined ? money.scale : scaleForCurrency(rule.currency, money.scale)
   const accounts = meta.data?.accounts ?? []
   const payees = meta.data?.payees ?? []
   const row = rule === undefined ? undefined : recurringRow(rule, payees, accounts, money.scale, t)
@@ -106,12 +108,12 @@ export function EditRecurringPage() {
               </div>
 
               <Form
-                defaultValues={recurringValues(rule, money.scale.units)}
+                defaultValues={recurringValues(rule, ruleScale.units)}
                 resolver={recurringResolver}
                 submitLabel={t('recurring.form.saveChanges')}
                 onCancel={() => void navigate({ to: '/manage/recurring/$ref', params: { ref } })}
                 onSubmit={(values) => {
-                  const body = recurringPatch(values, money.scale.units)
+                  const body = recurringPatch(values, ruleScale.units)
 
                   if (body === undefined) {
                     setInvalid(true)
@@ -133,7 +135,7 @@ export function EditRecurringPage() {
                   <RecurringFields
                     accounts={accounts}
                     payees={payees}
-                    units={money.scale.units}
+                    scale={money.scale}
                     lockedIdentity
                   />
                 )}

@@ -67,13 +67,14 @@ export type RecurringPrefillSearch = {
   account?: string
   category?: string
   amount?: string
+  currency?: string
 }
 
 export const recurringPrefillSearch = withDrawerSearch(
   (raw: Record<string, unknown>): RecurringPrefillSearch => {
     const carried: RecurringPrefillSearch = {}
 
-    for (const key of ['payee', 'account', 'category', 'amount'] as const) {
+    for (const key of ['payee', 'account', 'category', 'amount', 'currency'] as const) {
       const value = raw[key]
 
       if (typeof value === 'string' && value !== '') {

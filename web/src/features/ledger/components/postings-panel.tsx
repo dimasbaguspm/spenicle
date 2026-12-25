@@ -6,10 +6,15 @@ import { Anchor } from '@/shared/ui/primitives/anchor'
 import { List, ListItem } from '@/shared/ui/primitives/list'
 import { Panel, PanelBody, PanelHead } from '@/shared/ui/primitives/panel'
 import { Text } from '@/shared/ui/primitives/text'
-import { formatMoney, type MoneyScale } from '@/shared/lib/money'
+import { formatMoney, scaleForCurrency, type MoneyScale } from '@/shared/lib/money'
 import { accountName, isCategoryKind, isMoneyKind, type AccountIndex } from '@/shared/lib/account'
 
 import { AccountGlyph } from './entry-glyph'
+
+/** One native posting figure at a currency scale. */
+export function postingFigure(posting: { amount_minor: string }, scale: MoneyScale): string {
+  return formatMoney(posting.amount_minor, scale.units).toDisplay()
+}
 
 /** One posting as a readable row: account, signed figure, optional human exchange-rate note. */
 function postingLine(
@@ -21,7 +26,7 @@ function postingLine(
 ) {
   const account = accounts.get(posting.account_ref)
   const kind = account?.kind ?? ''
-  const amount = formatMoney(posting.amount_minor, scale.units)
+  const outgoing = BigInt(posting.amount_minor) < 0n
   const fx = posting.fx_rate
   const fxSource = posting.fx_source
 
@@ -46,8 +51,8 @@ function postingLine(
       : isCategoryKind(kind)
         ? ('/manage/categories/$ref' as const)
         : undefined,
-    amount: amount.toDisplay(),
-    outgoing: amount.isNegative(),
+    amount: postingFigure(posting, scale),
+    outgoing,
     fxText,
   }
 }
@@ -66,8 +71,9 @@ export function PostingsPanel({
   scale: MoneyScale
 }) {
   const { t } = useTranslation()
+  const nativeScale = scaleForCurrency(entry.currency || scale.currency, scale)
   const lines = (entry.postings ?? []).map((posting) =>
-    postingLine(posting, accounts, scale, entry.occurred_on, t),
+    postingLine(posting, accounts, nativeScale, entry.occurred_on, t),
   )
   const sections = [
     {
@@ -89,7 +95,10 @@ export function PostingsPanel({
           eyebrow={t('entry.postings.eyebrow')}
           action={
             <Text as="p" tone="caption" className="text-text-faint">
-              {t('entry.postings.lines', { count: lines.length, currency: scale.currency })}
+              {t('entry.postings.lines', {
+                count: lines.length,
+                currency: nativeScale.currency,
+              })}
             </Text>
           }
         />

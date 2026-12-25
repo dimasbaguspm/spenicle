@@ -11,6 +11,7 @@ import { useCreateRecurring } from '../queries'
 import { useMeta } from '@/shared/hooks/use-meta'
 import { useMoney } from '@/shared/hooks/use-money'
 import { DateFormat, formatDate } from '@/shared/lib/date'
+import { scaleForCurrency } from '@/shared/lib/money'
 import { RecurringFields } from '../components/rule-form'
 import { recurringBody, recurringResolver } from '../model/form'
 import { useNewRecurringCopy } from '../copy'
@@ -49,6 +50,11 @@ export function NewRecurringPage() {
                     : carried.payee,
                 categoryRef: carried.category ?? '',
                 accountRef: carried.account ?? '',
+                currency:
+                  carried.currency !== undefined &&
+                  meta.data?.currencies.some((row) => row.code === carried.currency) === true
+                    ? carried.currency
+                    : money.scale.currency,
                 mode: 'amount',
                 amount: carried.amount ?? '',
                 total: '',
@@ -60,7 +66,11 @@ export function NewRecurringPage() {
               submitLabel={t('recurring.form.save')}
               onCancel={() => void navigate({ to: '/manage/recurring' })}
               onSubmit={(values) => {
-                const body = recurringBody(values, money.scale.currency, money.scale.units)
+                const selected = scaleForCurrency(
+                  values.currency || money.scale.currency,
+                  money.scale,
+                )
+                const body = recurringBody(values, selected.units)
 
                 if (body === undefined) {
                   setInvalid(true)
@@ -75,9 +85,7 @@ export function NewRecurringPage() {
                 })
               }}
             >
-              {() => (
-                <RecurringFields accounts={accounts} payees={payees} units={money.scale.units} />
-              )}
+              {() => <RecurringFields accounts={accounts} payees={payees} scale={money.scale} />}
             </Form>
           ) : (
             <Text as="p" tone="muted">

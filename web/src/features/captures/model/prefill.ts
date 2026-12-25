@@ -1,7 +1,5 @@
-import type { TFunction } from 'i18next'
-
 import type { Account, Payee } from '@/shared/api/types'
-import { accountKindLabel, isCategoryKind, isMoneyKind } from '@/shared/lib/account'
+import { isCategoryKind, isMoneyKind } from '@/shared/lib/account'
 import { emptyEntryForm, type EntryFormValues } from '@/shared/lib/entry-form'
 import { formatMoney } from '@/shared/lib/money'
 
@@ -20,6 +18,7 @@ export type DraftPrefill = {
   amount?: string
   occurredOn?: string
   note?: string
+  currency?: string
 }
 
 /** What the rail's suggestion answered, kept structural so the pure matcher needs no API import. */
@@ -179,81 +178,50 @@ const noteOf = (draft: Draft): string => {
   return lines === '' ? draft.merchant : lines.slice(0, 300)
 }
 
-/** The amount is only applied when the document is already in the instance's currency: a foreign
- * total needs a rate the form has no field for, so it is left for the person to price. */
+/**
+ * Keeps the document's own currency when the instance supports it, so a USD receipt stays USD
+ * and the ledger resolves the rate. A currency the instance does not know falls back to base and
+ * leaves the amount for the person to price.
+ */
 export function draftPrefill(
   draft: Draft | undefined,
-  context: { currency: string; units: number },
+  context: {
+    currency: string
+    units: number
+    unitsOf?: (code: string) => number
+    currencies?: readonly string[]
+  },
 ): DraftPrefill {
   if (draft === undefined) {
     return {}
   }
 
-  const sameCurrency = draft.currency === '' || draft.currency === context.currency
+  const supported =
+    draft.currency === '' ||
+    (context.currencies === undefined
+      ? draft.currency === context.currency
+      : context.currencies.includes(draft.currency))
+  const occurredOn = dayOf(draft.occurredOn)
+  const note = noteOf(draft)
+
+  if (!supported) {
+    return {
+      ...(occurredOn === '' ? {} : { occurredOn }),
+      ...(note === '' ? {} : { note }),
+    }
+  }
+
+  const currency = draft.currency === '' ? context.currency : draft.currency
+  const units =
+    currency === context.currency ? context.units : (context.unitsOf?.(currency) ?? context.units)
 
   return {
-    ...(draft.totalMinor !== '' && sameCurrency
-      ? { amount: formatMoney(draft.totalMinor.replace(/^-/, ''), context.units).toDecimal() }
+    ...(draft.totalMinor !== ''
+      ? { amount: formatMoney(draft.totalMinor.replace(/^-/, ''), units).toDecimal() }
       : {}),
-    ...(dayOf(draft.occurredOn) === '' ? {} : { occurredOn: dayOf(draft.occurredOn) }),
-    ...(noteOf(draft) === '' ? {} : { note: noteOf(draft) }),
-  }
-}
-
-/**
- * The labels the panel above the form uses. Typed by hand rather than derived from the catalog, because
- * this file is pure and must stay callable without a translation instance.
- */
-export type DraftFactKey =
-  | 'capture.read.merchant'
-  | 'capture.read.day'
-  | 'capture.read.total'
-  | 'capture.read.totalForeign'
-  | 'capture.read.paidWith'
-  | 'capture.read.reference'
-
-/** The panel above the form: what was read, so a person verifies a figure instead of typing it. */
-export function draftFacts(
-  draft: Draft | undefined,
-  unitsOf: (code: string) => number,
-  currency: string,
-  t: TFunction,
-): { label: string; value: string }[] {
-  if (draft === undefined) {
-    return []
-  }
-
-  const total =
-    draft.totalMinor === ''
-      ? ''
-      : formatMoney(draft.totalMinor, unitsOf(draft.currency)).toDisplay(draft.currency)
-  const foreign = draft.currency !== '' && draft.currency !== currency
-
-  return [
-    { label: t('capture.read.merchant'), value: draft.merchant },
-    { label: t('capture.read.day'), value: draft.occurredOn },
-    {
-      label: t('capture.read.total'),
-      value: foreign ? t('capture.read.totalForeign', { total, currency }) : total,
-    },
-    { label: t('capture.read.paidWith'), value: draft.paymentMethod },
-    { label: t('capture.read.reference'), value: draft.reference },
-  ].filter((row) => row.value !== '')
-}
-
-/** The categories and accounts a draft may pick from, and the income account its kind implies. */
-export function draftChoices(accounts: readonly Account[], t: TFunction) {
-  return {
-    categoryOptions: accounts
-      .filter((account) => isCategoryKind(account.kind) && !account.archived)
-      .map((account) => ({ label: account.name, value: account.ref })),
-    accountOptions: accounts
-      .filter((account) => isMoneyKind(account.kind) && !account.archived)
-      .map((account) => ({
-        label: `${account.name} (${accountKindLabel(account.kind, t)})`,
-        value: account.ref,
-      })),
-    incomeRef: accounts.find((account) => account.kind === 'income')?.ref,
+    ...(occurredOn === '' ? {} : { occurredOn }),
+    ...(note === '' ? {} : { note }),
+    currency,
   }
 }
 
@@ -267,13 +235,19 @@ export function draftDefaults({
   rawText,
   refs = emptyDraftRefs,
   income = false,
+  currency,
 }: {
   read: DraftPrefill
   rawText: string | undefined
   refs?: DraftRefs | undefined
   income?: boolean | undefined
+  currency: string
 }): EntryFormValues {
-  const base = emptyEntryForm(undefined, { type: income ? 'income' : 'expense' })
+  const selected = read.currency ?? currency
+  const base = emptyEntryForm(undefined, {
+    type: income ? 'income' : 'expense',
+    currency: selected,
+  })
 
   return {
     ...base,
@@ -281,6 +255,7 @@ export function draftDefaults({
     note: read.note ?? rawText ?? '',
     payeeRef: refs.payeeRef,
     accountRef: refs.accountRef,
+    currency: selected,
     lines: [{ categoryRef: refs.categoryRef, amount: read.amount ?? '' }],
   }
 }

@@ -1,14 +1,18 @@
 import { useTranslation } from 'react-i18next'
 
 import type { Account, Payee } from '@/shared/api/types'
+import { useLocale } from '@/app/providers'
+import { Field } from '@/shared/ui/primitives/field'
+import { currencyLabel } from '@/shared/lib/currencies'
 import { Panel, PanelBody, PanelHead } from '@/shared/ui/primitives/panel'
 import { Text } from '@/shared/ui/primitives/text'
 import { DateField, Form } from '@/shared/ui/primitives/form'
 import { entryResolver } from '@/shared/lib/entry-form'
 import type { MoneyScale } from '@/shared/lib/money'
 
-import type { EntryEditValues } from '../model/edit'
+import type { EntryEditValues, EditConversion } from '../model/edit'
 import { CategorySuggestion } from './manual-entry'
+import { ConvertedTotalField } from './converted-total-field'
 import { ManualFields } from './new-entry-fields'
 import { NoteField } from './note-field'
 import { PayeeField } from './payee-field'
@@ -24,6 +28,7 @@ export function EntryEditForm({
   accounts,
   payees,
   scale,
+  conversion,
   error,
   onSubmit,
   onCancel,
@@ -33,11 +38,13 @@ export function EntryEditForm({
   accounts: readonly Account[]
   payees: readonly Payee[]
   scale: MoneyScale
+  conversion?: EditConversion | undefined
   error: string | undefined
   onSubmit: (next: EntryEditValues) => void
   onCancel: () => void
 }) {
   const { t } = useTranslation()
+  const { language } = useLocale()
   const transfer = values.type === 'transfer'
 
   return (
@@ -59,6 +66,12 @@ export function EntryEditForm({
                 accounts={accounts}
                 payees={payees}
                 scale={scale}
+                currencyLocked
+                afterLines={
+                  conversion === undefined ? undefined : (
+                    <ConvertedTotalField conversion={conversion} entryScale={scale} />
+                  )
+                }
                 persistDraft={false}
                 keepArchivedAccounts
                 renderSuggestion={({ direction, onPick }) => (
@@ -84,6 +97,14 @@ export function EntryEditForm({
                     }
                   />
                 )}
+                <Field label={t('entry.composeForm.currency')}>
+                  <Text as="p" tone="body" className="text-sm">
+                    {currencyLabel(values.currency || scale.currency, language)}
+                  </Text>
+                </Field>
+                <Text as="p" tone="caption" className="text-text-faint">
+                  {t('entry.composeForm.currencyLocked')}
+                </Text>
                 <DateField<EntryEditValues> name="occurredOn" label={t('entry.composeForm.day')} />
               </div>
             )

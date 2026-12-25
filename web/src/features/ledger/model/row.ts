@@ -100,7 +100,9 @@ export function entryLines(
     return {
       ref: posting.account_ref,
       name: accountName(account),
-      amount: formatMoney(posting.amount_minor, scale.units).absolute().toDisplay(),
+      amount: formatMoney(posting.base_amount_minor ?? posting.amount_minor, scale.units)
+        .absolute()
+        .toDisplay(),
       outgoing: account?.kind === 'expense',
       share,
     }
@@ -137,7 +139,10 @@ export function entryRow(
     focus === undefined ? undefined : postings.find((posting) => posting.account_ref === focus)
   const focusKind = focusLeg === undefined ? undefined : accounts.get(focusLeg.account_ref)?.kind
   const shown = focusLeg ?? moneySide ?? postings[0]
-  const figure = formatMoney(shown?.amount_minor ?? '0', scale.units)
+  const baseFigure = formatMoney(
+    shown?.base_amount_minor ?? shown?.amount_minor ?? '0',
+    scale.units,
+  )
   const moneyAccount = moneySide === undefined ? undefined : accounts.get(moneySide.account_ref)
 
   return {
@@ -151,11 +156,11 @@ export function entryRow(
     ),
     account: moneyAccount === undefined ? absent : accountName(moneyAccount),
     counterparty: otherSide === undefined ? '' : accountName(accounts.get(otherSide.account_ref)),
-    amount: figure.absolute().toDisplay(),
+    amount: baseFigure.absolute().toDisplay(),
     baseMinor: shown?.base_amount_minor ?? shown?.amount_minor ?? '0',
     // a category page reads its own kind, not the posting's sign: an expense line is money out of
     // that category and an income line is money in, whichever side of the entry carried the cash
-    outgoing: isCategoryKind(focusKind) ? focusKind === 'expense' : figure.isNegative(),
+    outgoing: isCategoryKind(focusKind) ? focusKind === 'expense' : baseFigure.isNegative(),
     isReversed: entry.reversed_at !== undefined,
     isReconciled: entry.reconciled_at !== undefined,
     isPair: isReversalPair(entry),

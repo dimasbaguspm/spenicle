@@ -11,6 +11,7 @@ export const recurringForm = Schema.Struct({
   payeeRef: Schema.NonEmptyString,
   categoryRef: Schema.String,
   accountRef: Schema.NonEmptyString,
+  currency: Schema.String.pipe(Schema.check(Schema.isPattern(/^[A-Z]{3}$/))),
   mode: Schema.NonEmptyString,
   amount: Schema.String,
   total: Schema.String,
@@ -54,7 +55,6 @@ function splitCost(values: RecurringFormValues, units: number) {
 /** The form's values as the create body: a split divides a total, a bare amount stands alone. */
 export function recurringBody(
   values: RecurringFormValues,
-  currency: string,
   units: number,
 ): RecurringCreate | undefined {
   const cost = splitCost(values, units)
@@ -67,7 +67,7 @@ export function recurringBody(
     payee_ref: values.payeeRef,
     account_ref: values.accountRef,
     amount_minor: cost.amount,
-    currency,
+    currency: values.currency,
     cadence: values.cadence,
     next_due_on: values.nextDueOn,
     ...(values.categoryRef === '' ? {} : { category_ref: values.categoryRef }),
@@ -119,6 +119,7 @@ export function recurringValues(rule: RecurringRule, units: number): RecurringFo
     payeeRef: rule.payee_ref,
     categoryRef: rule.category_ref ?? '',
     accountRef: rule.account_ref,
+    currency: rule.currency,
     mode: rule.total_minor === undefined ? 'amount' : 'total',
     amount: formatMoney(rule.amount_minor, units).toDecimal(),
     total: rule.total_minor === undefined ? '' : formatMoney(rule.total_minor, units).toDecimal(),

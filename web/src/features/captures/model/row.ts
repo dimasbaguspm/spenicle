@@ -71,13 +71,17 @@ export function captureRow(
   capture: CaptureLike,
   unitsOf: (code: string) => number,
   t: TFunction,
+  currencies?: readonly string[],
 ): CaptureRow {
   const kind = capture.kind ?? ''
   const status = captureStatus(capture.status, t)
   const raw = (capture.raw_text ?? '').trim()
   const draft = parseDraft(capture.draft_json)
   const merchant = draft?.merchant ?? ''
-  const read = draft !== undefined && draft.totalMinor !== ''
+  const supported =
+    draft !== undefined &&
+    (draft.currency === '' || currencies === undefined || currencies.includes(draft.currency))
+  const read = supported && draft.totalMinor !== ''
   const figure = read
     ? formatMoney(draft.totalMinor, unitsOf(draft.currency)).toDisplay(draft.currency)
     : capture.extraction_error !== undefined && capture.extraction_error !== ''

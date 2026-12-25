@@ -11,6 +11,16 @@ export type Minor = string
 export type MoneyScale = {
   currency: string
   units: number
+  /** minor units for another supported currency code; absent means only `currency` is known */
+  unitsOf?: (code: string) => number
+}
+
+export function scaleForCurrency(code: string, scale: MoneyScale): MoneyScale {
+  return {
+    currency: code,
+    units: scale.unitsOf?.(code) ?? scale.units,
+    ...(scale.unitsOf === undefined ? {} : { unitsOf: scale.unitsOf }),
+  }
 }
 
 const scaleOf = (units: number): number =>
