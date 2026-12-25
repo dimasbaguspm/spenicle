@@ -226,7 +226,15 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        could disagree — one line is a single row, several become cards with 44px
                        remove controls on a phone. The same list is the capture draft's
                        confirmation and the edit screen, so a split is one extra row everywhere
-                       and never a second form, and edit handles a two-account transfer too. The
+                       and never a second form, and edit handles a two-account transfer too. One
+                       shared Currency field (read-only on edit, where the entry keeps its saved
+                       currency) defaults to the base currency and sets the minor-unit scale of
+                       every line; the capture review keeps the draft's own currency and amount
+                       when the instance supports it (otherwise base with a blank amount), and the
+                       ledger converts at the entry day's stored ECB rate. Recurring plan forms
+                       carry the same currency field on create and keep it read-only on edit;
+                       registers show base amounts while Money movement shows native amounts at
+                       their own currency units. The
                        note field on the new, review and edit forms is the shared suggestion
                        combobox: earlier live notes containing what is typed drop down with their
                        use count (`GET /api/notes/suggestions?q=`), arrow keys highlight and Enter takes

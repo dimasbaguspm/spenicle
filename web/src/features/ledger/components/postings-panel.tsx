@@ -6,7 +6,7 @@ import { Anchor } from '@/shared/ui/primitives/anchor'
 import { List, ListItem } from '@/shared/ui/primitives/list'
 import { Panel, PanelBody, PanelHead } from '@/shared/ui/primitives/panel'
 import { Text } from '@/shared/ui/primitives/text'
-import { formatMoney, type MoneyScale } from '@/shared/lib/money'
+import { formatMoney, scaleForCurrency, type MoneyScale } from '@/shared/lib/money'
 import { accountName, isCategoryKind, isMoneyKind, type AccountIndex } from '@/shared/lib/account'
 
 import { AccountGlyph } from './entry-glyph'
@@ -66,8 +66,9 @@ export function PostingsPanel({
   scale: MoneyScale
 }) {
   const { t } = useTranslation()
+  const nativeScale = scaleForCurrency(entry.currency || scale.currency, scale)
   const lines = (entry.postings ?? []).map((posting) =>
-    postingLine(posting, accounts, scale, entry.occurred_on, t),
+    postingLine(posting, accounts, nativeScale, entry.occurred_on, t),
   )
   const sections = [
     {
@@ -89,7 +90,10 @@ export function PostingsPanel({
           eyebrow={t('entry.postings.eyebrow')}
           action={
             <Text as="p" tone="caption" className="text-text-faint">
-              {t('entry.postings.lines', { count: lines.length, currency: scale.currency })}
+              {t('entry.postings.lines', {
+                count: lines.length,
+                currency: nativeScale.currency,
+              })}
             </Text>
           }
         />

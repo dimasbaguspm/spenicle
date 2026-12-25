@@ -95,7 +95,9 @@ vendor is answering.
 UAT covers retry polling a SnapToJSON job, retry refusal with no rail, and an unbalanced approval.
 
 The response is `{entry, capture}` for `approve` — the posted entry and the resolved
-capture in one body, so the review screen advances without a second read.
+capture in one body, so the review screen advances without a second read. The review form keeps
+the draft's own currency and total when the instance supports it (falling back to base with a
+blank amount for an unsupported currency), and the ledger resolves the rate for the approval.
 
 ### 2.3 The queue the worker fills
 

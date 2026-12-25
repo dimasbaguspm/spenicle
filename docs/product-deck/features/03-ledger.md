@@ -37,7 +37,12 @@ Three properties the user feels even though nobody says them out loud:
 
 The note field suggests earlier notes from live entries that contain what is typed, with how
 often each was used beside it; picking one fills the field and typing a new one is always kept.
-The new, capture-review and edit forms share the same combobox.
+The new, capture-review and edit forms share the same combobox and one Currency field: new and
+review may pick any supported currency (the draft prefill keeps its own currency and amount),
+edit shows the entry's currency read-only, and every amount is parsed at that currency's minor
+units. A foreign entry without an explicit `fx_rate` is converted by the ledger from the stored
+ECB sheet on `occurred_on`, and registers show the base amounts while Money movement shows the
+native currency amounts and rate.
 
 `201` with the entry, `200` when `idempotency_key` replays one already stored. The response is
 the same object the list route returns per row: `ref`, `occurred_on`, `currency`,

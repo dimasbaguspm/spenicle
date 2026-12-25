@@ -32,7 +32,9 @@ materialised date off a weekend without moving the schedule.
 
 "Make this recurring" from an entry is the same call with the entry's payee, account,
 category, amount and currency — there is no separate promote route, and the client picks
-`next_due_on` (typically the next occurrence after `occurred_on`).
+`next_due_on` (typically the next occurrence after `occurred_on`). The plan form exposes one
+Currency field on create whose scale sizes the amount, total and split previews; edit shows the
+rule's currency read-only and formats in its units, and `PATCH` never changes currency.
 
 ### 2.2 Read and steer
 
