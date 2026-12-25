@@ -162,6 +162,21 @@ describe('entryPostings', () => {
 })
 
 describe('entryResolver', () => {
+  it('keeps edit conversion fields through decoding', () => {
+    const result = resolve(values({ baseTotal: '165000', fxRate: '16500' }))
+
+    expect(result.errors).toStrictEqual({})
+    expect(result.values).toMatchObject({ baseTotal: '165000', fxRate: '16500' })
+  })
+
+  it('refuses a foreign edit with no positive converted total', () => {
+    const result = resolve(values({ baseTotal: '', fxRate: '' }))
+
+    expect(result.errors).toMatchObject({
+      baseTotal: { message: 'form.pickConvertedTotal' },
+    })
+  })
+
   it('accepts a line with a category and an amount', () => {
     expect(resolve(values()).errors).toStrictEqual({})
   })

@@ -10,8 +10,9 @@ import { DateField, Form } from '@/shared/ui/primitives/form'
 import { entryResolver } from '@/shared/lib/entry-form'
 import type { MoneyScale } from '@/shared/lib/money'
 
-import type { EntryEditValues } from '../model/edit'
+import type { EntryEditValues, EditConversion } from '../model/edit'
 import { CategorySuggestion } from './manual-entry'
+import { ConvertedTotalField } from './converted-total-field'
 import { ManualFields } from './new-entry-fields'
 import { NoteField } from './note-field'
 import { PayeeField } from './payee-field'
@@ -27,6 +28,7 @@ export function EntryEditForm({
   accounts,
   payees,
   scale,
+  conversion,
   error,
   onSubmit,
   onCancel,
@@ -36,6 +38,7 @@ export function EntryEditForm({
   accounts: readonly Account[]
   payees: readonly Payee[]
   scale: MoneyScale
+  conversion?: EditConversion | undefined
   error: string | undefined
   onSubmit: (next: EntryEditValues) => void
   onCancel: () => void
@@ -64,6 +67,11 @@ export function EntryEditForm({
                 payees={payees}
                 scale={scale}
                 currencyLocked
+                afterLines={
+                  conversion === undefined ? undefined : (
+                    <ConvertedTotalField conversion={conversion} entryScale={scale} />
+                  )
+                }
                 persistDraft={false}
                 keepArchivedAccounts
                 renderSuggestion={({ direction, onPick }) => (

@@ -9,6 +9,14 @@ import { scaleForCurrency, formatMoney, type MoneyScale } from '@/shared/lib/mon
  */
 export type EntryEditValues = EntryFormValues
 
+export type EditConversion = {
+  baseScale: MoneyScale
+  /** the current base-currency total of the entry, in base minor units */
+  baseTotalMinor: string
+  /** the saved rate per native major unit, so an untouched total sends the same rate */
+  rate: string
+}
+
 type EditDraft = {
   /** the starting values, or undefined while the entry and the account index are not both here */
   values: EntryEditValues | undefined
@@ -18,6 +26,8 @@ type EditDraft = {
   accounts: Account[]
   /** the entry's own currency scale: its native amounts are never read at the base scale */
   scale: MoneyScale
+  /** present only for a foreign editable entry: the converted total can be corrected in place */
+  conversion?: EditConversion | undefined
 }
 
 /**
@@ -70,6 +80,27 @@ export function editDraft({
           entryScale.units,
         ).toDecimal()
 
+  const sourceLeg = transfer ? outgoingLeg : moneyLeg
+  const baseTotalRaw = (sourceLeg?.base_amount_minor ?? '').replace(/^-/, '')
+  const sourceRate = sourceLeg?.fx_rate ?? ''
+  const conversion: EditConversion | undefined =
+    entry !== undefined &&
+    editable &&
+    currency !== scale.currency &&
+    baseTotalRaw !== '' &&
+    baseTotalRaw !== '0' &&
+    /^[0-9]+(\.[0-9]+)?$/.test(sourceRate) &&
+    /[1-9]/.test(sourceRate)
+      ? { baseScale: scale, baseTotalMinor: baseTotalRaw, rate: sourceRate }
+      : undefined
+  const conversionValues =
+    conversion === undefined
+      ? {}
+      : {
+          baseTotal: formatMoney(conversion.baseTotalMinor, conversion.baseScale.units).toDecimal(),
+          fxRate: conversion.rate,
+        }
+
   const values: EntryEditValues | undefined =
     entry === undefined
       ? undefined
@@ -83,6 +114,7 @@ export function editDraft({
             toAccountRef: targetLeg?.account_ref ?? '',
             currency,
             lines: [{ categoryRef: '', amount: transferAmount }],
+            ...conversionValues,
           }
         : {
             type: incoming ? 'income' : 'expense',
@@ -96,6 +128,7 @@ export function editDraft({
               categoryRef: posting.account_ref,
               amount: formatMoney(posting.amount_minor, entryScale.units).absolute().toDecimal(),
             })),
+            ...conversionValues,
           }
 
   // a currency is the transaction's, so the money leg is offered only accounts that hold it: the
@@ -113,13 +146,35 @@ export function editDraft({
     editable,
     accounts: [...money, ...categories],
     scale: entryScale,
+    conversion,
   }
 }
 
-/** The postings an editable entry submits at the entry's own currency units, or nothing. */
+/** The postings an editable entry submits at its own currency units, or nothing. */
 export function editPostings(
   values: EntryFormValues,
-  draft: Pick<EditDraft, 'editable' | 'scale'>,
-): { account_ref: string; amount_minor: string }[] | undefined {
-  return draft.editable ? entryPostings(values, draft.scale.units) : undefined
+  draft: Pick<EditDraft, 'editable' | 'scale' | 'conversion'>,
+): { account_ref: string; amount_minor: string; fx_rate?: string }[] | undefined {
+  if (!draft.editable) {
+    return undefined
+  }
+
+  const postings: { account_ref: string; amount_minor: string; fx_rate?: string }[] = entryPostings(
+    values,
+    draft.scale.units,
+  )
+  if (draft.conversion === undefined) {
+    return postings
+  }
+
+  const rate = values.fxRate ?? ''
+  if (!/^[0-9]+(\.[0-9]+)?$/.test(rate) || !/[1-9]/.test(rate)) {
+    return undefined
+  }
+
+  return postings.map((posting) => {
+    posting.fx_rate = rate
+
+    return posting
+  })
 }

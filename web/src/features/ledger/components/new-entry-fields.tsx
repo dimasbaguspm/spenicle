@@ -37,11 +37,7 @@ export type EntryHints = {
   category?: string | undefined
 }
 
-/**
- * The manual form reads as one sentence: what happened, what it was, who it was with, the
- * categories it paid for, the account it moved, and when. The draft is the tab's: reload,
- * back or a crash restores it, and posting or cancelling throws it away.
- */
+/** The shared manual entry fields; `afterLines` is the edit-only conversion slot. */
 export function ManualFields({
   form,
   accounts,
@@ -50,6 +46,7 @@ export function ManualFields({
   hints,
   reference,
   currencyLocked = false,
+  afterLines,
   persistDraft = true,
   keepArchivedAccounts = false,
   renderSuggestion,
@@ -63,6 +60,8 @@ export function ManualFields({
   reference?: { totalMinor: string; scale: MoneyScale } | undefined
   /** an edit keeps the entry currency read-only because the API cannot move it */
   currencyLocked?: boolean | undefined
+  /** edit-only content placed right under the amount lines */
+  afterLines?: ReactNode | undefined
   /** capture review keeps the form's own values instead of touching the create-draft slot */
   persistDraft?: boolean | undefined
   /** an edit may still point at an archived account it already uses */
@@ -290,7 +289,10 @@ export function ManualFields({
   return (
     <>
       {order.map((name) => (
-        <Fragment key={name}>{fields[name]}</Fragment>
+        <Fragment key={name}>
+          {fields[name]}
+          {name === 'lines' ? afterLines : null}
+        </Fragment>
       ))}
     </>
   )

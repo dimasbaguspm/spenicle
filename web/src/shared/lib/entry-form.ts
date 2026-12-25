@@ -27,6 +27,8 @@ export const EntryForm = Schema.Struct({
   payeeRef: Schema.String,
   currency: Schema.String.pipe(Schema.check(Schema.isPattern(/^[A-Z]{3}$/))),
   lines: Schema.Array(EntryLine),
+  baseTotal: Schema.optionalKey(Schema.String),
+  fxRate: Schema.optionalKey(Schema.String),
 })
 
 export type EntryLineValues = typeof EntryLine.Type
@@ -209,6 +211,15 @@ export const entryResolver: Resolver<EntryFormValues> = (values) => {
 
   if (!/^[A-Z]{3}$/.test(values.currency)) {
     errors.currency = { type: 'validate', message: 'form.pickCurrency' }
+  }
+
+  if (
+    values.fxRate !== undefined &&
+    (!amountIsPositive(values.baseTotal ?? '') ||
+      !/^[0-9]+(\.[0-9]+)?$/.test(values.fxRate) ||
+      !/[1-9]/.test(values.fxRate))
+  ) {
+    errors.baseTotal = { type: 'validate', message: 'form.pickConvertedTotal' }
   }
 
   if (Object.keys(errors).length > 0) {

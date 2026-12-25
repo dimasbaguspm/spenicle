@@ -79,6 +79,7 @@ export function EntryEditPage() {
           accounts={draft.accounts}
           payees={payees.data?.payees ?? []}
           scale={draft.scale}
+          conversion={draft.conversion}
           error={optionalError(patch.error)}
           onSubmit={submit}
           onCancel={() => void navigate({ to: '/ledger/$ref', params: { ref } })}

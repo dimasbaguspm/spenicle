@@ -552,6 +552,7 @@ export const en = {
     sameAccount: 'Pick a different account',
     pickDay: 'Pick a day',
     pickCurrency: 'Pick a currency',
+    pickConvertedTotal: 'Enter a converted total',
   },
   entry: {
     posted: 'Entry saved',
@@ -716,6 +717,9 @@ export const en = {
       currency: 'Currency',
       currencyHint: 'Converted to {{base}} at the day’s rate.',
       currencyLocked: 'An entry keeps the currency it was saved in.',
+      convertedTotal: 'Converted total ({{currency}})',
+      convertedTotalHint: '1 {{native}} = {{rate}} {{base}}',
+      convertedTotalRounding: 'Split rounding settles this entry at {{actual}}.',
       category: 'Category',
       pickCategory: 'pick a category',
       use: 'Use {{name}}',

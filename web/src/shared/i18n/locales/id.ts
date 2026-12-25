@@ -540,6 +540,7 @@ export const id: IdCatalogue = {
     sameAccount: 'Pilih akun yang berbeda',
     pickDay: 'Pilih hari',
     pickCurrency: 'Pilih mata uang',
+    pickConvertedTotal: 'Isi total hasil konversi',
   },
   entry: {
     posted: 'Entri tercatat',
@@ -697,6 +698,9 @@ export const id: IdCatalogue = {
       currency: 'Mata uang',
       currencyHint: 'Dikonversi ke {{base}} dengan kurs hari itu.',
       currencyLocked: 'Entri memakai mata uang saat disimpan.',
+      convertedTotal: 'Total hasil konversi ({{currency}})',
+      convertedTotalHint: '1 {{native}} = {{rate}} {{base}}',
+      convertedTotalRounding: 'Pembulatan baris membuat entri ini menjadi {{actual}}.',
       category: 'Kategori',
       pickCategory: 'pilih kategori',
       use: 'Pakai {{name}}',

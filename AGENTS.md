@@ -234,7 +234,10 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                        ledger converts at the entry day's stored ECB rate. Recurring plan forms
                        carry the same currency field on create and keep it read-only on edit;
                        registers show base amounts while Money movement shows native amounts at
-                       their own currency units. The
+                       their own currency units. A foreign entry's edit form also exposes an editable
+                       Converted total in the base currency: changing it derives the rate and sends
+                       `fx_rate` on the correction (stored as manual), while editing a native line
+                       keeps the derived rate and moves the converted total. The
                        note field on the new, review and edit forms is the shared suggestion
                        combobox: earlier live notes containing what is typed drop down with their
                        use count (`GET /api/notes/suggestions?q=`), arrow keys highlight and Enter takes

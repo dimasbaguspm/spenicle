@@ -42,7 +42,10 @@ review may pick any supported currency (the draft prefill keeps its own currency
 edit shows the entry's currency read-only, and every amount is parsed at that currency's minor
 units. A foreign entry without an explicit `fx_rate` is converted by the ledger from the stored
 ECB sheet on `occurred_on`, and registers show the base amounts while Money movement shows the
-native currency amounts and rate.
+native currency amounts and rate. Editing a foreign entry exposes an editable Converted total in
+the base currency: changing it derives the `fx_rate` sent on the correction (stored as `manual`),
+editing a native line keeps the derived rate and recalculates that total, and split rounding is
+called out in a caption when the settled total differs.
 
 `201` with the entry, `200` when `idempotency_key` replays one already stored. The response is
 the same object the list route returns per row: `ref`, `occurred_on`, `currency`,
