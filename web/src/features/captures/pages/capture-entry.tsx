@@ -12,6 +12,7 @@ import { useMeta } from '@/shared/hooks/use-meta'
 import { useMoney } from '@/shared/hooks/use-money'
 import { cn } from '@/shared/lib/cn'
 import { entryPostings } from '@/shared/lib/entry-form'
+import { scaleForCurrency } from '@/shared/lib/money'
 import { useSuggestion } from '@/features/rules'
 import { IntakeChooser, ManualEntry, type Mode } from '@/features/ledger'
 
@@ -104,9 +105,14 @@ export function CaptureEntryPage({ captureRef }: { captureRef: string }) {
     accounts,
     suggestion: suggestion.data,
   })
+  const unitsOf = (code: string): number =>
+    meta.data?.currencies.find((row) => row.code === code)?.minor_units ?? money.scale.units
+  const currencies = (meta.data?.currencies ?? []).map((row) => row.code)
   const read = draftPrefill(draft, {
     currency: money.scale.currency,
     units: money.scale.units,
+    unitsOf,
+    currencies,
   })
   const defaults = draftDefaults({
     read,
@@ -137,9 +143,14 @@ export function CaptureEntryPage({ captureRef }: { captureRef: string }) {
             ? t('capture.draft.fromFallback')
             : undefined,
   }
-  const referenceTotal =
-    draft !== undefined && (draft.currency === '' || draft.currency === money.scale.currency)
-      ? draft.totalMinor
+  const draftCurrency = draft?.currency ?? ''
+  const draftSupported = draftCurrency === '' || currencies.includes(draftCurrency)
+  const reference =
+    draft !== undefined && draft.totalMinor !== '' && draftSupported
+      ? {
+          totalMinor: draft.totalMinor,
+          scale: scaleForCurrency(draftCurrency || money.scale.currency, money.scale),
+        }
       : undefined
 
   const pick = (next: Mode) => {
@@ -162,23 +173,28 @@ export function CaptureEntryPage({ captureRef }: { captureRef: string }) {
             ready
             values={defaults}
             hints={hints}
-            referenceTotalMinor={referenceTotal}
+            reference={reference}
             pending={review.isPending}
             error={optionalError(review.error)}
             onCancel={() => {
               void navigate({ to: '/manage/captures/$ref', params: { ref: captureRef } })
             }}
             onSubmit={(values) => {
+              const selected = scaleForCurrency(
+                values.currency || money.scale.currency,
+                money.scale,
+              )
+
               review.mutate(
                 {
                   ref: captureRef,
                   body: {
                     action: 'approve',
                     occurred_on: values.occurredOn,
-                    currency: money.scale.currency,
+                    currency: selected.currency,
                     note: values.note,
                     ...(values.payeeRef === '' ? {} : { payee_ref: values.payeeRef }),
-                    postings: entryPostings(values, money.scale.units),
+                    postings: entryPostings(values, selected.units),
                   },
                 },
                 {

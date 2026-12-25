@@ -1,6 +1,9 @@
 import { useTranslation } from 'react-i18next'
 
 import type { Account, Payee } from '@/shared/api/types'
+import { useLocale } from '@/app/providers'
+import { Field } from '@/shared/ui/primitives/field'
+import { currencyLabel } from '@/shared/lib/currencies'
 import { Panel, PanelBody, PanelHead } from '@/shared/ui/primitives/panel'
 import { Text } from '@/shared/ui/primitives/text'
 import { DateField, Form } from '@/shared/ui/primitives/form'
@@ -38,6 +41,7 @@ export function EntryEditForm({
   onCancel: () => void
 }) {
   const { t } = useTranslation()
+  const { language } = useLocale()
   const transfer = values.type === 'transfer'
 
   return (
@@ -59,6 +63,7 @@ export function EntryEditForm({
                 accounts={accounts}
                 payees={payees}
                 scale={scale}
+                currencyLocked
                 persistDraft={false}
                 keepArchivedAccounts
                 renderSuggestion={({ direction, onPick }) => (
@@ -84,6 +89,14 @@ export function EntryEditForm({
                     }
                   />
                 )}
+                <Field label={t('entry.composeForm.currency')}>
+                  <Text as="p" tone="body" className="text-sm">
+                    {currencyLabel(values.currency || scale.currency, language)}
+                  </Text>
+                </Field>
+                <Text as="p" tone="caption" className="text-text-faint">
+                  {t('entry.composeForm.currencyLocked')}
+                </Text>
                 <DateField<EntryEditValues> name="occurredOn" label={t('entry.composeForm.day')} />
               </div>
             )

@@ -21,6 +21,7 @@ import {
   entryResolver,
   type EntryFormValues,
 } from '@/shared/lib/entry-form'
+import { scaleForCurrency, type MoneyScale } from '@/shared/lib/money'
 import { useSuggestion } from '@/features/rules'
 import { AppearanceTile, resolveAppearance } from '@/features/appearance'
 
@@ -33,7 +34,7 @@ export function ManualEntry({
   ready,
   values,
   hints,
-  referenceTotalMinor,
+  reference,
   pending,
   error,
   onSubmit,
@@ -45,7 +46,7 @@ export function ManualEntry({
   /** a capture's prefilled values: provided means this form approves that capture */
   values?: EntryFormValues | undefined
   hints?: EntryHints | undefined
-  referenceTotalMinor?: string | undefined
+  reference?: { totalMinor: string; scale: MoneyScale } | undefined
   pending?: boolean | undefined
   error?: string | undefined
   onSubmit?: ((values: EntryFormValues) => void) | undefined
@@ -60,8 +61,10 @@ export function ManualEntry({
   const defaultValues = values ?? {
     ...emptyEntryForm(undefined, {
       accountRef: accounts.find((account) => isMoneyKind(account.kind) && !account.archived)?.ref,
+      currency: money.scale.currency,
     }),
     ...draft,
+    currency: draft?.currency || money.scale.currency,
   }
   const busy = pending === true || post.isPending
   const message = error ?? (post.error === null ? undefined : apiError(post.error))
@@ -113,13 +116,15 @@ export function ManualEntry({
               return
             }
 
+            const selected = scaleForCurrency(next.currency || money.scale.currency, money.scale)
+
             post.mutate(
               {
                 occurred_on: next.occurredOn,
-                currency: money.scale.currency,
+                currency: selected.currency,
                 note: next.note,
                 ...(next.payeeRef === '' ? {} : { payee_ref: next.payeeRef }),
-                postings: entryPostings(next, money.scale.units),
+                postings: entryPostings(next, selected.units),
               },
               {
                 onSuccess: () => {
@@ -137,7 +142,7 @@ export function ManualEntry({
               payees={payees}
               scale={money.scale}
               hints={hints}
-              referenceTotalMinor={referenceTotalMinor}
+              reference={reference}
               persistDraft={!custom}
               renderSuggestion={({ direction, onPick }) => (
                 <CategorySuggestion

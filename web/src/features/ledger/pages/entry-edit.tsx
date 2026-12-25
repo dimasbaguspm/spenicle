@@ -47,7 +47,7 @@ export function EntryEditPage() {
     }
 
     if (draft.editable) {
-      body.postings = entryPostings(next, money.scale.units)
+      body.postings = entryPostings(next, draft.scale.units)
     }
 
     patch.mutate(
@@ -77,7 +77,7 @@ export function EntryEditPage() {
           editable={draft.editable}
           accounts={draft.accounts}
           payees={payees.data?.payees ?? []}
-          scale={money.scale}
+          scale={draft.scale}
           error={optionalError(patch.error)}
           onSubmit={submit}
           onCancel={() => void navigate({ to: '/ledger/$ref', params: { ref } })}

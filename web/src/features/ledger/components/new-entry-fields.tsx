@@ -10,6 +10,7 @@ import { DateField } from '@/shared/ui/primitives/form'
 import { Text } from '@/shared/ui/primitives/text'
 import { accountKindLabel, isMoneyKind } from '@/shared/lib/account'
 import { writeDraft } from '@/shared/lib/draft'
+import { scaleForCurrency, type MoneyScale } from '@/shared/lib/money'
 import {
   entryFieldOrder,
   linesTotal,
@@ -19,10 +20,10 @@ import {
   type EntryType,
   type TransferField,
 } from '@/shared/lib/entry-form'
-import type { MoneyScale } from '@/shared/lib/money'
 import { AppearanceTile, resolveAppearance } from '@/features/appearance'
 
 import { AmountField } from './amount-field'
+import { EntryCurrencyField } from './currency-field'
 import { EntryTypeField } from './entry-type-field'
 import { NoteField } from './note-field'
 import { PayeeField } from './payee-field'
@@ -37,13 +38,9 @@ export type EntryHints = {
 }
 
 /**
- * The manual form reads top to bottom as one sentence: what happened, what it was, who it was
- * with, the categories it paid for, the account it moved, and when. A transfer asks from, to and
- * amount instead and keeps the note and day. A split is the same list plus a line, never a second
- * form.
- *
- * The draft is the tab's: a reload, a back gesture or a crash restores what was typed, and posting
- * or cancelling throws it away.
+ * The manual form reads as one sentence: what happened, what it was, who it was with, the
+ * categories it paid for, the account it moved, and when. The draft is the tab's: reload,
+ * back or a crash restores it, and posting or cancelling throws it away.
  */
 export function ManualFields({
   form,
@@ -51,7 +48,8 @@ export function ManualFields({
   payees,
   scale,
   hints,
-  referenceTotalMinor,
+  reference,
+  currencyLocked = false,
   persistDraft = true,
   keepArchivedAccounts = false,
   renderSuggestion,
@@ -61,7 +59,10 @@ export function ManualFields({
   payees: readonly Payee[]
   scale: MoneyScale
   hints?: EntryHints | undefined
-  referenceTotalMinor?: string | undefined
+  /** the document's own total beside a split: its currency and units are the receipt's, not the form's */
+  reference?: { totalMinor: string; scale: MoneyScale } | undefined
+  /** an edit keeps the entry currency read-only because the API cannot move it */
+  currencyLocked?: boolean | undefined
   /** capture review keeps the form's own values instead of touching the create-draft slot */
   persistDraft?: boolean | undefined
   /** an edit may still point at an archived account it already uses */
@@ -75,6 +76,8 @@ export function ManualFields({
   const transfer = type === 'transfer'
   const direction: Direction = type === 'income' ? 'income' : 'expense'
   const income = direction === 'income'
+  const selectedCurrency = form.watch('currency') || scale.currency
+  const selectedScale = scaleForCurrency(selectedCurrency, scale)
 
   const categoriesOf = (kind: Direction) =>
     accounts
@@ -133,7 +136,7 @@ export function ManualFields({
     form.setValue('type', next, { shouldDirty: true })
 
     if (next === 'transfer') {
-      const amount = linesTotal(current.lines ?? [], scale.units).toDecimal()
+      const amount = linesTotal(current.lines ?? [], selectedScale.units).toDecimal()
 
       form.setValue(
         'toAccountRef',
@@ -169,7 +172,9 @@ export function ManualFields({
 
   const fields: Record<EntryField | TransferField, ReactNode> = {
     type: <EntryTypeField form={form} onChange={changeType} />,
-    currency: null,
+    currency: (
+      <EntryCurrencyField scale={scale} currency={selectedCurrency} locked={currencyLocked} />
+    ),
     note: (
       <NoteField<EntryFormValues>
         name="note"
@@ -198,8 +203,8 @@ export function ManualFields({
     lines: transfer ? (
       <AmountField
         name="lines.0.amount"
-        label={t('entry.composeForm.amount', { currency: scale.currency })}
-        scale={scale}
+        label={t('entry.composeForm.amount', { currency: selectedScale.currency })}
+        scale={selectedScale}
       />
     ) : (
       <div className="space-y-3">
@@ -209,8 +214,8 @@ export function ManualFields({
             form.setValue('lines.0.categoryRef', ref, { shouldDirty: true, shouldValidate: true })
           },
         })}
-        <SplitLines form={form} options={categoriesOf(direction)} scale={scale} />
-        <SplitReference totalMinor={referenceTotalMinor} scale={scale} />
+        <SplitLines form={form} options={categoriesOf(direction)} scale={selectedScale} />
+        <SplitReference reference={reference} />
         {hints?.category === undefined ? null : (
           <Text as="p" tone="caption" className="text-text-faint">
             {hints.category}

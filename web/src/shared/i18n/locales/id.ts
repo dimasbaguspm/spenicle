@@ -539,6 +539,7 @@ export const id: IdCatalogue = {
     pickToAccount: 'Pilih akun tujuannya',
     sameAccount: 'Pilih akun yang berbeda',
     pickDay: 'Pilih hari',
+    pickCurrency: 'Pilih mata uang',
   },
   entry: {
     posted: 'Entri tercatat',
@@ -693,6 +694,9 @@ export const id: IdCatalogue = {
       save: 'Simpan entri',
       amount: 'Nominal {{currency}}',
       amountLabel: 'Nominal',
+      currency: 'Mata uang',
+      currencyHint: 'Dikonversi ke {{base}} dengan kurs hari itu.',
+      currencyLocked: 'Entri memakai mata uang saat disimpan.',
       category: 'Kategori',
       pickCategory: 'pilih kategori',
       use: 'Pakai {{name}}',

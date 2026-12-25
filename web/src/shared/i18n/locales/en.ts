@@ -551,6 +551,7 @@ export const en = {
     pickToAccount: 'Pick the other account',
     sameAccount: 'Pick a different account',
     pickDay: 'Pick a day',
+    pickCurrency: 'Pick a currency',
   },
   entry: {
     posted: 'Entry saved',
@@ -712,6 +713,9 @@ export const en = {
       save: 'Save entry',
       amount: 'Amount {{currency}}',
       amountLabel: 'Amount',
+      currency: 'Currency',
+      currencyHint: 'Converted to {{base}} at the day’s rate.',
+      currencyLocked: 'An entry keeps the currency it was saved in.',
       category: 'Category',
       pickCategory: 'pick a category',
       use: 'Use {{name}}',

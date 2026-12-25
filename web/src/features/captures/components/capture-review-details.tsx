@@ -26,7 +26,9 @@ export function CaptureReviewDetails({
   capture: Capture
   audit: readonly AuditRow[]
   links: readonly ReviewLink[]
-  prefill: { payee?: string; account?: string; category?: string; amount?: string } | undefined
+  prefill:
+    | { payee?: string; account?: string; category?: string; amount?: string; currency?: string }
+    | undefined
 }) {
   const { t } = useTranslation()
 
