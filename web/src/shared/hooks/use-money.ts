@@ -7,12 +7,16 @@ import { formatMoney, type Minor, type MoneyScale } from '@/shared/lib/money'
  */
 export function useMoney() {
   const meta = useMeta()
+  const currencies = meta.data?.currencies ?? []
   const currency = meta.data?.settings.base_currency ?? 'USD'
-  const units = meta.data?.currencies.find((row) => row.code === currency)?.minor_units ?? 2
-  const scale: MoneyScale = { currency, units }
+  const units = currencies.find((row) => row.code === currency)?.minor_units ?? 2
+  const unitsOf = (code: string): number =>
+    currencies.find((row) => row.code === code)?.minor_units ?? units
+  const scale: MoneyScale = { currency, units, unitsOf }
 
   return {
     scale,
+    currencies,
     /** one amount, at this instance's scale */
     amount: (minor: Minor) => formatMoney(minor, scale.units),
     /** one amount as a figure, without the code — a column carries that in its heading */
