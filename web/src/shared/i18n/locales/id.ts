@@ -1443,6 +1443,8 @@ export const id: IdCatalogue = {
       eyebrow: 'Jadwal',
       identitySection: 'Siapa dan di mana',
       costSection: 'Berapa nominalnya',
+      currency: 'Mata uang',
+      currencyLocked: 'Rencana memakai mata uang saat disimpan.',
       scheduleSection: 'Kapan berulang',
       editIdentityTitle: 'Identitas rencana',
       editIdentityNote:

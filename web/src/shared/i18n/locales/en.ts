@@ -1459,6 +1459,8 @@ export const en = {
       eyebrow: 'Schedule',
       identitySection: 'Who and where',
       costSection: 'How much',
+      currency: 'Currency',
+      currencyLocked: 'A plan keeps the currency it was saved in.',
       scheduleSection: 'When it repeats',
       editIdentityTitle: 'Plan identity',
       editIdentityNote:

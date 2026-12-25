@@ -2,7 +2,7 @@ import type { TFunction } from 'i18next'
 
 import type { Account, Payee } from '@/shared/api/types'
 import { DateFormat, formatDate } from '@/shared/lib/date'
-import { formatMoney, type MoneyScale } from '@/shared/lib/money'
+import { formatMoney, scaleForCurrency, type MoneyScale } from '@/shared/lib/money'
 import { absent } from '@/shared/lib/text'
 
 /**
@@ -121,7 +121,9 @@ export function recurringRow(
     ref: rule.ref,
     title: payee?.name ?? t('recurring.rule'),
     caption: captionOf(payee, category, account, t),
-    amount: formatMoney(rule.amount_minor, scale.units).toDisplay(rule.currency),
+    amount: formatMoney(rule.amount_minor, scaleForCurrency(rule.currency, scale).units).toDisplay(
+      rule.currency,
+    ),
     schedule: scheduleOf(rule, t),
     nextDue: formatDate(rule.next_due_on, DateFormat.Iso),
     state:

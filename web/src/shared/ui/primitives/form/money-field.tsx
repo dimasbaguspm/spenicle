@@ -11,6 +11,7 @@ type MoneyFieldProps<Schema extends FieldValues> = {
   name: FieldPath<Schema>
   label: string
   placeholder?: string | undefined
+  units?: number | undefined
 }
 
 /**
@@ -26,10 +27,12 @@ export function MoneyField<Schema extends FieldValues>({
   name,
   label,
   placeholder,
+  units: overrideUnits,
 }: MoneyFieldProps<Schema>) {
   const form = useFormProvider<Schema>()
   const { t } = useTranslation()
-  const { units } = useMoneyScale()
+  const scale = useMoneyScale()
+  const units = overrideUnits ?? scale.units
 
   return (
     <Controller

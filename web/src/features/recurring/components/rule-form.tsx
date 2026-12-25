@@ -1,12 +1,15 @@
 import { useTranslation } from 'react-i18next'
 
+import { useLocale } from '@/app/providers'
 import type { Account, Payee } from '@/shared/api/types'
+import { useMoney } from '@/shared/hooks/use-money'
 import { Field } from '@/shared/ui/primitives/field'
 import { SegmentGroup } from '@/shared/ui/primitives/segment-group'
 import { Text } from '@/shared/ui/primitives/text'
 import { DateField, MoneyField, SelectField, TextField } from '@/shared/ui/primitives/form'
 import { useFormProvider } from '@/shared/ui/primitives/form/use-form-provider'
-import { formatMoney, parseMoney } from '@/shared/lib/money'
+import { currencyLabel } from '@/shared/lib/currencies'
+import { formatMoney, parseMoney, scaleForCurrency, type MoneyScale } from '@/shared/lib/money'
 import { directions, isCategoryKind, isMoneyKind } from '@/shared/lib/account'
 
 import { OccurrenceList } from './occurrence-list'
@@ -20,16 +23,18 @@ import type { RecurringFormValues } from '../model/form'
 export function RecurringFields({
   accounts,
   payees,
-  units,
+  scale,
   lockedIdentity = false,
 }: {
   accounts: readonly Account[]
   payees: readonly Payee[]
-  units: number
+  scale: MoneyScale
   /** editing keeps payee, account and category immutable on the API: show only what can change */
   lockedIdentity?: boolean | undefined
 }) {
   const { t } = useTranslation()
+  const { language } = useLocale()
+  const { currencies } = useMoney()
   const form = useFormProvider<RecurringFormValues>()
   const categoryRef = form.watch('categoryRef')
   const cadence = form.watch('cadence')
@@ -37,8 +42,16 @@ export function RecurringFields({
   const mode = form.watch('mode') === 'total' ? 'total' : 'amount'
   const total = form.watch('total')
   const times = Number(form.watch('times') === '' ? '0' : form.watch('times'))
+  const selectedCurrency = form.watch('currency') || scale.currency
+  const selectedScale = scaleForCurrency(selectedCurrency, scale)
   const split =
-    mode === 'total' && total.trim() !== '' && times > 1 ? parseMoney(total, units) : undefined
+    mode === 'total' && total.trim() !== '' && times > 1
+      ? parseMoney(total, selectedScale.units)
+      : undefined
+  const currencyOptions =
+    currencies.length > 0
+      ? currencies.map((row) => ({ label: currencyLabel(row.code, language), value: row.code }))
+      : [{ label: currencyLabel(scale.currency, language), value: scale.currency }]
 
   const categories = accounts.filter((account) => isCategoryKind(account.kind) && !account.archived)
   const income = accounts.find((account) => account.ref === categoryRef)?.kind === 'income'
@@ -126,18 +139,40 @@ export function RecurringFields({
           />
         </Field>
 
+        {lockedIdentity ? (
+          <div className="space-y-2">
+            <Field label={t('recurring.form.currency')}>
+              <Text as="p" tone="body" className="text-sm">
+                {currencyLabel(selectedCurrency, language)}
+              </Text>
+            </Field>
+            <Text as="p" tone="caption" className="text-text-faint">
+              {t('recurring.form.currencyLocked')}
+            </Text>
+          </div>
+        ) : (
+          <SelectField<RecurringFormValues>
+            name="currency"
+            label={t('recurring.form.currency')}
+            options={currencyOptions}
+            placeholder={t('form.pickCurrency')}
+          />
+        )}
+
         <div className="grid gap-4 md:grid-cols-2">
           {mode === 'total' ? (
             <MoneyField<RecurringFormValues>
               name="total"
               label={t('recurring.form.total')}
               placeholder={t('recurring.form.totalPlaceholder')}
+              units={selectedScale.units}
             />
           ) : (
             <MoneyField<RecurringFormValues>
               name="amount"
               label={t('recurring.form.amount')}
               placeholder="0"
+              units={selectedScale.units}
             />
           )}
 
@@ -158,8 +193,12 @@ export function RecurringFields({
             {t('recurring.form.splitNote', {
               count: times,
               first: times - 1,
-              each: formatMoney(splitMinor(split.toMinor(), times), units).toDisplay(),
-              last: formatMoney(lastMinor(split.toMinor(), times), units).toDisplay(),
+              each: formatMoney(splitMinor(split.toMinor(), times), selectedScale.units).toDisplay(
+                selectedScale.currency,
+              ),
+              last: formatMoney(lastMinor(split.toMinor(), times), selectedScale.units).toDisplay(
+                selectedScale.currency,
+              ),
             })}
           </Text>
         )}
