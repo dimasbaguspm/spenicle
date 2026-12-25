@@ -1,6 +1,6 @@
 import type { Account, Entry } from '@/shared/api/types'
+import { entryPostings, type EntryFormValues } from '@/shared/lib/entry-form'
 import { accountIndex, isCategoryKind, isMoneyKind } from '@/shared/lib/account'
-import type { EntryFormValues } from '@/shared/lib/entry-form'
 import { scaleForCurrency, formatMoney, type MoneyScale } from '@/shared/lib/money'
 
 /**
@@ -114,4 +114,12 @@ export function editDraft({
     accounts: [...money, ...categories],
     scale: entryScale,
   }
+}
+
+/** The postings an editable entry submits at the entry's own currency units, or nothing. */
+export function editPostings(
+  values: EntryFormValues,
+  draft: Pick<EditDraft, 'editable' | 'scale'>,
+): { account_ref: string; amount_minor: string }[] | undefined {
+  return draft.editable ? entryPostings(values, draft.scale.units) : undefined
 }

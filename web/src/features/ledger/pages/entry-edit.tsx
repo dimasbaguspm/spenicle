@@ -8,9 +8,8 @@ import { useEntry, usePatchEntry } from '../queries'
 import { useMeta } from '@/shared/hooks/use-meta'
 import { usePayees } from '@/features/payees'
 import { useMoney } from '@/shared/hooks/use-money'
-import { entryPostings } from '@/shared/lib/entry-form'
+import { editDraft, editPostings, type EntryEditValues } from '../model/edit'
 import { EntryEditForm } from '../components/edit-form'
-import { editDraft, type EntryEditValues } from '../model/edit'
 import { useEditEntryCopy } from '../copy'
 
 /**
@@ -46,8 +45,10 @@ export function EntryEditPage() {
       payee_ref: next.payeeRef,
     }
 
-    if (draft.editable) {
-      body.postings = entryPostings(next, draft.scale.units)
+    const postings = editPostings(next, draft)
+
+    if (postings !== undefined) {
+      body.postings = postings
     }
 
     patch.mutate(

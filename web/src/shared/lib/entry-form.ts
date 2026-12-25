@@ -3,7 +3,7 @@ import { invalidFormKey } from '@/shared/lib/form-error'
 import type { FieldErrors, Resolver } from 'react-hook-form'
 
 import { DateFormat, formatDate } from '@/shared/lib/date'
-import { parseMoney, type MoneyAmount } from '@/shared/lib/money'
+import { parseMoney, scaleForCurrency, type MoneyAmount, type MoneyScale } from '@/shared/lib/money'
 
 /**
  * One entry is a payment and the categories it paid for, or a transfer between two of the
@@ -89,6 +89,25 @@ export function linesTotal(lines: readonly EntryLineValues[], units: number): Mo
     (sum, line) => sum.add(parseMoney(line.amount, units)),
     parseMoney('0', units),
   )
+}
+
+/** The persisted draft merged over the fresh form, with the base currency when it has none. */
+export function withEntryDraft(
+  base: EntryFormValues,
+  draft: Partial<EntryFormValues> | null,
+  currency: string,
+): EntryFormValues {
+  return { ...base, ...draft, currency: draft?.currency || currency }
+}
+
+/** What the form sends: the chosen currency and the postings at its own minor units. */
+export function entryPayload(
+  values: EntryFormValues,
+  base: MoneyScale,
+): { currency: string; postings: { account_ref: string; amount_minor: string }[] } {
+  const scale = scaleForCurrency(values.currency || base.currency, base)
+
+  return { currency: scale.currency, postings: entryPostings(values, scale.units) }
 }
 
 /**

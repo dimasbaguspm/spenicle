@@ -51,8 +51,9 @@ export function DashboardPage() {
   const accounts = accountIndex(meta.data?.accounts ?? [])
   const unitsOf = (code: string): number =>
     meta.data?.currencies.find((row) => row.code === code)?.minor_units ?? money.scale.units
+  const currencies = (meta.data?.currencies ?? []).map((row) => row.code)
   const waitingRows = (waiting.data?.captures ?? []).map((capture) =>
-    captureRow(capture, unitsOf, t),
+    captureRow(capture, unitsOf, t, currencies),
   )
   const monthOf = data?.month === undefined ? '' : monthLabel(data.month, DateFormat.MonthLong)
   // what the household holds right now: every asset account, whatever window this screen shows

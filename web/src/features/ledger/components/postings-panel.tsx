@@ -11,6 +11,11 @@ import { accountName, isCategoryKind, isMoneyKind, type AccountIndex } from '@/s
 
 import { AccountGlyph } from './entry-glyph'
 
+/** One native posting figure at a currency scale. */
+export function postingFigure(posting: { amount_minor: string }, scale: MoneyScale): string {
+  return formatMoney(posting.amount_minor, scale.units).toDisplay()
+}
+
 /** One posting as a readable row: account, signed figure, optional human exchange-rate note. */
 function postingLine(
   posting: Entry['postings'][number],
@@ -21,7 +26,7 @@ function postingLine(
 ) {
   const account = accounts.get(posting.account_ref)
   const kind = account?.kind ?? ''
-  const amount = formatMoney(posting.amount_minor, scale.units)
+  const outgoing = BigInt(posting.amount_minor) < 0n
   const fx = posting.fx_rate
   const fxSource = posting.fx_source
 
@@ -46,8 +51,8 @@ function postingLine(
       : isCategoryKind(kind)
         ? ('/manage/categories/$ref' as const)
         : undefined,
-    amount: amount.toDisplay(),
-    outgoing: amount.isNegative(),
+    amount: postingFigure(posting, scale),
+    outgoing,
     fxText,
   }
 }

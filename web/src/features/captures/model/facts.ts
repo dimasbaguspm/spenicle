@@ -24,13 +24,15 @@ export function draftFacts(
   unitsOf: (code: string) => number,
   currency: string,
   t: TFunction,
+  currencies?: readonly string[],
 ): { label: string; value: string }[] {
   if (draft === undefined) {
     return []
   }
 
   const total =
-    draft.totalMinor === ''
+    draft.totalMinor === '' ||
+    (currencies !== undefined && draft.currency !== '' && !currencies.includes(draft.currency))
       ? ''
       : formatMoney(draft.totalMinor, unitsOf(draft.currency)).toDisplay(draft.currency)
   const foreign = draft.currency !== '' && draft.currency !== currency
@@ -40,7 +42,8 @@ export function draftFacts(
     { label: t('capture.read.day'), value: draft.occurredOn },
     {
       label: t('capture.read.total'),
-      value: foreign ? t('capture.read.totalForeign', { total, currency }) : total,
+      value:
+        total === '' ? '' : foreign ? t('capture.read.totalForeign', { total, currency }) : total,
     },
     { label: t('capture.read.paidWith'), value: draft.paymentMethod },
     { label: t('capture.read.reference'), value: draft.reference },

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Account, Entry, Posting } from '@/shared/api/types'
 
-import { editDraft } from './edit'
+import { editDraft, editPostings } from './edit'
 
 const scale = { currency: 'IDR', units: 0 }
 
@@ -107,5 +107,12 @@ describe('editDraft', () => {
     expect(draft.scale).toMatchObject({ currency: 'USD', units: 2 })
     expect(draft.values?.currency).toBe('USD')
     expect(draft.values?.lines[0]?.amount).toBe('10.00')
+    if (draft.values === undefined) {
+      throw new Error('expected edit values')
+    }
+    expect(editPostings(draft.values, draft)).toStrictEqual([
+      { account_ref: 'groceries', amount_minor: '1000' },
+      { account_ref: 'cash', amount_minor: '-1000' },
+    ])
   })
 })

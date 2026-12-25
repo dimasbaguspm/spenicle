@@ -1,5 +1,7 @@
+import type { TFunction } from 'i18next'
 import { describe, expect, it } from 'vitest'
 
+import { draftFacts } from './facts'
 import type { Draft } from './parse'
 import { draftDefaults, draftPrefill } from './prefill'
 
@@ -22,6 +24,8 @@ const context = {
   unitsOf: (code: string) => (code === 'USD' ? 2 : 0),
   currencies: ['IDR', 'USD'],
 }
+
+const t = ((key: string) => key) as unknown as TFunction
 
 describe('draftPrefill', () => {
   const cases: {
@@ -61,6 +65,20 @@ describe('draftPrefill', () => {
 
     expect(read.currency).toBe(wantCurrency)
     expect(read.amount).toBe(wantAmount)
+  })
+})
+
+describe('draftFacts', () => {
+  it('omits the total when the draft currency is not supported', () => {
+    const facts = draftFacts(
+      { ...base, currency: 'XYZ', totalMinor: '1000' },
+      (code) => (code === 'USD' ? 2 : 0),
+      'IDR',
+      t,
+      ['IDR', 'USD'],
+    )
+
+    expect(facts.some((fact) => fact.label === 'capture.read.total')).toBe(false)
   })
 })
 

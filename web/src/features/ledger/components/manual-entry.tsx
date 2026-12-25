@@ -17,11 +17,12 @@ import { clearDraft, readDraft } from '@/shared/lib/draft'
 import { isCategoryKind, isMoneyKind } from '@/shared/lib/account'
 import {
   emptyEntryForm,
-  entryPostings,
+  entryPayload,
   entryResolver,
+  withEntryDraft,
   type EntryFormValues,
 } from '@/shared/lib/entry-form'
-import { scaleForCurrency, type MoneyScale } from '@/shared/lib/money'
+import type { MoneyScale } from '@/shared/lib/money'
 import { useSuggestion } from '@/features/rules'
 import { AppearanceTile, resolveAppearance } from '@/features/appearance'
 
@@ -58,14 +59,16 @@ export function ManualEntry({
   const money = useMoney()
   const post = useCreateEntry()
   const [draft] = useState(() => (values === undefined ? readDraft<EntryFormValues>() : null))
-  const defaultValues = values ?? {
-    ...emptyEntryForm(undefined, {
-      accountRef: accounts.find((account) => isMoneyKind(account.kind) && !account.archived)?.ref,
-      currency: money.scale.currency,
-    }),
-    ...draft,
-    currency: draft?.currency || money.scale.currency,
-  }
+  const defaultValues =
+    values ??
+    withEntryDraft(
+      emptyEntryForm(undefined, {
+        accountRef: accounts.find((account) => isMoneyKind(account.kind) && !account.archived)?.ref,
+        currency: money.scale.currency,
+      }),
+      draft,
+      money.scale.currency,
+    )
   const busy = pending === true || post.isPending
   const message = error ?? (post.error === null ? undefined : apiError(post.error))
   const cancelDefault = () => {
@@ -116,15 +119,14 @@ export function ManualEntry({
               return
             }
 
-            const selected = scaleForCurrency(next.currency || money.scale.currency, money.scale)
+            const payload = entryPayload(next, money.scale)
 
             post.mutate(
               {
                 occurred_on: next.occurredOn,
-                currency: selected.currency,
+                ...payload,
                 note: next.note,
                 ...(next.payeeRef === '' ? {} : { payee_ref: next.payeeRef }),
-                postings: entryPostings(next, selected.units),
               },
               {
                 onSuccess: () => {

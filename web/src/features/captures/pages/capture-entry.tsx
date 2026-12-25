@@ -11,7 +11,7 @@ import { useOptionalApiError } from '@/shared/hooks/use-api-error'
 import { useMeta } from '@/shared/hooks/use-meta'
 import { useMoney } from '@/shared/hooks/use-money'
 import { cn } from '@/shared/lib/cn'
-import { entryPostings } from '@/shared/lib/entry-form'
+import { entryPayload } from '@/shared/lib/entry-form'
 import { scaleForCurrency } from '@/shared/lib/money'
 import { useSuggestion } from '@/features/rules'
 import { IntakeChooser, ManualEntry, type Mode } from '@/features/ledger'
@@ -180,10 +180,7 @@ export function CaptureEntryPage({ captureRef }: { captureRef: string }) {
               void navigate({ to: '/manage/captures/$ref', params: { ref: captureRef } })
             }}
             onSubmit={(values) => {
-              const selected = scaleForCurrency(
-                values.currency || money.scale.currency,
-                money.scale,
-              )
+              const payload = entryPayload(values, money.scale)
 
               review.mutate(
                 {
@@ -191,10 +188,9 @@ export function CaptureEntryPage({ captureRef }: { captureRef: string }) {
                   body: {
                     action: 'approve',
                     occurred_on: values.occurredOn,
-                    currency: selected.currency,
+                    ...payload,
                     note: values.note,
                     ...(values.payeeRef === '' ? {} : { payee_ref: values.payeeRef }),
-                    postings: entryPostings(values, selected.units),
                   },
                 },
                 {

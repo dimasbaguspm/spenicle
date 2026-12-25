@@ -56,10 +56,11 @@ export function CapturesLayout() {
   const captures = useCapturePages(captureQuery(search, limit))
   const unitsOf = (code: string): number =>
     meta.data?.currencies.find((row) => row.code === code)?.minor_units ?? money.scale.units
+  const currencies = (meta.data?.currencies ?? []).map((row) => row.code)
   const needle = deferredQ.toLowerCase()
   const rows = (captures.data?.pages.flatMap((page) => page.captures) ?? [])
     .filter((capture) => captureMatches(capture, needle))
-    .map((capture) => captureRow(capture, unitsOf, t))
+    .map((capture) => captureRow(capture, unitsOf, t, currencies))
   const hasSearch = q.trim() !== ''
 
   const apply = (patch: Partial<CaptureSearch>) => {

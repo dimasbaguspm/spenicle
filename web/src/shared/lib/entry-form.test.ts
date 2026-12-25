@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest'
 
 import {
   emptyEntryForm,
+  entryPayload,
   entryPostings,
   entryResolver,
   linesTotal,
+  withEntryDraft,
   type EntryFormValues,
 } from './entry-form'
 
@@ -51,7 +53,60 @@ describe('linesTotal', () => {
   })
 })
 
+describe('withEntryDraft', () => {
+  const base = emptyEntryForm('2026-12-12', { accountRef: 'cash', currency: 'IDR' })
+
+  it('fills an old persisted draft that has no currency from the base currency', () => {
+    expect(withEntryDraft(base, { note: 'old' }, 'IDR')).toMatchObject({
+      note: 'old',
+      currency: 'IDR',
+    })
+  })
+
+  it('keeps the draft currency when it named one', () => {
+    expect(withEntryDraft(base, { currency: 'USD' }, 'IDR').currency).toBe('USD')
+  })
+})
+
+describe('entryPayload', () => {
+  const scale = {
+    currency: 'IDR',
+    units: 0,
+    unitsOf: (code: string) => (code === 'USD' ? 2 : 0),
+  }
+
+  it('posts a switched foreign currency with its own minor units', () => {
+    expect(
+      entryPayload(
+        values({
+          currency: 'USD',
+          lines: [{ categoryRef: 'groceries', amount: '10.00' }],
+        }),
+        scale,
+      ),
+    ).toStrictEqual({
+      currency: 'USD',
+      postings: [
+        { account_ref: 'groceries', amount_minor: '1000' },
+        { account_ref: 'cash', amount_minor: '-1000' },
+      ],
+    })
+  })
+})
+
 describe('entryPostings', () => {
+  it('converts a foreign amount at its own units', () => {
+    const postings = entryPostings(
+      values({ currency: 'USD', lines: [{ categoryRef: 'groceries', amount: '10.00' }] }),
+      2,
+    )
+
+    expect(postings).toStrictEqual([
+      { account_ref: 'groceries', amount_minor: '1000' },
+      { account_ref: 'cash', amount_minor: '-1000' },
+    ])
+  })
+
   it('splits an expense across its categories and one money leg', () => {
     const postings = entryPostings(
       values({
