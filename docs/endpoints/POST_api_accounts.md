@@ -28,7 +28,7 @@ None.
 
 | field | type | required | notes |
 | --- | --- | --- | --- |
-| `name` | string | yes | ≤ 80 characters; unique per `kind` |
+| `name` | string | yes | ≤ 80 characters; unique per `kind`; leading and trailing whitespace is trimmed |
 | `kind` | string | yes | `asset`, `liability`, `equity`, `expense`, `income` |
 | `currency` | string | no | ISO 4217; defaults to the base currency |
 | `parent_ref` | ref | no | an existing account of the same `kind`; the new account becomes its child |

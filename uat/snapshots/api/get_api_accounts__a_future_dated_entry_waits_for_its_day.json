@@ -1,0 +1,26 @@
+{
+  "accounts": [
+    {
+      "archived": false,
+      "base_amount_minor": "0",
+      "currency": "IDR",
+      "kind": "asset",
+      "name": "Cash",
+      "reconciled_minor": "0",
+      "ref": "<ref>"
+    },
+    {
+      "archived": false,
+      "base_amount_minor": "0",
+      "currency": "IDR",
+      "kind": "expense",
+      "name": "Unsorted",
+      "reconciled_minor": "0",
+      "ref": "<ref>"
+    }
+  ],
+  "meta": {
+    "has_more": false,
+    "limit": 50
+  }
+}

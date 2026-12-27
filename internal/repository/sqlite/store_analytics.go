@@ -21,6 +21,8 @@ func analyticsWhere(filter entity.AnalyticsFilter) (string, []any) {
 		alias + ".reversed_at IS NULL",
 		alias + ".reversal_of_ref IS NULL",
 		alias + ".occurred_on BETWEEN ? AND ?",
+		"NOT EXISTS (SELECT 1 FROM postings xp JOIN accounts xa ON xa.ref = xp.account_ref " +
+			"WHERE xp.entry_ref = " + alias + ".ref AND xa.kind = 'equity')",
 	}
 	args := []any{filter.From.Format(constant.DateLayout), filter.To.Format(constant.DateLayout)}
 

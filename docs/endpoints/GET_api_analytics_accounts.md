@@ -71,9 +71,10 @@ unknown sources, or an unknown `compare` value.
 
 ## Limitations
 
-The net-worth series reads every live entry up to the end of the requested window; it is
-not a stored balance cache and it ignores category, payee and source filters because those
-do not change what an account holds. `account_ref` narrows flows and balances to the named
+The net-worth series reads every live entry up to the end of the requested window,
+including opening balances; it is not a stored balance cache and it ignores category, payee
+and source filters because those do not change what an account holds. Flows and transfers
+exclude entries that carry an equity posting (opening balances). `account_ref` narrows flows and balances to the named
 accounts. Accounts with no movement in the window are omitted from `flows`. No currency
 split — every figure is `base_amount_minor`.
 

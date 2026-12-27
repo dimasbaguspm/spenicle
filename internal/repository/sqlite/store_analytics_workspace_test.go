@@ -309,7 +309,7 @@ func TestAccountReportSplitsTransfersAndBuildsNetWorth(t *testing.T) {
 	requireEqual(t, "flow rows", len(flows), 3)
 	requireEqual(t, "cash", flows[fixture.cash.Ref], entity.AccountFlow{
 		AccountRef: fixture.cash.Ref, AccountName: "Cash", Kind: "asset",
-		InflowMinor: 150_000, OutflowMinor: 30_000, NetMinor: 120_000,
+		InflowMinor: 50_000, OutflowMinor: 30_000, NetMinor: 20_000,
 	})
 
 	narrowedFilter := filter
@@ -393,4 +393,52 @@ func TestFocusMonthsStillReadsOneRef(t *testing.T) {
 	if len(months) != 2 {
 		t.Fatalf("focus months = %v, want january and february", months)
 	}
+}
+
+func TestAnalyticsSkipOpeningAndBalanceAdjustmentEntries(t *testing.T) {
+	fixture := newWorkspaceFixture(t)
+	ctx := t.Context()
+	days := []time.Time{
+		time.Date(2026, 1, 5, 0, 0, 0, 0, time.UTC),
+		time.Date(2026, 1, 6, 0, 0, 0, 0, time.UTC),
+		time.Date(2026, 1, 7, 0, 0, 0, 0, time.UTC),
+		time.Date(2026, 1, 8, 0, 0, 0, 0, time.UTC),
+	}
+
+	// an opening balance sitting on an income account against equity: excluded
+	postWorkspaceEntry(t, fixture.store, days[0], fixture.alice.Ref, "adjustment",
+		posting(fixture.salary, -50_000), posting(fixture.equity, 50_000))
+	// a real expense and a real salary: counted
+	postWorkspaceEntry(t, fixture.store, days[2], fixture.alice.Ref, "adjustment",
+		posting(fixture.food, 10_000), posting(fixture.cash, -10_000))
+	postWorkspaceEntry(t, fixture.store, days[3], fixture.alice.Ref, "manual",
+		posting(fixture.cash, 40_000), posting(fixture.salary, -40_000))
+
+	filter := entity.AnalyticsFilter{
+		From: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
+		To:   time.Date(2026, 1, 31, 0, 0, 0, 0, time.UTC),
+	}
+
+	totals, err := fixture.store.MonthlyTotals(ctx, filter)
+	if err != nil {
+		t.Fatalf("monthly totals: %v", err)
+	}
+
+	january := monthTotalsByMonth(totals)["2026-01"]
+	requireEqual(t, "january spend", january.SpendMinor, int64(10_000))
+	requireEqual(t, "january income", january.IncomeMinor, int64(40_000))
+
+	expense, err := fixture.store.CategoryTotalsByRoot(ctx, filter, "expense")
+	if err != nil {
+		t.Fatalf("expense categories: %v", err)
+	}
+	requireEqual(t, "expense category rows", len(expense), 1)
+	requireEqual(t, "expense category", expense[0].AmountMinor, int64(10_000))
+
+	income, err := fixture.store.CategoryTotalsByRoot(ctx, filter, "income")
+	if err != nil {
+		t.Fatalf("income categories: %v", err)
+	}
+	requireEqual(t, "income category rows", len(income), 1)
+	requireEqual(t, "income category", income[0].AmountMinor, int64(-40_000))
 }

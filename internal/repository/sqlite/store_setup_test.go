@@ -143,7 +143,7 @@ func assertOpeningAccounts(t *testing.T, store *sqlite.Store) openingAccountSet 
 func assertOpeningBalances(t *testing.T, store *sqlite.Store, accounts openingAccountSet) {
 	t.Helper()
 
-	balances, err := store.BalancesByAccount(t.Context())
+	balances, err := store.BalancesByAccount(t.Context(), time.Now().AddDate(0, 0, 1))
 	if err != nil {
 		t.Fatalf("balances: %v", err)
 	}

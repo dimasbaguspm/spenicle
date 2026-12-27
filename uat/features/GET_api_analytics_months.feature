@@ -54,3 +54,28 @@ Feature: GET /api/analytics/months
       | query | from | 2026-13-01 |
     Then the response status is 422
     And the response JSON matches the snapshot "get_api_analytics_months__a_malformed_date_is_refused"
+
+  Scenario: Opening balance entries stay out of income and spend
+    Given a running API
+    And the account "Salary" exists as "income"
+    And the account "Opening balance" exists as "equity"
+    And the request body is:
+      """json
+      {"occurred_on":"2026-01-05","currency":"IDR","source":"adjustment","postings":[{"account_ref":"{{account:Salary}}","amount_minor":"-50000"},{"account_ref":"{{account:Opening balance}}","amount_minor":"50000"}]}
+      """
+    And I send a POST to "/api/entries" with headers/query:
+      | type   | key          | value            |
+      | header | Content-Type | application/json |
+    And the request body is:
+      """json
+      {"occurred_on":"2026-01-10","currency":"IDR","source":"manual","postings":[{"account_ref":"{{account:Salary}}","amount_minor":"-40000"},{"account_ref":"{{account:Cash}}","amount_minor":"40000"}]}
+      """
+    And I send a POST to "/api/entries" with headers/query:
+      | type   | key          | value            |
+      | header | Content-Type | application/json |
+    When I send a GET to "/api/analytics/months" with headers/query:
+      | type  | key  | value      |
+      | query | from | 2026-01-01 |
+      | query | to   | 2026-01-31 |
+    Then the response status is 200
+    And the response JSON matches the snapshot "get_api_analytics_months__opening_balance_entries_stay_out_of_income_and_spend"

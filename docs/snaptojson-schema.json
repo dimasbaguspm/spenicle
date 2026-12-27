@@ -22,12 +22,12 @@
     "currency": {
       "type": "string",
       "pattern": "^[A-Z]{3}$",
-      "description": "ISO 4217 code of the money on the document, uppercase: \"IDR\", \"USD\". A rail that cannot read it must omit the field rather than guess the base currency."
+      "description": "ISO 4217 code of the money finally charged, uppercase: \"IDR\", \"USD\". When a document shows both an original merchant amount and a card or bank charge in another currency, use the charged currency. A rail that cannot read it must omit the field rather than guess the base currency."
     },
     "total": {
       "type": "string",
       "pattern": "^-?[0-9]+$",
-      "description": "The amount charged, as an integer in the currency's minor units, in a string: \"25000\" for Rp 25,000. Never a float, never grouped, never with a currency symbol; the sign is negative only when the document itself is a refund."
+      "description": "The final amount charged, as an integer in the currency's minor units, in a string: \"25000\" for Rp 25,000. When a document shows both an original amount and the card or bank charge in another currency, use the final charged amount. Never a float, never grouped, never with a currency symbol; the sign is negative only when the document itself is a refund."
     },
     "subtotal": {
       "type": "string",

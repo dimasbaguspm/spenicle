@@ -54,12 +54,13 @@ func TestHotQueriesUseTheirIndexes(t *testing.T) {
 		},
 		{
 			name: "balances by account",
-			query: `SELECT a.ref, COALESCE(SUM(p.base_amount_minor), 0)
+			query: `SELECT a.ref, COALESCE(SUM(CASE WHEN e.occurred_on <= '2026-12-31'
+					THEN p.base_amount_minor ELSE 0 END), 0)
 				FROM accounts a
 				LEFT JOIN postings p ON p.account_ref = a.ref
+				LEFT JOIN entries e ON e.ref = p.entry_ref
 				GROUP BY a.ref`,
-			index:    "ix_postings_account_ref",
-			covering: true,
+			index: "ix_postings_account_ref",
 		},
 		{
 			name: "running balance by account",

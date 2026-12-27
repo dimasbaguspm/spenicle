@@ -25,7 +25,7 @@ func TestEmbeddedSchemaMatchesThePublishedDocument(t *testing.T) {
 func TestSystemPromptCarriesTheSchemaAndTheRules(t *testing.T) {
 	prompt := draft.SystemPrompt()
 
-	for _, want := range []string{`"merchant"`, `"occurred_on"`, "minor units", "Omit fields"} {
+	for _, want := range []string{`"merchant"`, `"occurred_on"`, "minor units", "final charge", "Omit fields"} {
 		if !strings.Contains(prompt, want) {
 			t.Fatalf("prompt is missing %q", want)
 		}

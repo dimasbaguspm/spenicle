@@ -14,7 +14,7 @@ same filtered entry scope as the rest of the analytics family, for the merchants
 ## Downstream
 
 `Repository.Sqlite.PayeeInsights`: one grouped query over `postings` joined to `entries`,
-`accounts` and a left-joined `payees`. Reversed entries and reversals are excluded; filters
+`accounts` and a left-joined `payees`. Reversed entries, reversals and entries carrying an equity posting are excluded; filters
 narrow entries, not rows after aggregation. `compare=previous` runs the same read over the
 window immediately before `from` (same number of calendar days, ending the day before `from`).
 
