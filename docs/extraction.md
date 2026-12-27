@@ -14,7 +14,9 @@ the same `extraction.Report` and is validated against the same draft contract de
 
 Base URLs, model suggestions and accepted media are fixed in the server's provider catalog
 (`internal/entity`); the client cannot set a custom endpoint in v1. Every OpenAI-compatible
-provider goes through the shared `internal/repository/llm` chat-completions client.
+provider goes through the shared `internal/repository/llm` chat-completions client. OpenCode Go
+requests identify Spenicle with its own user agent and send a stable `X-Opencode-Session` per
+assistant conversation (or one per client for extraction) so Go can route and cache prompts.
 
 ## Backend-owned prompt and validation
 

@@ -16,21 +16,25 @@ import (
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 
 	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
+	"github.com/dimasbaguspm/spenicle/internal/common/uuid"
 )
 
 const (
 	maxErrorBody     = 64 << 10
 	maxResponseBytes = 10 << 20
+	userAgent        = "spenicle/2.0"
+	openCodeGoLabel  = "opencode_go"
 )
 
 var ErrNotConfigured = errors.New("openai-compatible client is not configured")
 
 type Client struct {
-	label    string
-	endpoint string
-	apiKey   string
-	model    string
-	http     *http.Client
+	label     string
+	endpoint  string
+	apiKey    string
+	model     string
+	sessionID string
+	http      *http.Client
 }
 
 func New(label, endpoint, apiKey, model string, timeout time.Duration) (*Client, error) {
@@ -47,11 +51,12 @@ func New(label, endpoint, apiKey, model string, timeout time.Duration) (*Client,
 	}
 
 	return &Client{
-		label:    label,
-		endpoint: endpoint,
-		apiKey:   apiKey,
-		model:    model,
-		http:     &http.Client{Timeout: timeout, Transport: otelhttp.NewTransport(http.DefaultTransport)},
+		label:     label,
+		endpoint:  endpoint,
+		apiKey:    apiKey,
+		model:     model,
+		sessionID: uuid.New(),
+		http:      &http.Client{Timeout: timeout, Transport: otelhttp.NewTransport(http.DefaultTransport)},
 	}, nil
 }
 
@@ -108,6 +113,7 @@ type Request struct {
 	Messages       []Message
 	Tools          []Tool
 	ResponseFormat *ResponseFormat
+	SessionID      string
 }
 
 type Response struct {
@@ -148,7 +154,7 @@ func (c *Client) Chat(ctx context.Context, request Request) (Response, error) {
 		return Response{}, fmt.Errorf("%s: encode request: %w", c.label, err)
 	}
 
-	raw, err := c.post(ctx, body)
+	raw, err := c.post(ctx, body, request.SessionID)
 	if err != nil {
 		return Response{}, err
 	}
@@ -156,7 +162,7 @@ func (c *Client) Chat(ctx context.Context, request Request) (Response, error) {
 	return raw, nil
 }
 
-func (c *Client) post(ctx context.Context, body []byte) (Response, error) {
+func (c *Client) post(ctx context.Context, body []byte, sessionID string) (Response, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, c.endpoint, bytes.NewReader(body))
 	if err != nil {
 		return Response{}, fmt.Errorf("%s: request: %w", c.label, err)
@@ -165,6 +171,15 @@ func (c *Client) post(ctx context.Context, body []byte) (Response, error) {
 	request.Header.Set("Authorization", "Bearer "+c.apiKey)
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Accept", "application/json")
+	request.Header.Set("User-Agent", userAgent)
+
+	if c.label == openCodeGoLabel {
+		if sessionID == "" {
+			sessionID = c.sessionID
+		}
+
+		request.Header.Set("X-Opencode-Session", sessionID)
+	}
 
 	response, err := c.http.Do(request)
 	if err != nil {
