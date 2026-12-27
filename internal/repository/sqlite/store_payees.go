@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
@@ -20,6 +21,8 @@ const payeeColumns = `p.id, p.ref, p.name,
 const payeeFrom = `FROM payees p`
 
 func (s *Store) CreatePayee(ctx context.Context, payee entity.Payee) (entity.Payee, error) {
+	payee.Name = strings.TrimSpace(payee.Name)
+
 	if err := requireAccounts(ctx, s.db, payee.DefaultAccountRef, payee.DefaultCategoryRef); err != nil {
 		return entity.Payee{}, err
 	}
@@ -111,6 +114,8 @@ func (s *Store) ListPayees(ctx context.Context, filter entity.PayeeFilter) ([]en
 }
 
 func (s *Store) UpdatePayee(ctx context.Context, payee entity.Payee) (entity.Payee, error) {
+	payee.Name = strings.TrimSpace(payee.Name)
+
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.UpdatePayee")
 	defer endSpan()
 

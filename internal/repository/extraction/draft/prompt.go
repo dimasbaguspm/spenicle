@@ -32,7 +32,10 @@ Rules:
 %s
 - ` + "`merchant`" + ` is the payee printed on the document; do not translate it or guess a parent company.
 - ` + "`occurred_on`" + ` is the day the money moved, from the document: YYYY-MM-DD. Never today's date.
-- ` + "`currency`" + ` is the ISO 4217 code printed on the document. Omit it rather than guessing.
+- ` + "`currency`" + ` is the ISO 4217 code of the final charge. When the document shows both an
+  original merchant amount and a card or bank charge in another currency, use the charged
+  currency and amount. Omit it rather than guessing.
+- ` + "`total`" + ` is the final charged amount.
 - ` + "`total`" + `, ` + "`subtotal`" + `, ` + "`tax`" + ` and item ` + "`amount`" + ` are integers in
   minor units, written as strings (25000, never 250.00, never 25,000). Negative only for a
   refund.

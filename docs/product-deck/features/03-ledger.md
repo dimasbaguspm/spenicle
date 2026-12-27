@@ -142,7 +142,9 @@ GET  /api/rates        Handler.Rates.Get    → rates.Contract.Rate (memory → 
   `409`), inserts the reversal and its negated postings, and appends the `reverse` audit row
   — all in one transaction. An unrepresentable original writes nothing.
 - **Reads stay dumb.** `ListEntries` is one query for the page plus one for all its
-  postings; `with_balance=true` with one `account_ref` adds one windowed sum. The handler
+  postings; `with_balance=true` with one `account_ref` adds one windowed sum. Account
+  balances and reconciled totals count postings through today only, so future-dated
+  entries stay planned; analytics income/spend omits entries carrying an equity posting. The handler
   joins account and payee display names once per request from `ListAccounts`/`ListPayees`,
   so the store is a data adapter and presentation stays in the HTTP layer.
 

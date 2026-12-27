@@ -260,14 +260,16 @@ func (s *Server) ListAccounts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	balances, err := s.deps.Accounts.BalancesByAccount(ctx)
+	on := time.Now().In(s.location)
+
+	balances, err := s.deps.Accounts.BalancesByAccount(ctx, on)
 	if err != nil {
 		s.writeClassified(ctx, w, err)
 
 		return
 	}
 
-	reconciled, err := s.deps.Accounts.ReconciledByAccount(ctx)
+	reconciled, err := s.deps.Accounts.ReconciledByAccount(ctx, on)
 	if err != nil {
 		s.writeClassified(ctx, w, err)
 
@@ -286,12 +288,14 @@ func (s *Server) accountResponses(
 	ctx context.Context,
 	accounts []entity.Account,
 ) ([]accountResponse, error) {
-	balances, err := s.deps.Accounts.BalancesByAccount(ctx)
+	on := time.Now().In(s.location)
+
+	balances, err := s.deps.Accounts.BalancesByAccount(ctx, on)
 	if err != nil {
 		return nil, err
 	}
 
-	reconciled, err := s.deps.Accounts.ReconciledByAccount(ctx)
+	reconciled, err := s.deps.Accounts.ReconciledByAccount(ctx, on)
 	if err != nil {
 		return nil, err
 	}

@@ -44,8 +44,11 @@ the document wins until you change the document too.
 2. **Double-entry.** Every entry has ≥ 2 postings whose native and base sums are both
    zero. `entity.CheckZeroSum` runs before the store opens the write transaction, on
    both direct entry inserts and capture approvals. Balances are derived from `postings`
-   on read and never cached: `GET /api/accounts` sums each account's postings, and an
-   entries page with `with_balance` runs one windowed query over that account's postings.
+   on read and never cached: `GET /api/accounts` sums each account's postings through today
+   in `APP_TIMEZONE` (future-dated entries are planned and do not move the current balance
+   or reconciled total until their day), and an entries page with `with_balance` runs one
+   windowed query over that account's postings. Income/spend analytics excludes entries that
+   carry an equity posting (opening balances), while the net-worth series still includes them.
 3. **No deletes of user records.** Reverse (`reversed_at`) or reject. Every state change on
    `accounts`, `payees`, `recurring_rules`, `entries`, `captures`, `settings`,
    `api_tokens` and `categorization_rules` appends one `audit_log` row inside the same

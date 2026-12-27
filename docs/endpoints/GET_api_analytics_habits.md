@@ -15,7 +15,7 @@ for its largest-expenses panel.
 ## Downstream
 
 `Repository.Sqlite.HabitReport` runs five grouped reads over the same filtered live-entry
-scope (reversed entries and reversals excluded):
+scope (reversed entries, reversals and entries carrying an equity posting excluded):
 
 - weekday spend and distinct expense entries, bucketed Monday=0 through Sunday=6 from the
   stored entry date;

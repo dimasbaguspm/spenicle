@@ -417,7 +417,7 @@ func TestBalancesByAccountSumsPostings(t *testing.T) {
 
 			testCase.post(t, store, asset, expense)
 
-			balances, err := store.BalancesByAccount(t.Context())
+			balances, err := store.BalancesByAccount(t.Context(), time.Date(2026, time.December, 31, 0, 0, 0, 0, time.UTC))
 			if err != nil {
 				t.Fatalf("balances: %v", err)
 			}
@@ -438,5 +438,43 @@ func assertBalance(t *testing.T, balances map[string]int64, account entity.Accou
 
 	if got != want {
 		t.Fatalf("%s balance = %d, want %d", account.Name, got, want)
+	}
+}
+
+func TestBalancesAndReconciledIgnoreFutureDatedEntries(t *testing.T) {
+	t.Parallel()
+
+	store := newStore(t)
+	asset, expense := baseline(t, store)
+	ctx := t.Context()
+	past := time.Date(2026, time.February, 10, 0, 0, 0, 0, time.UTC)
+	future := time.Date(2026, time.March, 10, 0, 0, 0, 0, time.UTC)
+
+	pastEntry := postCashEntry(t, store, past, 100, asset, expense)
+	futureEntry := postCashEntry(t, store, future, 250, asset, expense)
+
+	for _, ref := range []string{pastEntry.Ref, futureEntry.Ref} {
+		if _, err := store.SetEntryReconciled(ctx, ref, true, past); err != nil {
+			t.Fatalf("reconcile %s: %v", ref, err)
+		}
+	}
+
+	asOf := time.Date(2026, time.March, 1, 0, 0, 0, 0, time.UTC)
+
+	balances, err := store.BalancesByAccount(ctx, asOf)
+	if err != nil {
+		t.Fatalf("balances: %v", err)
+	}
+
+	assertBalance(t, balances, asset, -100)
+	assertBalance(t, balances, expense, 100)
+
+	reconciled, err := store.ReconciledByAccount(ctx, asOf)
+	if err != nil {
+		t.Fatalf("reconciled: %v", err)
+	}
+
+	if reconciled[asset.Ref] != -100 || reconciled[expense.Ref] != 100 {
+		t.Fatalf("reconciled = %v, want past entry only", reconciled)
 	}
 }

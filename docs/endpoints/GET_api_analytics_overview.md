@@ -108,6 +108,8 @@ them into a single scan without making the plan worse. They run in sequence on o
 connection, which is fine for one household and would not be for many.
 There is no cache: the numbers are derived from `postings` on every call, so a correction
 moves the answer immediately.
+Entries that carry an equity posting (opening balances) are excluded from every block except
+the net-worth series, which stays on `/api/analytics/accounts`.
 `categories` and `income_categories` are rolled up to the top-most ancestor; the per-child and
 per-month shapes stay on `/api/analytics/categories`.
 `accounts` is `asset` and `liability` only, so `equity` postings — opening balances — do not

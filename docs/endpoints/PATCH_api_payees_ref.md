@@ -25,7 +25,7 @@ one `UPDATE` of `name`, both default ids and `archived_at`.
 
 | field | type | required | notes |
 | --- | --- | --- | --- |
-| `name` | string | no | ≤ 80 characters |
+| `name` | string | no | ≤ 80 characters; leading and trailing whitespace is trimmed |
 | `default_account_ref` | string | no | replaces the current default |
 | `default_category_ref` | string | no | replaces the current category |
 | `archived` | bool | no | `true` stamps `archived_at`, `false` clears it |

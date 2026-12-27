@@ -21,7 +21,7 @@ PWA bootstrap and agents discovering account, payee and recurring-rule refs.
 ## Downstream
 
 `Module.Settings.Load`; `Repository.Sqlite.ListAccounts`;
-`Repository.Sqlite.BalancesByAccount` (`SUM(base_amount_minor)` grouped by account);
+`Repository.Sqlite.BalancesByAccount` (`SUM(base_amount_minor)` grouped by account through today in `APP_TIMEZONE`, future-dated entries excluded);
 `Repository.Sqlite.ListPayees`; `Repository.Sqlite.ListRecurring`;
 `entity.Currencies()`; `constant.Scopes()` (compiled-in scope catalogue, no table).
 

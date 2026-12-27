@@ -65,7 +65,8 @@ when the window spans more than 366 days.
 
 ## Limitations
 
-One currency: tiles are base-currency minor units, no per-account split. The month shown
+One currency: tiles are base-currency minor units, no per-account split. Entries carrying an
+  equity posting (opening balances) are excluded from spend, income and category tiles. The month shown
 is the newest month with data in the requested window, not necessarily the current
 calendar month. The window is capped at 366 days so the rollup cannot scan an unbounded
 history. No caching; three analytics queries per call.

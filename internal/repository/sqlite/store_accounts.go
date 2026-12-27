@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	telemetry "github.com/dimasbaguspm/spenicle/internal/common/otel"
@@ -32,6 +33,8 @@ func (s *Store) CreateAccountWithParent(
 	ctx context.Context,
 	name, kind, currency, parentRef, metadata string,
 ) (entity.Account, error) {
+	name = strings.TrimSpace(name)
+
 	account := entity.Account{
 		Ref:       uuid.New(),
 		Name:      name,
@@ -116,6 +119,8 @@ func (s *Store) FindAccount(ctx context.Context, name, kind string) (entity.Acco
 }
 
 func (s *Store) UpdateAccount(ctx context.Context, account entity.Account) (entity.Account, error) {
+	account.Name = strings.TrimSpace(account.Name)
+
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.UpdateAccount")
 	defer endSpan()
 
@@ -352,7 +357,7 @@ func (s *Store) ListAccounts(ctx context.Context, filter entity.AccountFilter) (
 
 // ReconciledByAccount is the part of each balance whose entries carry a tick: what a statement has
 // already accounted for. It is derived on every read, because a tick must never need a cache rebuild.
-func (s *Store) ReconciledByAccount(ctx context.Context) (map[string]int64, error) {
+func (s *Store) ReconciledByAccount(ctx context.Context, on time.Time) (map[string]int64, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.ReconciledByAccount")
 	defer endSpan()
 
@@ -364,7 +369,8 @@ func (s *Store) ReconciledByAccount(ctx context.Context) (map[string]int64, erro
 		JOIN entries e ON e.ref = p.entry_ref
 		WHERE e.reversed_at IS NULL AND e.reversal_of_ref IS NULL
 		  AND e.reconciled_at IS NOT NULL
-		GROUP BY p.account_ref`, nil, func(row rowScanner) error {
+		  AND e.occurred_on <= ?
+		GROUP BY p.account_ref`, []any{on.Format(constant.DateLayout)}, func(row rowScanner) error {
 		var (
 			ref     string
 			balance int64
@@ -385,17 +391,18 @@ func (s *Store) ReconciledByAccount(ctx context.Context) (map[string]int64, erro
 	return out, nil
 }
 
-func (s *Store) BalancesByAccount(ctx context.Context) (map[string]int64, error) {
+func (s *Store) BalancesByAccount(ctx context.Context, on time.Time) (map[string]int64, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.BalancesByAccount")
 	defer endSpan()
 
 	balances := map[string]int64{}
 
 	err := scanEach(ctx, s.db, "balances", `
-		SELECT a.ref, COALESCE(SUM(p.base_amount_minor), 0)
+		SELECT a.ref, COALESCE(SUM(CASE WHEN e.occurred_on <= ? THEN p.base_amount_minor ELSE 0 END), 0)
 		FROM accounts a
 		LEFT JOIN postings p ON p.account_ref = a.ref
-		GROUP BY a.ref`, nil, func(row rowScanner) error {
+		LEFT JOIN entries e ON e.ref = p.entry_ref
+		GROUP BY a.ref`, []any{on.Format(constant.DateLayout)}, func(row rowScanner) error {
 		var (
 			accountRef string
 			total      int64

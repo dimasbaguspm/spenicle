@@ -32,7 +32,7 @@ transaction, which refuses a parent of another `kind`, a chain deeper than three
 
 | field | type | required | notes |
 | --- | --- | --- | --- |
-| `name` | string | no | ≤ 80 characters |
+| `name` | string | no | ≤ 80 characters; leading and trailing whitespace is trimmed |
 | `metadata` | object | no | arbitrary JSON object up to 16 KiB, preserved verbatim; `{}` or `null` clears it |
 | `icon` | string | no | ≤ 32 characters, opaque to the API |
 | `parent_ref` | ref | no | an account of the same `kind`; `""` clears the parent, an omitted field keeps it |
