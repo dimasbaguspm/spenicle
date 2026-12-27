@@ -289,7 +289,14 @@ func (s *Service) ClearExtractionProvider(
 
 	trimmed := strings.TrimSpace(provider)
 	if trimmed == "" {
-		return s.storeExtraction(ctx, entity.DefaultExtraction())
+		saved, clearErr := s.storeExtraction(ctx, entity.DefaultExtraction())
+		if clearErr != nil {
+			return entity.Extraction{}, clearErr
+		}
+
+		_, _ = s.SaveAssistant(ctx, "")
+
+		return saved, nil
 	}
 
 	if _, ok := entity.ExtractionProviderByID(trimmed); !ok {
@@ -302,7 +309,81 @@ func (s *Service) ClearExtractionProvider(
 		current.Active = ""
 	}
 
+	assistant, assistantErr := s.LoadAssistant(ctx)
+	if assistantErr == nil && assistant.Provider == trimmed {
+		_, _ = s.SaveAssistant(ctx, "")
+	}
+
 	return s.storeExtraction(ctx, current.Normalize())
+}
+
+func (s *Service) LoadAssistant(ctx context.Context) (entity.AssistantSettings, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Settings.LoadAssistant")
+	defer endSpan()
+
+	raw, found, err := s.store.Setting(ctx, constant.SettingAssistant)
+	if err != nil {
+		return entity.AssistantSettings{}, err
+	}
+
+	if !found {
+		return entity.AssistantSettings{}, nil
+	}
+
+	plain, err := s.sealer.Open(ctx, raw)
+	if err != nil {
+		return entity.AssistantSettings{}, fmt.Errorf("open assistant settings: %w", err)
+	}
+
+	var config entity.AssistantSettings
+	if decodeErr := json.Unmarshal(plain, &config); decodeErr != nil {
+		return entity.AssistantSettings{}, fmt.Errorf("decode assistant settings: %w", decodeErr)
+	}
+
+	return config.Normalize(), nil
+}
+
+func (s *Service) SaveAssistant(
+	ctx context.Context,
+	provider string,
+) (entity.AssistantSettings, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Settings.SaveAssistant")
+	defer endSpan()
+
+	config := entity.AssistantSettings{Provider: strings.TrimSpace(provider)}
+
+	if config.Provider != "" {
+		spec, ok := entity.ExtractionProviderByID(config.Provider)
+		if !ok || spec.Kind != entity.ExtractionKindOpenAICompatible {
+			return entity.AssistantSettings{}, entity.ErrAssistantProvider
+		}
+
+		extraction, err := s.LoadExtraction(ctx)
+		if err != nil {
+			return entity.AssistantSettings{}, err
+		}
+
+		saved, found := extraction.Provider(config.Provider)
+		if !found || saved.APIKey == "" || saved.Model == "" {
+			return entity.AssistantSettings{}, entity.ErrAssistantProvider
+		}
+	}
+
+	encoded, err := json.Marshal(config)
+	if err != nil {
+		return entity.AssistantSettings{}, fmt.Errorf("encode assistant settings: %w", err)
+	}
+
+	sealed, err := s.sealer.Seal(ctx, encoded)
+	if err != nil {
+		return entity.AssistantSettings{}, fmt.Errorf("seal assistant settings: %w", err)
+	}
+
+	if err := s.store.SetSetting(ctx, constant.SettingAssistant, sealed); err != nil {
+		return entity.AssistantSettings{}, fmt.Errorf("store assistant settings: %w", err)
+	}
+
+	return config, nil
 }
 
 // LoadSnapToJSON answers the legacy SnapToJSON view over the provider map, so the old

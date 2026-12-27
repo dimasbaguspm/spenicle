@@ -52,7 +52,7 @@ curl -s http://localhost:8080/api/bootstrap
 password its first boot printed once (at `warn`, with the owner ref), and a client must
 show the wizard before anything else. Do not write to it. `schema_version` is the
 migration this build embeds — pin it, there is no version negotiation. `ai_assistance`
-is reserved and always `false`; never gate a screen on it.
+reports whether the built-in assistant has a saved OpenAI-compatible provider selected.
 
 ### 2. One credential
 

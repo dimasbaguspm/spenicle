@@ -29,4 +29,6 @@ type Contract interface {
 	LoadExtraction(ctx context.Context) (entity.Extraction, error)
 	SaveExtraction(ctx context.Context, config entity.Extraction) (entity.Extraction, error)
 	ClearExtractionProvider(ctx context.Context, provider string) (entity.Extraction, error)
+	LoadAssistant(ctx context.Context) (entity.AssistantSettings, error)
+	SaveAssistant(ctx context.Context, provider string) (entity.AssistantSettings, error)
 }

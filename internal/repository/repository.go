@@ -304,6 +304,39 @@ type ImportEvents interface {
 	ListImportEvents(ctx context.Context, filter entity.ImportEventFilter) ([]entity.ImportEvent, error)
 }
 
+type Assistant interface {
+	CreateAssistantConversation(
+		ctx context.Context, conversation entity.AssistantConversation,
+	) (entity.AssistantConversation, error)
+	AssistantConversationByRef(
+		ctx context.Context, ref string,
+	) (entity.AssistantConversation, bool, error)
+	ListAssistantConversations(
+		ctx context.Context, limit int,
+	) ([]entity.AssistantConversation, error)
+	UpdateAssistantConversation(
+		ctx context.Context, ref, title string, at time.Time,
+	) (entity.AssistantConversation, error)
+	AppendAssistantMessage(
+		ctx context.Context, message entity.AssistantMessage,
+	) (entity.AssistantMessage, error)
+	ListAssistantMessages(
+		ctx context.Context, conversationRef string,
+	) ([]entity.AssistantMessage, error)
+	CreateAssistantProposal(
+		ctx context.Context, proposal entity.AssistantProposal,
+	) (entity.AssistantProposal, error)
+	AssistantProposalByRef(
+		ctx context.Context, ref string,
+	) (entity.AssistantProposal, bool, error)
+	ListAssistantProposals(
+		ctx context.Context, conversationRef string,
+	) ([]entity.AssistantProposal, error)
+	SetAssistantProposalStatus(
+		ctx context.Context, ref, status, resultRef string, at time.Time,
+	) (entity.AssistantProposal, error)
+}
+
 // Exporter reads whole tables for the export document: no filter, no cursor and
 // no limit. Paging a table that is ordered by something other than id drops the
 // rows behind the cursor, and a single user's ledger fits in memory anyway.

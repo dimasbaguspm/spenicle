@@ -42,6 +42,14 @@ never edit it by hand, and change the page here when you change the block.
 | `GET` | `/api/settings/extraction` | extraction providers, saved/active state, schema_id/model, never a key (root only) | [`GET_api_settings_extraction.md`](./GET_api_settings_extraction.md) |
 | `PATCH` | `/api/settings/extraction` | save one provider's key/schema_id/model and make it active (root only) | [`PATCH_api_settings_extraction.md`](./PATCH_api_settings_extraction.md) |
 | `DELETE` | `/api/settings/extraction` | remove a saved provider (or all); refuses while it still polls (root only) | [`DELETE_api_settings_extraction.md`](./DELETE_api_settings_extraction.md) |
+| `GET` | `/api/assistant` | assistant provider status and saved OpenAI-compatible choices (root only) | [`GET_api_assistant.md`](./GET_api_assistant.md) |
+| `PATCH` | `/api/assistant` | choose the assistant provider or turn the assistant off (root only) | [`PATCH_api_assistant.md`](./PATCH_api_assistant.md) |
+| `GET` | `/api/assistant/conversations` | every assistant conversation, newest first (root only) | [`GET_api_assistant_conversations.md`](./GET_api_assistant_conversations.md) |
+| `POST` | `/api/assistant/conversations` | start an assistant conversation (root only) | [`POST_api_assistant_conversations.md`](./POST_api_assistant_conversations.md) |
+| `GET` | `/api/assistant/conversations/{ref}` | one conversation with messages and proposals (root only) | [`GET_api_assistant_conversations_ref.md`](./GET_api_assistant_conversations_ref.md) |
+| `POST` | `/api/assistant/conversations/{ref}/messages` | send a message and run the provider tool loop (root only) | [`POST_api_assistant_conversations_ref_messages.md`](./POST_api_assistant_conversations_ref_messages.md) |
+| `POST` | `/api/assistant/proposals/{ref}/apply` | apply a pending proposal through imports (root only) | [`POST_api_assistant_proposals_ref_apply.md`](./POST_api_assistant_proposals_ref_apply.md) |
+| `POST` | `/api/assistant/proposals/{ref}/reject` | reject a pending proposal (root only) | [`POST_api_assistant_proposals_ref_reject.md`](./POST_api_assistant_proposals_ref_reject.md) |
 | `GET` | `/api/meta` | bootstrap payload: settings, accounts, payees, recurring rules, currencies | [`GET_api_meta.md`](./GET_api_meta.md) |
 | `GET` | `/api/accounts` | every account with the balance the ledger implies | [`GET_api_accounts.md`](./GET_api_accounts.md) |
 | `POST` | `/api/accounts` | create an account or a category | [`POST_api_accounts.md`](./POST_api_accounts.md) |

@@ -41,5 +41,13 @@ func RootRoutes(api *handlers.Server) []Route {
 		root(http.MethodPost, "/api/notifications/subscriptions", api.RegisterPushSubscription),
 		root(http.MethodPost, "/api/notifications/subscriptions/{ref}/revoke", api.RevokePushSubscription),
 		root(http.MethodPost, "/api/notifications/test", api.SendTestNotification),
+		root(http.MethodGet, "/api/assistant", api.GetAssistantStatus),
+		root(http.MethodPatch, "/api/assistant", api.ConfigureAssistant),
+		root(http.MethodGet, "/api/assistant/conversations", api.ListAssistantConversations),
+		root(http.MethodPost, "/api/assistant/conversations", api.CreateAssistantConversation),
+		root(http.MethodGet, "/api/assistant/conversations/{ref}", api.GetAssistantConversation),
+		root(http.MethodPost, "/api/assistant/conversations/{ref}/messages", api.SendAssistantMessage),
+		root(http.MethodPost, "/api/assistant/proposals/{ref}/apply", api.ApplyAssistantProposal),
+		root(http.MethodPost, "/api/assistant/proposals/{ref}/reject", api.RejectAssistantProposal),
 	}, googleRootRoutes(api)...)
 }

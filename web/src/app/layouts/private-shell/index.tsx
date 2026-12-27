@@ -20,6 +20,7 @@ import { layoutWidth } from '@/app/layouts/width'
 const deskSections = [
   { to: '/dashboard', key: 'nav.home' },
   { to: '/ledger', key: 'nav.register' },
+  { to: '/assistant', key: 'nav.assistant' },
   { to: '/analytics', key: 'nav.analytics' },
   { to: '/manage', key: 'nav.manage' },
 ] as const

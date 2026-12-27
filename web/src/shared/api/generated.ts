@@ -252,6 +252,134 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/assistant': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * The assistant provider status and choices
+     * @description Root credential only. Lists the saved OpenAI-compatible providers that can power the built-in chat, the selected one, and whether the assistant is enabled. Keys are never echoed.
+     */
+    get: operations['getApiAssistant']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    /**
+     * Choose the assistant provider or turn the assistant off
+     * @description Root credential only. Selects one saved OpenAI-compatible provider from the receipt-reading provider table to power the chat, or clears the selection to turn the assistant off without dropping any key.
+     */
+    patch: operations['patchApiAssistant']
+    trace?: never
+  }
+  '/api/assistant/conversations': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Every assistant conversation, newest first
+     * @description Root credential only.
+     */
+    get: operations['getApiAssistantConversations']
+    put?: never
+    /**
+     * Start an assistant conversation
+     * @description Root credential only. An empty title starts as "New chat" and is replaced by the first message.
+     */
+    post: operations['postApiAssistantConversations']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/assistant/conversations/{ref}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * One assistant conversation with its messages and proposals
+     * @description Root credential only.
+     */
+    get: operations['getApiAssistantConversationsByRef']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/assistant/conversations/{ref}/messages': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Send a chat message and run the assistant turn
+     * @description Root credential only. Sends the text (optionally attached to a statement ref) through the configured provider's tool loop. Write tools only create pending proposals; nothing reaches the ledger until a proposal is applied.
+     */
+    post: operations['postApiAssistantConversationsByRefMessages']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/assistant/proposals/{ref}/apply': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Apply a pending assistant proposal
+     * @description Root credential only. Runs the proposal through the ordinary module paths (import row edits and optional commit) with their validation, events and audit trail. A proposal can be applied once.
+     */
+    post: operations['postApiAssistantProposalsByRefApply']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/assistant/proposals/{ref}/reject': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Reject a pending assistant proposal
+     * @description Root credential only. Closes the proposal as rejected and changes nothing.
+     */
+    post: operations['postApiAssistantProposalsByRefReject']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/audit': {
     parameters: {
       query?: never
@@ -1513,7 +1641,7 @@ export interface paths {
     }
     /**
      * The in-app settings the shell reads
-     * @description Carries the owner's display name, never the password hash or the secret. `extraction_enabled` says whether a rail is wired; `ai_assistance` is reserved and always false.
+     * @description Carries the owner's display name, never the password hash or the secret. `extraction_enabled` says whether a receipt-reading rail is wired; `ai_assistance` says whether the built-in assistant has a saved OpenAI-compatible provider selected.
      */
     get: operations['getApiSettings']
     put?: never
@@ -1780,6 +1908,67 @@ export interface components {
       busiest_on?: string
       busiest_spend_minor?: string
       entries?: number
+    }
+    assistantConfigureRequest: {
+      provider?: string
+    }
+    assistantConversationCreateRequest: {
+      title?: string
+    }
+    assistantConversationListResponse: {
+      conversations?: components['schemas']['assistantConversationSummary'][]
+    }
+    assistantConversationResponse: {
+      /** Format: date-time */
+      created_at?: string
+      messages?: components['schemas']['assistantMessageResponse'][]
+      proposals?: components['schemas']['assistantProposalResponse'][]
+      ref?: string
+      title?: string
+      /** Format: date-time */
+      updated_at?: string
+    }
+    assistantConversationSummary: {
+      /** Format: date-time */
+      created_at?: string
+      ref?: string
+      title?: string
+      /** Format: date-time */
+      updated_at?: string
+    }
+    assistantMessageResponse: {
+      content?: string
+      /** Format: date-time */
+      created_at?: string
+      ref?: string
+      role?: string
+    }
+    assistantProposalResponse: {
+      /** Format: date-time */
+      created_at?: string
+      /** Format: date-time */
+      decided_at?: string
+      kind?: string
+      payload?: Record<string, never>
+      ref?: string
+      result_ref?: string
+      status?: string
+    }
+    assistantProviderInfo: {
+      active?: boolean
+      id?: string
+      label?: string
+      model?: string
+      saved?: boolean
+    }
+    assistantSendRequest: {
+      import_ref?: string
+      text: string
+    }
+    assistantStatusResponse: {
+      enabled?: boolean
+      provider?: string
+      providers?: components['schemas']['assistantProviderInfo'][]
     }
     auditResponse: {
       action?: string
@@ -3682,6 +3871,508 @@ export interface operations {
       }
       /** @description Unprocessable Entity */
       422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  getApiAssistant: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['assistantStatusResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  patchApiAssistant: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description the provider id, or empty to disable */
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['assistantConfigureRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['assistantStatusResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  getApiAssistantConversations: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['assistantConversationListResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  postApiAssistantConversations: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description optional title */
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['assistantConversationCreateRequest']
+      }
+    }
+    responses: {
+      /** @description Created */
+      201: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['assistantConversationResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  getApiAssistantConversationsByRef: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description conversation ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['assistantConversationResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  postApiAssistantConversationsByRefMessages: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description conversation ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    /** @description message text and optional statement ref */
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['assistantSendRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['assistantConversationResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  postApiAssistantProposalsByRefApply: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description proposal ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['assistantProposalResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  postApiAssistantProposalsByRefReject: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        /** @description proposal ref */
+        ref: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['assistantProposalResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Conflict */
+      409: {
         headers: {
           [name: string]: unknown
         }

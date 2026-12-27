@@ -92,7 +92,7 @@ func (s *Server) ChangePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	extraction, err := s.extractionConfigured(ctx)
+	capabilities, err := s.capabilities(ctx)
 	if err != nil {
 		s.writeClassified(ctx, w, err)
 
@@ -107,7 +107,7 @@ func (s *Server) ChangePassword(w http.ResponseWriter, r *http.Request) {
 	}
 
 	response := passwordChangeResponse{
-		settingsResponse: toSettingsResponse(settings, named.Name, extraction),
+		settingsResponse: toSettingsResponse(settings, named.Name, capabilities),
 	}
 
 	if request.Token != nil {
@@ -203,7 +203,7 @@ func (s *Server) PatchSettings(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary     The in-app settings the shell reads
-// @Description Carries the owner's display name, never the password hash or the secret. `extraction_enabled` says whether a rail is wired; `ai_assistance` is reserved and always false.
+// @Description Carries the owner's display name, never the password hash or the secret. `extraction_enabled` says whether a receipt-reading rail is wired; `ai_assistance` says whether the built-in assistant has a saved OpenAI-compatible provider selected.
 // @Tags        settings
 // @Produce     json
 // @Success     200 {object} settingsResponse
@@ -233,7 +233,7 @@ func (s *Server) writeSettings(ctx context.Context, w http.ResponseWriter, setti
 		return
 	}
 
-	extraction, err := s.extractionConfigured(ctx)
+	capabilities, err := s.capabilities(ctx)
 	if err != nil {
 		s.writeClassified(ctx, w, err)
 
@@ -241,21 +241,39 @@ func (s *Server) writeSettings(ctx context.Context, w http.ResponseWriter, setti
 	}
 
 	httpx.WriteJSON(w, http.StatusOK,
-		toSettingsResponse(settings, owner.Name, extraction))
+		toSettingsResponse(settings, owner.Name, capabilities))
+}
+
+type settingsCapabilities struct {
+	extraction bool
+	assistant  bool
+}
+
+func (s *Server) capabilities(ctx context.Context) (settingsCapabilities, error) {
+	extraction, err := s.extractionConfigured(ctx)
+	if err != nil {
+		return settingsCapabilities{}, err
+	}
+
+	assistantEnabled, err := s.assistantConfigured(ctx)
+	if err != nil {
+		return settingsCapabilities{}, err
+	}
+
+	return settingsCapabilities{extraction: extraction, assistant: assistantEnabled}, nil
 }
 
 func toSettingsResponse(
 	settings entity.Settings,
 	name string,
-	extraction bool,
+	capabilities settingsCapabilities,
 ) settingsResponse {
 	return settingsResponse{
 		Name:              name,
 		BaseCurrency:      settings.BaseCurrency,
 		Timezone:          settings.Timezone,
-		ExtractionEnabled: extraction,
-		// reserved: no chat rail is wired, so the field is published and always false
-		AIAssistance: false,
+		ExtractionEnabled: capabilities.extraction,
+		AIAssistance:      capabilities.assistant,
 	}
 }
 

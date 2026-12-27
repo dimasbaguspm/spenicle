@@ -58,8 +58,32 @@ func New(label, endpoint, apiKey, model string, timeout time.Duration) (*Client,
 func (c *Client) Model() string { return c.model }
 
 type Message struct {
-	Role    string `json:"role"`
-	Content any    `json:"content"`
+	Role       string     `json:"role"`
+	Content    any        `json:"content"`
+	ToolCalls  []ToolCall `json:"tool_calls,omitempty"`
+	ToolCallID string     `json:"tool_call_id,omitempty"`
+}
+
+type FunctionCall struct {
+	Name      string `json:"name"`
+	Arguments string `json:"arguments"`
+}
+
+type ToolCall struct {
+	ID       string       `json:"id"`
+	Type     string       `json:"type"`
+	Function FunctionCall `json:"function"`
+}
+
+type FunctionDefinition struct {
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	Parameters  any    `json:"parameters"`
+}
+
+type Tool struct {
+	Type     string             `json:"type"`
+	Function FunctionDefinition `json:"function"`
 }
 
 type TextPart struct {
@@ -82,23 +106,27 @@ type ResponseFormat struct {
 
 type Request struct {
 	Messages       []Message
+	Tools          []Tool
 	ResponseFormat *ResponseFormat
 }
 
 type Response struct {
-	Content string
+	Content   string
+	ToolCalls []ToolCall
 }
 
 type chatRequest struct {
 	Model          string          `json:"model"`
 	Messages       []Message       `json:"messages"`
+	Tools          []Tool          `json:"tools,omitempty"`
 	ResponseFormat *ResponseFormat `json:"response_format,omitempty"`
 }
 
 type chatResponse struct {
 	Choices []struct {
 		Message struct {
-			Content string `json:"content"`
+			Content   string     `json:"content"`
+			ToolCalls []ToolCall `json:"tool_calls"`
 		} `json:"message"`
 	} `json:"choices"`
 	Error *struct {
@@ -113,6 +141,7 @@ func (c *Client) Chat(ctx context.Context, request Request) (Response, error) {
 	body, err := json.Marshal(chatRequest{
 		Model:          c.model,
 		Messages:       request.Messages,
+		Tools:          request.Tools,
 		ResponseFormat: request.ResponseFormat,
 	})
 	if err != nil {
@@ -124,13 +153,13 @@ func (c *Client) Chat(ctx context.Context, request Request) (Response, error) {
 		return Response{}, err
 	}
 
-	return Response{Content: raw}, nil
+	return raw, nil
 }
 
-func (c *Client) post(ctx context.Context, body []byte) (string, error) {
+func (c *Client) post(ctx context.Context, body []byte) (Response, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, c.endpoint, bytes.NewReader(body))
 	if err != nil {
-		return "", fmt.Errorf("%s: request: %w", c.label, err)
+		return Response{}, fmt.Errorf("%s: request: %w", c.label, err)
 	}
 
 	request.Header.Set("Authorization", "Bearer "+c.apiKey)
@@ -139,36 +168,38 @@ func (c *Client) post(ctx context.Context, body []byte) (string, error) {
 
 	response, err := c.http.Do(request)
 	if err != nil {
-		return "", fmt.Errorf("%s: call: %w", c.label, err)
+		return Response{}, fmt.Errorf("%s: call: %w", c.label, err)
 	}
 
 	defer func() { _ = response.Body.Close() }()
 
 	raw, err := io.ReadAll(io.LimitReader(response.Body, maxResponseBytes))
 	if err != nil {
-		return "", fmt.Errorf("%s: read body: %w", c.label, err)
+		return Response{}, fmt.Errorf("%s: read body: %w", c.label, err)
 	}
 
 	if response.StatusCode < http.StatusOK || response.StatusCode >= http.StatusMultipleChoices {
 		message := errorMessage(raw)
 
-		return "", fmt.Errorf("%s: %d: %s", c.label, response.StatusCode, message)
+		return Response{}, fmt.Errorf("%s: %d: %s", c.label, response.StatusCode, message)
 	}
 
 	var decoded chatResponse
 	if err := json.Unmarshal(raw, &decoded); err != nil {
-		return "", fmt.Errorf("%s: decode response: %w", c.label, err)
+		return Response{}, fmt.Errorf("%s: decode response: %w", c.label, err)
 	}
 
 	if decoded.Error != nil && decoded.Error.Message != "" {
-		return "", fmt.Errorf("%s: %s", c.label, decoded.Error.Message)
+		return Response{}, fmt.Errorf("%s: %s", c.label, decoded.Error.Message)
 	}
 
 	if len(decoded.Choices) == 0 {
-		return "", fmt.Errorf("%s: response has no choices", c.label)
+		return Response{}, fmt.Errorf("%s: response has no choices", c.label)
 	}
 
-	return decoded.Choices[0].Message.Content, nil
+	choice := decoded.Choices[0].Message
+
+	return Response{Content: choice.Content, ToolCalls: choice.ToolCalls}, nil
 }
 
 type errorEnvelope struct {

@@ -27,7 +27,8 @@ place to defer a decision. v2 fixes all three.
 | currencies | embedded ISO 4217 list, not a table |
 | FX rates | ECB daily EUR reference rates (XML feed), persisted and cached in memory, warmed at boot; scheduled refresh and HTML fallback are planned, not shipped |
 | foreign amounts | a property of the transaction, not of the account |
-| extraction | optional SnapToJSON rail, configured under Manage → Receipt reading, called by the worker on its own 5s submit and 20s poll pass (and submitted in the creating request); SnapToJSON needs a saved key and schema ID, without them captures stay raw for manual entry. The OpenAI adapter is unwired |
+| extraction | optional SnapToJSON rail plus OpenAI-compatible presets, configured under Manage → Receipt reading, called by the worker on its own 5s submit and 20s poll pass (and submitted in the creating request); SnapToJSON needs a saved key and schema ID, without them captures stay raw for manual entry |
+| assistant | built-in chat under `/assistant`, root only: a saved OpenAI-compatible extraction provider powers a tool loop over accounts, statement drafts and deterministic category suggestions; write tools only create pending `import_fixes` proposals that the owner applies or rejects through the ordinary imports module |
 | recurring | rules generate `captures`; **always** require a tap |
 | month close | none: no lock and no snapshot; monthly totals are derived from the ledger. The four-way month report is planned, not shipped |
 | history | fresh start; statement import commits accepted CSV rows, and extraction is not part of import |
@@ -258,6 +259,25 @@ Lifecycle: `extracting → pending → (approved | rejected | duplicate | failed
 `failed` and `extracting` are normalised back to `pending` on read. Nothing leaves the
 table; rejected items keep their reason, but every resolved capture refuses further
 actions and cannot be reopened.
+
+
+## Assistant
+
+The built-in chat is a root-only feature over the same sealed OpenAI-compatible providers as receipt
+reading, plus a sealed `settings.assistant` row naming the selected provider (empty means off). The
+shared `internal/repository/llm` client sends messages and tool definitions; `Module.Assistant`
+persists conversations, messages and proposals in `assistant_conversations`, `assistant_messages`
+and `assistant_proposals` (migration `0012`, append-only, no deletes) and bounds one turn to eight
+tool iterations.
+
+Tools are thin reads over existing data — `list_accounts`, `get_import`, `suggest_category` — and
+one write-adjacent tool, `propose_import_fixes`, which stores a **pending** proposal and never
+writes the ledger. Applying a proposal calls `Module.Imports.PatchRow` and optionally
+`Module.Imports.Review(commit)` with the same validation, events and idempotency as the UI; a
+proposal is applied once and a closed proposal is `409 assistant_proposal_closed`. The model never
+sees provider keys, never chooses its own credentials and never deletes or reverses directly.
+`GET /api/bootstrap` and `GET /api/settings` report `ai_assistance` as true only when the selected
+assistant provider is saved and enabled.
 
 ## Extraction contract
 

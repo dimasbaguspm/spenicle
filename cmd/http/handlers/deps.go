@@ -7,6 +7,7 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/common/logging"
 	"github.com/dimasbaguspm/spenicle/internal/common/ratelimit"
 	"github.com/dimasbaguspm/spenicle/internal/common/seal"
+	"github.com/dimasbaguspm/spenicle/internal/module/assistant"
 	"github.com/dimasbaguspm/spenicle/internal/module/auth"
 	"github.com/dimasbaguspm/spenicle/internal/module/budget"
 	"github.com/dimasbaguspm/spenicle/internal/module/captures"
@@ -50,6 +51,7 @@ type Deps struct {
 	Databases        DatabaseStore
 	Intake           intake.Contract
 	Notifications    notifications.Contract
+	Assistant        assistant.Contract
 	ArtifactFiles    repository.ArtifactFiles
 	ExportFiles      repository.ArtifactFiles
 	Icons            *iconstore.Store

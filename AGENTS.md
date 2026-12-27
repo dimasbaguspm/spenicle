@@ -124,14 +124,16 @@ internal/constant/     every fixed value shared by more than one package: enums,
                        audit kinds/actions/actors, the token scopes
 internal/entity/       shared structs + invariants; imports stdlib + constant only
 internal/module/       business logic: ledger, budgets, captures, imports, exports, export, rates,
-                       settings, tokens, google, connections, intake, categorization, notifications.
+                       settings, tokens, google, connections, intake, categorization, notifications,
+                       assistant.
                        A module never imports a sibling module: each defines the narrow port
                        it calls (or uses `common/notify` for notification events), and the
                        composition root in `cmd/http/deps.go`, `cmd/worker/deps.go` or the UAT
                        boot wires the concrete services. `internal/module/architecture_test.go`
                        enforces that rule.
 internal/repository/   contracts, plus the adapters: sqlite, ecb, filestore, mailbox/gmail,
-                       oauth/google, llm, extraction/snaptojson, extraction/openai, extraction/draft,
+                       oauth/google, llm (the shared OpenAI-compatible chat client),
+                       extraction/snaptojson, extraction/openai, extraction/draft,
                        push (Web Push VAPID + aes128gcm), and `cache` — the one
                        bounded in-process TTL primitive (`Get`/`Set`/`Load`/`Delete`/`Clear`,
                        a single flight per key, expired-entry sweep and soonest-expiry eviction
@@ -390,7 +392,7 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       per scene and reset per scene or all, all stored locally in
                       `spenicle.atmosphere` and independent of the palette)), `/manage/language` (the language: `en`, `id` or the device's own tag,
                       one drawn card each — both are preferences this browser keeps and the ledger
-                      never hears about), `/manage/notifications` (enable or disable this browser, a
+                      never hears about), `/assistant` (the built-in chat: provider selector over the saved OpenAI-compatible providers, conversation list, message composer, statement CSV upload through the imports draft, and Apply/Reject cards for pending `import_fixes` proposals; root only), `/manage/notifications` (enable or disable this browser, a
                       live OS-style preview in the active palette, a test notification button, and
                       the two action switches — item ready to review and new entry saved — both
                       off by default; push presentation follows the device palette and locale), and
@@ -1190,7 +1192,7 @@ layer-qualified (`Repository.Sqlite.InsertEntry`) and opened directly with
   remember that deleting `spenicle.db` starts over with a new printed password and no
   receipts. `GET /api/bootstrap` reports `setup_completed: false` until the wizard lands.
 - Migrations are embedded and applied on boot (`internal/repository/sqlite/migrations`).
-  Eleven files: `0001_init.sql` through `0011_covering_postings_index.sql`, so `schema_version` is 11.
+  Twelve files: `0001_init.sql` through `0012_assistant.sql`, so `schema_version` is 12.
   `0007` adds the free-form `metadata` JSON text to accounts/categories and payees; the web app
   keeps its `appearance` block there (`icon` preset, uploaded `icon_ref`, or hex `color`), while the
   API preserves any other JSON object up to 16 KiB verbatim. Uploaded icons live outside the
