@@ -44,6 +44,9 @@ const knownCodes = [
   'extraction_schema_invalid',
   'extraction_model_invalid',
   'database_exists',
+  'assistant_not_configured',
+  'assistant_provider_invalid',
+  'assistant_proposal_closed',
 ] as const
 
 type KnownCode = (typeof knownCodes)[number]

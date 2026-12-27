@@ -118,7 +118,7 @@ func (s *Server) PatchExtraction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	updated, err := applyExtractionPatch(current, providerID, spec, request)
+	updated, err := applyExtractionPatch(current, providerID, spec, request, true)
 	if err != nil {
 		s.writeClassified(ctx, w, err)
 
@@ -140,6 +140,7 @@ func applyExtractionPatch(
 	providerID string,
 	spec entity.ExtractionProviderSpec,
 	request extractionPatchRequest,
+	activate bool,
 ) (entity.Extraction, error) {
 	entry, _ := current.Provider(providerID)
 
@@ -178,7 +179,9 @@ func applyExtractionPatch(
 	}
 
 	current.Providers[providerID] = entry
-	current.Active = providerID
+	if activate {
+		current.Active = providerID
+	}
 
 	return current, nil
 }

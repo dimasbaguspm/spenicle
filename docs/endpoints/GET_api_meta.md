@@ -86,9 +86,9 @@ The settings block is the same shape as `GET /api/settings`, including
 configuration (a key, plus a `schema_id` for SnapToJSON; saved through
 [`PATCH /api/settings/extraction`](./PATCH_api_settings_extraction.md), with the legacy
 [`PATCH /api/settings/snaptojson`](./PATCH_api_settings_snaptojson.md) still accepted). The key
-itself is never in this payload. `settings.ai_assistance` is reserved and always
-`false`: no chat rail is wired, and the field stays on the wire so a client's shape does not
-change when one lands. Only `extraction_enabled` gates a working feature.
+itself is never in this payload. `settings.ai_assistance` reports whether the built-in assistant
+has a saved OpenAI-compatible provider selected (`GET/PATCH /api/assistant`). The two are
+independent capabilities.
 
 The handler follows every repository cursor internally, in the same sort order as each
 list endpoint, so the normal 200-row list cap does not truncate this bootstrap payload.

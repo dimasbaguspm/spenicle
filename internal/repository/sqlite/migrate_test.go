@@ -16,7 +16,7 @@ import (
 // wantSchemaVersion is the version the files in migrations/ add up to. A new migration bumps
 // this line, and the fixtures below rewind a real database instead of faking its rows, so a
 // file that alters a table 0001 made fails here instead of in CI.
-const wantSchemaVersion = 11
+const wantSchemaVersion = 12
 
 func TestMigrateRefusesUnsupportedSchemaVersions(t *testing.T) {
 	tests := []struct {
@@ -139,6 +139,12 @@ func rewindTo(ctx context.Context, t *testing.T, db *sql.DB, keep int) {
 		version    int
 		statements []string
 	}{
+		// 0012 adds the assistant conversation, message and proposal tables.
+		{version: 12, statements: []string{
+			`DROP TABLE assistant_proposals`,
+			`DROP TABLE assistant_messages`,
+			`DROP TABLE assistant_conversations`,
+		}},
 		// 0010 adds the monthly budgets table and its two indexes.
 		{version: 10, statements: []string{
 			`DROP TABLE budgets`,

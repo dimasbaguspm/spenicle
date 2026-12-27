@@ -8,7 +8,7 @@ Save or replace one provider's API key, its SnapToJSON schema_id, or its OpenAI-
 
 ## Upstream
 
-The Save button on Manage → Receipt reading (`/manage/reading`).
+The Save button on Manage → Integrations (`/manage/integrations`).
 
 ## Downstream
 
@@ -54,7 +54,7 @@ Provider base URLs are fixed server-side presets and cannot be set through the A
 ```mermaid
 sequenceDiagram
     autonumber
-    participant UI as Receipt reading screen
+    participant UI as Integrations screen
     participant H as Extraction handler
     participant S as Settings module
     participant DB as SQLite

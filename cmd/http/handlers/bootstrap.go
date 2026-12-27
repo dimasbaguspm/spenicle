@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/dimasbaguspm/spenicle/internal/common/httpx"
@@ -77,7 +78,7 @@ func (s *Server) Bootstrap(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	googleStatus, err := s.deps.Google.Status(ctx)
+	extras, err := s.bootstrapExtras(ctx)
 	if err != nil {
 		s.writeClassified(ctx, w, err)
 
@@ -90,11 +91,34 @@ func (s *Server) Bootstrap(w http.ResponseWriter, r *http.Request) {
 		Timezone:            settings.Timezone,
 		Currencies:          currencies,
 		ExtractionEnabled:   extractionConfig.Enabled(),
+		AIAssistance:        extras.assistant,
 		Version:             s.deps.Version,
 		StartedAt:           s.deps.StartedAt.UTC().Format(constant.TimestampLayout),
 		SchemaVersion:       schemaVersion,
 		WorkerLastRunAt:     lastRun,
 		ArtifactMaxBytes:    s.deps.MaxArtifactBytes,
-		GoogleSignInEnabled: googleStatus.ClientConfigured && googleStatus.Linked,
+		GoogleSignInEnabled: extras.googleSignIn,
 	})
+}
+
+type bootstrapExtras struct {
+	googleSignIn bool
+	assistant    bool
+}
+
+func (s *Server) bootstrapExtras(ctx context.Context) (bootstrapExtras, error) {
+	googleStatus, err := s.deps.Google.Status(ctx)
+	if err != nil {
+		return bootstrapExtras{}, err
+	}
+
+	assistantEnabled, err := s.assistantConfigured(ctx)
+	if err != nil {
+		return bootstrapExtras{}, err
+	}
+
+	return bootstrapExtras{
+		googleSignIn: googleStatus.ClientConfigured && googleStatus.Linked,
+		assistant:    assistantEnabled,
+	}, nil
 }

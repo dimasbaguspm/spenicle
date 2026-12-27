@@ -449,6 +449,10 @@ var errorMappings = []errorMapping{ //nolint:gochecknoglobals // read-only table
 	{entity.ErrExtractionSchema, http.StatusUnprocessableEntity, "extraction_schema_invalid"},
 	{entity.ErrExtractionModel, http.StatusUnprocessableEntity, "extraction_model_invalid"},
 	{entity.ErrExtractionProviderInUse, http.StatusConflict, "extraction_provider_in_use"},
+	{entity.ErrAssistantNotConfigured, http.StatusConflict, "assistant_not_configured"},
+	{entity.ErrAssistantProvider, http.StatusUnprocessableEntity, "assistant_provider_invalid"},
+	{entity.ErrAssistantInvalid, http.StatusUnprocessableEntity, codeInvalidInput},
+	{entity.ErrAssistantProposalClosed, http.StatusConflict, "assistant_proposal_closed"},
 }
 
 // amendInput reads the two fields an in-place edit may carry. A day that does not parse is a 422

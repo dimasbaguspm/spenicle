@@ -370,6 +370,193 @@
         },
         "type": "object"
       },
+      "assistantConfigureRequest": {
+        "properties": {
+          "provider": {
+            "maxLength": 64,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "assistantConversationCreateRequest": {
+        "properties": {
+          "title": {
+            "maxLength": 80,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "assistantConversationListResponse": {
+        "properties": {
+          "conversations": {
+            "items": {
+              "$ref": "#/components/schemas/assistantConversationSummary"
+            },
+            "type": "array",
+            "uniqueItems": false
+          }
+        },
+        "type": "object"
+      },
+      "assistantConversationResponse": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/assistantMessageResponse"
+            },
+            "type": "array",
+            "uniqueItems": false
+          },
+          "proposals": {
+            "items": {
+              "$ref": "#/components/schemas/assistantProposalResponse"
+            },
+            "type": "array",
+            "uniqueItems": false
+          },
+          "ref": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "assistantConversationSummary": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "ref": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "assistantMessageResponse": {
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "ref": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "assistantProposalResponse": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "decided_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "payload": {
+            "type": "object"
+          },
+          "ref": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "result_ref": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "assistantProviderInfo": {
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "saved": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "assistantSendRequest": {
+        "properties": {
+          "import_ref": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 8000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "assistantStatusResponse": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/assistantProviderInfo"
+            },
+            "type": "array",
+            "uniqueItems": false
+          }
+        },
+        "type": "object"
+      },
       "auditResponse": {
         "properties": {
           "action": {
@@ -1786,6 +1973,108 @@
           },
           "unchanged": {
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "integrationCapabilityResponse": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "provider": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "integrationProviderResponse": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "media": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": false
+          },
+          "model": {
+            "type": "string"
+          },
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": false
+          },
+          "saved": {
+            "type": "boolean"
+          },
+          "schema_id": {
+            "type": "string"
+          },
+          "used_by": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": false
+          }
+        },
+        "type": "object"
+      },
+      "integrationsPatchRequest": {
+        "properties": {
+          "ai_chat": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "api_key": {
+            "maxLength": 1024,
+            "type": "string"
+          },
+          "model": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "provider": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "receipt_reading": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "schema_id": {
+            "maxLength": 64,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "integrationsResponse": {
+        "properties": {
+          "ai_chat": {
+            "$ref": "#/components/schemas/integrationCapabilityResponse"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/integrationProviderResponse"
+            },
+            "type": "array",
+            "uniqueItems": false
+          },
+          "receipt_reading": {
+            "$ref": "#/components/schemas/integrationCapabilityResponse"
           }
         },
         "type": "object"
@@ -4940,6 +5229,667 @@
         ],
         "x-spenicle-group": "scoped",
         "x-spenicle-scope": "analytics:read"
+      }
+    },
+    "/api/assistant": {
+      "get": {
+        "description": "Root credential only. Lists the saved OpenAI-compatible providers that can power the built-in chat, the selected one, and whether the assistant is enabled. Keys are never echoed.",
+        "operationId": "getApiAssistant",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/assistantStatusResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "The assistant provider status and choices",
+        "tags": [
+          "assistant"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
+      },
+      "patch": {
+        "description": "Root credential only. Selects one saved OpenAI-compatible provider from the receipt-reading provider table to power the chat, or clears the selection to turn the assistant off without dropping any key.",
+        "operationId": "patchApiAssistant",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/assistantConfigureRequest",
+                "description": "the provider id, or empty to disable",
+                "summary": "body"
+              }
+            }
+          },
+          "description": "the provider id, or empty to disable",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/assistantStatusResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Choose the assistant provider or turn the assistant off",
+        "tags": [
+          "assistant"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
+      }
+    },
+    "/api/assistant/conversations": {
+      "get": {
+        "description": "Root credential only.",
+        "operationId": "getApiAssistantConversations",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/assistantConversationListResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Every assistant conversation, newest first",
+        "tags": [
+          "assistant"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
+      },
+      "post": {
+        "description": "Root credential only. An empty title starts as \"New chat\" and is replaced by the first message.",
+        "operationId": "postApiAssistantConversations",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/assistantConversationCreateRequest",
+                "description": "optional title",
+                "summary": "body"
+              }
+            }
+          },
+          "description": "optional title",
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/assistantConversationResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Start an assistant conversation",
+        "tags": [
+          "assistant"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
+      }
+    },
+    "/api/assistant/conversations/{ref}": {
+      "get": {
+        "description": "Root credential only.",
+        "operationId": "getApiAssistantConversationsByRef",
+        "parameters": [
+          {
+            "description": "conversation ref",
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/assistantConversationResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "One assistant conversation with its messages and proposals",
+        "tags": [
+          "assistant"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
+      }
+    },
+    "/api/assistant/conversations/{ref}/messages": {
+      "post": {
+        "description": "Root credential only. Sends the text (optionally attached to a statement ref) through the configured provider's tool loop. Write tools only create pending proposals; nothing reaches the ledger until a proposal is applied.",
+        "operationId": "postApiAssistantConversationsByRefMessages",
+        "parameters": [
+          {
+            "description": "conversation ref",
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/assistantSendRequest",
+                "description": "message text and optional statement ref",
+                "summary": "body"
+              }
+            }
+          },
+          "description": "message text and optional statement ref",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/assistantConversationResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Send a chat message and run the assistant turn",
+        "tags": [
+          "assistant"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
+      }
+    },
+    "/api/assistant/proposals/{ref}/apply": {
+      "post": {
+        "description": "Root credential only. Runs the proposal through the ordinary module paths (import row edits and optional commit) with their validation, events and audit trail. A proposal can be applied once.",
+        "operationId": "postApiAssistantProposalsByRefApply",
+        "parameters": [
+          {
+            "description": "proposal ref",
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/assistantProposalResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Apply a pending assistant proposal",
+        "tags": [
+          "assistant"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
+      }
+    },
+    "/api/assistant/proposals/{ref}/reject": {
+      "post": {
+        "description": "Root credential only. Closes the proposal as rejected and changes nothing.",
+        "operationId": "postApiAssistantProposalsByRefReject",
+        "parameters": [
+          {
+            "description": "proposal ref",
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/assistantProposalResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Reject a pending assistant proposal",
+        "tags": [
+          "assistant"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
       }
     },
     "/api/audit": {
@@ -11642,7 +12592,7 @@
     },
     "/api/settings": {
       "get": {
-        "description": "Carries the owner's display name, never the password hash or the secret. `extraction_enabled` says whether a rail is wired; `ai_assistance` is reserved and always false.",
+        "description": "Carries the owner's display name, never the password hash or the secret. `extraction_enabled` says whether a receipt-reading rail is wired; `ai_assistance` says whether the built-in assistant has a saved OpenAI-compatible provider selected.",
         "operationId": "getApiSettings",
         "responses": {
           "200": {
@@ -11998,6 +12948,232 @@
           }
         ],
         "summary": "Save an extraction provider, make it active, or turn it off",
+        "tags": [
+          "settings"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
+      }
+    },
+    "/api/settings/integrations": {
+      "delete": {
+        "description": "Root credential only. Clears the provider key(s) and turns off every capability that selected a removed provider. Refuses while a capture still waits on that provider to finish extraction.",
+        "operationId": "deleteApiSettingsIntegrations",
+        "parameters": [
+          {
+            "description": "provider id to remove; omit to remove every saved provider",
+            "in": "query",
+            "name": "provider",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/integrationsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Remove one saved integration provider or every saved provider",
+        "tags": [
+          "settings"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
+      },
+      "get": {
+        "description": "Root credential only. Reports which provider powers receipt reading, which provider powers the built-in AI chat, and every provider's saved key state, model, schema_id and which capabilities use it. Keys are never echoed. The two capabilities select independently and share the saved provider keys.",
+        "operationId": "getApiSettingsIntegrations",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/integrationsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "The external integrations: receipt reading and AI chat",
+        "tags": [
+          "settings"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
+      },
+      "patch": {
+        "description": "Root credential only. Send one action: `{receipt_reading:\"\u003cid\u003e\"}` or `{receipt_reading:\"\"}` to select or turn off the receipt-reading provider (SnapToJSON or any OpenAI-compatible provider); `{ai_chat:\"\u003cid\u003e\"}` or `{ai_chat:\"\"}` to select or turn off the AI-chat provider (only OpenAI-compatible providers); or `{provider:\"\u003cid\u003e\", api_key?, schema_id?, model?}` to save a provider's credentials without changing either selection. A key and its model/schema are shared by both capabilities. Keys are never echoed.",
+        "operationId": "patchApiSettingsIntegrations",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/integrationsPatchRequest",
+                "description": "one capability selection or a provider credentials save",
+                "summary": "body"
+              }
+            }
+          },
+          "description": "one capability selection or a provider credentials save",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/integrationsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Set one integration provider, save a provider key, or both",
         "tags": [
           "settings"
         ],

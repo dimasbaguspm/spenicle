@@ -10,7 +10,9 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/common/config"
 	"github.com/dimasbaguspm/spenicle/internal/common/httpx"
 	"github.com/dimasbaguspm/spenicle/internal/common/ratelimit"
+	"github.com/dimasbaguspm/spenicle/internal/constant"
 	"github.com/dimasbaguspm/spenicle/internal/entity"
+	"github.com/dimasbaguspm/spenicle/internal/module/assistant"
 	"github.com/dimasbaguspm/spenicle/internal/module/budget"
 	"github.com/dimasbaguspm/spenicle/internal/module/captures"
 	"github.com/dimasbaguspm/spenicle/internal/module/categorization"
@@ -24,7 +26,51 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/repository/iconstore"
 	gmailmail "github.com/dimasbaguspm/spenicle/internal/repository/mailbox/gmail"
 	oauthgoogle "github.com/dimasbaguspm/spenicle/internal/repository/oauth/google"
+	"github.com/dimasbaguspm/spenicle/internal/repository/sqlite"
 )
+
+type assistantImportAdapter struct{ imports imports.Contract }
+
+func (a assistantImportAdapter) Get(ctx context.Context, ref string) (entity.ImportBatch, error) {
+	return a.imports.Get(ctx, ref)
+}
+
+func (a assistantImportAdapter) PatchRow(
+	ctx context.Context, ref string, index int64, categoryRef, status string,
+) (entity.ImportBatch, error) {
+	var update imports.RowUpdate
+
+	if categoryRef != "" {
+		update.CategoryRef = &categoryRef
+	}
+
+	if status != "" {
+		update.Status = &status
+	}
+
+	return a.imports.PatchRow(ctx, ref, index, update)
+}
+
+func (a assistantImportAdapter) Commit(ctx context.Context, ref string) (entity.ImportBatch, error) {
+	return a.imports.Review(ctx, ref, imports.Review{Action: constant.ImportActionCommit})
+}
+
+type assistantSuggesterAdapter struct{ categorization categorization.Contract }
+
+func (a assistantSuggesterAdapter) Suggest(
+	ctx context.Context, text string,
+) (assistant.Suggestion, error) {
+	suggestion, err := a.categorization.Resolve(ctx, categorization.SuggestInput{
+		Text: text, Kind: constant.AccountKindExpense,
+	})
+	if err != nil {
+		return assistant.Suggestion{}, err
+	}
+
+	return assistant.Suggestion{
+		AccountRef: suggestion.AccountRef, AccountName: suggestion.AccountName,
+	}, nil
+}
 
 type intakeCaptureAdapter struct{ captures captures.Contract }
 
@@ -79,9 +125,7 @@ func BuildDeps(
 
 	store := process.Store
 
-	googleService := googlemod.New(store, process.Sealer, oauthgoogle.New(nil, "", "", ""), clock.System{})
-	connector := connections.New(store, process.Sealer, googleService, clock.System{})
-
+	googleService, connector := buildGoogle(process, store)
 	captured := captures.New(
 		store, process.Ledger, process.Sealer, process.Artifacts, store, rail, store,
 		clock.System{}, process.Notifications,
@@ -89,6 +133,9 @@ func BuildDeps(
 
 	intaker := intake.New(store, intakeCaptureAdapter{captured}, store, process.Sealer,
 		gmailmail.New(nil, "", connector), process.Cfg.MailRetention, process.Cfg.ArtifactMaxBytes)
+	categories := categorization.New(store)
+	importsService := buildImports(process, parts)
+	assistantService := buildAssistant(process, rail, categories, importsService)
 
 	return handlers.Deps{
 		Ledger:         process.Ledger,
@@ -98,7 +145,7 @@ func BuildDeps(
 		Payees:         store,
 		Recurring:      store,
 		Rules:          store,
-		Categorization: categorization.New(store),
+		Categorization: categories,
 		Analytics:      store,
 		Budgets:        budget.New(store, store, store, process.Settings, clock.System{}, process.Location),
 		CustomQueries:  store,
@@ -112,7 +159,7 @@ func BuildDeps(
 		Settings:         process.Settings,
 		Auth:             process.Auth,
 		Sessions:         process.Auth,
-		Imports:          buildImports(process, parts),
+		Imports:          importsService,
 		Health:           store,
 		Audit:            store,
 		Tokens:           tokens.New(store, process.Sealer, clock.System{}, process.Logger),
@@ -121,6 +168,7 @@ func BuildDeps(
 		Databases:        databases,
 		Intake:           intaker,
 		Notifications:    process.Notifications,
+		Assistant:        assistantService,
 		Sealer:           process.Sealer,
 		Timezone:         process.Cfg.Timezone,
 		Version:          config.Version,
@@ -134,6 +182,27 @@ func BuildDeps(
 		IPResolver:       shared.ipResolver,
 		Logger:           process.Logger,
 	}, nil
+}
+
+func buildAssistant(
+	process *config.Process,
+	rail *config.Router,
+	categories categorization.Contract,
+	importsService imports.Contract,
+) assistant.Contract {
+	return assistant.New(
+		process.Store, process.Store, assistantImportAdapter{imports: importsService},
+		assistantSuggesterAdapter{categorization: categories}, rail, process.Settings,
+		clock.System{},
+	)
+}
+
+func buildGoogle(
+	process *config.Process, store *sqlite.Store,
+) (*googlemod.Service, *connections.Service) {
+	googleService := googlemod.New(store, process.Sealer, oauthgoogle.New(nil, "", "", ""), clock.System{})
+
+	return googleService, connections.New(store, process.Sealer, googleService, clock.System{})
 }
 
 func buildImports(process *config.Process, parts *filestore.Parts) imports.Contract {

@@ -39,10 +39,10 @@ whether the active extraction provider in the sealed `extraction` setting has a 
 configuration (a key, plus a `schema_id` for SnapToJSON; the legacy `snaptojson` row counts as a
 fallback), and changes immediately when
 `/api/settings/extraction` or `/api/settings/snaptojson` saves, switches or clears a provider;
-no key is ever in this payload. `ai_assistance` is reserved and always `false`, because no chat
-endpoint is wired. The two are independent: a configured extraction provider reports
-`extraction_enabled: true` with `ai_assistance: false`, so only `extraction_enabled` gates a
-working feature.
+no key is ever in this payload. `ai_assistance` reports whether the built-in assistant has a
+saved OpenAI-compatible provider selected through [`PATCH /api/assistant`](./PATCH_api_assistant.md).
+The two are independent: a configured extraction provider reports `extraction_enabled: true`
+with `ai_assistance: false` until the assistant provider is chosen.
 `base_currency` is chosen once by [`POST /api/setup`](./POST_api_setup.md) and locked
 when that setup completes, even if it creates no opening entries;
 [`PATCH /api/settings`](./PATCH_api_settings.md) refuses it as an unknown field. `timezone`

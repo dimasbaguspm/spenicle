@@ -15,7 +15,7 @@ import {
   Palette,
   PiggyBank,
   Repeat,
-  ScanText,
+  Plug,
   Tags,
   Type,
   Users,
@@ -32,7 +32,7 @@ type ManagePath =
   | '/manage/recurring'
   | '/manage/rules'
   | '/manage/captures'
-  | '/manage/reading'
+  | '/manage/integrations'
   | '/manage/mail'
   | '/manage/imports'
   | '/manage/exports'
@@ -55,7 +55,7 @@ type ManageLabelKey =
   | 'manage.items.recurring'
   | 'manage.items.rules'
   | 'manage.items.captures'
-  | 'manage.items.reading'
+  | 'manage.items.integrations'
   | 'manage.items.mail'
   | 'manage.items.imports'
   | 'manage.items.exports'
@@ -78,7 +78,7 @@ type ManageCaptionKey =
   | 'manage.items.recurringCaption'
   | 'manage.items.rulesCaption'
   | 'manage.items.capturesCaption'
-  | 'manage.items.readingCaption'
+  | 'manage.items.integrationsCaption'
   | 'manage.items.mailCaption'
   | 'manage.items.importsCaption'
   | 'manage.items.exportsCaption'
@@ -183,10 +183,10 @@ export const manageGroups: readonly ManageGroup[] = [
         Icon: Inbox,
       },
       {
-        to: '/manage/reading',
-        labelKey: 'manage.items.reading',
-        captionKey: 'manage.items.readingCaption',
-        Icon: ScanText,
+        to: '/manage/integrations',
+        labelKey: 'manage.items.integrations',
+        captionKey: 'manage.items.integrationsCaption',
+        Icon: Plug,
       },
       {
         to: '/manage/mail',

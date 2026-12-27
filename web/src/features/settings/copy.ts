@@ -41,3 +41,13 @@ export function useReadingCopy() {
     subtitle: t('reading.subtitle'),
   }
 }
+
+export function useIntegrationsCopy() {
+  const { t } = useTranslation()
+
+  return {
+    items: [{ label: t('manage.crumb'), to: '/manage' }, { label: t('integrations.crumb') }],
+    title: t('integrations.title'),
+    subtitle: t('integrations.subtitle'),
+  }
+}

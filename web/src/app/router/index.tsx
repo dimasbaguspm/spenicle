@@ -1,6 +1,7 @@
 import { createRouter } from '@tanstack/react-router'
 
 import { accountsRoutes } from './accounts-routes'
+import { assistantRoutes } from './assistant-routes'
 import { accessRoutes } from './access-routes'
 import { entryRoutes } from './entry-routes'
 import { manageRoutes } from './manage-routes'
@@ -11,6 +12,7 @@ export const routeTree = rootRoute.addChildren([
   ...accountsRoutes,
   ...manageRoutes,
   ...accessRoutes,
+  ...assistantRoutes,
 ])
 
 export const router = createRouter({

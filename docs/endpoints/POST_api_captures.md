@@ -33,7 +33,7 @@ holder died between the swap and the rail, once `ExtractionClaimStale` (10 minut
 every 20 seconds it polls the ones the rail accepted, each through the provider recorded on the
 capture's `extraction_rail`. The catalog is SnapToJSON plus the OpenAI-compatible OpenAI,
 OpenRouter and OpenCode Go presets; there is no fallback between them, so an instance without an
-active saved provider in Manage → Receipt reading keeps every capture manual (both paths find
+active saved provider in Manage → Integrations keeps every capture manual (both paths find
 nothing to claim).
 
 ## Path / query params

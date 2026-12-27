@@ -343,8 +343,6 @@ func (s *Service) currentExtractor(ctx context.Context) (extraction.Extractor, e
 
 // extractorFor keeps a capture with the rail that produced its job ref, so switching the
 // active provider never sends an old job's poll to the new vendor.
-//
-//nolint:ireturn // the provider seam returns the extractor interface by design
 func (s *Service) extractorFor(ctx context.Context, rail string) (extraction.Extractor, error) {
 	if rail == "" {
 		return s.currentExtractor(ctx)

@@ -59,7 +59,7 @@ func (s *Server) GetMeta(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	appSettings, ownerName, extraction, err := s.metaHead(ctx)
+	appSettings, ownerName, capabilities, err := s.metaHead(ctx)
 	if err != nil {
 		s.writeClassified(ctx, w, err)
 
@@ -109,7 +109,7 @@ func (s *Server) GetMeta(w http.ResponseWriter, r *http.Request) {
 	payeeBodies, recurringBodies := toMetaCollections(payees, rules)
 	out := metaResponse{
 		AppSecret:  s.deps.Sealer.Fingerprint(),
-		Settings:   toSettingsResponse(appSettings, ownerName, extraction),
+		Settings:   toSettingsResponse(appSettings, ownerName, capabilities),
 		Accounts:   accountBodies,
 		Payees:     payeeBodies,
 		Recurring:  recurringBodies,
@@ -121,23 +121,23 @@ func (s *Server) GetMeta(w http.ResponseWriter, r *http.Request) {
 }
 
 // metaHead answers the two rows the payload is headed by, so the handler stays one screen long.
-func (s *Server) metaHead(ctx context.Context) (entity.Settings, string, bool, error) {
+func (s *Server) metaHead(ctx context.Context) (entity.Settings, string, settingsCapabilities, error) {
 	appSettings, err := s.deps.Settings.Load(ctx)
 	if err != nil {
-		return entity.Settings{}, "", false, err
+		return entity.Settings{}, "", settingsCapabilities{}, err
 	}
 
 	owner, _, err := s.deps.Auth.User(ctx)
 	if err != nil {
-		return entity.Settings{}, "", false, err
+		return entity.Settings{}, "", settingsCapabilities{}, err
 	}
 
-	extraction, err := s.extractionConfigured(ctx)
+	capabilities, err := s.capabilities(ctx)
 	if err != nil {
-		return entity.Settings{}, "", false, err
+		return entity.Settings{}, "", settingsCapabilities{}, err
 	}
 
-	return appSettings, owner.Name, extraction, nil
+	return appSettings, owner.Name, capabilities, nil
 }
 
 func toMetaCollections(

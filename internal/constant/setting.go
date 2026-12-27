@@ -9,5 +9,6 @@ const (
 	SettingVAPIDPrivateKey   = "vapid_private_key"
 	SettingSnapToJSON        = "snaptojson"
 	SettingExtraction        = "extraction"
+	SettingAssistant         = "assistant"
 	SettingGoogleSignIn      = "google_signin"
 )

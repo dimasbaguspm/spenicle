@@ -6,6 +6,7 @@ import {
   Download,
   Inbox,
   Layers,
+  MessageCircle,
   Palette,
   PiggyBank,
   Plus,
@@ -53,6 +54,12 @@ const screens = [
     label: 'account.list.newAccount',
     hint: 'palette.hintNewAccount',
     Icon: Wallet,
+  },
+  {
+    key: 'screen:/assistant',
+    label: 'nav.assistant',
+    hint: 'palette.hintAssistant',
+    Icon: MessageCircle,
   },
   {
     key: 'screen:/analytics',

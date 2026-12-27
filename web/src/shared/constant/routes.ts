@@ -41,7 +41,7 @@ export const paths = {
   budget: '/manage/budgets/$ref',
   budgetEdit: '/manage/budgets/$ref/edit',
   captures: '/manage/captures',
-  reading: '/manage/reading',
+  reading: '/manage/integrations',
   capturesNew: '/manage/captures/new',
   capture: '/manage/captures/$ref',
   captureDraft: '/manage/captures/$ref/draft',

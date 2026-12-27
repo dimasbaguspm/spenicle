@@ -180,7 +180,7 @@ Thirteen variables: four you might care about, and nine limits you probably will
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | OTLP/HTTP collector for spans, metrics and logs |
 | `APP_TRUSTED_PROXIES` | unset | comma-separated proxy CIDRs whose `X-Forwarded-For` is trusted for client-IP rate limits |
 
-Receipt reading is configured in the app under Manage → Receipt reading, not through env vars.
+Built-in assistant and Receipt reading are configured in the app under Manage → Integrations, not through env vars.
 You can save several provider keys (SnapToJSON, OpenAI, OpenRouter, OpenCode Go) and pick which one
 is active. SnapToJSON also stores the receipt schema ID alongside its key. Keys are stored sealed
 and never returned after saving.

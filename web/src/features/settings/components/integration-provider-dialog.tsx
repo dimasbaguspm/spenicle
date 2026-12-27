@@ -3,25 +3,25 @@ import { useTranslation } from 'react-i18next'
 
 import { useOptionalApiError } from '@/shared/hooks/use-api-error'
 import { reportStatus } from '@/shared/lib/status'
-import type { ExtractionPatch, ExtractionProviderInfo } from '@/shared/api/types'
+import type { IntegrationProviderInfo, IntegrationsPatch } from '@/shared/api/types'
 import { Button } from '@/shared/ui/primitives/button'
 import { Dialog } from '@/shared/ui/primitives/dialog'
 import { Text } from '@/shared/ui/primitives/text'
-import { useClearExtraction, useSaveExtraction } from '../queries'
+import { useDeleteIntegrationProvider, usePatchIntegrations } from '../queries'
 import { ExtractionProviderForm } from './extraction-provider-form'
 
-/** Credentials dialog: set up or replace one provider's key and model, or remove its key. */
-export function ExtractionProviderDialog({
+/** Credentials dialog for one provider; saving a key never changes either integration selection. */
+export function IntegrationProviderDialog({
   provider,
   trigger,
 }: {
-  provider: ExtractionProviderInfo
+  provider: IntegrationProviderInfo
   trigger: ReactNode
 }) {
   const { t } = useTranslation()
   const apiError = useOptionalApiError()
-  const save = useSaveExtraction()
-  const clear = useClearExtraction()
+  const save = usePatchIntegrations()
+  const clear = useDeleteIntegrationProvider()
 
   const [open, setOpen] = useState(false)
   const [apiKey, setApiKey] = useState('')
@@ -46,13 +46,7 @@ export function ExtractionProviderDialog({
     (provider.saved || keyFilled) &&
     !schemaMissing &&
     (!needsModel || effectiveModel.trim() !== '') &&
-    (edits || !provider.saved || !provider.active)
-
-  const saveLabel = !provider.saved
-    ? t('reading.saveNew')
-    : edits || provider.active
-      ? t('reading.saveChanges')
-      : t('reading.useProvider')
+    (!provider.saved || edits)
 
   const reset = () => {
     setApiKey('')
@@ -66,17 +60,21 @@ export function ExtractionProviderDialog({
     if (next) {
       reset()
     }
+
     setOpen(next)
   }
 
   const submit = () => {
-    const body: ExtractionPatch = { provider: provider.id }
+    const body: IntegrationsPatch = { provider: provider.id }
+
     if (keyFilled) {
       body.api_key = apiKey.trim()
     }
+
     if (schemaChanged) {
       body.schema_id = effectiveSchema
     }
+
     if (needsModel) {
       body.model = effectiveModel.trim()
     }
@@ -100,7 +98,7 @@ export function ExtractionProviderDialog({
     })
   }
 
-  const formId = `extraction-form-${provider.id}`
+  const formId = `integration-form-${provider.id}`
   const error = apiError(save.error) ?? apiError(clear.error)
   const title = confirmRemove
     ? t('reading.removeTitle', { provider: provider.label })
@@ -157,7 +155,7 @@ export function ExtractionProviderDialog({
               loading={save.isPending}
               disabled={!canSave}
             >
-              {saveLabel}
+              {t(provider.saved ? 'reading.saveChanges' : 'reading.saveNew')}
             </Button>
           </>
         )

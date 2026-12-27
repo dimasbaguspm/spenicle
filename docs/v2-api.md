@@ -2,7 +2,7 @@
 
 Companion to [`v2-design.md`](./v2-design.md). Operational docs: [`../README.md`](../README.md).
 
-**25 tables plus `schema_migrations`, 100 operations over 79 paths.**
+**32 tables plus `schema_migrations`, 111 operations over 86 paths.**
 
 Base path `/api`. No version prefix: we are the only consumer, and an agent can adapt to a
 change faster than a `/v2` namespace can justify itself. Dates `YYYY-MM-DD`, timestamps ISO
@@ -54,6 +54,7 @@ Legend: **live** = shipped and covered by UAT, **partial** = some actions only,
 | — | `GET/PATCH /api/intake`, `POST /api/intake/run`, `GET /api/intake/messages`, `GET /api/intake/messages/{ref}`, `POST /api/intake/messages/{ref}/refresh`, `POST /api/intake/messages/{ref}/capture` | live: a watchlist shapes the poll, each mail is stored with its subject, sender, body and the watch that brought it in, and one becomes a capture — by poll or on demand |
 | — | `GET /api/google`, `POST /api/google/client`, `POST /api/google/mailbox/authorize`, `POST /api/google/mailbox/revoke`, `POST /api/google/signin/link`, `POST /api/google/signin/unlink`, `GET /api/google/signin`, `GET /api/google/callback` | live: one shared sealed Google client, one mailbox connection row, one linked Google sign-in subject and one browser callback for all three flows |
 | — | `GET /api/notifications`, `PATCH /api/notifications/preferences`, `POST /api/notifications/subscriptions`, `POST /api/notifications/subscriptions/{ref}/revoke`, `POST /api/notifications/test` | live: Web Push subscriptions, test delivery, and the `capture_ready` / `entry_posted` triggers (both default off); spend/report triggers are not wired |
+| — | `GET/PATCH /api/assistant`, `GET/POST /api/assistant/conversations`, `GET /api/assistant/conversations/{ref}`, `POST /api/assistant/conversations/{ref}/messages`, `POST /api/assistant/proposals/{ref}/apply|reject` | live: built-in chat over a saved OpenAI-compatible provider, read tools plus pending import-fix proposals confirmed by the owner (root only) |
 | — | `GET/POST /api/categorization/rules`, `PATCH /api/categorization/rules/{ref}`, `GET /api/categorization/suggest` | live: deterministic rules suggest a category, the suggestion endpoint explains the tier and never posts |
 | — | `GET/POST /api/budgets`, `GET/PATCH /api/budgets/{ref}` | live: monthly category limits, versioned by `starts_on`, with spent and left derived from postings on read; no weekly period and no rollover |
 
@@ -555,6 +556,9 @@ token.
 | GET | `/api/settings/snaptojson` | root only | legacy SnapToJSON status (`enabled`, `schema_id`), never the key |
 | PATCH | `/api/settings/snaptojson` | root only | save the SnapToJSON key and schema_id and make it active |
 | DELETE | `/api/settings/snaptojson` | root only | clear the saved SnapToJSON key and schema_id |
+| GET | `/api/settings/integrations` | root only | receipt reading and AI chat providers, saved keys and usage |
+| PATCH | `/api/settings/integrations` | root only | choose a capability provider or save a provider key without changing selections |
+| DELETE | `/api/settings/integrations` | root only | remove a saved provider key and turn off selections using it |
 | GET | `/api/settings/extraction` | root only | provider catalog, saved/active state, schema_id/model, never a key |
 | PATCH | `/api/settings/extraction` | root only | save one provider's key/schema_id/model and make it active, or pass `active:false` to turn reading off |
 | DELETE | `/api/settings/extraction` | root only | remove one saved provider (`?provider=`) or all; refuses while it still polls |
@@ -563,6 +567,14 @@ token.
 | POST | `/api/notifications/subscriptions` | root only | register a sealed browser push subscription |
 | POST | `/api/notifications/subscriptions/{ref}/revoke` | root only | revoke a push subscription and keep its row |
 | POST | `/api/notifications/test` | root only | queue one test push for every subscribed device |
+| GET | `/api/assistant` | root only | assistant provider status and saved OpenAI-compatible choices |
+| PATCH | `/api/assistant` | root only | choose the assistant provider or turn the assistant off |
+| GET | `/api/assistant/conversations` | root only | every assistant conversation, newest first |
+| POST | `/api/assistant/conversations` | root only | start an assistant conversation |
+| GET | `/api/assistant/conversations/{ref}` | root only | one conversation with messages and proposals |
+| POST | `/api/assistant/conversations/{ref}/messages` | root only | send a message; provider tool loop proposes import fixes only |
+| POST | `/api/assistant/proposals/{ref}/apply` | root only | apply a pending proposal through the imports module |
+| POST | `/api/assistant/proposals/{ref}/reject` | root only | reject a pending proposal |
 | GET | `/api/tokens` | root only | list issued tokens |
 | POST | `/api/tokens` | root only | mint a scoped token, plaintext once |
 | POST | `/api/tokens/{ref}/revoke` | root only | revoke without deleting |

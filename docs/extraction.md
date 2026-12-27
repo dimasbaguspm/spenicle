@@ -13,7 +13,8 @@ the same `extraction.Report` and is validated against the same draft contract de
 | `openai_compatible` | `openai`, `openrouter`, `opencode_go` | one synchronous `POST .../chat/completions` with the backend system prompt and the document (image as a data URL or text inline), `response_format: json_object` | none (`ErrNoPolling`)
 
 Base URLs, model suggestions and accepted media are fixed in the server's provider catalog
-(`internal/entity`); the client cannot set a custom endpoint in v1.
+(`internal/entity`); the client cannot set a custom endpoint in v1. Every OpenAI-compatible
+provider goes through the shared `internal/repository/llm` chat-completions client.
 
 ## Backend-owned prompt and validation
 
@@ -33,7 +34,7 @@ captures, turning the active switch off leaves every key saved and falls back to
 failures never fall back to another vendor. A legacy `snaptojson` row with only a key is still read
 as fallback, but stays off until a `schema_id` is saved. Keys are sealed under `APP_SECRET`, never
 returned by any route, never logged and never written to the journal. Removing a saved provider is
-refused while a capture on that rail is still `extracting`. On `/manage/reading` each provider card
+refused while a capture on that rail is still `extracting`. On `/manage/integrations` each provider row
 has its own mutually exclusive switch and a `Set up key` / `Edit key` dialog holds the credential
 form, the SnapToJSON schema ID, model suggestions and the confirmation-gated remove action.
 

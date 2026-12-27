@@ -52,7 +52,7 @@ curl -s http://localhost:8080/api/bootstrap
 password its first boot printed once (at `warn`, with the owner ref), and a client must
 show the wizard before anything else. Do not write to it. `schema_version` is the
 migration this build embeds — pin it, there is no version negotiation. `ai_assistance`
-is reserved and always `false`; never gate a screen on it.
+reports whether the built-in assistant has a saved OpenAI-compatible provider selected.
 
 ### 2. One credential
 
@@ -131,7 +131,7 @@ curl -s -X POST http://localhost:8080/api/captures \
   -H "Authorization: Bearer $TOKEN" \
   -F file=@receipt.jpg -F kind=image -F idempotency_key=receipt-1
 # 202 {"ref":"…","status":"extracting","job_ref":"…"}   when a rail is configured
-# 202 {"ref":"…","status":"pending","draft_json":"…"}   with no saved SnapToJSON key in Manage → Receipt reading
+# 202 {"ref":"…","status":"pending","draft_json":"…"}   with no saved SnapToJSON key in Manage → Integrations
 ```
 
 Nothing is posted. The document goes to the extraction rail, the capture lands

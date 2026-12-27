@@ -22,6 +22,9 @@ func RootRoutes(api *handlers.Server) []Route {
 		root(http.MethodGet, "/api/settings/extraction", api.GetExtraction),
 		root(http.MethodPatch, "/api/settings/extraction", api.PatchExtraction),
 		root(http.MethodDelete, "/api/settings/extraction", api.DeleteExtraction),
+		root(http.MethodGet, "/api/settings/integrations", api.GetIntegrations),
+		root(http.MethodPatch, "/api/settings/integrations", api.PatchIntegrations),
+		root(http.MethodDelete, "/api/settings/integrations", api.DeleteIntegrations),
 		root(http.MethodGet, "/api/tokens", api.ListTokens),
 		root(http.MethodPost, "/api/tokens", api.CreateToken),
 		root(http.MethodPost, "/api/tokens/{ref}/revoke", api.RevokeToken),
@@ -41,5 +44,13 @@ func RootRoutes(api *handlers.Server) []Route {
 		root(http.MethodPost, "/api/notifications/subscriptions", api.RegisterPushSubscription),
 		root(http.MethodPost, "/api/notifications/subscriptions/{ref}/revoke", api.RevokePushSubscription),
 		root(http.MethodPost, "/api/notifications/test", api.SendTestNotification),
+		root(http.MethodGet, "/api/assistant", api.GetAssistantStatus),
+		root(http.MethodPatch, "/api/assistant", api.ConfigureAssistant),
+		root(http.MethodGet, "/api/assistant/conversations", api.ListAssistantConversations),
+		root(http.MethodPost, "/api/assistant/conversations", api.CreateAssistantConversation),
+		root(http.MethodGet, "/api/assistant/conversations/{ref}", api.GetAssistantConversation),
+		root(http.MethodPost, "/api/assistant/conversations/{ref}/messages", api.SendAssistantMessage),
+		root(http.MethodPost, "/api/assistant/proposals/{ref}/apply", api.ApplyAssistantProposal),
+		root(http.MethodPost, "/api/assistant/proposals/{ref}/reject", api.RejectAssistantProposal),
 	}, googleRootRoutes(api)...)
 }
