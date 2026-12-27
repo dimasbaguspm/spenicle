@@ -63,10 +63,13 @@ export type Paged<Envelope, Key extends keyof Envelope, Row> = Omit<
   Key | 'meta'
 > & { [Field in Key]: Row[] } & { meta: PagedMeta<Envelope> }
 
-export type Account = Omitted<Fixed<Schemas['accountResponse']>, 'icon' | 'metadata' | 'parent_ref'>
+export type Account = Omitted<
+  Fixed<Schemas['accountResponse']>,
+  'credit' | 'icon' | 'metadata' | 'parent_ref'
+>
 export type AccountDetail = Omitted<
   Fixed<Schemas['accountDetailResponse']>,
-  'icon' | 'metadata' | 'parent_ref'
+  'credit' | 'icon' | 'metadata' | 'parent_ref'
 >
 export type AccountSummary = Fixed<Schemas['accountSummary']>
 export type Currency = Fixed<Schemas['currencyResponse']>

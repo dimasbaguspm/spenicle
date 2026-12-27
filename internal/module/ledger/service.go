@@ -148,7 +148,7 @@ func (s *Service) buildPostings(
 		}
 
 		// an archived account is closed to new money; the entries it already holds stay readable
-		if account.ArchivedAt != nil {
+		if account.ArchivedAt != nil && !systemFallbackAccount(account) {
 			return nil, fmt.Errorf("%w: posting %d names account %s", entity.ErrArchived, index, account.Ref)
 		}
 
@@ -193,6 +193,11 @@ func (s *Service) applyRate(
 		return convertWith(posting, input, resolved.Rate, resolved.Source,
 			resolved.OnDate.Format(constant.DateLayout), native, base)
 	}
+}
+
+func systemFallbackAccount(account entity.Account) bool {
+	return account.Name == constant.SeedExpenseAccount &&
+		account.Kind == constant.AccountKindExpense
 }
 
 func (s *Service) resolveRate(
@@ -360,6 +365,31 @@ type AmendInput struct {
 
 // Amend edits the entry itself. Nothing is reversed and no second row appears, because the money
 // did not move: only the day it is filed under and the words beside it.
+
+func (s *Service) Reclassify(ctx context.Context, refs []string, categoryRef string) (int, error) {
+	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Ledger.Reclassify")
+	defer endSpan()
+
+	account, found, err := s.accountFor(ctx, categoryRef)
+	if err != nil {
+		return 0, err
+	}
+
+	if !found {
+		return 0, fmt.Errorf("%w: account %s", entity.ErrNotFound, categoryRef)
+	}
+
+	if account.Kind != constant.AccountKindExpense && account.Kind != constant.AccountKindIncome {
+		return 0, fmt.Errorf("%w: account %s is %s, not a category",
+			entity.ErrInvalidPostings, categoryRef, account.Kind)
+	}
+
+	if account.ArchivedAt != nil {
+		return 0, fmt.Errorf("%w: account %s", entity.ErrArchived, categoryRef)
+	}
+
+	return s.entries.ReclassifyEntries(ctx, refs, categoryRef)
+}
 
 func (s *Service) Amend(ctx context.Context, ref string, in AmendInput) (entity.Entry, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Module.Ledger.Amend")

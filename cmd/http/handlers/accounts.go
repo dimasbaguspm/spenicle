@@ -18,6 +18,7 @@ type accountCreateRequest struct {
 	Currency  string           `json:"currency"           maxLength:"3"                   minLength:"3"            validate:"omitempty,currency"`
 	ParentRef string           `json:"parent_ref"         pattern:"^[0-9a-f]{32}$"        validate:"omitempty,ref"`
 	Metadata  *json.RawMessage `json:"metadata,omitempty" swaggertype:"object"`
+	Credit    *creditRequest   `json:"credit,omitempty"`
 }
 
 type accountPatchRequest struct {
@@ -26,6 +27,7 @@ type accountPatchRequest struct {
 	Metadata  *json.RawMessage `json:"metadata,omitempty"   swaggertype:"object"`
 	ParentRef *string          `json:"parent_ref,omitempty" pattern:"^[0-9a-f]{32}$"    validate:"omitempty,ref"`
 	Archived  *bool            `json:"archived,omitempty"`
+	Credit    *creditRequest   `json:"credit,omitempty"`
 }
 
 type accountDetailResponse struct {
@@ -36,11 +38,12 @@ type accountDetailResponse struct {
 	ParentRef string          `json:"parent_ref,omitempty" pattern:"^[0-9a-f]{32}$"`
 	Icon      string          `json:"icon,omitempty"`
 	Metadata  json.RawMessage `json:"metadata,omitempty"   swaggertype:"object"`
+	Credit    *creditResponse `json:"credit,omitempty"`
 	Archived  bool            `json:"archived"`
 }
 
 // @Summary     Create an account or a category
-// @Description `kind` decides what it is: asset, liability, equity, expense or income. A missing `currency` inherits the base currency; a `parent_ref` must name an existing account.
+// @Description `kind` decides what it is: asset, liability, equity, expense or income. A missing `currency` inherits the base currency; a `parent_ref` must name an existing account. `credit` is accepted on asset or liability accounts and is stored in `metadata.credit`.
 // @Tags        accounts
 // @Accept      json
 // @Param       body body accountCreateRequest true "the request body"
@@ -89,6 +92,11 @@ func (s *Server) CreateAccount(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	var ok bool
+	if metadata, ok = applyCredit(w, request.Kind, metadata, request.Credit); !ok {
+		return
+	}
+
 	account, err := s.deps.Accounts.CreateAccountWithParent(
 		ctx, request.Name, request.Kind, currency, request.ParentRef, metadata,
 	)
@@ -116,7 +124,7 @@ func (s *Server) parentExists(ctx context.Context, w http.ResponseWriter, ref st
 }
 
 // @Summary     Rename, re-icon, reparent or archive an account
-// @Description Send absolute values only; an omitted field is left alone. Archiving is `archived: true` and never deletes the row. The seeded `Unsorted` account cannot be renamed or archived, and an account still used by an active, paused or suggested recurring rule cannot be archived (`409 in_use`).
+// @Description Send absolute values only; an omitted field is left alone. Archiving is `archived: true` and never deletes the row. The seeded `Unsorted` account cannot be renamed and can be archived only while its balance is zero, and an account still used by an active, paused or suggested recurring rule cannot be archived (`409 in_use`). `credit` on an asset or liability account replaces the facility state block (`limit_minor`, `available_minor`, `on_hold_minor`, `used_minor`, `statement_balance_minor`, `statement_on`, `due_on`; `{}` clears it).
 // @Tags        accounts
 // @Accept      json
 // @Param       body body accountPatchRequest true "the request body"
@@ -159,28 +167,8 @@ func (s *Server) PatchAccount(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if request.Name != nil {
-		account.Name = *request.Name
-	}
-
-	if request.Icon != nil {
-		account.Icon = *request.Icon
-	}
-
-	if !applyAccountMetadata(w, &account, request.Metadata) {
+	if !s.applyAccountPatchFields(ctx, w, &account, request) {
 		return
-	}
-
-	if request.ParentRef != nil {
-		if !s.parentExists(ctx, w, *request.ParentRef) {
-			return
-		}
-
-		account.ParentRef = *request.ParentRef
-	}
-
-	if request.Archived != nil {
-		account.ArchivedAt = archivedAt(*request.Archived)
 	}
 
 	updated, err := s.deps.Accounts.UpdateAccount(ctx, account)
@@ -191,6 +179,46 @@ func (s *Server) PatchAccount(w http.ResponseWriter, r *http.Request) {
 	}
 
 	httpx.WriteJSON(w, http.StatusOK, toAccountResponse(updated))
+}
+
+func (s *Server) applyAccountPatchFields(
+	ctx context.Context,
+	w http.ResponseWriter,
+	account *entity.Account,
+	request accountPatchRequest,
+) bool {
+	if request.Name != nil {
+		account.Name = *request.Name
+	}
+
+	if request.Icon != nil {
+		account.Icon = *request.Icon
+	}
+
+	if !applyAccountMetadata(w, account, request.Metadata) {
+		return false
+	}
+
+	var creditOK bool
+	if account.Metadata, creditOK = applyCredit(
+		w, account.Kind, account.Metadata, request.Credit,
+	); !creditOK {
+		return false
+	}
+
+	if request.ParentRef != nil {
+		if !s.parentExists(ctx, w, *request.ParentRef) {
+			return false
+		}
+
+		account.ParentRef = *request.ParentRef
+	}
+
+	if request.Archived != nil {
+		account.ArchivedAt = archivedAt(*request.Archived)
+	}
+
+	return true
 }
 
 func applyAccountMetadata(w http.ResponseWriter, account *entity.Account, raw *json.RawMessage) bool {
@@ -219,6 +247,7 @@ func toAccountResponse(account entity.Account) accountDetailResponse {
 		ParentRef: account.ParentRef,
 		Icon:      account.Icon,
 		Metadata:  metadataValue(account.Metadata),
+		Credit:    creditValue(account.Metadata),
 		Archived:  account.ArchivedAt != nil,
 	}
 }
@@ -323,6 +352,7 @@ func accountRow(
 		ParentRef:       account.ParentRef,
 		Icon:            account.Icon,
 		Metadata:        metadataValue(account.Metadata),
+		Credit:          creditValue(account.Metadata),
 		Archived:        account.ArchivedAt != nil,
 	}
 }

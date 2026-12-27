@@ -61,7 +61,10 @@ list, or an unknown source in the list.
 
 No timezone or fiscal-month offset (months are calendar months in the entry's date).
 Entries that carry an equity posting (opening balances) are excluded from every analytics read;
-those entries stay in account balances and the net-worth series.
+those entries stay in account balances and the net-worth series. On boot, legacy adjustment
+accounts named `Penyesuaian Saldo`, `Balance Setup`, `Balance adjustment` or `Saldo Awal` whose
+kind was `income` or `expense` are migrated to `equity`, so old balance setup entries also stay
+out of income and spend.
 Filters apply at entry level, so an entry is either wholly in or out of the scope: selecting
 one category of a split entry still counts the whole entry. Filtered per-category and
 per-payee breakdowns live on `/api/analytics/categories` and `/api/analytics/payees`; habits

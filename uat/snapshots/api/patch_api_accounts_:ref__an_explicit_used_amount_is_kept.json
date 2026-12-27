@@ -1,0 +1,19 @@
+{
+  "archived": false,
+  "credit": {
+    "available_minor": "4000000",
+    "limit_minor": "5000000",
+    "used_minor": "900000"
+  },
+  "currency": "IDR",
+  "kind": "liability",
+  "metadata": {
+    "credit": {
+      "available_minor": "4000000",
+      "limit_minor": "5000000",
+      "used_minor": "900000"
+    }
+  },
+  "name": "Kredivo",
+  "ref": "<ref>"
+}

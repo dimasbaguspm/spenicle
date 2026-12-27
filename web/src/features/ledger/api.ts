@@ -78,3 +78,16 @@ export async function reconcileEntries(refs: readonly string[], reconciled: bool
 
   return data
 }
+
+/** Move the category legs of a batch of live entries to one category. */
+export async function reclassifyEntries(refs: readonly string[], categoryRef: string) {
+  const { data, error, response } = await api.POST('/api/entries/reclassify', {
+    body: { refs: [...refs], category_ref: categoryRef },
+  })
+
+  if (error !== undefined) {
+    throw apiError(response.status, error)
+  }
+
+  return data
+}

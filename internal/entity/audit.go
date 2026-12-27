@@ -66,6 +66,16 @@ type EntryReversed struct {
 	Reason           string `json:"reason,omitempty"   validate:"omitempty,max=2000"`
 }
 
+type EntryRestored struct {
+	RestoredFromRef  string `json:"restored_from_ref"  validate:"required,ref"`
+	ReversalEntryRef string `json:"reversal_entry_ref" validate:"required,ref"`
+	Reason           string `json:"reason,omitempty"   validate:"omitempty,max=2000"`
+}
+
+type EntryReclassified struct {
+	CategoryRef string `json:"category_ref" validate:"required,ref"`
+}
+
 // Merged records a merge: the row that absorbed another, and how many references moved with it.
 type Merged struct {
 	IntoRef string `json:"into_ref" validate:"required,ref"`

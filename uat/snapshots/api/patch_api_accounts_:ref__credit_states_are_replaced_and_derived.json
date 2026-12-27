@@ -1,0 +1,20 @@
+{
+  "archived": false,
+  "credit": {
+    "available_minor": "6917960",
+    "limit_minor": "10000000",
+    "on_hold_minor": "100000",
+    "used_minor": "2982040"
+  },
+  "currency": "IDR",
+  "kind": "liability",
+  "metadata": {
+    "credit": {
+      "available_minor": "6917960",
+      "limit_minor": "10000000",
+      "on_hold_minor": "100000"
+    }
+  },
+  "name": "BRI NEX",
+  "ref": "<ref>"
+}

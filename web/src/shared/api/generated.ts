@@ -19,7 +19,7 @@ export interface paths {
     put?: never
     /**
      * Create an account or a category
-     * @description `kind` decides what it is: asset, liability, equity, expense or income. A missing `currency` inherits the base currency; a `parent_ref` must name an existing account.
+     * @description `kind` decides what it is: asset, liability, equity, expense or income. A missing `currency` inherits the base currency; a `parent_ref` must name an existing account. `credit` is accepted on asset or liability accounts and is stored in `metadata.credit`.
      */
     post: operations['postApiAccounts']
     delete?: never
@@ -63,7 +63,7 @@ export interface paths {
     head?: never
     /**
      * Rename, re-icon, reparent or archive an account
-     * @description Send absolute values only; an omitted field is left alone. Archiving is `archived: true` and never deletes the row. The seeded `Unsorted` account cannot be renamed or archived, and an account still used by an active, paused or suggested recurring rule cannot be archived (`409 in_use`).
+     * @description Send absolute values only; an omitted field is left alone. Archiving is `archived: true` and never deletes the row. The seeded `Unsorted` account cannot be renamed and can be archived only while its balance is zero, and an account still used by an active, paused or suggested recurring rule cannot be archived (`409 in_use`). `credit` on an asset or liability account replaces the facility state block (`limit_minor`, `available_minor`, `on_hold_minor`, `used_minor`, `statement_balance_minor`, `statement_on`, `due_on`; `{}` clears it).
      */
     patch: operations['patchApiAccountsByRef']
     trace?: never
@@ -724,6 +724,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/entries/reclassify': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Move a batch of entries to one category
+     * @description One transaction for the whole batch: every live entry in `refs` has its expense/income postings repointed at `category_ref`, keeping the amounts and the other legs unchanged. A ref that belongs to a reversal pair, an unknown ref, or a category that is archived or not expense/income refuses the whole batch.
+     */
+    post: operations['postApiEntriesReclassify']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/entries/reconcile': {
     parameters: {
       query?: never
@@ -763,7 +783,7 @@ export interface paths {
     head?: never
     /**
      * Reverse an entry or correct it
-     * @description One body action per call: `reverse: true` writes the reversal (the original stays), `reconciled: true|false` ticks the entry off against the statement or takes the tick back (it moves no money and writes one journal row; a row of a reversal pair takes the tick back but is never ticked), and an **edit** carries any of `payee_ref`, `occurred_on`, `note` and `postings` together. An edit whose postings match the entry's own is written in place (`update`); one that moves money is a correction: the original is reversed, a replacement is posted, and a reconciled entry is `409` until its tick is taken back.
+     * @description One body action per call: `reverse: true` writes the reversal (the original stays); reversing a reversal entry undoes the pair, restores the original and writes a compensating entry, `reconciled: true|false` ticks the entry off against the statement or takes the tick back (it moves no money and writes one journal row; a row of a reversal pair takes the tick back but is never ticked), and an **edit** carries any of `payee_ref`, `occurred_on`, `note` and `postings` together. An edit whose postings match the entry's own is written in place (`update`); one that moves money is a correction: the original is reversed, a replacement is posted, and a reconciled entry is `409` until its tick is taken back.
      */
     patch: operations['patchApiEntriesByRef']
     trace?: never
@@ -1479,7 +1499,7 @@ export interface paths {
     put?: never
     /**
      * Fold one payee into another
-     * @description Folds one payee into another without touching the entries already written with the source: `recurring_rules.payee_ref` and a draft `import_rows.payee_ref` are repointed at the survivor, the source is archived, and both rows are journaled with action `merge`. Entries keep the payee they were written with, so the ledger and its history are unchanged.
+     * @description Folds one payee into another: `recurring_rules.payee_ref` and a draft `import_rows.payee_ref` are repointed at the survivor, the source is archived, and both rows are journaled with action `merge`. `relabel_entries: true` also repoints `entries.payee_ref` so existing history reads the survivor; omit it and entries keep the payee they were written with.
      */
     post: operations['postApiPayeesMerge']
     delete?: never
@@ -1851,6 +1871,7 @@ export interface components {
       transfers?: components['schemas']['accountTransfersResponse']
     }
     accountCreateRequest: {
+      credit?: components['schemas']['creditRequest']
       currency?: string
       kind: string
       metadata?: Record<string, never>
@@ -1859,6 +1880,7 @@ export interface components {
     }
     accountDetailResponse: {
       archived?: boolean
+      credit?: components['schemas']['creditResponse']
       currency?: string
       icon?: string
       kind?: string
@@ -1880,6 +1902,7 @@ export interface components {
     }
     accountPatchRequest: {
       archived?: boolean
+      credit?: components['schemas']['creditRequest']
       icon?: string
       metadata?: Record<string, never>
       name?: string
@@ -1888,6 +1911,7 @@ export interface components {
     accountResponse: {
       archived?: boolean
       base_amount_minor?: string
+      credit?: components['schemas']['creditResponse']
       currency?: string
       icon?: string
       kind?: string
@@ -2149,6 +2173,28 @@ export interface components {
       base_currency: string
       name: string
       password: string
+    }
+    creditRequest: {
+      available_minor?: string
+      /** Format: date */
+      due_on?: string
+      limit_minor?: string
+      on_hold_minor?: string
+      statement_balance_minor?: string
+      /** Format: date */
+      statement_on?: string
+      used_minor?: string
+    }
+    creditResponse: {
+      available_minor?: string
+      /** Format: date */
+      due_on?: string
+      limit_minor?: string
+      on_hold_minor?: string
+      statement_balance_minor?: string
+      /** Format: date */
+      statement_on?: string
+      used_minor?: string
     }
     currencyResponse: {
       code?: string
@@ -2728,6 +2774,14 @@ export interface components {
       /** Format: date */
       on_date?: string
       rates?: components['schemas']['rateResponse'][]
+    }
+    reclassifyRequest: {
+      category_ref: string
+      refs: string[]
+    }
+    reclassifyResponse: {
+      category_ref?: string
+      updated?: number
     }
     reconcileRequest: {
       reconciled?: boolean
@@ -5925,6 +5979,85 @@ export interface operations {
         }
       }
       /** @description postings_not_balanced, invalid_postings, unknown_currency, invalid_rate */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  postApiEntriesReclassify: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description the refs and the target category */
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['reclassifyRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['reclassifyResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description invalid_state */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
       422: {
         headers: {
           [name: string]: unknown

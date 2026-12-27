@@ -1,0 +1,17 @@
+{
+  "archived": false,
+  "credit": {
+    "available_minor": "2500000",
+    "on_hold_minor": "50000"
+  },
+  "currency": "IDR",
+  "kind": "asset",
+  "metadata": {
+    "credit": {
+      "available_minor": "2500000",
+      "on_hold_minor": "50000"
+    }
+  },
+  "name": "Bank Jago",
+  "ref": "<ref>"
+}

@@ -28,6 +28,7 @@ type accountResponse struct {
 	ParentRef       string          `json:"parent_ref,omitempty" pattern:"^[0-9a-f]{32}$"`
 	Icon            string          `json:"icon,omitempty"`
 	Metadata        json.RawMessage `json:"metadata,omitempty"   swaggertype:"object"`
+	Credit          *creditResponse `json:"credit,omitempty"`
 	Archived        bool            `json:"archived"`
 }
 

@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "invalid_postings",
+    "message": "invalid postings: account <ref> is asset, not a category"
+  }
+}

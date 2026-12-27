@@ -1,5 +1,6 @@
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
-import { Archive, ArchiveRestore, ChartLine, Pencil } from 'lucide-react'
+import { Archive, ArchiveRestore, ChartLine, Merge, Pencil } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { PageHeader } from '@/shared/ui/primitives/page-header'
@@ -19,6 +20,7 @@ import { AppearanceTile, resolveAppearance } from '@/features/appearance'
 import { accountIndex } from '@/shared/lib/account'
 import { usePayeeDetailCopy } from '../copy'
 import { payeeRows } from '../model/row'
+import { MergePayeeDialog } from '../components/merge-payee-dialog'
 
 /** One payee: the defaults it carries, and everything paid to it, narrowed like the register. */
 export function PayeeDetailPage() {
@@ -41,9 +43,11 @@ export function PayeeDetailPage() {
 
   const payee = held.data?.payees[0]
   const accounts = meta.data?.accounts ?? []
+  const allPayees = meta.data?.payees ?? []
   const row = payeeRows(payee === undefined ? [] : [payee], accounts)[0]
   const copy = usePayeeDetailCopy(row?.name ?? absent)
   const patchPayee = usePatchPayee()
+  const [mergeOpen, setMergeOpen] = useState(false)
   const appearance =
     payee === undefined
       ? undefined
@@ -77,6 +81,14 @@ export function PayeeDetailPage() {
                 icon: Pencil,
                 to: '/manage/payees/$ref/edit',
                 params: { ref },
+              },
+              {
+                key: 'merge',
+                label: t('payee.merge.action'),
+                icon: Merge,
+                onSelect: () => {
+                  setMergeOpen(true)
+                },
               },
               {
                 key: 'archive',
@@ -123,6 +135,19 @@ export function PayeeDetailPage() {
           />
         </Facts>
       </Panel>
+
+      {payee === undefined ? null : (
+        <MergePayeeDialog
+          open={mergeOpen}
+          onOpenChange={setMergeOpen}
+          payee={payee}
+          payees={allPayees}
+          onDone={(toRef) => {
+            setMergeOpen(false)
+            void navigate({ to: '/manage/payees/$ref', params: { ref: toRef } })
+          }}
+        />
+      )}
 
       <EntryMovements
         mode="payee"

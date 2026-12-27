@@ -6,6 +6,7 @@ import {
   getEntry,
   listEntries,
   patchEntry,
+  reclassifyEntries,
   reconcileEntries,
   suggestNotes,
   type EntryFilters,
@@ -106,6 +107,22 @@ export function useReconcileEntries() {
       // reconciled_minor is derived from the ticks: the account list and the shell's meta follow
       await queryClient.invalidateQueries({ queryKey: ['accounts'] })
       await queryClient.invalidateQueries({ queryKey: ['meta'] })
+    },
+  })
+}
+
+/** A batch category change: postings moved, so every derived balance and report is read again. */
+export function useReclassifyEntries() {
+  return useMutation({
+    mutationFn: ({ refs, categoryRef }: { refs: readonly string[]; categoryRef: string }) =>
+      reclassifyEntries(refs, categoryRef),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['entries'] })
+      await queryClient.invalidateQueries({ queryKey: ['audit'] })
+      await queryClient.invalidateQueries({ queryKey: ['accounts'] })
+      await queryClient.invalidateQueries({ queryKey: ['meta'] })
+      await queryClient.invalidateQueries({ queryKey: ['analytics'] })
+      await queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     },
   })
 }

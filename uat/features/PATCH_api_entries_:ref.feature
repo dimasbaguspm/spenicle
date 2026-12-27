@@ -287,3 +287,94 @@ Feature: PATCH /api/entries/{{ref}}
       """
     Then the response status is 409
     And the response JSON matches the snapshot "patch_api_entries_ref__the_reversal_itself_is_not_corrected"
+
+  Scenario: Reversing a reversal restores the original
+    Given a running API
+    And I send a POST to "/api/entries" with:
+      """json
+      {"occurred_on":"2026-02-14","currency":"IDR","note":"restored","postings":[{"account_ref":"{{account:Cash}}","amount_minor":"-15000"},{"account_ref":"{{account:Unsorted}}","amount_minor":"15000"}]}
+      """
+    And the last ref is remembered as "original"
+    And I send a PATCH to "/api/entries/{{ref:original}}" with:
+      """json
+      {"reverse":true,"reason":"mistake"}
+      """
+    And the response ref is remembered as "reversal"
+    When I send a PATCH to "/api/entries/{{ref:reversal}}" with:
+      """json
+      {"reverse":true,"reason":"undo the reversal"}
+      """
+    Then the response status is 200
+    And the response JSON matches the snapshot "patch_api_entries_:ref__reversing_a_reversal_restores_the_original"
+    And the store holds:
+      | table   | count |
+      | entries | 3     |
+
+  Scenario: The same reversal cannot be undone twice
+    Given a running API
+    And I send a POST to "/api/entries" with:
+      """json
+      {"occurred_on":"2026-02-14","currency":"IDR","note":"pair","postings":[{"account_ref":"{{account:Cash}}","amount_minor":"-15000"},{"account_ref":"{{account:Unsorted}}","amount_minor":"15000"}]}
+      """
+    And the last ref is remembered as "original"
+    And I send a PATCH to "/api/entries/{{ref:original}}" with:
+      """json
+      {"reverse":true,"reason":"mistake"}
+      """
+    And the response ref is remembered as "reversal"
+    And I send a PATCH to "/api/entries/{{ref:reversal}}" with:
+      """json
+      {"reverse":true,"reason":"undo once"}
+      """
+    When I send a PATCH to "/api/entries/{{ref:reversal}}" with:
+      """json
+      {"reverse":true,"reason":"undo twice"}
+      """
+    Then the response status is 409
+    And the response JSON matches the snapshot "patch_api_entries_:ref__the_same_reversal_cannot_be_undone_twice"
+
+  Scenario: The restored original can be reversed again
+    Given a running API
+    And I send a POST to "/api/entries" with:
+      """json
+      {"occurred_on":"2026-02-14","currency":"IDR","note":"pair","postings":[{"account_ref":"{{account:Cash}}","amount_minor":"-15000"},{"account_ref":"{{account:Unsorted}}","amount_minor":"15000"}]}
+      """
+    And the last ref is remembered as "original"
+    And I send a PATCH to "/api/entries/{{ref:original}}" with:
+      """json
+      {"reverse":true,"reason":"mistake"}
+      """
+    And the response ref is remembered as "reversal"
+    And I send a PATCH to "/api/entries/{{ref:reversal}}" with:
+      """json
+      {"reverse":true,"reason":"undo"}
+      """
+    When I send a PATCH to "/api/entries/{{ref:original}}" with:
+      """json
+      {"reverse":true,"reason":"wrong again"}
+      """
+    Then the response status is 200
+    And the response JSON matches the snapshot "patch_api_entries_:ref__the_restored_original_can_be_reversed_again"
+    And the store holds:
+      | table   | count |
+      | entries | 4     |
+
+  Scenario: An undone reversal counts once in analytics
+    Given a running API
+    And I send a POST to "/api/entries" with:
+      """json
+      {"occurred_on":"2026-02-14","currency":"IDR","note":"restored","postings":[{"account_ref":"{{account:Cash}}","amount_minor":"-15000"},{"account_ref":"{{account:Unsorted}}","amount_minor":"15000"}]}
+      """
+    And the last ref is remembered as "original"
+    And I send a PATCH to "/api/entries/{{ref:original}}" with:
+      """json
+      {"reverse":true,"reason":"mistake"}
+      """
+    And the response ref is remembered as "reversal"
+    And I send a PATCH to "/api/entries/{{ref:reversal}}" with:
+      """json
+      {"reverse":true,"reason":"undo"}
+      """
+    When I send a GET to "/api/analytics/months?from=2026-02-01&to=2026-02-28"
+    Then the response status is 200
+    And the response JSON matches the snapshot "patch_api_entries_:ref__an_undone_reversal_counts_once_in_analytics"

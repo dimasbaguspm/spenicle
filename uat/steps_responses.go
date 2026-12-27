@@ -134,6 +134,22 @@ func theLastRefIsRemembered(ctx context.Context, name string) (context.Context, 
 	return ctx, nil
 }
 
+func theResponseRefIsRemembered(ctx context.Context, name string) (context.Context, error) {
+	w, err := worldFrom(ctx)
+	if err != nil {
+		return ctx, err
+	}
+
+	ref := refOf(w.body)
+	if ref == "" {
+		return ctx, errors.New("the response carries no ref")
+	}
+
+	w.refs[name] = ref
+
+	return ctx, nil
+}
+
 // theFirstMailRefIsRemembered picks the newest row out of a mail listing, so a scenario can
 // address the detail route without a POST that answers a single ref.
 func theFirstMailRefIsRemembered(ctx context.Context, name string) (context.Context, error) {

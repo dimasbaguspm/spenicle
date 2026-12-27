@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "in_use",
+    "message": "still in use: Unsorted can only be archived while its balance is zero"
+  }
+}

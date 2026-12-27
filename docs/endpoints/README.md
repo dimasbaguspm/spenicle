@@ -75,7 +75,8 @@ never edit it by hand, and change the page here when you change the block.
 | `GET` | `/api/entries` | list the ledger, newest first | [`GET_api_entries.md`](./GET_api_entries.md) |
 | `GET` | `/api/notes/suggestions` | notes already used in live entries, for a note field | [`GET_api_notes_suggestions.md`](./GET_api_notes_suggestions.md) |
 | `POST` | `/api/entries` | post one balanced entry | [`POST_api_entries.md`](./POST_api_entries.md) |
-| `PATCH` | `/api/entries/{ref}` | reverse an entry (write its reversal) | [`PATCH_api_entries_ref.md`](./PATCH_api_entries_ref.md) |
+| `PATCH` | `/api/entries/{ref}` | reverse an entry (write its reversal), undo a reversal pair, or correct it | [`PATCH_api_entries_ref.md`](./PATCH_api_entries_ref.md) |
+| `POST` | `/api/entries/reclassify` | move a batch of entries to one category | [`POST_api_entries_reclassify.md`](./POST_api_entries_reclassify.md) |
 | `GET` | `/api/entries/{ref}` | one entry with its postings | [`GET_api_entries_ref.md`](./GET_api_entries_ref.md) |
 | `GET` | `/api/captures` | the review queue | [`GET_api_captures.md`](./GET_api_captures.md) |
 | `POST` | `/api/captures` | park something unconfirmed | [`POST_api_captures.md`](./POST_api_captures.md) |

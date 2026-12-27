@@ -17,7 +17,8 @@ import (
 
 const entryColumns = `id, ref, occurred_on, payee_ref, note, currency, source, idempotency_key,
 	reversal_of_ref, reversed_at, reconciled_at, created_at, recurring_rule_ref,
-	(SELECT r.ref FROM entries r WHERE r.reversal_of_ref = entries.ref) AS reversed_by_ref`
+	(SELECT r.ref FROM entries r WHERE r.reversal_of_ref = entries.ref
+	  AND r.reversed_at IS NULL ORDER BY r.id DESC LIMIT 1) AS reversed_by_ref`
 
 const entryAccountSubquery = `SELECT p.entry_ref FROM postings p WHERE p.account_ref`
 

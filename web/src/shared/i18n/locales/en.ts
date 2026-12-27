@@ -1332,6 +1332,20 @@ export const en = {
       unchanged: 'unchanged',
       note: 'Ticking a row is just a check mark. No entry is written, and your balance stays exactly the same.',
     },
+    reclassify: {
+      placeholder: 'Move to category',
+      action: 'Apply',
+    },
+    credit: {
+      title: 'Credit and facility states',
+      limit: 'Credit limit',
+      available: 'Available',
+      onHold: 'On hold',
+      used: 'Used / outstanding',
+      statementBalance: 'Statement balance',
+      statementOn: 'Statement date',
+      dueOn: 'Due date',
+    },
     audit: {
       matched: 'Matched',
       stillToCheck: 'Still to check',
@@ -1380,6 +1394,15 @@ export const en = {
       notSaved: 'Not saved yet',
       archivedAdded: 'Archived, added',
       added: 'Added',
+    },
+    merge: {
+      action: 'Merge',
+      title: 'Merge into another payee',
+      body: 'This payee is folded into the one you pick and then archived. Future rules and imports use the survivor.',
+      placeholder: 'Payee to keep',
+      relabel: 'Also move existing entries to the survivor',
+      keepName: '{{name}} will be archived; nothing is deleted.',
+      submit: 'Merge payee',
     },
     create: {
       title: 'Add a payee',

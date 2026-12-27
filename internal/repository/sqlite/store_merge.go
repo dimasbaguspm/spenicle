@@ -83,7 +83,11 @@ func (s *Store) MergeAccounts(ctx context.Context, from, into entity.Account) (i
 // MergePayees is the same rule for a merchant: the plans and drafts that would read it next point at
 // the survivor, the entries already written keep the ref they were written with, and the source is
 // archived.
-func (s *Store) MergePayees(ctx context.Context, from, into entity.Payee) (int, error) {
+func (s *Store) MergePayees(
+	ctx context.Context,
+	from, into entity.Payee,
+	relabelEntries bool,
+) (int, error) {
 	ctx, endSpan := telemetry.StartSpan(ctx, "Repository.Sqlite.MergePayees")
 	defer endSpan()
 
@@ -100,6 +104,13 @@ func (s *Store) MergePayees(ctx context.Context, from, into entity.Payee) (int, 
 				AND batch_ref IN (SELECT ref FROM import_batches WHERE status = ?)`,
 				[]any{into.Ref, from.Ref, constant.ImportStatusDraft},
 			},
+		}
+
+		if relabelEntries {
+			steps = append(steps, mergeStep{
+				`UPDATE entries SET payee_ref = ? WHERE payee_ref = ?`,
+				[]any{into.Ref, from.Ref},
+			})
 		}
 
 		count, execErr := runMerge(ctx, tx, steps)
