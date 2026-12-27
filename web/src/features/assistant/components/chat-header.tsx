@@ -1,24 +1,20 @@
-import { MessageSquarePlus, Sparkles } from 'lucide-react'
+import { MessageSquarePlus, PanelLeft, PanelLeftClose, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import type { AssistantConversationSummary, AssistantStatus } from '../api'
+import type { AssistantStatus } from '../api'
 import { Button } from '@/shared/ui/primitives/button'
 import { SelectInput } from '@/shared/ui/primitives/select-input'
 
-const newChatValue = '__new__'
-
 export function ChatHeader({
   status,
-  summaries,
-  effectiveRef,
-  onSelectConversation,
+  sidebarOpen,
+  onToggleSidebar,
   onConfigure,
   onNewChat,
 }: {
   status: AssistantStatus | undefined
-  summaries: AssistantConversationSummary[]
-  effectiveRef: string
-  onSelectConversation: (ref: string) => void
+  sidebarOpen: boolean
+  onToggleSidebar: () => void
   onConfigure: (provider: string) => void
   onNewChat: () => void
 }) {
@@ -32,13 +28,23 @@ export function ChatHeader({
       value: provider.id,
     })),
   ]
-  const conversationOptions = [
-    { label: t('assistant.newChat'), value: newChatValue },
-    ...summaries.map((summary) => ({ label: summary.title, value: summary.ref })),
-  ]
 
   return (
     <header className="border-border/70 flex flex-wrap items-center gap-2 border-b px-3 py-2.5 sm:px-4">
+      <Button
+        tone="ghost"
+        size="sm"
+        className="size-9 shrink-0 px-0"
+        leadingIcon={sidebarOpen ? PanelLeftClose : PanelLeft}
+        aria-label={t(sidebarOpen ? 'assistant.hideConversations' : 'assistant.showConversations')}
+        aria-expanded={sidebarOpen}
+        onClick={onToggleSidebar}
+      >
+        <span className="sr-only">
+          {t(sidebarOpen ? 'assistant.hideConversations' : 'assistant.showConversations')}
+        </span>
+      </Button>
+
       <div className="me-auto flex min-w-0 items-center gap-2">
         <span
           className="border-accent/30 bg-accent/10 text-accent flex size-8 shrink-0 items-center justify-center rounded-full border"
@@ -49,19 +55,7 @@ export function ChatHeader({
         <h1 className="truncate text-base font-semibold tracking-tight">{t('assistant.title')}</h1>
       </div>
 
-      <div className="w-36 sm:w-44">
-        <SelectInput
-          value={effectiveRef === '' ? newChatValue : effectiveRef}
-          options={conversationOptions}
-          placeholder={t('assistant.newChat')}
-          aria-label={t('assistant.conversations')}
-          onChange={(value) => {
-            onSelectConversation(value === newChatValue ? '' : value)
-          }}
-        />
-      </div>
-
-      <div className="w-32 sm:w-40">
+      <div className="w-32 sm:w-44">
         <SelectInput
           value={status?.provider ?? ''}
           options={providerOptions}
