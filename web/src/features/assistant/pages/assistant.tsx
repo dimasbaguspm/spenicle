@@ -131,7 +131,7 @@ export function AssistantPage() {
   const shownError = localError ?? (mutationError === null ? undefined : apiError(mutationError))
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-10rem)] min-h-[32rem] w-full max-w-4xl flex-col">
+    <div className="mx-auto flex h-[calc(100dvh-10rem)] min-h-[32rem] w-full flex-col">
       <Panel className="flex h-full min-h-0 flex-col overflow-hidden rounded-2xl">
         <ChatHeader
           status={status.data}
@@ -163,7 +163,7 @@ export function AssistantPage() {
         ) : (
           <>
             <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">
-              <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+              <div className="flex w-full flex-col gap-4">
                 {messages.length === 0 && !sending ? (
                   <div className="flex flex-col items-center gap-3 py-12 text-center">
                     <span

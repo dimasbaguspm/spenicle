@@ -49,7 +49,7 @@ export function Composer({
         }
       }}
     >
-      <div className="mx-auto w-full max-w-2xl space-y-2">
+      <div className="w-full space-y-2">
         {error === undefined ? null : (
           <p className="text-danger px-1 text-xs" role="alert">
             {error}
