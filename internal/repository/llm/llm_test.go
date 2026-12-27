@@ -81,3 +81,65 @@ func TestChatErrorsOnVendorFailure(t *testing.T) {
 		t.Fatalf("error = %v, want bad key", err)
 	}
 }
+
+func TestOnlyOpenCodeGoRequestsCarryTheSessionHeader(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name       string
+		label      string
+		session    string
+		wantExact  string
+		wantNonPty bool
+	}{
+		{
+			name:  "opencode go uses the conversation session id",
+			label: "opencode_go", session: "conversation-ref",
+			wantExact: "conversation-ref",
+		},
+		{name: "opencode go falls back to a stable client session", label: "opencode_go", wantNonPty: true},
+		{name: "openai does not receive the opencode header", label: "openai"},
+	}
+
+	for _, testCase := range tests {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			var (
+				gotSession string
+				gotAgent   string
+			)
+
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				gotSession = r.Header.Get("X-Opencode-Session")
+				gotAgent = r.Header.Get("User-Agent")
+				_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"ok"}}]}`))
+			}))
+			t.Cleanup(server.Close)
+
+			client, err := llm.New(testCase.label, server.URL, "key", "model", 5*time.Second)
+			if err != nil {
+				t.Fatalf("new: %v", err)
+			}
+
+			if _, chatErr := client.Chat(context.Background(), llm.Request{
+				Messages:  []llm.Message{{Role: "user", Content: "hi"}},
+				SessionID: testCase.session,
+			}); chatErr != nil {
+				t.Fatalf("chat: %v", chatErr)
+			}
+
+			if gotAgent != "spenicle/2.0" {
+				t.Fatalf("user agent = %q", gotAgent)
+			}
+
+			if testCase.wantNonPty {
+				if gotSession == "" {
+					t.Fatal("expected a generated session header")
+				}
+			} else if gotSession != testCase.wantExact {
+				t.Fatalf("session header = %q, want %q", gotSession, testCase.wantExact)
+			}
+		})
+	}
+}

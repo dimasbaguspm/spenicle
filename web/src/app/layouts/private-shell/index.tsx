@@ -1,5 +1,5 @@
 import { Link, Outlet, useRouterState } from '@tanstack/react-router'
-import { BookOpen, ChartLine, Home, Layers, Search } from 'lucide-react'
+import { BookOpen, ChartLine, Home, Layers, Search, Sparkles } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -9,7 +9,7 @@ import { ShellFooter } from '@/app/layouts/footer'
 import { IntakeFab } from '@/app/layouts/private-shell/intake-fab'
 import { CommandPaletteHost } from '@/app/providers'
 import { MoneyProvider } from '@/app/providers/money-provider'
-import { Button } from '@/shared/ui/primitives/button'
+import { Button, buttonStyles } from '@/shared/ui/primitives/button'
 import { cn } from '@/shared/lib/cn'
 import { openPalette } from '@/shared/lib/palette'
 import { useMeta } from '@/shared/hooks/use-meta'
@@ -100,16 +100,22 @@ function MobileTopBar() {
       >
         <Brand size="sm" />
       </Link>
-      <Button
-        tone="quiet"
-        size="sm"
-        leadingIcon={Search}
-        onClick={() => {
-          openPalette()
-        }}
-      >
-        {t('common.search')}
-      </Button>
+      <div className="flex items-center gap-1.5">
+        <Link to="/assistant" className={buttonStyles({ tone: 'quiet', size: 'sm' })}>
+          <Sparkles className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
+          {t('nav.assistant')}
+        </Link>
+        <Button
+          tone="quiet"
+          size="sm"
+          leadingIcon={Search}
+          onClick={() => {
+            openPalette()
+          }}
+        >
+          {t('common.search')}
+        </Button>
+      </div>
     </div>
   )
 }

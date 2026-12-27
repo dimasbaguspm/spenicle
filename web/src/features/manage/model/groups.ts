@@ -183,12 +183,6 @@ export const manageGroups: readonly ManageGroup[] = [
         Icon: Inbox,
       },
       {
-        to: '/manage/integrations',
-        labelKey: 'manage.items.integrations',
-        captionKey: 'manage.items.integrationsCaption',
-        Icon: Plug,
-      },
-      {
         to: '/manage/mail',
         labelKey: 'manage.items.mail',
         captionKey: 'manage.items.mailCaption',
@@ -217,6 +211,12 @@ export const manageGroups: readonly ManageGroup[] = [
         labelKey: 'manage.items.access',
         captionKey: 'manage.items.accessCaption',
         Icon: KeyRound,
+      },
+      {
+        to: '/manage/integrations',
+        labelKey: 'manage.items.integrations',
+        captionKey: 'manage.items.integrationsCaption',
+        Icon: Plug,
       },
       {
         to: '/manage/password',

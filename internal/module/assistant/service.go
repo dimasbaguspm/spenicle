@@ -324,8 +324,9 @@ func (s *Service) runToolLoop(
 
 	for range maxToolIterations {
 		response, err := client.Chat(ctx, llm.Request{
-			Messages: messages,
-			Tools:    toolDefinitions(),
+			Messages:  messages,
+			Tools:     toolDefinitions(),
+			SessionID: conversationRef,
 		})
 		if err != nil {
 			return "", nil, err
