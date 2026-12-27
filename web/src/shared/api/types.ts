@@ -126,6 +126,15 @@ export type Extraction = Omit<Fixed<Schemas['extractionResponse']>, 'active' | '
   providers: ExtractionProviderInfo[]
 }
 export type ExtractionPatch = Schemas['extractionPatchRequest']
+export type IntegrationCapability = Fixed<Schemas['integrationCapabilityResponse']>
+export type IntegrationProviderInfo = Omitted<
+  Fixed<Schemas['integrationProviderResponse']>,
+  'model' | 'schema_id'
+>
+export type Integrations = Omit<Fixed<Schemas['integrationsResponse']>, 'providers'> & {
+  providers: IntegrationProviderInfo[]
+}
+export type IntegrationsPatch = Schemas['integrationsPatchRequest']
 export type NotificationAction = Fixed<Schemas['notificationActionResponse']>
 export type Notifications = Fixed<Schemas['notificationsResponse']>
 export type PushSubscriptionInfo = Omitted<Fixed<Schemas['pushSubscriptionResponse']>, 'revoked_at'>

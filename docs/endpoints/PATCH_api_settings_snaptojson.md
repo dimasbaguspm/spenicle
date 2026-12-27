@@ -8,7 +8,7 @@ Save or replace the SnapToJSON API key and schema_id used for receipt reading. T
 
 ## Upstream
 
-The Save button on Manage → Receipt reading (`/manage/reading`).
+The Save button on Manage → Integrations (`/manage/integrations`).
 
 ## Downstream
 
@@ -57,7 +57,7 @@ A patch writes both values and cannot clear either; call `DELETE /api/settings/s
 ```mermaid
 sequenceDiagram
     autonumber
-    participant UI as Receipt reading screen
+    participant UI as Integrations screen
     participant H as SnapToJSON handler
     participant S as Settings module
     participant DB as SQLite

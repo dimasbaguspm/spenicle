@@ -2,7 +2,7 @@
 
 Companion to [`v2-design.md`](./v2-design.md). Operational docs: [`../README.md`](../README.md).
 
-**32 tables plus `schema_migrations`, 108 operations over 85 paths.**
+**32 tables plus `schema_migrations`, 111 operations over 86 paths.**
 
 Base path `/api`. No version prefix: we are the only consumer, and an agent can adapt to a
 change faster than a `/v2` namespace can justify itself. Dates `YYYY-MM-DD`, timestamps ISO
@@ -556,6 +556,9 @@ token.
 | GET | `/api/settings/snaptojson` | root only | legacy SnapToJSON status (`enabled`, `schema_id`), never the key |
 | PATCH | `/api/settings/snaptojson` | root only | save the SnapToJSON key and schema_id and make it active |
 | DELETE | `/api/settings/snaptojson` | root only | clear the saved SnapToJSON key and schema_id |
+| GET | `/api/settings/integrations` | root only | receipt reading and AI chat providers, saved keys and usage |
+| PATCH | `/api/settings/integrations` | root only | choose a capability provider or save a provider key without changing selections |
+| DELETE | `/api/settings/integrations` | root only | remove a saved provider key and turn off selections using it |
 | GET | `/api/settings/extraction` | root only | provider catalog, saved/active state, schema_id/model, never a key |
 | PATCH | `/api/settings/extraction` | root only | save one provider's key/schema_id/model and make it active, or pass `active:false` to turn reading off |
 | DELETE | `/api/settings/extraction` | root only | remove one saved provider (`?provider=`) or all; refuses while it still polls |

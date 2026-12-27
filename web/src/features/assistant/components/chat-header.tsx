@@ -1,31 +1,21 @@
-import { PanelLeft, PanelLeftClose, Sparkles } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
+import { PanelLeft, PanelLeftClose, Settings2, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import type { AssistantStatus } from '../api'
-import { Button } from '@/shared/ui/primitives/button'
-import { SelectInput } from '@/shared/ui/primitives/select-input'
+import { Button, buttonStyles } from '@/shared/ui/primitives/button'
 
 export function ChatHeader({
   status,
   sidebarOpen,
   onToggleSidebar,
-  onConfigure,
 }: {
   status: AssistantStatus | undefined
   sidebarOpen: boolean
   onToggleSidebar: () => void
-  onConfigure: (provider: string) => void
 }) {
   const { t } = useTranslation()
-  const savedProviders = (status?.providers ?? []).filter((provider) => provider.saved)
-  const providerOptions = [
-    { label: t('assistant.providerOff'), value: '' },
-    ...savedProviders.map((provider) => ({
-      label:
-        provider.model === undefined ? provider.label : `${provider.label} · ${provider.model}`,
-      value: provider.id,
-    })),
-  ]
+  const active = status?.providers.find((provider) => provider.active)
 
   return (
     <header className="border-border/70 flex flex-wrap items-center gap-2 border-b px-3 py-2.5 sm:px-4">
@@ -53,15 +43,10 @@ export function ChatHeader({
         <h1 className="truncate text-base font-semibold tracking-tight">{t('assistant.title')}</h1>
       </div>
 
-      <div className="w-32 sm:w-44">
-        <SelectInput
-          value={status?.provider ?? ''}
-          options={providerOptions}
-          placeholder={t('assistant.providerOff')}
-          aria-label={t('assistant.provider')}
-          onChange={onConfigure}
-        />
-      </div>
+      <Link to="/manage/integrations" className={buttonStyles({ tone: 'quiet', size: 'sm' })}>
+        <Settings2 className="size-3.5" aria-hidden="true" strokeWidth={1.75} />
+        {active?.label ?? t('assistant.setUpChat')}
+      </Link>
     </header>
   )
 }

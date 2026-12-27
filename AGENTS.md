@@ -339,16 +339,14 @@ web/                   the SPA: React 19 + Vite + TanStack Router/Query, forms o
                       then the payee default, category from `suggest` / payee default / fallback,
                       day, note, amount) with source captions; the legacy `/{ref}/draft` redirects
                       there, and saving approves the capture and lands on the created entry),
-                      `/manage/reading` (Receipt reading: provider cards from a fixed catalog
-                      — SnapToJSON and OpenAI-compatible OpenAI, OpenRouter and OpenCode Go —
-                      each with a mutually exclusive switch that activates a saved provider or
-                      turns reading off without dropping keys, a Set up/Edit key button opening
-                      a credentials dialog with API key, schema ID for SnapToJSON, model
-                      field/suggestions for compatible providers and confirmation-gated Remove
-                      key; provider base URLs are
-                      server-side presets and cannot be set through the API or UI; keys are never
-                      echoed, logged or journaled, and every process resolves changes without a
-                      restart),
+                      `/manage/integrations` (Integrations: independent providers for receipt
+                      reading (SnapToJSON or OpenAI-compatible) and AI chat (OpenAI-compatible
+                      only), with one shared key per provider edited through a credentials dialog
+                      showing API key, schema ID for SnapToJSON, model field/suggestions for
+                      compatible providers and a confirmation-gated Remove key; provider base URLs
+                      are server-side presets and cannot be set through the API or UI; keys are
+                      never echoed, logged or journaled, and every process resolves changes
+                      without a restart),
                       `/manage/imports` (+ `/new`, and `/{ref}` to review a statement's
                       draft), `/manage/exports` (+ `/new`, and `/{ref}` for one job and its events),
                       `/manage/rates` (read-only exchange-rate explorer: URL state for day, search,

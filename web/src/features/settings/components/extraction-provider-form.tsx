@@ -1,11 +1,18 @@
 import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/shared/lib/cn'
-import type { ExtractionProviderInfo } from '@/shared/api/types'
 import { Field } from '@/shared/ui/primitives/field'
 import { PasswordInput } from '@/shared/ui/primitives/password-input'
 import { Text } from '@/shared/ui/primitives/text'
 import { TextInput } from '@/shared/ui/primitives/text-input'
+
+type ProviderFormValue = {
+  kind: string
+  models: string[]
+  saved: boolean
+  model?: string | undefined
+  schema_id?: string | undefined
+}
 
 /** The key and model fields inside the provider credentials dialog. */
 export function ExtractionProviderForm({
@@ -23,7 +30,7 @@ export function ExtractionProviderForm({
   onSubmit,
 }: {
   formId: string
-  provider: ExtractionProviderInfo
+  provider: ProviderFormValue
   apiKey: string
   schemaId: string
   effectiveModel: string

@@ -8,7 +8,7 @@ The safe SnapToJSON status the legacy route reads: whether a SnapToJSON key and 
 
 ## Upstream
 
-The `/manage/reading` screen.
+The `/manage/integrations` screen.
 
 ## Downstream
 
@@ -47,7 +47,7 @@ The API key never appears in this response, masked or otherwise. Clearing the ke
 ```mermaid
 sequenceDiagram
     autonumber
-    participant UI as Receipt reading screen
+    participant UI as Integrations screen
     participant H as SnapToJSON handler
     participant S as Settings module
     participant DB as SQLite

@@ -19,7 +19,6 @@ import {
   useAssistantConversation,
   useAssistantConversations,
   useAssistantStatus,
-  useConfigureAssistant,
   useCreateAssistantConversation,
   useRejectAssistantProposal,
   useSendAssistantMessage,
@@ -33,7 +32,6 @@ export function AssistantPage() {
   const conversations = useAssistantConversations()
   const createConversation = useCreateAssistantConversation()
   const send = useSendAssistantMessage()
-  const configure = useConfigureAssistant()
   const createImport = useCreateImport()
   const apply = useApplyAssistantProposal()
   const reject = useRejectAssistantProposal()
@@ -130,8 +128,7 @@ export function AssistantPage() {
     }
   }
 
-  const mutationError =
-    configure.error ?? apply.error ?? reject.error ?? send.error ?? createImport.error
+  const mutationError = apply.error ?? reject.error ?? send.error ?? createImport.error
   const shownError = localError ?? (mutationError === null ? undefined : apiError(mutationError))
 
   return (
@@ -142,13 +139,6 @@ export function AssistantPage() {
           sidebarOpen={sidebarOpen}
           onToggleSidebar={() => {
             setSidebarOpen((open) => !open)
-          }}
-          onConfigure={(provider) => {
-            configure.mutate(provider, {
-              onSuccess: () => {
-                reportStatus({ tone: 'done', message: t('assistant.savedToast') })
-              },
-            })
           }}
         />
 
@@ -210,7 +200,7 @@ export function AssistantPage() {
                           <Text as="p" tone="caption" className="text-text-faint max-w-sm">
                             {t('assistant.providerNone')}{' '}
                             <Link
-                              to="/manage/reading"
+                              to="/manage/integrations"
                               className="text-accent underline underline-offset-2"
                             >
                               {t('assistant.openReading')}

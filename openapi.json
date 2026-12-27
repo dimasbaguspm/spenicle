@@ -1977,6 +1977,108 @@
         },
         "type": "object"
       },
+      "integrationCapabilityResponse": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "provider": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "integrationProviderResponse": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "media": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": false
+          },
+          "model": {
+            "type": "string"
+          },
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": false
+          },
+          "saved": {
+            "type": "boolean"
+          },
+          "schema_id": {
+            "type": "string"
+          },
+          "used_by": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": false
+          }
+        },
+        "type": "object"
+      },
+      "integrationsPatchRequest": {
+        "properties": {
+          "ai_chat": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "api_key": {
+            "maxLength": 1024,
+            "type": "string"
+          },
+          "model": {
+            "maxLength": 200,
+            "type": "string"
+          },
+          "provider": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "receipt_reading": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "schema_id": {
+            "maxLength": 64,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "integrationsResponse": {
+        "properties": {
+          "ai_chat": {
+            "$ref": "#/components/schemas/integrationCapabilityResponse"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/integrationProviderResponse"
+            },
+            "type": "array",
+            "uniqueItems": false
+          },
+          "receipt_reading": {
+            "$ref": "#/components/schemas/integrationCapabilityResponse"
+          }
+        },
+        "type": "object"
+      },
       "mailAttachmentResponse": {
         "properties": {
           "bytes": {
@@ -12846,6 +12948,232 @@
           }
         ],
         "summary": "Save an extraction provider, make it active, or turn it off",
+        "tags": [
+          "settings"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
+      }
+    },
+    "/api/settings/integrations": {
+      "delete": {
+        "description": "Root credential only. Clears the provider key(s) and turns off every capability that selected a removed provider. Refuses while a capture still waits on that provider to finish extraction.",
+        "operationId": "deleteApiSettingsIntegrations",
+        "parameters": [
+          {
+            "description": "provider id to remove; omit to remove every saved provider",
+            "in": "query",
+            "name": "provider",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/integrationsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Remove one saved integration provider or every saved provider",
+        "tags": [
+          "settings"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
+      },
+      "get": {
+        "description": "Root credential only. Reports which provider powers receipt reading, which provider powers the built-in AI chat, and every provider's saved key state, model, schema_id and which capabilities use it. Keys are never echoed. The two capabilities select independently and share the saved provider keys.",
+        "operationId": "getApiSettingsIntegrations",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/integrationsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "The external integrations: receipt reading and AI chat",
+        "tags": [
+          "settings"
+        ],
+        "x-spenicle-group": "root",
+        "x-spenicle-scope": ""
+      },
+      "patch": {
+        "description": "Root credential only. Send one action: `{receipt_reading:\"\u003cid\u003e\"}` or `{receipt_reading:\"\"}` to select or turn off the receipt-reading provider (SnapToJSON or any OpenAI-compatible provider); `{ai_chat:\"\u003cid\u003e\"}` or `{ai_chat:\"\"}` to select or turn off the AI-chat provider (only OpenAI-compatible providers); or `{provider:\"\u003cid\u003e\", api_key?, schema_id?, model?}` to save a provider's credentials without changing either selection. A key and its model/schema are shared by both capabilities. Keys are never echoed.",
+        "operationId": "patchApiSettingsIntegrations",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/integrationsPatchRequest",
+                "description": "one capability selection or a provider credentials save",
+                "summary": "body"
+              }
+            }
+          },
+          "description": "one capability selection or a provider credentials save",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/integrationsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Set one integration provider, save a provider key, or both",
         "tags": [
           "settings"
         ],

@@ -8,7 +8,7 @@ Turn receipt reading off by clearing the saved SnapToJSON API key and schema_id.
 
 ## Upstream
 
-The confirmation-gated Remove button on Manage → Receipt reading (`/manage/reading`).
+The confirmation-gated Remove button on Manage → Integrations (`/manage/integrations`).
 
 ## Downstream
 
@@ -46,7 +46,7 @@ Clearing does not delete captures already in the review queue; those with a `job
 ```mermaid
 sequenceDiagram
     autonumber
-    participant UI as Receipt reading screen
+    participant UI as Integrations screen
     participant H as SnapToJSON handler
     participant S as Settings module
     participant DB as SQLite

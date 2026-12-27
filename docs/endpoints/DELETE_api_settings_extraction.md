@@ -8,7 +8,7 @@ Remove one saved provider, or every provider when `provider` is omitted. When th
 
 ## Upstream
 
-The confirmation-gated Remove button on Manage → Receipt reading (`/manage/reading`).
+The confirmation-gated Remove button on Manage → Integrations (`/manage/integrations`).
 
 ## Downstream
 
@@ -47,7 +47,7 @@ Removal never deletes captures; an in-flight poll blocks it instead. The audit r
 ```mermaid
 sequenceDiagram
     autonumber
-    participant UI as Receipt reading screen
+    participant UI as Integrations screen
     participant H as Extraction handler
     participant C as Captures module
     participant S as Settings module

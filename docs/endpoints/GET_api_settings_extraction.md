@@ -8,7 +8,7 @@ The provider catalog plus which providers have a saved key, which one is active,
 
 ## Upstream
 
-The `/manage/reading` screen.
+The `/manage/integrations` screen.
 
 ## Downstream
 
@@ -47,7 +47,7 @@ Keys never appear, masked or otherwise. Provider base URLs are server-side prese
 ```mermaid
 sequenceDiagram
     autonumber
-    participant UI as Receipt reading screen
+    participant UI as Integrations screen
     participant H as Extraction handler
     participant S as Settings module
     participant DB as SQLite

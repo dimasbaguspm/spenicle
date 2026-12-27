@@ -1684,6 +1684,34 @@ export interface paths {
     patch: operations['patchApiSettingsExtraction']
     trace?: never
   }
+  '/api/settings/integrations': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * The external integrations: receipt reading and AI chat
+     * @description Root credential only. Reports which provider powers receipt reading, which provider powers the built-in AI chat, and every provider's saved key state, model, schema_id and which capabilities use it. Keys are never echoed. The two capabilities select independently and share the saved provider keys.
+     */
+    get: operations['getApiSettingsIntegrations']
+    put?: never
+    post?: never
+    /**
+     * Remove one saved integration provider or every saved provider
+     * @description Root credential only. Clears the provider key(s) and turns off every capability that selected a removed provider. Refuses while a capture still waits on that provider to finish extraction.
+     */
+    delete: operations['deleteApiSettingsIntegrations']
+    options?: never
+    head?: never
+    /**
+     * Set one integration provider, save a provider key, or both
+     * @description Root credential only. Send one action: `{receipt_reading:"<id>"}` or `{receipt_reading:""}` to select or turn off the receipt-reading provider (SnapToJSON or any OpenAI-compatible provider); `{ai_chat:"<id>"}` or `{ai_chat:""}` to select or turn off the AI-chat provider (only OpenAI-compatible providers); or `{provider:"<id>", api_key?, schema_id?, model?}` to save a provider's credentials without changing either selection. A key and its model/schema are shared by both capabilities. Keys are never echoed.
+     */
+    patch: operations['patchApiSettingsIntegrations']
+    trace?: never
+  }
   '/api/settings/snaptojson': {
     parameters: {
       query?: never
@@ -2415,6 +2443,34 @@ export interface components {
       indexed?: number
       skipped?: number
       unchanged?: number
+    }
+    integrationCapabilityResponse: {
+      enabled?: boolean
+      provider?: string
+    }
+    integrationProviderResponse: {
+      id?: string
+      kind?: string
+      label?: string
+      media?: string[]
+      model?: string
+      models?: string[]
+      saved?: boolean
+      schema_id?: string
+      used_by?: string[]
+    }
+    integrationsPatchRequest: {
+      ai_chat?: string
+      api_key?: string
+      model?: string
+      provider?: string
+      receipt_reading?: string
+      schema_id?: string
+    }
+    integrationsResponse: {
+      ai_chat?: components['schemas']['integrationCapabilityResponse']
+      providers?: components['schemas']['integrationProviderResponse'][]
+      receipt_reading?: components['schemas']['integrationCapabilityResponse']
     }
     mailAttachmentResponse: {
       bytes?: number
@@ -9352,6 +9408,182 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['extractionResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  getApiSettingsIntegrations: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['integrationsResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  deleteApiSettingsIntegrations: {
+    parameters: {
+      query?: {
+        /** @description provider id to remove; omit to remove every saved provider */
+        provider?: string
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['integrationsResponse']
+        }
+      }
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+      /** @description Internal Server Error */
+      500: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorBody']
+        }
+      }
+    }
+  }
+  patchApiSettingsIntegrations: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** @description one capability selection or a provider credentials save */
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['integrationsPatchRequest']
+      }
+    }
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['integrationsResponse']
         }
       }
       /** @description Unauthorized */

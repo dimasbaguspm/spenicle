@@ -34,7 +34,7 @@ const loadFont = () => import('@/features/settings/pages/font')
 const loadGoogle = () => import('@/features/access/pages/google')
 const loadNotifications = () => import('@/features/notifications/pages/notifications')
 const loadPassword = () => import('@/features/auth/pages/password')
-const loadReading = () => import('@/features/settings/pages/reading')
+const loadIntegrations = () => import('@/features/settings/pages/integrations')
 const loadDatabases = () => import('@/features/databases')
 
 const capturesRoute = createRoute({
@@ -242,10 +242,10 @@ const passwordRoute = createRoute({
   component: lazyRouteComponent(loadPassword, 'PasswordPage'),
 })
 
-const readingRoute = createRoute({
+const integrationsRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/manage/reading',
-  component: lazyRouteComponent(loadReading, 'ReadingPage'),
+  path: '/manage/integrations',
+  component: lazyRouteComponent(loadIntegrations, 'IntegrationsPage'),
 })
 
 const databasesRoute = createRoute({
@@ -288,6 +288,6 @@ export const manageRoutes = [
   fontRoute,
   notificationsRoute,
   passwordRoute,
-  readingRoute,
+  integrationsRoute,
   databasesRoute,
 ] as const

@@ -49,7 +49,7 @@ back to the codes this build knows.
 `500 internal_error` when the settings row, the `setup_completed_at` row, the schema version
 or the heartbeat cannot be read; the body is the generic message and the cause goes to the log.
 
-`extraction_enabled` states whether Manage → Receipt reading has an active provider with a saved
+`extraction_enabled` states whether Manage → Integrations has an active provider with a saved
 key; it changes on the next request after the provider map is saved, switched or cleared, without a
 restart.
 

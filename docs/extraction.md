@@ -34,7 +34,7 @@ captures, turning the active switch off leaves every key saved and falls back to
 failures never fall back to another vendor. A legacy `snaptojson` row with only a key is still read
 as fallback, but stays off until a `schema_id` is saved. Keys are sealed under `APP_SECRET`, never
 returned by any route, never logged and never written to the journal. Removing a saved provider is
-refused while a capture on that rail is still `extracting`. On `/manage/reading` each provider card
+refused while a capture on that rail is still `extracting`. On `/manage/integrations` each provider row
 has its own mutually exclusive switch and a `Set up key` / `Edit key` dialog holds the credential
 form, the SnapToJSON schema ID, model suggestions and the confirmation-gated remove action.
 

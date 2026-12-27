@@ -39,6 +39,9 @@ never edit it by hand, and change the page here when you change the block.
 | `GET` | `/api/settings/snaptojson` | legacy receipt-reading status (`enabled`, `schema_id`), never the key (root only) | [`GET_api_settings_snaptojson.md`](./GET_api_settings_snaptojson.md) |
 | `PATCH` | `/api/settings/snaptojson` | save the SnapToJSON key and schema_id (root only) | [`PATCH_api_settings_snaptojson.md`](./PATCH_api_settings_snaptojson.md) |
 | `DELETE` | `/api/settings/snaptojson` | clear the saved key and schema_id and turn receipt reading off (root only) | [`DELETE_api_settings_snaptojson.md`](./DELETE_api_settings_snaptojson.md) |
+| `GET` | `/api/settings/integrations` | receipt reading and AI chat providers, saved keys, usage (root only) | [`GET_api_settings_integrations.md`](./GET_api_settings_integrations.md) |
+| `PATCH` | `/api/settings/integrations` | select a capability provider or save a provider key (root only) | [`PATCH_api_settings_integrations.md`](./PATCH_api_settings_integrations.md) |
+| `DELETE` | `/api/settings/integrations` | remove a saved provider key and clear its usage (root only) | [`DELETE_api_settings_integrations.md`](./DELETE_api_settings_integrations.md) |
 | `GET` | `/api/settings/extraction` | extraction providers, saved/active state, schema_id/model, never a key (root only) | [`GET_api_settings_extraction.md`](./GET_api_settings_extraction.md) |
 | `PATCH` | `/api/settings/extraction` | save one provider's key/schema_id/model and make it active (root only) | [`PATCH_api_settings_extraction.md`](./PATCH_api_settings_extraction.md) |
 | `DELETE` | `/api/settings/extraction` | remove a saved provider (or all); refuses while it still polls (root only) | [`DELETE_api_settings_extraction.md`](./DELETE_api_settings_extraction.md) |
