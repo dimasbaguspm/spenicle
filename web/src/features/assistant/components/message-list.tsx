@@ -1,36 +1,54 @@
+import { LoaderCircle, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import type { AssistantMessage } from '../api'
-import { Text } from '@/shared/ui/primitives/text'
 
-export function MessageList({ messages }: { messages: AssistantMessage[] }) {
+export function MessageList({
+  messages,
+  sending,
+}: {
+  messages: AssistantMessage[]
+  sending: boolean
+}) {
   const { t } = useTranslation()
 
-  if (messages.length === 0) {
-    return (
-      <Text as="p" tone="muted">
-        {t('assistant.empty')}
-      </Text>
-    )
-  }
-
   return (
-    <ol className="space-y-3">
-      {messages.map((message) => (
-        <li
-          key={message.ref}
-          className={
-            message.role === 'user'
-              ? 'bg-primary-soft/40 rounded-lg p-3 text-sm'
-              : 'bg-surface-sunken rounded-lg p-3 text-sm'
-          }
-        >
-          <Text as="span" tone="caption" className="text-text-faint block">
-            {t(message.role === 'user' ? 'assistant.you' : 'assistant.assistant')}
-          </Text>
-          <span className="whitespace-pre-wrap">{message.content}</span>
+    <ol className="flex flex-col gap-5" aria-live="polite" aria-label={t('assistant.chat')}>
+      {messages.map((message) =>
+        message.role === 'user' ? (
+          <li key={message.ref} className="flex justify-end">
+            <div className="bg-primary-soft/60 border-primary/20 max-w-[85%] rounded-2xl rounded-br-md border px-4 py-2.5 text-sm leading-relaxed break-words whitespace-pre-wrap">
+              <span className="sr-only">{t('assistant.you')}: </span>
+              {message.content}
+            </div>
+          </li>
+        ) : (
+          <li key={message.ref} className="flex items-start gap-2.5">
+            <span
+              className="border-accent/30 bg-accent/10 text-accent mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full border"
+              aria-hidden="true"
+            >
+              <Sparkles className="size-3.5" strokeWidth={1.75} />
+            </span>
+            <div className="min-w-0 flex-1 text-sm leading-relaxed break-words whitespace-pre-wrap">
+              <span className="sr-only">{t('assistant.assistant')}: </span>
+              {message.content}
+            </div>
+          </li>
+        ),
+      )}
+
+      {sending ? (
+        <li className="flex items-center gap-2.5">
+          <span
+            className="border-accent/30 bg-accent/10 text-accent flex size-7 shrink-0 items-center justify-center rounded-full border"
+            aria-hidden="true"
+          >
+            <LoaderCircle className="size-3.5 animate-spin" strokeWidth={1.75} />
+          </span>
+          <span className="text-text-muted text-sm">{t('assistant.thinking')}</span>
         </li>
-      ))}
+      ) : null}
     </ol>
   )
 }
