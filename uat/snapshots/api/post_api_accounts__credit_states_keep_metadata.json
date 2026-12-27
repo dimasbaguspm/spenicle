@@ -1,0 +1,21 @@
+{
+  "archived": false,
+  "credit": {
+    "limit_minor": "5000000",
+    "used_minor": "1250000"
+  },
+  "currency": "IDR",
+  "kind": "liability",
+  "metadata": {
+    "appearance": {
+      "color": "#3F8A6C",
+      "icon": "card"
+    },
+    "credit": {
+      "limit_minor": "5000000",
+      "used_minor": "1250000"
+    }
+  },
+  "name": "Paylater",
+  "ref": "<ref>"
+}

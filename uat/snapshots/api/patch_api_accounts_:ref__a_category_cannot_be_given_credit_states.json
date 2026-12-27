@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "invalid_request",
+    "message": "credit is only accepted on an asset or liability account"
+  }
+}

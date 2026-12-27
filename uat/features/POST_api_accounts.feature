@@ -116,20 +116,56 @@ Feature: POST /api/accounts
     Then the response status is 201
     And the response JSON matches the snapshot "post_api_accounts__an_account_name_is_trimmed"
 
-  Scenario: A liability account carries its credit-card states
+  Scenario: A liability account carries its credit and facility states
     Given a running API
     When I send a POST to "/api/accounts" with:
       """json
-      {"name":"BRI NEX","kind":"liability","credit_card":{"limit_minor":"10000000","available_minor":"6917960","on_hold_minor":"100000","statement_on":"2026-12-20","due_on":"2027-01-05"}}
+      {"name":"BRI NEX","kind":"liability","credit":{"limit_minor":"10000000","available_minor":"6917960","on_hold_minor":"100000","statement_on":"2026-12-20","due_on":"2027-01-05"}}
       """
     Then the response status is 201
-    And the response JSON matches the snapshot "post_api_accounts__a_liability_carries_credit_card_states"
+    And the response JSON matches the snapshot "post_api_accounts__a_liability_carries_credit_states"
 
-  Scenario: Another kind cannot carry credit-card states
+  Scenario: An asset account carries available and on-hold states
     Given a running API
     When I send a POST to "/api/accounts" with:
       """json
-      {"name":"Cash Card","kind":"asset","credit_card":{"available_minor":"100"}}
+      {"name":"Bank Jago","kind":"asset","credit":{"available_minor":"2500000","on_hold_minor":"50000"}}
+      """
+    Then the response status is 201
+    And the response JSON matches the snapshot "post_api_accounts__an_asset_carries_available_and_on_hold"
+
+  Scenario: A category cannot carry credit states
+    Given a running API
+    When I send a POST to "/api/accounts" with:
+      """json
+      {"name":"Cash Card","kind":"expense","credit":{"available_minor":"100"}}
       """
     Then the response status is 422
-    And the response JSON matches the snapshot "post_api_accounts__another_kind_cannot_carry_credit_card_states"
+    And the response JSON matches the snapshot "post_api_accounts__a_category_cannot_carry_credit_states"
+
+  Scenario: A negative credit state is refused
+    Given a running API
+    When I send a POST to "/api/accounts" with:
+      """json
+      {"name":"BRI NEX","kind":"liability","credit":{"available_minor":"-100"}}
+      """
+    Then the response status is 422
+    And the response JSON matches the snapshot "post_api_accounts__a_negative_credit_state_is_refused"
+
+  Scenario: A malformed credit date is refused
+    Given a running API
+    When I send a POST to "/api/accounts" with:
+      """json
+      {"name":"BRI NEX","kind":"liability","credit":{"due_on":"next friday"}}
+      """
+    Then the response status is 422
+    And the response JSON matches the snapshot "post_api_accounts__a_malformed_credit_date_is_refused"
+
+  Scenario: Credit states keep free-form metadata alongside them
+    Given a running API
+    When I send a POST to "/api/accounts" with:
+      """json
+      {"name":"Paylater","kind":"liability","metadata":{"appearance":{"icon":"card","color":"#3F8A6C"}},"credit":{"limit_minor":"5000000","used_minor":"1250000"}}
+      """
+    Then the response status is 201
+    And the response JSON matches the snapshot "post_api_accounts__credit_states_keep_metadata"

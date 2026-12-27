@@ -13,37 +13,37 @@ import (
 )
 
 type accountCreateRequest struct {
-	Name       string             `json:"name"                  validate:"required,max=80"`
-	Kind       string             `json:"kind"                  validate:"required,accountkind"`
-	Currency   string             `json:"currency"              maxLength:"3"                   minLength:"3"            validate:"omitempty,currency"`
-	ParentRef  string             `json:"parent_ref"            pattern:"^[0-9a-f]{32}$"        validate:"omitempty,ref"`
-	Metadata   *json.RawMessage   `json:"metadata,omitempty"    swaggertype:"object"`
-	CreditCard *creditCardRequest `json:"credit_card,omitempty"`
+	Name      string           `json:"name"               validate:"required,max=80"`
+	Kind      string           `json:"kind"               validate:"required,accountkind"`
+	Currency  string           `json:"currency"           maxLength:"3"                   minLength:"3"            validate:"omitempty,currency"`
+	ParentRef string           `json:"parent_ref"         pattern:"^[0-9a-f]{32}$"        validate:"omitempty,ref"`
+	Metadata  *json.RawMessage `json:"metadata,omitempty" swaggertype:"object"`
+	Credit    *creditRequest   `json:"credit,omitempty"`
 }
 
 type accountPatchRequest struct {
-	Name       *string            `json:"name,omitempty"        validate:"omitempty,max=80"`
-	Icon       *string            `json:"icon,omitempty"        validate:"omitempty,max=32"`
-	Metadata   *json.RawMessage   `json:"metadata,omitempty"    swaggertype:"object"`
-	ParentRef  *string            `json:"parent_ref,omitempty"  pattern:"^[0-9a-f]{32}$"    validate:"omitempty,ref"`
-	Archived   *bool              `json:"archived,omitempty"`
-	CreditCard *creditCardRequest `json:"credit_card,omitempty"`
+	Name      *string          `json:"name,omitempty"       validate:"omitempty,max=80"`
+	Icon      *string          `json:"icon,omitempty"       validate:"omitempty,max=32"`
+	Metadata  *json.RawMessage `json:"metadata,omitempty"   swaggertype:"object"`
+	ParentRef *string          `json:"parent_ref,omitempty" pattern:"^[0-9a-f]{32}$"    validate:"omitempty,ref"`
+	Archived  *bool            `json:"archived,omitempty"`
+	Credit    *creditRequest   `json:"credit,omitempty"`
 }
 
 type accountDetailResponse struct {
-	Ref        string              `json:"ref"                   pattern:"^[0-9a-f]{32}$"`
-	Name       string              `json:"name"`
-	Kind       string              `json:"kind"`
-	Currency   string              `json:"currency"              maxLength:"3"            minLength:"3"`
-	ParentRef  string              `json:"parent_ref,omitempty"  pattern:"^[0-9a-f]{32}$"`
-	Icon       string              `json:"icon,omitempty"`
-	Metadata   json.RawMessage     `json:"metadata,omitempty"    swaggertype:"object"`
-	CreditCard *creditCardResponse `json:"credit_card,omitempty"`
-	Archived   bool                `json:"archived"`
+	Ref       string          `json:"ref"                  pattern:"^[0-9a-f]{32}$"`
+	Name      string          `json:"name"`
+	Kind      string          `json:"kind"`
+	Currency  string          `json:"currency"             maxLength:"3"            minLength:"3"`
+	ParentRef string          `json:"parent_ref,omitempty" pattern:"^[0-9a-f]{32}$"`
+	Icon      string          `json:"icon,omitempty"`
+	Metadata  json.RawMessage `json:"metadata,omitempty"   swaggertype:"object"`
+	Credit    *creditResponse `json:"credit,omitempty"`
+	Archived  bool            `json:"archived"`
 }
 
 // @Summary     Create an account or a category
-// @Description `kind` decides what it is: asset, liability, equity, expense or income. A missing `currency` inherits the base currency; a `parent_ref` must name an existing account. `credit_card` is accepted only on a liability account and is stored in `metadata.credit_card`.
+// @Description `kind` decides what it is: asset, liability, equity, expense or income. A missing `currency` inherits the base currency; a `parent_ref` must name an existing account. `credit` is accepted on asset or liability accounts and is stored in `metadata.credit`.
 // @Tags        accounts
 // @Accept      json
 // @Param       body body accountCreateRequest true "the request body"
@@ -93,7 +93,7 @@ func (s *Server) CreateAccount(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var ok bool
-	if metadata, ok = applyCreditCard(w, request.Kind, metadata, request.CreditCard); !ok {
+	if metadata, ok = applyCredit(w, request.Kind, metadata, request.Credit); !ok {
 		return
 	}
 
@@ -124,7 +124,7 @@ func (s *Server) parentExists(ctx context.Context, w http.ResponseWriter, ref st
 }
 
 // @Summary     Rename, re-icon, reparent or archive an account
-// @Description Send absolute values only; an omitted field is left alone. Archiving is `archived: true` and never deletes the row. The seeded `Unsorted` account cannot be renamed and can be archived only while its balance is zero, and an account still used by an active, paused or suggested recurring rule cannot be archived (`409 in_use`). `credit_card` on a liability account replaces the card state block (`limit_minor`, `available_minor`, `on_hold_minor`, `used_minor`, `statement_balance_minor`, `statement_on`, `due_on`; `{}` clears it).
+// @Description Send absolute values only; an omitted field is left alone. Archiving is `archived: true` and never deletes the row. The seeded `Unsorted` account cannot be renamed and can be archived only while its balance is zero, and an account still used by an active, paused or suggested recurring rule cannot be archived (`409 in_use`). `credit` on an asset or liability account replaces the facility state block (`limit_minor`, `available_minor`, `on_hold_minor`, `used_minor`, `statement_balance_minor`, `statement_on`, `due_on`; `{}` clears it).
 // @Tags        accounts
 // @Accept      json
 // @Param       body body accountPatchRequest true "the request body"
@@ -200,8 +200,8 @@ func (s *Server) applyAccountPatchFields(
 	}
 
 	var creditOK bool
-	if account.Metadata, creditOK = applyCreditCard(
-		w, account.Kind, account.Metadata, request.CreditCard,
+	if account.Metadata, creditOK = applyCredit(
+		w, account.Kind, account.Metadata, request.Credit,
 	); !creditOK {
 		return false
 	}
@@ -240,15 +240,15 @@ func applyAccountMetadata(w http.ResponseWriter, account *entity.Account, raw *j
 
 func toAccountResponse(account entity.Account) accountDetailResponse {
 	return accountDetailResponse{
-		Ref:        account.Ref,
-		Name:       account.Name,
-		Kind:       account.Kind,
-		Currency:   account.Currency,
-		ParentRef:  account.ParentRef,
-		Icon:       account.Icon,
-		Metadata:   metadataValue(account.Metadata),
-		CreditCard: creditCardValue(account.Metadata),
-		Archived:   account.ArchivedAt != nil,
+		Ref:       account.Ref,
+		Name:      account.Name,
+		Kind:      account.Kind,
+		Currency:  account.Currency,
+		ParentRef: account.ParentRef,
+		Icon:      account.Icon,
+		Metadata:  metadataValue(account.Metadata),
+		Credit:    creditValue(account.Metadata),
+		Archived:  account.ArchivedAt != nil,
 	}
 }
 
@@ -352,7 +352,7 @@ func accountRow(
 		ParentRef:       account.ParentRef,
 		Icon:            account.Icon,
 		Metadata:        metadataValue(account.Metadata),
-		CreditCard:      creditCardValue(account.Metadata),
+		Credit:          creditValue(account.Metadata),
 		Archived:        account.ArchivedAt != nil,
 	}
 }

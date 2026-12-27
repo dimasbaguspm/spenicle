@@ -116,12 +116,12 @@ function EditAccountForm({
   const [appearance, setAppearance] = useState<AppearanceValue>(() =>
     parseAppearance(account.metadata),
   )
-  const card = account.credit_card
+  const card = account.credit
   const decimal = (minor: string | undefined) =>
     minor === undefined ? '' : formatMoney(minor, scale.units).toDecimal()
 
-  const cardBody = (next: AccountEditValues): NonNullable<AccountPatch['credit_card']> => {
-    const body: NonNullable<AccountPatch['credit_card']> = {}
+  const cardBody = (next: AccountEditValues): NonNullable<AccountPatch['credit']> => {
+    const body: NonNullable<AccountPatch['credit']> = {}
     const limit = optionalMoney(next.creditLimit, scale.units)
     const available = optionalMoney(next.creditAvailable, scale.units)
     const onHold = optionalMoney(next.creditOnHold, scale.units)
@@ -163,7 +163,9 @@ function EditAccountForm({
                 body: {
                   name: next.name,
                   metadata: appearanceMetadata(appearance),
-                  ...(account.kind === 'liability' ? { credit_card: cardBody(next) } : {}),
+                  ...(account.kind === 'asset' || account.kind === 'liability'
+                    ? { credit: cardBody(next) }
+                    : {}),
                 },
               },
               {
@@ -185,48 +187,48 @@ function EditAccountForm({
                 kind={account.kind}
                 seed={account.ref}
               />
-              {account.kind !== 'liability' ? null : (
+              {account.kind !== 'asset' && account.kind !== 'liability' ? null : (
                 <div className="border-border/70 space-y-4 border-t pt-4">
                   <Text
                     as="p"
                     tone="caption"
                     className="text-text-faint tracking-[0.16em] uppercase"
                   >
-                    {t('account.creditCard.title')}
+                    {t('account.credit.title')}
                   </Text>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <MoneyField<AccountEditValues>
                       name="creditLimit"
-                      label={t('account.creditCard.limit')}
+                      label={t('account.credit.limit')}
                       placeholder="0"
                     />
                     <MoneyField<AccountEditValues>
                       name="creditAvailable"
-                      label={t('account.creditCard.available')}
+                      label={t('account.credit.available')}
                       placeholder="0"
                     />
                     <MoneyField<AccountEditValues>
                       name="creditOnHold"
-                      label={t('account.creditCard.onHold')}
+                      label={t('account.credit.onHold')}
                       placeholder="0"
                     />
                     <MoneyField<AccountEditValues>
                       name="creditUsed"
-                      label={t('account.creditCard.used')}
+                      label={t('account.credit.used')}
                       placeholder="0"
                     />
                     <MoneyField<AccountEditValues>
                       name="creditStatementBalance"
-                      label={t('account.creditCard.statementBalance')}
+                      label={t('account.credit.statementBalance')}
                       placeholder="0"
                     />
                     <DateField<AccountEditValues>
                       name="creditStatementOn"
-                      label={t('account.creditCard.statementOn')}
+                      label={t('account.credit.statementOn')}
                     />
                     <DateField<AccountEditValues>
                       name="creditDueOn"
-                      label={t('account.creditCard.dueOn')}
+                      label={t('account.credit.dueOn')}
                     />
                   </div>
                 </div>

@@ -19,7 +19,7 @@ export interface paths {
     put?: never
     /**
      * Create an account or a category
-     * @description `kind` decides what it is: asset, liability, equity, expense or income. A missing `currency` inherits the base currency; a `parent_ref` must name an existing account. `credit_card` is accepted only on a liability account and is stored in `metadata.credit_card`.
+     * @description `kind` decides what it is: asset, liability, equity, expense or income. A missing `currency` inherits the base currency; a `parent_ref` must name an existing account. `credit` is accepted on asset or liability accounts and is stored in `metadata.credit`.
      */
     post: operations['postApiAccounts']
     delete?: never
@@ -63,7 +63,7 @@ export interface paths {
     head?: never
     /**
      * Rename, re-icon, reparent or archive an account
-     * @description Send absolute values only; an omitted field is left alone. Archiving is `archived: true` and never deletes the row. The seeded `Unsorted` account cannot be renamed and can be archived only while its balance is zero, and an account still used by an active, paused or suggested recurring rule cannot be archived (`409 in_use`). `credit_card` on a liability account replaces the card state block (`limit_minor`, `available_minor`, `on_hold_minor`, `used_minor`, `statement_balance_minor`, `statement_on`, `due_on`; `{}` clears it).
+     * @description Send absolute values only; an omitted field is left alone. Archiving is `archived: true` and never deletes the row. The seeded `Unsorted` account cannot be renamed and can be archived only while its balance is zero, and an account still used by an active, paused or suggested recurring rule cannot be archived (`409 in_use`). `credit` on an asset or liability account replaces the facility state block (`limit_minor`, `available_minor`, `on_hold_minor`, `used_minor`, `statement_balance_minor`, `statement_on`, `due_on`; `{}` clears it).
      */
     patch: operations['patchApiAccountsByRef']
     trace?: never
@@ -1871,7 +1871,7 @@ export interface components {
       transfers?: components['schemas']['accountTransfersResponse']
     }
     accountCreateRequest: {
-      credit_card?: components['schemas']['creditCardRequest']
+      credit?: components['schemas']['creditRequest']
       currency?: string
       kind: string
       metadata?: Record<string, never>
@@ -1880,7 +1880,7 @@ export interface components {
     }
     accountDetailResponse: {
       archived?: boolean
-      credit_card?: components['schemas']['creditCardResponse']
+      credit?: components['schemas']['creditResponse']
       currency?: string
       icon?: string
       kind?: string
@@ -1902,7 +1902,7 @@ export interface components {
     }
     accountPatchRequest: {
       archived?: boolean
-      credit_card?: components['schemas']['creditCardRequest']
+      credit?: components['schemas']['creditRequest']
       icon?: string
       metadata?: Record<string, never>
       name?: string
@@ -1911,7 +1911,7 @@ export interface components {
     accountResponse: {
       archived?: boolean
       base_amount_minor?: string
-      credit_card?: components['schemas']['creditCardResponse']
+      credit?: components['schemas']['creditResponse']
       currency?: string
       icon?: string
       kind?: string
@@ -2174,7 +2174,7 @@ export interface components {
       name: string
       password: string
     }
-    creditCardRequest: {
+    creditRequest: {
       available_minor?: string
       /** Format: date */
       due_on?: string
@@ -2185,7 +2185,7 @@ export interface components {
       statement_on?: string
       used_minor?: string
     }
-    creditCardResponse: {
+    creditResponse: {
       available_minor?: string
       /** Format: date */
       due_on?: string

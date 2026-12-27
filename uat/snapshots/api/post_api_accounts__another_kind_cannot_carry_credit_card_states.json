@@ -1,6 +1,0 @@
-{
-  "error": {
-    "code": "invalid_request",
-    "message": "credit_card is only accepted on a liability account"
-  }
-}

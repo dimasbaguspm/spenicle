@@ -1317,12 +1317,12 @@ export const id: IdCatalogue = {
       placeholder: 'Pindah ke kategori',
       action: 'Terapkan',
     },
-    creditCard: {
-      title: 'Status kartu kredit',
+    credit: {
+      title: 'Status kredit dan fasilitas',
       limit: 'Limit kredit',
       available: 'Tersedia',
       onHold: 'Ditahan',
-      used: 'Terpakai',
+      used: 'Terpakai / terutang',
       statementBalance: 'Tagihan statement',
       statementOn: 'Tanggal statement',
       dueOn: 'Jatuh tempo',

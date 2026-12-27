@@ -5,11 +5,11 @@ import (
 	"testing"
 )
 
-func TestCreditCardMetadataRoundTrip(t *testing.T) {
+func TestCreditMetadataRoundTrip(t *testing.T) {
 	tests := []struct {
 		name        string
 		existing    string
-		request     creditCardRequest
+		request     creditRequest
 		wantUsed    string
 		wantAppear  bool
 		wantCleared bool
@@ -17,41 +17,41 @@ func TestCreditCardMetadataRoundTrip(t *testing.T) {
 		{
 			name:       "stores the three card states and derives used from limit",
 			existing:   `{"appearance":{"icon":"card"}}`,
-			request:    creditCardRequest{LimitMinor: "10000000", AvailableMinor: "6917960", OnHoldMinor: "100000"},
+			request:    creditRequest{LimitMinor: "10000000", AvailableMinor: "6917960", OnHoldMinor: "100000"},
 			wantUsed:   "2982040",
 			wantAppear: true,
 		},
 		{
 			name:        "an empty object clears the card block",
-			existing:    `{"credit_card":{"limit_minor":"100"}}`,
-			request:     creditCardRequest{},
+			existing:    `{"credit":{"limit_minor":"100"}}`,
+			request:     creditRequest{},
 			wantCleared: true,
 		},
 	}
 
 	for _, testCase := range tests {
 		t.Run(testCase.name, func(t *testing.T) {
-			assertCreditCardCase(t, testCase.existing, testCase.request,
+			assertCreditCase(t, testCase.existing, testCase.request,
 				testCase.wantUsed, testCase.wantAppear, testCase.wantCleared)
 		})
 	}
 }
 
-func assertCreditCardCase(
+func assertCreditCase(
 	t *testing.T,
 	existing string,
-	request creditCardRequest,
+	request creditRequest,
 	wantUsed string,
 	wantAppear, wantCleared bool,
 ) {
 	t.Helper()
 
-	metadata, err := mergeCreditCard(existing, request)
+	metadata, err := mergeCredit(existing, request)
 	if err != nil {
 		t.Fatalf("merge: %v", err)
 	}
 
-	card := creditCardValue(metadata)
+	card := creditValue(metadata)
 	if wantCleared {
 		if card != nil {
 			t.Fatalf("card = %+v, want nil", card)

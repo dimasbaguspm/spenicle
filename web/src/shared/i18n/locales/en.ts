@@ -1336,12 +1336,12 @@ export const en = {
       placeholder: 'Move to category',
       action: 'Apply',
     },
-    creditCard: {
-      title: 'Credit card states',
+    credit: {
+      title: 'Credit and facility states',
       limit: 'Credit limit',
       available: 'Available',
       onHold: 'On hold',
-      used: 'Used',
+      used: 'Used / outstanding',
       statementBalance: 'Statement balance',
       statementOn: 'Statement date',
       dueOn: 'Due date',

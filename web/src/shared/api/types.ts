@@ -65,11 +65,11 @@ export type Paged<Envelope, Key extends keyof Envelope, Row> = Omit<
 
 export type Account = Omitted<
   Fixed<Schemas['accountResponse']>,
-  'credit_card' | 'icon' | 'metadata' | 'parent_ref'
+  'credit' | 'icon' | 'metadata' | 'parent_ref'
 >
 export type AccountDetail = Omitted<
   Fixed<Schemas['accountDetailResponse']>,
-  'credit_card' | 'icon' | 'metadata' | 'parent_ref'
+  'credit' | 'icon' | 'metadata' | 'parent_ref'
 >
 export type AccountSummary = Fixed<Schemas['accountSummary']>
 export type Currency = Fixed<Schemas['currencyResponse']>

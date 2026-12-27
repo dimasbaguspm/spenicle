@@ -19,7 +19,7 @@ import { formatMoney } from '@/shared/lib/money'
 import { absent } from '@/shared/lib/text'
 import { AccountHeadingActions } from '../components/heading-actions'
 import { AuditFigures } from '../components/audit-figures'
-import { CreditCardStates } from '../components/credit-card-states'
+import { CreditStates } from '../components/credit-states'
 import { AppearanceTile, resolveAppearance } from '@/features/appearance'
 import { ReconcileDialog } from '../components/reconcile-dialog'
 import { ReconcileToolbar } from '../components/reconcile-toolbar'
@@ -117,8 +117,9 @@ export function AccountDetailPage() {
         }
       />
 
-      {account === undefined || account.kind !== 'liability' ? null : (
-        <CreditCardStates account={account} scale={money.scale} />
+      {account === undefined ||
+      (account.kind !== 'asset' && account.kind !== 'liability') ? null : (
+        <CreditStates account={account} scale={money.scale} />
       )}
 
       <EntryMovements

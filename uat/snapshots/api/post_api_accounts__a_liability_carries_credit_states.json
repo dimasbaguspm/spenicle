@@ -1,6 +1,6 @@
 {
   "archived": false,
-  "credit_card": {
+  "credit": {
     "available_minor": "6917960",
     "due_on": "2027-01-05",
     "limit_minor": "10000000",
@@ -11,7 +11,7 @@
   "currency": "IDR",
   "kind": "liability",
   "metadata": {
-    "credit_card": {
+    "credit": {
       "available_minor": "6917960",
       "due_on": "2027-01-05",
       "limit_minor": "10000000",

@@ -10,9 +10,9 @@ import (
 	"github.com/dimasbaguspm/spenicle/internal/common/validating"
 )
 
-const creditCardMetadataKey = "credit_card"
+const creditMetadataKey = "credit"
 
-type creditCardRequest struct {
+type creditRequest struct {
 	LimitMinor            string `json:"limit_minor,omitempty"             pattern:"^[0-9]+$"            validate:"omitempty,money"`
 	AvailableMinor        string `json:"available_minor,omitempty"         pattern:"^[0-9]+$"            validate:"omitempty,money"`
 	OnHoldMinor           string `json:"on_hold_minor,omitempty"           pattern:"^[0-9]+$"            validate:"omitempty,money"`
@@ -22,7 +22,7 @@ type creditCardRequest struct {
 	DueOn                 string `format:"date"                            json:"due_on,omitempty"       validate:"omitempty,datestr"`
 }
 
-type creditCardStored struct {
+type creditStored struct {
 	LimitMinor            string `json:"limit_minor,omitempty"`
 	AvailableMinor        string `json:"available_minor,omitempty"`
 	OnHoldMinor           string `json:"on_hold_minor,omitempty"`
@@ -32,7 +32,7 @@ type creditCardStored struct {
 	DueOn                 string `json:"due_on,omitempty"`
 }
 
-type creditCardResponse struct {
+type creditResponse struct {
 	LimitMinor            string `json:"limit_minor,omitempty"             pattern:"^[+-]?[0-9]+$"`
 	AvailableMinor        string `json:"available_minor,omitempty"         pattern:"^[+-]?[0-9]+$"`
 	OnHoldMinor           string `json:"on_hold_minor,omitempty"           pattern:"^[+-]?[0-9]+$"`
@@ -42,24 +42,24 @@ type creditCardResponse struct {
 	DueOn                 string `format:"date"                            json:"due_on,omitempty"`
 }
 
-func applyCreditCard(
+func applyCredit(
 	w http.ResponseWriter,
 	accountKind string,
 	metadata string,
-	request *creditCardRequest,
+	request *creditRequest,
 ) (string, bool) {
 	if request == nil {
 		return metadata, true
 	}
 
-	if accountKind != "liability" {
+	if accountKind != "asset" && accountKind != "liability" {
 		httpx.WriteError(w, http.StatusUnprocessableEntity, codeInvalidInput,
-			"credit_card is only accepted on a liability account")
+			"credit is only accepted on an asset or liability account")
 
 		return "", false
 	}
 
-	merged, err := mergeCreditCard(metadata, *request)
+	merged, err := mergeCredit(metadata, *request)
 	if err != nil {
 		httpx.WriteError(w, http.StatusUnprocessableEntity, codeInvalidInput, err.Error())
 
@@ -69,7 +69,7 @@ func applyCreditCard(
 	return merged, true
 }
 
-func mergeCreditCard(metadata string, request creditCardRequest) (string, error) {
+func mergeCredit(metadata string, request creditRequest) (string, error) {
 	object := map[string]json.RawMessage{}
 
 	if metadata != "" {
@@ -78,20 +78,20 @@ func mergeCreditCard(metadata string, request creditCardRequest) (string, error)
 		}
 	}
 
-	stored, err := normaliseCreditCard(request)
+	stored, err := normaliseCredit(request)
 	if err != nil {
 		return "", err
 	}
 
-	if stored == (creditCardStored{}) {
-		delete(object, creditCardMetadataKey)
+	if stored == (creditStored{}) {
+		delete(object, creditMetadataKey)
 	} else {
 		raw, marshalErr := json.Marshal(stored)
 		if marshalErr != nil {
-			return "", fmt.Errorf("credit card: %w", marshalErr)
+			return "", fmt.Errorf("credit: %w", marshalErr)
 		}
 
-		object[creditCardMetadataKey] = raw
+		object[creditMetadataKey] = raw
 	}
 
 	if len(object) == 0 {
@@ -106,8 +106,8 @@ func mergeCreditCard(metadata string, request creditCardRequest) (string, error)
 	return normalizeMetadata(json.RawMessage(raw))
 }
 
-func normaliseCreditCard(request creditCardRequest) (creditCardStored, error) {
-	var stored creditCardStored
+func normaliseCredit(request creditRequest) (creditStored, error) {
+	var stored creditStored
 
 	moneyFields := []struct {
 		name   string
@@ -122,9 +122,9 @@ func normaliseCreditCard(request creditCardRequest) (creditCardStored, error) {
 	}
 
 	for _, field := range moneyFields {
-		value, err := normaliseCardMoney(field.name, field.raw)
+		value, err := normaliseCreditMoney(field.name, field.raw)
 		if err != nil {
-			return creditCardStored{}, err
+			return creditStored{}, err
 		}
 
 		*field.target = value
@@ -140,9 +140,9 @@ func normaliseCreditCard(request creditCardRequest) (creditCardStored, error) {
 	}
 
 	for _, field := range dayFields {
-		value, err := normaliseCardDay(field.name, field.raw)
+		value, err := normaliseCreditDay(field.name, field.raw)
 		if err != nil {
-			return creditCardStored{}, err
+			return creditStored{}, err
 		}
 
 		*field.target = value
@@ -151,7 +151,7 @@ func normaliseCreditCard(request creditCardRequest) (creditCardStored, error) {
 	return stored, nil
 }
 
-func normaliseCardMoney(name, raw string) (string, error) {
+func normaliseCreditMoney(name, raw string) (string, error) {
 	if raw == "" {
 		return "", nil
 	}
@@ -168,7 +168,7 @@ func normaliseCardMoney(name, raw string) (string, error) {
 	return strconv.FormatInt(value, 10), nil
 }
 
-func normaliseCardDay(name, raw string) (string, error) {
+func normaliseCreditDay(name, raw string) (string, error) {
 	if raw == "" {
 		return "", nil
 	}
@@ -181,7 +181,7 @@ func normaliseCardDay(name, raw string) (string, error) {
 	return parsed.Format("2006-01-02"), nil
 }
 
-func creditCardValue(metadata string) *creditCardResponse {
+func creditValue(metadata string) *creditResponse {
 	if metadata == "" {
 		return nil
 	}
@@ -191,17 +191,17 @@ func creditCardValue(metadata string) *creditCardResponse {
 		return nil
 	}
 
-	raw, ok := object[creditCardMetadataKey]
+	raw, ok := object[creditMetadataKey]
 	if !ok {
 		return nil
 	}
 
-	var stored creditCardStored
+	var stored creditStored
 	if err := json.Unmarshal(raw, &stored); err != nil {
 		return nil
 	}
 
-	response := creditCardResponse(stored)
+	response := creditResponse(stored)
 
 	if response.UsedMinor == "" && response.LimitMinor != "" && response.AvailableMinor != "" {
 		limit, _ := strconv.ParseInt(response.LimitMinor, 10, 64)
