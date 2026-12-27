@@ -20,7 +20,6 @@ type railRecordingProvider struct {
 	extractors  map[string]*retryExtractor
 }
 
-//nolint:ireturn // the provider test double satisfies the extraction seam
 func (p *railRecordingProvider) Current(context.Context) (extraction.Extractor, error) {
 	if p.extractors[p.currentRail] == nil {
 		p.extractors[p.currentRail] = &retryExtractor{}
@@ -29,7 +28,6 @@ func (p *railRecordingProvider) Current(context.Context) (extraction.Extractor, 
 	return p.extractors[p.currentRail], nil
 }
 
-//nolint:ireturn // the provider test double satisfies the extraction seam
 func (p *railRecordingProvider) For(_ context.Context, rail string) (extraction.Extractor, error) {
 	p.resolved = append(p.resolved, rail)
 	if p.extractors[rail] == nil {

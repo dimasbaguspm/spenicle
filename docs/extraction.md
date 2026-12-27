@@ -13,7 +13,8 @@ the same `extraction.Report` and is validated against the same draft contract de
 | `openai_compatible` | `openai`, `openrouter`, `opencode_go` | one synchronous `POST .../chat/completions` with the backend system prompt and the document (image as a data URL or text inline), `response_format: json_object` | none (`ErrNoPolling`)
 
 Base URLs, model suggestions and accepted media are fixed in the server's provider catalog
-(`internal/entity`); the client cannot set a custom endpoint in v1.
+(`internal/entity`); the client cannot set a custom endpoint in v1. Every OpenAI-compatible
+provider goes through the shared `internal/repository/llm` chat-completions client.
 
 ## Backend-owned prompt and validation
 

@@ -131,7 +131,7 @@ internal/module/       business logic: ledger, budgets, captures, imports, expor
                        boot wires the concrete services. `internal/module/architecture_test.go`
                        enforces that rule.
 internal/repository/   contracts, plus the adapters: sqlite, ecb, filestore, mailbox/gmail,
-                       oauth/google, extraction/snaptojson, extraction/openai, extraction/draft,
+                       oauth/google, llm, extraction/snaptojson, extraction/openai, extraction/draft,
                        push (Web Push VAPID + aes128gcm), and `cache` — the one
                        bounded in-process TTL primitive (`Get`/`Set`/`Load`/`Delete`/`Clear`,
                        a single flight per key, expired-entry sweep and soonest-expiry eviction

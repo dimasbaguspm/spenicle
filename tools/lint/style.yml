@@ -202,7 +202,10 @@ linters:
       - path: internal/module/captures/(queue|service)\.go
         linters:
           - ireturn
-        text: (NewQueue|currentExtractor) returns interface
+        text: (NewQueue|currentExtractor|extractorFor) returns interface
+      - path: internal/module/captures/extraction_internal_test\.go
+        linters:
+          - ireturn
       # The extraction rail is the third of that shape: one seam both commands consume, and
       # no rail at all is the documented "captures stay manual".
       - path: internal/common/config/rail\.go
