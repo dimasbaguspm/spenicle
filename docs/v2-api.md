@@ -2,7 +2,7 @@
 
 Companion to [`v2-design.md`](./v2-design.md). Operational docs: [`../README.md`](../README.md).
 
-**32 tables plus `schema_migrations`, 111 operations over 86 paths.**
+**32 tables plus `schema_migrations`, 112 operations over 87 paths.**
 
 Base path `/api`. No version prefix: we are the only consumer, and an agent can adapt to a
 change faster than a `/v2` namespace can justify itself. Dates `YYYY-MM-DD`, timestamps ISO
@@ -30,7 +30,8 @@ Legend: **live** = shipped and covered by UAT, **partial** = some actions only,
 | 9 | `GET /api/entries` | live (filters, cursor, limit) |
 | 9 | `GET /api/entries/{ref}` | live: one entry with its postings, `404` for an unknown ref |
 | 10 | `POST /api/entries` | live |
-| 11 | `PATCH /api/entries/{ref}` | live: `reverse` (writes the reversal) and `payee_ref` |
+| 11 | `PATCH /api/entries/{ref}` | live: `reverse` (writes the reversal; reversing the reversal undoes the pair), `reconciled`, and edits/corrections |
+| — | `POST /api/entries/reclassify` | live: one transaction repoints the category legs of up to 200 live entries |
 | - | `GET /api/notes/suggestions` | live: notes already used in live entries, most used first, for a note field |
 | 12 | `GET /api/captures` | live (status or comma-separated statuses, refs, cursor, limit) |
 | 12a | `POST /api/icons`, `GET /api/icons/{hash}` | live: local entity icon upload or public http(s) URL fetch and read, root only; account/payee `metadata` carries appearance |
@@ -626,7 +627,8 @@ token.
 | GET | `/api/entries/{ref}` | `entries:read` | one entry with postings |
 | POST | `/api/entries` | `entries:write` | post a balanced entry |
 | POST | `/api/entries/reconcile` | `entries:write` | tick a batch off against the statement |
-| PATCH | `/api/entries/{ref}` | `entries:write` | correct or reverse an entry |
+| POST | `/api/entries/reclassify` | `entries:write` | move a batch of entries to one category |
+| PATCH | `/api/entries/{ref}` | `entries:write` | correct, reverse, or undo a reversal pair |
 | GET | `/api/captures` | `captures:read` | review queue |
 | POST | `/api/captures` | `captures:write` | park an unconfirmed item |
 | PATCH | `/api/captures/{ref}` | `captures:write` + action scope | approve, reject, retry, match |

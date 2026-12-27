@@ -33,10 +33,11 @@ None.
 | `currency` | string | no | ISO 4217; defaults to the base currency |
 | `parent_ref` | ref | no | an existing account of the same `kind`; the new account becomes its child |
 | `metadata` | object | no | arbitrary JSON object up to 16 KiB, preserved verbatim (the web app keeps `appearance` here) |
+| `credit_card` | object | no | liability only; card state block stored in `metadata.credit_card`: `limit_minor`, `available_minor`, `on_hold_minor`, `used_minor`, `statement_balance_minor` (non-negative minor-unit strings), `statement_on`, `due_on` (`YYYY-MM-DD`) |
 
 ## Response
 
-**201** `{"ref":"…","name":"Groceries","kind":"expense","currency":"IDR","parent_ref":"…","archived":false}`
+**201** `{"ref":"…","name":"Groceries","kind":"expense","currency":"IDR","parent_ref":"…","credit_card":{…},"archived":false}` (`credit_card` is omitted when unset; a liability card carrying the block echoes the saved states and derives `used_minor` when only the other states were sent).
 
 `ref` is the only identifier the client keeps: every request that mentions an account
 sends this value. `parent_ref` is omitted when the account sits at the top of the tree.

@@ -201,12 +201,8 @@ func guardAccountUpdate(ctx context.Context, tx *sql.Tx, account entity.Account)
 	}
 
 	if currentName == constant.SeedExpenseAccount && currentKind == constant.AccountKindExpense {
-		if account.Name != currentName {
-			return fmt.Errorf("%w: %s cannot be renamed", entity.ErrInUse, constant.SeedExpenseAccount)
-		}
-
-		if account.ArchivedAt != nil && !currentArchived.Valid {
-			return fmt.Errorf("%w: %s cannot be archived", entity.ErrInUse, constant.SeedExpenseAccount)
+		if err := guardUnsortedUpdate(ctx, tx, account, currentName, currentArchived); err != nil {
+			return err
 		}
 	}
 
@@ -221,6 +217,37 @@ func guardAccountUpdate(ctx context.Context, tx *sql.Tx, account entity.Account)
 
 	if len(rules) > 0 {
 		return fmt.Errorf("%w: account is used by %d recurring rule(s)", entity.ErrInUse, len(rules))
+	}
+
+	return nil
+}
+
+func guardUnsortedUpdate(
+	ctx context.Context,
+	tx *sql.Tx,
+	account entity.Account,
+	currentName string,
+	currentArchived sql.NullString,
+) error {
+	if account.Name != currentName {
+		return fmt.Errorf("%w: %s cannot be renamed", entity.ErrInUse, constant.SeedExpenseAccount)
+	}
+
+	if account.ArchivedAt == nil || currentArchived.Valid {
+		return nil
+	}
+
+	var balance int64
+	if readErr := tx.QueryRowContext(ctx,
+		`SELECT COALESCE(SUM(base_amount_minor), 0) FROM postings WHERE account_ref = ?`,
+		account.Ref,
+	).Scan(&balance); readErr != nil {
+		return fmt.Errorf("load %s balance: %w", constant.SeedExpenseAccount, readErr)
+	}
+
+	if balance != 0 {
+		return fmt.Errorf("%w: %s can only be archived while its balance is zero",
+			entity.ErrInUse, constant.SeedExpenseAccount)
 	}
 
 	return nil

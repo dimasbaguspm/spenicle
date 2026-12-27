@@ -1313,6 +1313,20 @@ export const id: IdCatalogue = {
       unchanged: 'tidak berubah',
       note: 'Mencocokkan baris hanya menandai kecocokan. Tidak ada entri yang ditulis, dan saldo akunmu tetap sama.',
     },
+    reclassify: {
+      placeholder: 'Pindah ke kategori',
+      action: 'Terapkan',
+    },
+    creditCard: {
+      title: 'Status kartu kredit',
+      limit: 'Limit kredit',
+      available: 'Tersedia',
+      onHold: 'Ditahan',
+      used: 'Terpakai',
+      statementBalance: 'Tagihan statement',
+      statementOn: 'Tanggal statement',
+      dueOn: 'Jatuh tempo',
+    },
     audit: {
       matched: 'Dicocokkan',
       stillToCheck: 'Masih perlu dicek',
@@ -1361,6 +1375,15 @@ export const id: IdCatalogue = {
       notSaved: 'Belum disimpan',
       archivedAdded: 'Diarsipkan, ditambahkan',
       added: 'Ditambahkan',
+    },
+    merge: {
+      action: 'Gabung',
+      title: 'Gabungkan ke penerima lain',
+      body: 'Penerima ini dilebur ke penerima yang kamu pilih lalu diarsipkan. Aturan dan impor berikutnya memakai penerima yang tersisa.',
+      placeholder: 'Penerima yang dipertahankan',
+      relabel: 'Pindahkan juga entri lama ke penerima yang tersisa',
+      keepName: '{{name}} akan diarsipkan; tidak ada yang dihapus.',
+      submit: 'Gabungkan penerima',
     },
     create: {
       title: 'Tambah penerima',

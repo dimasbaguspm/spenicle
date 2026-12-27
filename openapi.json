@@ -69,6 +69,9 @@
       },
       "accountCreateRequest": {
         "properties": {
+          "credit_card": {
+            "$ref": "#/components/schemas/creditCardRequest"
+          },
           "currency": {
             "maxLength": 3,
             "minLength": 3,
@@ -99,6 +102,9 @@
         "properties": {
           "archived": {
             "type": "boolean"
+          },
+          "credit_card": {
+            "$ref": "#/components/schemas/creditCardResponse"
           },
           "currency": {
             "maxLength": 3,
@@ -172,6 +178,9 @@
           "archived": {
             "type": "boolean"
           },
+          "credit_card": {
+            "$ref": "#/components/schemas/creditCardRequest"
+          },
           "icon": {
             "maxLength": 32,
             "type": "string"
@@ -198,6 +207,9 @@
           "base_amount_minor": {
             "pattern": "^[+-]?[0-9]+$",
             "type": "string"
+          },
+          "credit_card": {
+            "$ref": "#/components/schemas/creditCardResponse"
           },
           "currency": {
             "maxLength": 3,
@@ -1028,6 +1040,72 @@
           "name",
           "password"
         ],
+        "type": "object"
+      },
+      "creditCardRequest": {
+        "properties": {
+          "available_minor": {
+            "pattern": "^[0-9]+$",
+            "type": "string"
+          },
+          "due_on": {
+            "format": "date",
+            "type": "string"
+          },
+          "limit_minor": {
+            "pattern": "^[0-9]+$",
+            "type": "string"
+          },
+          "on_hold_minor": {
+            "pattern": "^[0-9]+$",
+            "type": "string"
+          },
+          "statement_balance_minor": {
+            "pattern": "^[0-9]+$",
+            "type": "string"
+          },
+          "statement_on": {
+            "format": "date",
+            "type": "string"
+          },
+          "used_minor": {
+            "pattern": "^[0-9]+$",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "creditCardResponse": {
+        "properties": {
+          "available_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "due_on": {
+            "format": "date",
+            "type": "string"
+          },
+          "limit_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "on_hold_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "statement_balance_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          },
+          "statement_on": {
+            "format": "date",
+            "type": "string"
+          },
+          "used_minor": {
+            "pattern": "^[+-]?[0-9]+$",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "currencyResponse": {
@@ -2920,6 +2998,40 @@
         },
         "type": "object"
       },
+      "reclassifyRequest": {
+        "properties": {
+          "category_ref": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "refs": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": false
+          }
+        },
+        "required": [
+          "category_ref",
+          "refs"
+        ],
+        "type": "object"
+      },
+      "reclassifyResponse": {
+        "properties": {
+          "category_ref": {
+            "pattern": "^[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "updated": {
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "reconcileRequest": {
         "properties": {
           "reconciled": {
@@ -3781,7 +3893,7 @@
         "x-spenicle-scope": "accounts:read"
       },
       "post": {
-        "description": "`kind` decides what it is: asset, liability, equity, expense or income. A missing `currency` inherits the base currency; a `parent_ref` must name an existing account.",
+        "description": "`kind` decides what it is: asset, liability, equity, expense or income. A missing `currency` inherits the base currency; a `parent_ref` must name an existing account. `credit_card` is accepted only on a liability account and is stored in `metadata.credit_card`.",
         "operationId": "postApiAccounts",
         "requestBody": {
           "content": {
@@ -3965,7 +4077,7 @@
     },
     "/api/accounts/{ref}": {
       "patch": {
-        "description": "Send absolute values only; an omitted field is left alone. Archiving is `archived: true` and never deletes the row. The seeded `Unsorted` account cannot be renamed or archived, and an account still used by an active, paused or suggested recurring rule cannot be archived (`409 in_use`).",
+        "description": "Send absolute values only; an omitted field is left alone. Archiving is `archived: true` and never deletes the row. The seeded `Unsorted` account cannot be renamed and can be archived only while its balance is zero, and an account still used by an active, paused or suggested recurring rule cannot be archived (`409 in_use`). `credit_card` on a liability account replaces the card state block (`limit_minor`, `available_minor`, `on_hold_minor`, `used_minor`, `statement_balance_minor`, `statement_on`, `due_on`; `{}` clears it).",
         "operationId": "patchApiAccountsByRef",
         "parameters": [
           {
@@ -8088,6 +8200,108 @@
         "x-spenicle-scope": "entries:write"
       }
     },
+    "/api/entries/reclassify": {
+      "post": {
+        "description": "One transaction for the whole batch: every live entry in `refs` has its expense/income postings repointed at `category_ref`, keeping the amounts and the other legs unchanged. A ref that belongs to a reversal pair, an unknown ref, or a category that is archived or not expense/income refuses the whole batch.",
+        "operationId": "postApiEntriesReclassify",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/reclassifyRequest",
+                "description": "the refs and the target category",
+                "summary": "body"
+              }
+            }
+          },
+          "description": "the refs and the target category",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/reclassifyResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "invalid_state"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "Bearer": []
+          }
+        ],
+        "summary": "Move a batch of entries to one category",
+        "tags": [
+          "entries"
+        ],
+        "x-spenicle-group": "scoped",
+        "x-spenicle-scope": "entries:write"
+      }
+    },
     "/api/entries/reconcile": {
       "post": {
         "description": "One transaction for the whole batch: every entry whose state actually moved gets one journal row (`reconcile` or `unreconcile`), an entry already in the asked-for state changes nothing, a ref that belongs to a reversal pair is refused when `reconciled` is `true`, and no posting or balance is touched.",
@@ -8270,7 +8484,7 @@
         "x-spenicle-scope": "entries:read"
       },
       "patch": {
-        "description": "One body action per call: `reverse: true` writes the reversal (the original stays), `reconciled: true|false` ticks the entry off against the statement or takes the tick back (it moves no money and writes one journal row; a row of a reversal pair takes the tick back but is never ticked), and an **edit** carries any of `payee_ref`, `occurred_on`, `note` and `postings` together. An edit whose postings match the entry's own is written in place (`update`); one that moves money is a correction: the original is reversed, a replacement is posted, and a reconciled entry is `409` until its tick is taken back.",
+        "description": "One body action per call: `reverse: true` writes the reversal (the original stays); reversing a reversal entry undoes the pair, restores the original and writes a compensating entry, `reconciled: true|false` ticks the entry off against the statement or takes the tick back (it moves no money and writes one journal row; a row of a reversal pair takes the tick back but is never ticked), and an **edit** carries any of `payee_ref`, `occurred_on`, `note` and `postings` together. An edit whose postings match the entry's own is written in place (`update`); one that moves money is a correction: the original is reversed, a replacement is posted, and a reconciled entry is `409` until its tick is taken back.",
         "operationId": "patchApiEntriesByRef",
         "parameters": [
           {
@@ -11700,7 +11914,7 @@
     },
     "/api/payees/merge": {
       "post": {
-        "description": "Folds one payee into another without touching the entries already written with the source: `recurring_rules.payee_ref` and a draft `import_rows.payee_ref` are repointed at the survivor, the source is archived, and both rows are journaled with action `merge`. Entries keep the payee they were written with, so the ledger and its history are unchanged.",
+        "description": "Folds one payee into another: `recurring_rules.payee_ref` and a draft `import_rows.payee_ref` are repointed at the survivor, the source is archived, and both rows are journaled with action `merge`. `relabel_entries: true` also repoints `entries.payee_ref` so existing history reads the survivor; omit it and entries keep the payee they were written with.",
         "operationId": "postApiPayeesMerge",
         "requestBody": {
           "content": {

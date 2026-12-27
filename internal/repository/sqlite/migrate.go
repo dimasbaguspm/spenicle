@@ -70,7 +70,7 @@ func Migrate(ctx context.Context, db *sql.DB) error {
 		}
 	}
 
-	return nil
+	return repairLegacyOpeningAccounts(ctx, db)
 }
 
 func applyOne(ctx context.Context, db *sql.DB, version int, body string) error {

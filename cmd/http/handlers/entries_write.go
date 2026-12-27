@@ -13,7 +13,7 @@ import (
 )
 
 // @Summary     Reverse an entry or correct it
-// @Description One body action per call: `reverse: true` writes the reversal (the original stays), `reconciled: true|false` ticks the entry off against the statement or takes the tick back (it moves no money and writes one journal row; a row of a reversal pair takes the tick back but is never ticked), and an **edit** carries any of `payee_ref`, `occurred_on`, `note` and `postings` together. An edit whose postings match the entry's own is written in place (`update`); one that moves money is a correction: the original is reversed, a replacement is posted, and a reconciled entry is `409` until its tick is taken back.
+// @Description One body action per call: `reverse: true` writes the reversal (the original stays); reversing a reversal entry undoes the pair, restores the original and writes a compensating entry, `reconciled: true|false` ticks the entry off against the statement or takes the tick back (it moves no money and writes one journal row; a row of a reversal pair takes the tick back but is never ticked), and an **edit** carries any of `payee_ref`, `occurred_on`, `note` and `postings` together. An edit whose postings match the entry's own is written in place (`update`); one that moves money is a correction: the original is reversed, a replacement is posted, and a reconciled entry is `409` until its tick is taken back.
 // @Tags        entries
 // @Accept      json
 // @Param       body body entryPatchRequest true "the request body"

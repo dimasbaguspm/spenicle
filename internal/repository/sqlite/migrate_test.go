@@ -333,3 +333,38 @@ func migrateState(ctx context.Context, db *sql.DB) (int, int, error) {
 
 	return version, applied, nil
 }
+
+func TestMigrateRepairsLegacyOpeningAccountKind(t *testing.T) {
+	ctx := t.Context()
+	db, err := sqlite.Open(ctx, sqlite.Config{Path: filepath.Join(t.TempDir(), "spenicle.db")})
+	if err != nil {
+		t.Fatalf("open: %v", err)
+	}
+
+	defer func() { _ = db.Close() }()
+
+	if err := sqlite.Migrate(ctx, db); err != nil {
+		t.Fatalf("first migrate: %v", err)
+	}
+
+	if _, err := db.ExecContext(ctx, `
+		INSERT INTO accounts (ref, name, kind, currency, created_at)
+		VALUES (?, 'Penyesuaian Saldo', 'income', 'IDR', '2026-01-01T00:00:00Z')`,
+		"00000000000000000000000000000001"); err != nil {
+		t.Fatalf("insert legacy account: %v", err)
+	}
+
+	if err := sqlite.Migrate(ctx, db); err != nil {
+		t.Fatalf("second migrate: %v", err)
+	}
+
+	var kind string
+	if err := db.QueryRowContext(ctx,
+		`SELECT kind FROM accounts WHERE name = 'Penyesuaian Saldo'`).Scan(&kind); err != nil {
+		t.Fatalf("read account kind: %v", err)
+	}
+
+	if kind != "equity" {
+		t.Fatalf("kind = %q, want equity", kind)
+	}
+}

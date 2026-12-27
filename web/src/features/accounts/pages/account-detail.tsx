@@ -6,6 +6,7 @@ import { PageHeader } from '@/shared/ui/primitives/page-header'
 import { useAccounts, usePatchAccount } from '../queries'
 import {
   useReconcileEntries,
+  useReclassifyEntries,
   useEntryMovements,
   EntryMovements,
   isReversalPair,
@@ -18,6 +19,7 @@ import { formatMoney } from '@/shared/lib/money'
 import { absent } from '@/shared/lib/text'
 import { AccountHeadingActions } from '../components/heading-actions'
 import { AuditFigures } from '../components/audit-figures'
+import { CreditCardStates } from '../components/credit-card-states'
 import { AppearanceTile, resolveAppearance } from '@/features/appearance'
 import { ReconcileDialog } from '../components/reconcile-dialog'
 import { ReconcileToolbar } from '../components/reconcile-toolbar'
@@ -63,7 +65,12 @@ export function AccountDetailPage() {
         })
 
   const batch = useReconcileEntries()
+  const reclassify = useReclassifyEntries()
   const patchAccount = usePatchAccount()
+  const categories = accounts.filter(
+    (row) =>
+      (row.kind === 'expense' || row.kind === 'income') && row.archived !== true && row.ref !== ref,
+  )
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set<string>())
   const [ask, setAsk] = useState<boolean>()
 
@@ -110,6 +117,10 @@ export function AccountDetailPage() {
         }
       />
 
+      {account === undefined || account.kind !== 'liability' ? null : (
+        <CreditCardStates account={account} scale={money.scale} />
+      )}
+
       <EntryMovements
         mode="account"
         view={movements}
@@ -128,6 +139,14 @@ export function AccountDetailPage() {
                 allSelected={allSelected}
                 onToggleAll={toggleAll}
                 onAsk={setAsk}
+                categories={categories}
+                reclassifying={reclassify.isPending}
+                onReclassify={(categoryRef) => {
+                  reclassify.mutate(
+                    { refs: [...selected], categoryRef },
+                    { onSuccess: () => setSelected(new Set<string>()) },
+                  )
+                }}
               />
             ),
         }}

@@ -22,6 +22,7 @@ type Ledger interface {
 	ReverseEntry(ctx context.Context, ref, reason string, at time.Time) (entity.Entry, error)
 	SetEntryReconciled(ctx context.Context, ref string, reconciled bool, at time.Time) (entity.Entry, error)
 	ReconcileEntries(ctx context.Context, refs []string, reconciled bool, at time.Time) (int, error)
+	ReclassifyEntries(ctx context.Context, refs []string, categoryRef string) (int, error)
 	AmendEntry(
 		ctx context.Context, ref string, occurredOn time.Time, note string, payeeRef *string,
 	) (entity.Entry, bool, error)
@@ -177,7 +178,7 @@ type Payees interface {
 	PayeeByRef(ctx context.Context, ref string) (entity.Payee, bool, error)
 	ListPayees(ctx context.Context, filter entity.PayeeFilter) ([]entity.Payee, error)
 	UpdatePayee(ctx context.Context, payee entity.Payee) (entity.Payee, error)
-	MergePayees(ctx context.Context, from, into entity.Payee) (int, error)
+	MergePayees(ctx context.Context, from, into entity.Payee, relabelEntries bool) (int, error)
 }
 
 type Connections interface {

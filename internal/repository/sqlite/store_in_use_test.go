@@ -26,10 +26,25 @@ func TestUpdateAccountRefusesUnsafeArchiveOrRename(t *testing.T) {
 			wantInUse: true,
 		},
 		{
-			name: "archiving Unsorted is refused",
+			name: "archiving Unsorted with a zero balance is allowed",
 			setup: func(t *testing.T, store *sqlite.Store) entity.Account {
 				t.Helper()
 				return createAccountNamed(t, store, constant.SeedExpenseAccount, constant.AccountKindExpense)
+			},
+			mutate: archiveAccount,
+		},
+		{
+			name: "archiving Unsorted with money on it is refused",
+			setup: func(t *testing.T, store *sqlite.Store) entity.Account {
+				t.Helper()
+				asset := createAccountNamed(t, store, "Cash", constant.AccountKindAsset)
+				unsorted := createAccountNamed(
+					t, store, constant.SeedExpenseAccount, constant.AccountKindExpense,
+				)
+				postCashEntry(t, store, time.Date(2026, 4, 1, 0, 0, 0, 0, time.UTC),
+					1000, asset, unsorted)
+
+				return unsorted
 			},
 			mutate:    archiveAccount,
 			wantInUse: true,

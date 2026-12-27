@@ -115,3 +115,21 @@ Feature: POST /api/accounts
       """
     Then the response status is 201
     And the response JSON matches the snapshot "post_api_accounts__an_account_name_is_trimmed"
+
+  Scenario: A liability account carries its credit-card states
+    Given a running API
+    When I send a POST to "/api/accounts" with:
+      """json
+      {"name":"BRI NEX","kind":"liability","credit_card":{"limit_minor":"10000000","available_minor":"6917960","on_hold_minor":"100000","statement_on":"2026-12-20","due_on":"2027-01-05"}}
+      """
+    Then the response status is 201
+    And the response JSON matches the snapshot "post_api_accounts__a_liability_carries_credit_card_states"
+
+  Scenario: Another kind cannot carry credit-card states
+    Given a running API
+    When I send a POST to "/api/accounts" with:
+      """json
+      {"name":"Cash Card","kind":"asset","credit_card":{"available_minor":"100"}}
+      """
+    Then the response status is 422
+    And the response JSON matches the snapshot "post_api_accounts__another_kind_cannot_carry_credit_card_states"

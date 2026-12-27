@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
-import { createPayee, listPayees, patchPayee, type PayeeFilters } from './api'
+import { createPayee, listPayees, mergePayees, patchPayee, type PayeeFilters } from './api'
 import { queryClient } from '@/shared/api/query'
 import { patchRow } from '@/shared/api/optimistic'
 import type { PayeeCreate, PayeePatch } from '@/shared/api/types'
@@ -58,6 +58,27 @@ export function usePatchPayee() {
 
       await queryClient.invalidateQueries({ queryKey: ['payees'] })
       await queryClient.invalidateQueries({ queryKey: ['meta'] })
+    },
+  })
+}
+
+export function useMergePayees() {
+  return useMutation({
+    mutationFn: ({
+      fromRef,
+      toRef,
+      relabelEntries,
+    }: {
+      fromRef: string
+      toRef: string
+      relabelEntries: boolean
+    }) => mergePayees(fromRef, toRef, relabelEntries),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['payees'] })
+      await queryClient.invalidateQueries({ queryKey: ['meta'] })
+      await queryClient.invalidateQueries({ queryKey: ['entries'] })
+      await queryClient.invalidateQueries({ queryKey: ['audit'] })
+      await queryClient.invalidateQueries({ queryKey: ['accounts'] })
     },
   })
 }

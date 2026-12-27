@@ -79,7 +79,9 @@ None.
 ```
 
 Each account and payee also carries its optional free-form `metadata` object when set; the web
-app keeps the appearance block (`icon` preset, uploaded `icon_hash`, hex `color`) there.
+app keeps the appearance block (`icon` preset, uploaded `icon_hash`, hex `color`) there. A
+liability account with a card state also carries the derived `credit_card` block (available,
+on hold, used, limit, statement and due date) beside `metadata`.
 
 The settings block is the same shape as `GET /api/settings`, including
 `timezone`. `settings.extraction_enabled` is true when the active provider has a usable saved

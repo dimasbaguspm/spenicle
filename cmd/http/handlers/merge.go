@@ -15,6 +15,12 @@ type mergeRequest struct {
 	ToRef   string `example:"01a2236dfb0b7dfe94cf16f616a37dbf" json:"to_ref"   pattern:"^[0-9a-f]{32}$" validate:"required,ref"`
 }
 
+type payeeMergeRequest struct {
+	FromRef        string `example:"01a2236dbe097ea99121ca1189f8b0c3" json:"from_ref" pattern:"^[0-9a-f]{32}$" validate:"required,ref"`
+	ToRef          string `example:"01a2236dfb0b7dfe94cf16f616a37dbf" json:"to_ref"   pattern:"^[0-9a-f]{32}$" validate:"required,ref"`
+	RelabelEntries bool   `json:"relabel_entries,omitempty"`
+}
+
 type mergeResponse struct {
 	Moved   int    `json:"moved"`
 	FromRef string `json:"from_ref"`
@@ -72,7 +78,7 @@ func (s *Server) MergeAccounts(w http.ResponseWriter, r *http.Request) {
 }
 
 // @Summary     Fold one payee into another
-// @Description Folds one payee into another without touching the entries already written with the source: `recurring_rules.payee_ref` and a draft `import_rows.payee_ref` are repointed at the survivor, the source is archived, and both rows are journaled with action `merge`. Entries keep the payee they were written with, so the ledger and its history are unchanged.
+// @Description Folds one payee into another: `recurring_rules.payee_ref` and a draft `import_rows.payee_ref` are repointed at the survivor, the source is archived, and both rows are journaled with action `merge`. `relabel_entries: true` also repoints `entries.payee_ref` so existing history reads the survivor; omit it and entries keep the payee they were written with.
 // @Tags        payees
 // @Accept      json
 // @Param       body body mergeRequest true "the source and the survivor"
@@ -89,12 +95,12 @@ func (s *Server) MergePayees(w http.ResponseWriter, r *http.Request) {
 	ctx, endSpan := telemetry.StartSpan(r.Context(), "Handler.Payees.Merge")
 	defer endSpan()
 
-	var request mergeRequest
+	var request payeeMergeRequest
 	if !bindBody(w, r, s.deps.MaxBodyBytes, &request) {
 		return
 	}
 
-	if !mergeable(request, w) {
+	if !mergeable(mergeRequest{FromRef: request.FromRef, ToRef: request.ToRef}, w) {
 		return
 	}
 
@@ -118,7 +124,7 @@ func (s *Server) MergePayees(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	moved, err := s.deps.Payees.MergePayees(ctx, from, into)
+	moved, err := s.deps.Payees.MergePayees(ctx, from, into, request.RelabelEntries)
 	if err != nil {
 		s.writeClassified(ctx, w, err)
 

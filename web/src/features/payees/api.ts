@@ -24,3 +24,15 @@ export async function patchPayee(ref: string, body: PayeePatch): Promise<Payee> 
     }),
   )
 }
+
+export async function mergePayees(
+  fromRef: string,
+  toRef: string,
+  relabelEntries: boolean,
+): Promise<{ moved: number; from_ref: string; to_ref: string }> {
+  return unwrap(
+    api.POST('/api/payees/merge', {
+      body: { from_ref: fromRef, to_ref: toRef, relabel_entries: relabelEntries },
+    }),
+  )
+}

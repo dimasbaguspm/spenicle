@@ -97,3 +97,12 @@ Feature: PATCH /api/accounts/{ref}
       """
     Then the response status is 400
     And the response JSON matches the snapshot "patch_api_accounts_:ref__a_kind_change_is_refused_as_unknown"
+
+  Scenario: A zero-balance Unsorted account can be archived
+    Given a running API
+    When I send a PATCH to "/api/accounts/{{account:Unsorted}}" with:
+      """json
+      {"archived":true}
+      """
+    Then the response status is 200
+    And the response JSON matches the snapshot "patch_api_accounts_:ref__a_zero_balance_unsorted_can_be_archived"

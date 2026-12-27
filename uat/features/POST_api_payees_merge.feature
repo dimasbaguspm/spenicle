@@ -32,3 +32,26 @@ Feature: POST /api/payees/merge
       """
     Then the response status is 409
     And the response JSON matches the snapshot "post_api_payees_merge__a_payee_cannot_absorb_itself"
+
+  Scenario: Relabelling moves existing entries to the survivor
+    Given a running API
+    And I send a POST to "/api/payees" with:
+      """json
+      {"name":"Indomaret"}
+      """
+    And the last ref is remembered as "source"
+    And I send a POST to "/api/payees" with:
+      """json
+      {"name":"INDOMARET"}
+      """
+    And the last ref is remembered as "survivor"
+    And I send a POST to "/api/entries" with:
+      """json
+      {"occurred_on":"2026-02-14","currency":"IDR","payee_ref":"{{ref:source}}","note":"bread","postings":[{"account_ref":"{{account:Cash}}","amount_minor":"-15000"},{"account_ref":"{{account:Unsorted}}","amount_minor":"15000"}]}
+      """
+    When I send a POST to "/api/payees/merge" with:
+      """json
+      {"from_ref":"{{ref:source}}","to_ref":"{{ref:survivor}}","relabel_entries":true}
+      """
+    Then the response status is 200
+    And the response JSON matches the snapshot "post_api_payees_merge__relabelling_moves_existing_entries"

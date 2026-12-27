@@ -191,37 +191,23 @@ func (s *Store) ReverseEntry(
 		return entity.Entry{}, fmt.Errorf("%w: entry %s", entity.ErrNotFound, ref)
 	}
 
-	if original.ReversalOfRef != "" {
-		return entity.Entry{}, fmt.Errorf(
-			"%w: entry %s is the reversal of %s, so reverse that entry instead",
-			entity.ErrInvalidState, ref, original.ReversalOfRef,
-		)
-	}
-
 	reversal, err := reversalOf(original, reason, at)
 	if err != nil {
 		return entity.Entry{}, err
 	}
 
+	root, restoresRoot, err := s.reversalRestorationTarget(ctx, original)
+	if err != nil {
+		return entity.Entry{}, err
+	}
+
+	var restored *entity.Entry
+	if restoresRoot {
+		restored = &root
+	}
+
 	err = s.WithTx(ctx, func(ctx context.Context, tx *sql.Tx) error {
-		res, execErr := tx.ExecContext(ctx, `
-			UPDATE entries SET reversed_at = ?
-			WHERE ref = ? AND reversed_at IS NULL`,
-			at.Format(constant.TimestampLayout), original.Ref)
-		if execErr != nil {
-			return fmt.Errorf("mark reversed: %w", execErr)
-		}
-
-		affected, rowsErr := res.RowsAffected()
-		if rowsErr != nil {
-			return fmt.Errorf("reverse rows: %w", rowsErr)
-		}
-
-		if affected == 0 {
-			return fmt.Errorf("%w: entry %s is already reversed", entity.ErrInvalidState, ref)
-		}
-
-		return insertReversal(ctx, tx, reversal, reason)
+		return applyReverseEntry(ctx, tx, original, reversal, restored, reason, at)
 	})
 	if err != nil {
 		return entity.Entry{}, err
@@ -230,9 +216,125 @@ func (s *Store) ReverseEntry(
 	return s.reversalByReversalOfRef(ctx, original.Ref)
 }
 
-func insertReversal(ctx context.Context, tx *sql.Tx, reversal entity.Entry, reason string) error {
-	if err := entity.CheckZeroSum(reversal.Postings); err != nil {
+func (s *Store) reversalRestorationTarget(
+	ctx context.Context,
+	original entity.Entry,
+) (entity.Entry, bool, error) {
+	if original.ReversalOfRef == "" {
+		return entity.Entry{}, false, nil
+	}
+
+	root, found, err := s.EntryByRef(ctx, original.ReversalOfRef)
+	if err != nil {
+		return entity.Entry{}, false, err
+	}
+
+	if !found {
+		return entity.Entry{}, false, fmt.Errorf(
+			"%w: entry %s", entity.ErrNotFound, original.ReversalOfRef,
+		)
+	}
+
+	if root.ReversedAt == nil {
+		return entity.Entry{}, false, fmt.Errorf(
+			"%w: entry %s is the reversal of %s, and %s is not reversed",
+			entity.ErrInvalidState, original.Ref, root.Ref, root.Ref,
+		)
+	}
+
+	return root, true, nil
+}
+
+func applyReverseEntry(
+	ctx context.Context,
+	tx *sql.Tx,
+	original, reversal entity.Entry,
+	restored *entity.Entry,
+	reason string,
+	at time.Time,
+) error {
+	affected, err := markReversed(ctx, tx, original.Ref, at)
+	if err != nil {
 		return err
+	}
+
+	if affected == 0 {
+		return fmt.Errorf("%w: entry %s is already reversed", entity.ErrInvalidState, original.Ref)
+	}
+
+	mirrorRef, err := insertReversalWithRef(ctx, tx, reversal, reason)
+	if err != nil {
+		return err
+	}
+
+	if restored != nil {
+		return restoreReversedRoot(ctx, tx, restored, original.Ref, mirrorRef, reason)
+	}
+
+	return nil
+}
+
+func restoreReversedRoot(
+	ctx context.Context,
+	tx *sql.Tx,
+	restored *entity.Entry,
+	reversedFromRef, mirrorRef, reason string,
+) error {
+	if _, err := tx.ExecContext(ctx, `
+		UPDATE entries SET reversed_at = NULL WHERE ref = ?`,
+		restored.Ref); err != nil {
+		return fmt.Errorf("restore entry: %w", err)
+	}
+
+	return appendAudit(ctx, tx, auditRecord{
+		Kind:   constant.AuditEntityEntry,
+		ID:     restored.ID,
+		Ref:    restored.Ref,
+		Action: constant.AuditActionUpdate,
+		To: entity.EntryRestored{
+			RestoredFromRef:  reversedFromRef,
+			ReversalEntryRef: mirrorRef,
+			Reason:           reason,
+		},
+	})
+}
+
+func markReversed(
+	ctx context.Context,
+	tx *sql.Tx,
+	ref string,
+	at time.Time,
+) (int64, error) {
+	res, err := tx.ExecContext(ctx, `
+		UPDATE entries SET reversed_at = ?
+		WHERE ref = ? AND reversed_at IS NULL`,
+		at.Format(constant.TimestampLayout), ref)
+	if err != nil {
+		return 0, fmt.Errorf("mark reversed: %w", err)
+	}
+
+	affected, err := res.RowsAffected()
+	if err != nil {
+		return 0, fmt.Errorf("reverse rows: %w", err)
+	}
+
+	return affected, nil
+}
+
+func insertReversal(ctx context.Context, tx *sql.Tx, reversal entity.Entry, reason string) error {
+	_, err := insertReversalWithRef(ctx, tx, reversal, reason)
+
+	return err
+}
+
+func insertReversalWithRef(
+	ctx context.Context,
+	tx *sql.Tx,
+	reversal entity.Entry,
+	reason string,
+) (string, error) {
+	if err := entity.CheckZeroSum(reversal.Postings); err != nil {
+		return "", err
 	}
 
 	reversalRef := uuid.New()
@@ -252,19 +354,19 @@ func insertReversal(ctx context.Context, tx *sql.Tx, reversal entity.Entry, reas
 		reversal.CreatedAt.Format(constant.TimestampLayout),
 	)
 	if err != nil {
-		return fmt.Errorf("insert reversal: %w", err)
+		return "", fmt.Errorf("insert reversal: %w", err)
 	}
 
 	reversalID, err := res.LastInsertId()
 	if err != nil {
-		return fmt.Errorf("reversal id: %w", err)
+		return "", fmt.Errorf("reversal id: %w", err)
 	}
 
 	if err := insertPostings(ctx, tx, reversalRef, reversal.Postings); err != nil {
-		return err
+		return "", err
 	}
 
-	return appendAudit(ctx, tx, auditRecord{
+	if err := appendAudit(ctx, tx, auditRecord{
 		Kind:   constant.AuditEntityEntry,
 		ID:     reversalID,
 		Ref:    reversalRef,
@@ -274,15 +376,20 @@ func insertReversal(ctx context.Context, tx *sql.Tx, reversal entity.Entry, reas
 			ReversalEntryRef: reversalRef,
 			Reason:           reason,
 		},
-	})
+	}); err != nil {
+		return "", err
+	}
+
+	return reversalRef, nil
 }
 
 func (s *Store) reversalByReversalOfRef(ctx context.Context, originalRef string) (entity.Entry, error) {
 	entry, err := s.scanEntry(ctx, s.db.QueryRowContext(ctx, `
 		SELECT id, ref, occurred_on, payee_ref, note, currency, source, idempotency_key,
 		       reversal_of_ref, reversed_at, reconciled_at, created_at, recurring_rule_ref,
-		       (SELECT r.ref FROM entries r WHERE r.reversal_of_ref = entries.ref) AS reversed_by_ref
-		FROM entries WHERE reversal_of_ref = ?`, originalRef))
+		       (SELECT r.ref FROM entries r WHERE r.reversal_of_ref = entries.ref
+		          AND r.reversed_at IS NULL ORDER BY r.id DESC LIMIT 1) AS reversed_by_ref
+		FROM entries WHERE reversal_of_ref = ? ORDER BY id DESC LIMIT 1`, originalRef))
 	if err != nil {
 		return entity.Entry{}, fmt.Errorf("select reversal: %w", err)
 	}

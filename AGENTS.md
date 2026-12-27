@@ -48,8 +48,15 @@ the document wins until you change the document too.
    in `APP_TIMEZONE` (future-dated entries are planned and do not move the current balance
    or reconciled total until their day), and an entries page with `with_balance` runs one
    windowed query over that account's postings. Income/spend analytics excludes entries that
-   carry an equity posting (opening balances), while the net-worth series still includes them.
-3. **No deletes of user records.** Reverse (`reversed_at`) or reject. Every state change on
+   carry an equity posting (opening balances), while the net-worth series still includes them;
+   legacy `Penyesuaian Saldo`/`Balance Setup`/`Saldo Awal` income or expense accounts are migrated
+   to `equity` on boot so their setup entries stay out of income and spend. A credit-card liability
+   carries its card state (`available`/`on_hold`/`used`/`limit`/statement/due) in
+   `metadata.credit_card`, exposed as the first-class `credit_card` block on account responses.
+3. **No deletes of user records.** Reverse (`reversed_at`) or reject; reversing a reversal entry
+   undoes the pair and restores the original. Bulk reclassify repoints category postings in one
+   transaction; payee merge can opt into relabelling `entries.payee_ref`; `Unsorted` can be
+   archived only at zero balance and stays the system fallback. Every state change on
    `accounts`, `payees`, `recurring_rules`, `entries`, `captures`, `settings`,
    `api_tokens` and `categorization_rules` appends one `audit_log` row inside the same
    transaction, through `sqlite.appendAudit`, which opens its own span and validates the

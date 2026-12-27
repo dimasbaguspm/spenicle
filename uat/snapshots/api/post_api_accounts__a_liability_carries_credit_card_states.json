@@ -1,0 +1,24 @@
+{
+  "archived": false,
+  "credit_card": {
+    "available_minor": "6917960",
+    "due_on": "2027-01-05",
+    "limit_minor": "10000000",
+    "on_hold_minor": "100000",
+    "statement_on": "2026-12-20",
+    "used_minor": "2982040"
+  },
+  "currency": "IDR",
+  "kind": "liability",
+  "metadata": {
+    "credit_card": {
+      "available_minor": "6917960",
+      "due_on": "2027-01-05",
+      "limit_minor": "10000000",
+      "on_hold_minor": "100000",
+      "statement_on": "2026-12-20"
+    }
+  },
+  "name": "BRI NEX",
+  "ref": "<ref>"
+}

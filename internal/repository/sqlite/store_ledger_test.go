@@ -532,3 +532,126 @@ func TestSuggestNotes(t *testing.T) {
 		})
 	}
 }
+
+func TestReversingAReversalRestoresTheOriginal(t *testing.T) {
+	t.Parallel()
+
+	store := newStore(t)
+	asset, expense := baseline(t, store)
+	day := time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC)
+
+	original := postCashEntry(t, store, day, 100, asset, expense)
+	reversal, err := store.ReverseEntry(t.Context(), original.Ref, "wrong entry", day)
+	if err != nil {
+		t.Fatalf("reverse original: %v", err)
+	}
+
+	mirror, err := store.ReverseEntry(t.Context(), reversal.Ref, "undo reversal", day)
+	if err != nil {
+		t.Fatalf("reverse reversal: %v", err)
+	}
+
+	if mirror.ReversalOfRef != reversal.Ref {
+		t.Fatalf("mirror reversal_of_ref = %q, want %q", mirror.ReversalOfRef, reversal.Ref)
+	}
+
+	requireEntryReversed(t, store, original.Ref, false)
+	requireEntryReversed(t, store, reversal.Ref, true)
+
+	balances, err := store.BalancesByAccount(t.Context(), day)
+	if err != nil {
+		t.Fatalf("balances: %v", err)
+	}
+
+	if balances[asset.Ref] != -100 || balances[expense.Ref] != 100 {
+		t.Fatalf("balances = %v, want asset -100 and expense 100", balances)
+	}
+}
+
+func requireEntryReversed(t *testing.T, store *sqlite.Store, ref string, want bool) {
+	t.Helper()
+
+	entry, found, err := store.EntryByRef(t.Context(), ref)
+	if err != nil || !found {
+		t.Fatalf("read %s: found=%v err=%v", ref, found, err)
+	}
+
+	if (entry.ReversedAt != nil) != want {
+		t.Fatalf("entry %s reversed = %v, want %v", ref, entry.ReversedAt != nil, want)
+	}
+}
+
+func TestReclassifyEntriesMovesCategoryPostings(t *testing.T) {
+	t.Parallel()
+
+	store := newStore(t)
+	asset, coffee := baseline(t, store)
+	food := createAccountNamed(t, store, "Food", constant.AccountKindExpense)
+	day := time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC)
+
+	first := postCashEntry(t, store, day, 100, asset, coffee)
+	second := postCashEntry(t, store, day, 200, asset, coffee)
+
+	updated, err := store.ReclassifyEntries(t.Context(), []string{first.Ref, second.Ref}, food.Ref)
+	if err != nil {
+		t.Fatalf("reclassify: %v", err)
+	}
+
+	if updated != 2 {
+		t.Fatalf("updated = %d, want 2", updated)
+	}
+
+	for _, ref := range []string{first.Ref, second.Ref} {
+		entry, found, readErr := store.EntryByRef(t.Context(), ref)
+		if readErr != nil || !found {
+			t.Fatalf("read %s: found=%v err=%v", ref, found, readErr)
+		}
+
+		for _, posting := range entry.Postings {
+			if posting.AccountRef == coffee.Ref {
+				t.Fatalf("entry %s still posts to old category", ref)
+			}
+		}
+
+		foundFood := false
+		for _, posting := range entry.Postings {
+			if posting.AccountRef == food.Ref {
+				foundFood = true
+			}
+		}
+
+		if !foundFood {
+			t.Fatalf("entry %s has no posting on the new category", ref)
+		}
+	}
+}
+
+func TestReclassifyRefusesReversalPairAtomically(t *testing.T) {
+	t.Parallel()
+
+	store := newStore(t)
+	asset, coffee := baseline(t, store)
+	food := createAccountNamed(t, store, "Food", constant.AccountKindExpense)
+	day := time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC)
+
+	live := postCashEntry(t, store, day, 100, asset, coffee)
+	reversed := postCashEntry(t, store, day, 200, asset, coffee)
+	reversal, err := store.ReverseEntry(t.Context(), reversed.Ref, "duplicate", day)
+	if err != nil {
+		t.Fatalf("reverse: %v", err)
+	}
+
+	_, err = store.ReclassifyEntries(t.Context(), []string{live.Ref, reversal.Ref}, food.Ref)
+	requireError(t, err, entity.ErrInvalidState)
+
+	entry, _, err := store.EntryByRef(t.Context(), live.Ref)
+	if err != nil {
+		t.Fatalf("read live: %v", err)
+	}
+
+	for _, posting := range entry.Postings {
+		if posting.AccountRef == food.Ref {
+			t.Fatalf("failed batch changed the live entry")
+		}
+	}
+}

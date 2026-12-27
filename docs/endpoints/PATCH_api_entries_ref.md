@@ -25,6 +25,12 @@ original, build and validate its full reversal before opening the write transact
 then negate every posting, insert the reversal with `reversal_of_ref`, `UPDATE …
 reversed_at WHERE reversed_at IS NULL`, insert `audit_log` action `reverse`.
 
+Reversing the reversal entry itself is the supported undo for a reversal pair: the reversal row
+is stamped `reversed_at`, the original row has its `reversed_at` cleared (the original is live
+again and counts in analytics), a compensating entry mirroring the reversal is inserted, and the
+journal records the restore on the original (`entry_restored` payload under action `update`).
+Reversing a reversal whose root is already live is `409 invalid_state`.
+
 `{"reconciled": true|false}` → `Module.Ledger.Reconcile` →
 `Repository.Sqlite.SetEntryReconciled`: `UPDATE entries SET reconciled_at`, one `audit_log` row with
 action `reconcile` or `unreconcile` and `{"reconciled": true|false}` as the payload. Ticking a row that
@@ -103,9 +109,10 @@ entry it changed, same `ref`.
 ## Errors
 
 `404 not_found` (unknown entry or unknown `payee_ref`); `409 invalid_state` (already
-reversed, for both a second reverse and a correction; a row that *is* a reversal, which is half of a
-pair and is neither reversed nor edited — change the entry it mirrors; or `{"reconciled": true}` on a
-row of a reversal pair);
+reversed, for both a second reverse and a correction; a reversal entry that is itself already
+reversed or whose root is already live; an edit/correction on a row that *is* a reversal — change
+the entry it mirrors, or reverse the reversal to undo the pair; or `{"reconciled": true}` on a row
+of a reversal pair);
 `422 invalid_request` (no action, more than one action, a `{ref}` or `payee_ref` that is not 32 hex);
 `422 postings_not_balanced` when the posting set does not sum to zero, `422 invalid_postings`,
 `422 unknown_currency`, `422 invalid_rate` from the ledger; `422 unsupported_patch` for
@@ -117,8 +124,10 @@ A correction is never an in-place edit: it writes a reversal pair, so the store 
 and a date window holds both rows. Sending `postings` re-derives the base amounts with the rates you
 send, so a foreign entry corrected without an `fx_rate` takes that day's resolved rate; an edit whose
 postings match the entry's own keeps the stamped rates, because nothing is rebuilt. A correction on a
-reversed entry is `409`, and re-posting is the way forward. An in-place edit does not touch postings,
-so a foreign entry's base amount never moves with it.
+reversed entry is `409`, and re-posting or reversing the reversal entry (to undo the pair) is the
+way forward. Reversing a reversal writes a compensating row and restores the original; the audit
+journal keeps the whole chain. An in-place edit does not touch postings, so a foreign entry's base
+amount never moves with it.
 
 The mirror is the same transaction negated, so it carries the entry's own note: `corrected <ref>` in
 a note column is machine text where a reader expects words, and the reason belongs in the journal,
