@@ -1,4 +1,4 @@
-import { MessageSquarePlus, PanelLeft, PanelLeftClose, Sparkles } from 'lucide-react'
+import { PanelLeft, PanelLeftClose, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import type { AssistantStatus } from '../api'
@@ -10,13 +10,11 @@ export function ChatHeader({
   sidebarOpen,
   onToggleSidebar,
   onConfigure,
-  onNewChat,
 }: {
   status: AssistantStatus | undefined
   sidebarOpen: boolean
   onToggleSidebar: () => void
   onConfigure: (provider: string) => void
-  onNewChat: () => void
 }) {
   const { t } = useTranslation()
   const savedProviders = (status?.providers ?? []).filter((provider) => provider.saved)
@@ -64,17 +62,6 @@ export function ChatHeader({
           onChange={onConfigure}
         />
       </div>
-
-      <Button
-        tone="ghost"
-        size="sm"
-        className="size-9 shrink-0 px-0"
-        leadingIcon={MessageSquarePlus}
-        aria-label={t('assistant.newChat')}
-        onClick={onNewChat}
-      >
-        <span className="sr-only">{t('assistant.newChat')}</span>
-      </Button>
     </header>
   )
 }

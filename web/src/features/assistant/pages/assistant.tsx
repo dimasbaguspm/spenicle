@@ -150,10 +150,6 @@ export function AssistantPage() {
               },
             })
           }}
-          onNewChat={() => {
-            setSelectedRef('')
-            setLocalError(undefined)
-          }}
         />
 
         <div className="relative flex min-h-0 flex-1">

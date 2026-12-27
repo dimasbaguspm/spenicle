@@ -24,14 +24,8 @@ export function ConversationList({
         <Text as="span" tone="caption" className="text-text-muted">
           {t('assistant.conversations')}
         </Text>
-        <Button
-          tone="quiet"
-          size="sm"
-          leadingIcon={MessageSquarePlus}
-          aria-label={t('assistant.newChat')}
-          onClick={onNew}
-        >
-          <span className="sr-only">{t('assistant.newChat')}</span>
+        <Button tone="quiet" size="sm" leadingIcon={MessageSquarePlus} onClick={onNew}>
+          {t('assistant.newChat')}
         </Button>
       </div>
 
