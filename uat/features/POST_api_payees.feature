@@ -69,3 +69,12 @@ Feature: POST /api/payees
       """
     Then the response status is 201
     And the response JSON matches the snapshot "post_api_payees__a_payee_keeps_its_free_form_metadata"
+
+  Scenario: A payee name is trimmed
+    Given a running API
+    When I send a POST to "/api/payees" with:
+      """json
+      {"name":"  Zukaria  "}
+      """
+    Then the response status is 201
+    And the response JSON matches the snapshot "post_api_payees__a_payee_name_is_trimmed"

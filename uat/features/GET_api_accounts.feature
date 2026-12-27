@@ -53,3 +53,14 @@ Feature: GET /api/accounts
     When I send a GET to "/api/accounts?parent_ref={{ref:food}}"
     Then the response status is 200
     And the response JSON matches the snapshot "get_api_accounts__the_parent_filter_lists_the_children_of_one_root"
+
+  Scenario: A future-dated entry waits for its day
+    Given a running API
+    And I send a POST to "/api/entries" with:
+      """json
+      {"occurred_on":"2099-01-01","currency":"IDR","postings":[{"account_ref":"{{account:Cash}}","amount_minor":"-1500"},{"account_ref":"{{account:Unsorted}}","amount_minor":"1500"}]}
+      """
+    And the response status is 201
+    When I send a GET to "/api/accounts"
+    Then the response status is 200
+    And the response JSON matches the snapshot "get_api_accounts__a_future_dated_entry_waits_for_its_day"

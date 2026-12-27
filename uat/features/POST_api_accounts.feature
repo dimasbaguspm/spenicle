@@ -106,3 +106,12 @@ Feature: POST /api/accounts
       """
     Then the response status is 201
     And the response JSON matches the snapshot "post_api_accounts__an_account_keeps_its_free_form_metadata"
+
+  Scenario: An account name is trimmed
+    Given a running API
+    When I send a POST to "/api/accounts" with:
+      """json
+      {"name":"  Biaya Admin  ","kind":"expense"}
+      """
+    Then the response status is 201
+    And the response JSON matches the snapshot "post_api_accounts__an_account_name_is_trimmed"
